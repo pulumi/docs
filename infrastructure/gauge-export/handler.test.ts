@@ -32,13 +32,17 @@ interface SentRequest {
     init: RequestInit;
 }
 
+function gaugeResponse(result: object): Response {
+    return new Response(JSON.stringify(result), { status: 200 });
+}
+
 const realFetch = globalThis.fetch;
 let sent: SentRequest[];
 let nextResponse: Response;
 
 beforeEach(() => {
     sent = [];
-    nextResponse = new Response("", { status: 200 });
+    nextResponse = gaugeResponse({ inserted: 1, skipped: 0, errors: [] });
     globalThis.fetch = (async (url: string, init: RequestInit) => {
         sent.push({ url, init });
         return nextResponse;
@@ -86,6 +90,28 @@ test("sends nothing when the batch has no usable records", async () => {
 test("fails the invocation when Gauge rejects the batch", async () => {
     nextResponse = new Response("bad secret", { status: 401 });
     await assert.rejects(gaugeExportHandler(logsEvent([GPTBOT])), /HTTP 401 bad secret/);
+});
+
+test("logs the rows that Gauge rejected", async (t) => {
+    const warn = t.mock.method(console, "warn", () => undefined);
+    nextResponse = gaugeResponse({ inserted: 0, skipped: 1, errors: [{ row: 0, error: "bad timestamp" }] });
+
+    await gaugeExportHandler(logsEvent([GPTBOT]));
+
+    assert.strictEqual(warn.mock.callCount(), 1);
+    assert.deepStrictEqual(JSON.parse(String(warn.mock.calls[0].arguments[0])), {
+        type: "gauge_rows_rejected",
+        sent: 1,
+        inserted: 0,
+        skipped: 1,
+        errors: [{ row: 0, error: "bad timestamp" }],
+    });
+});
+
+test("logs nothing when Gauge accepts every row", async (t) => {
+    const warn = t.mock.method(console, "warn", () => undefined);
+    await gaugeExportHandler(logsEvent([GPTBOT]));
+    assert.strictEqual(warn.mock.callCount(), 0);
 });
 
 test("fails the invocation when the endpoint config is missing", async () => {

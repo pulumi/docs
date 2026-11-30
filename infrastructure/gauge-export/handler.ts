@@ -24,6 +24,13 @@ interface LogsPayload {
     logEvents: { message: string }[];
 }
 
+// The part of Gauge's response that this function reads.
+interface GaugeResult {
+    inserted: number;
+    skipped: number;
+    errors: unknown[];
+}
+
 export function decodeLogsEvent(event: LogsEvent): GaugeRecord[] {
     const json = zlib.gunzipSync(Buffer.from(event.awslogs.data, "base64")).toString("utf8");
     const payload: LogsPayload = JSON.parse(json);
@@ -72,5 +79,18 @@ export async function gaugeExportHandler(event: LogsEvent): Promise<void> {
     if (!response.ok) {
         const detail = (await response.text()).slice(0, 500);
         throw new Error(`Gauge rejected ${records.length} records: HTTP ${response.status} ${detail}`);
+    }
+
+    // Gauge answers 200 even when it rejects single rows, so those are logged.
+    // With ?dry_run=1 on the endpoint URL the counts are the same but nothing is stored.
+    const result = (await response.json()) as GaugeResult;
+    if (result.skipped > 0 || result.errors.length > 0) {
+        console.warn(JSON.stringify({
+            type: "gauge_rows_rejected",
+            sent: records.length,
+            inserted: result.inserted,
+            skipped: result.skipped,
+            errors: result.errors.slice(0, 5),
+        }));
     }
 }
