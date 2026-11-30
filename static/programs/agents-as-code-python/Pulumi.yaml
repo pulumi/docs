@@ -1,0 +1,6 @@
+name: agents-as-code-python
+runtime:
+  name: python
+  options:
+    virtualenv: venv
+description: Define a Pulumi Cloud agent and a failed stack update trigger.

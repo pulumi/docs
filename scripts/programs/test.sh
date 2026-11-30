@@ -152,6 +152,9 @@ pushd "$programs_dir"
         pulumi -C "$project" config set gcp:zone us-central1-a || true
         pulumi -C "$project" config set gcp:project pulumi-ci-gcp-provider || true
         pulumi -C "$project" config set githubToken "test-token" || true
+        pulumi -C "$project" config set agentRoleId "test-role-id" || true
+        pulumi -C "$project" config set watchedProject "test-project" || true
+        pulumi -C "$project" config set watchedStack "test-stack" || true
 
         # Preview or deploy.
         if [[ "$mode" == "update" ]]; then
