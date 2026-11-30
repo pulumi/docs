@@ -159,3 +159,5 @@ No. The Pulumi CLI, SDKs, and providers are open source under [Apache 2.0](https
 - [Pulumi Deployments](/docs/deployments/)
 - [Pulumi Cloud](/docs/iac/concepts/pulumi-cloud/)
 - [Pulumi vs. Terraform](/docs/iac/comparisons/terraform/)
+- [Pulumi vs. HCP Terraform (Terraform Cloud)](/docs/iac/comparisons/terraform-cloud/)
+- [Pulumi vs. TACOS](/docs/iac/comparisons/tacos/)
