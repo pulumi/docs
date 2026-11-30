@@ -96,7 +96,7 @@ The [Automation API](/docs/iac/concepts/automation-api/) lets a host application
 **Choose CDKTF when** you:
 
 1. Have an existing, working CDKTF deployment and aren't yet ready to migrate. HashiCorp's CDKTF no longer receives compatibility updates for new versions of Terraform or its providers.
-1. Want to keep your CDKTF constructs, synthesis step, and Terraform state with few code changes. In this case, consider the maintained fork, [CDK Terrain](https://cdktn.io/docs/release/upgrade-guide-v0-22), which is designed as a drop-in replacement.
+1. Want to keep your CDKTF constructs, synthesis step, and Terraform state with few code changes. In this case, consider the maintained fork, [CDK Terrain](https://cdktn.io/docs/release/upgrade-guide-v0-22), which its maintainers describe as [designed to be a drop-in replacement](https://github.com/open-constructs/cdk-terrain/blob/main/FAQ.md).
 
 ## Adoption: coexistence, conversion, and import
 

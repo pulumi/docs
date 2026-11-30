@@ -14,7 +14,7 @@ tags:
 category: best-practices
 ---
 
-In July, 2020, CDK for Terraform (CDKTF) was introduced, and on December 10, 2025, it was officially deprecated. Support for CDKTF has stopped, the [organization](https://github.com/cdktf) and [repository](https://github.com/hashicorp/terraform-cdk) have been archived, and HashiCorp/IBM will no longer be updating or maintaining it, leaving a lot of teams out there without a clear path forward.
+In July, 2020, CDK for Terraform (CDKTF) was introduced, and HashiCorp officially deprecated it on December 10, 2025. Support for CDKTF has stopped, the [organization](https://github.com/cdktf) and [repository](https://github.com/hashicorp/terraform-cdk) have been archived, and HashiCorp/IBM will no longer be updating or maintaining it, leaving a lot of teams out there without a clear path forward.
 
 For most teams, that means it's time to start looking for a replacement.
 
@@ -51,7 +51,7 @@ npm install -g cdktn-cli
 
 Your `cdktf.json` file and Terraform state stay the same, and you can deploy with Terraform or OpenTofu. The [migration guide](https://cdktn.io/docs/release/upgrade-guide-v0-22) covers each language, and explains when to use prebuilt provider packages and when to generate provider bindings yourself.
 
-This is the smallest code change of the four for a project that wants to keep its constructs. It's a good fit if CDKTF works well for you and you're comfortable relying on a community-maintained project. Before you commit, check its [release history](https://github.com/open-constructs/cdk-terrain/releases) and whether the providers you use have CDKTN packages.
+Moving to CDK Terrain keeps your constructs and application structure. It's a good fit if CDKTF works well for you and you're comfortable relying on a community-maintained project. Before you commit, check its [release history](https://github.com/open-constructs/cdk-terrain/releases) and whether the providers you use have CDKTN packages.
 
 ### Option 3: Migrate to AWS CDK
 

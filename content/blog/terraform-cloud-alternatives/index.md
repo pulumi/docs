@@ -73,11 +73,11 @@ Choose Pulumi Cloud if you want managed state and runs for Terraform today, and 
 
 The [Free plan](https://spacelift.io/pricing) includes two users, and Starter begins at $399 per month with 10 users and two public workers. [Drift detection](https://docs.spacelift.io/concepts/stack/drift-detection) needs the Business plan or higher and private workers.
 
-Choose Spacelift if you run several tools and want one control plane for all of them. You can read more in [Pulumi vs. Spacelift](/docs/iac/comparisons/spacelift/).
+Choose Spacelift if you run several tools and want one control plane across them. You can read more in [Pulumi vs. Spacelift](/docs/iac/comparisons/spacelift/).
 
 ## env zero
 
-[env zero](https://www.env0.com/) (formerly env0) automates Terraform, OpenTofu, Terragrunt, Pulumi, CloudFormation, Kubernetes, Helm, and Ansible. It focuses on self-service environments, with scheduling, time-to-live policies, cost monitoring, and [OPA approval policies](https://docs.envzero.com/guides/policies-governance/approval-policies). It also offers a [remote backend](https://docs.envzero.com/guides/admin-guide/remote-backend) and [drift detection](https://docs.envzero.com/guides/admin-guide/environments/drift-detection).
+[env zero](https://www.env0.com/) (also written env0) automates Terraform, OpenTofu, Terragrunt, Pulumi, CloudFormation, Kubernetes, Helm, and Ansible. It focuses on self-service environments, with scheduling, time-to-live policies, cost monitoring, and [OPA approval policies](https://docs.envzero.com/guides/policies-governance/approval-policies). It also offers a [remote backend](https://docs.envzero.com/guides/admin-guide/remote-backend) and [drift detection](https://docs.envzero.com/guides/admin-guide/environments/drift-detection).
 
 The [free tier](https://www.env0.com/pricing) covers up to 250 runs per month and 30 active environments. Paid plans are quoted by sales and don't charge per resource.
 
@@ -153,7 +153,7 @@ Atlantis is free, open-source software that you host yourself. Pulumi Cloud, Spa
 
 ### Can you leave Terraform Cloud without rewriting your Terraform code?
 
-Yes. Each platform in this post runs existing Terraform configurations. You change the backend configuration, move the state, and move variables and policies. Policies written in Sentinel need to be rewritten for a platform that uses OPA or Pulumi Policies.
+Yes. Each platform in this post works with existing Terraform configurations, although Pulumi Cloud uses OpenTofu for remote runs. You change the backend configuration, move the state, and move variables and policies. Policies written in Sentinel need to be rewritten for a platform that uses OPA or Pulumi Policies.
 
 ### Does Pulumi Cloud run Terraform?
 
