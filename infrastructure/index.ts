@@ -5,6 +5,7 @@ import * as pulumi from "@pulumi/pulumi";
 import * as fs from "fs";
 
 import { getAIRedirectAndGoneAssociation, getEdgeRedirectAssociation } from "./cloudfrontLambdaAssociations";
+import { GaugeExport } from "./gaugeExport";
 import { getMarkdownNegotiationFunctionAssociation, getMarketingMarkdownNegotiationFunctionAssociation, getApiCatalogContentTypeFunctionAssociation } from "./cloudfrontFunctions";
 import { marketingWebPaths } from "./marketingWebPaths";
 import { PricingApi } from "./pricingApi";
@@ -91,6 +92,11 @@ const config = {
     // Pulumi Cloud monthly bill from usage for Intercom's Fin and other callers. Needs no secrets
     // or other config; see pricing-api/README.md.
     enablePricingApi: stackConfig.getBoolean("enablePricingApi") || false,
+
+    // enableGaugeExport sends the CDN access logs to Gauge for AI traffic analytics (see
+    // gaugeExport.ts). Requires cdnLogDeliverySourceName, and the gaugeEndpointUrl and
+    // gaugeBearerSecret secret config values from Gauge's manual AI Traffic integration.
+    enableGaugeExport: stackConfig.getBoolean("enableGaugeExport") || false,
 
     // supportRedirectDomain is a retired hostname (e.g. support.pulumi.com) permanently redirected to the
     // support-request form at /support/new/ via a dedicated CloudFront distribution — see supportRedirect.ts.
@@ -1602,6 +1608,18 @@ if (config.cdnLogDeliverySourceName) {
             ),
             enableHiveCompatiblePath: false,
         }],
+    });
+}
+
+if (config.enableGaugeExport) {
+    if (!config.cdnLogDeliverySourceName) {
+        throw new Error("enableGaugeExport requires cdnLogDeliverySourceName");
+    }
+
+    new GaugeExport("gauge-export", {
+        deliverySourceName: config.cdnLogDeliverySourceName,
+        endpointUrl: stackConfig.requireSecret("gaugeEndpointUrl"),
+        bearerSecret: stackConfig.requireSecret("gaugeBearerSecret"),
     });
 }
 

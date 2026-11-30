@@ -124,10 +124,16 @@ jobs:
           set -o pipefail
           yarn --cwd infrastructure test-pricing-api 2>&1 | tee /tmp/pricing-api-tests.log
 
+      - name: Run Gauge export suite
+        shell: bash
+        run: |
+          set -o pipefail
+          yarn --cwd infrastructure test-gauge-export 2>&1 | tee /tmp/gauge-export-tests.log
+
       - name: Assert every suite actually ran
         shell: bash
         run: |
-          for suite in server:/tmp/support-form-tests.log client:/tmp/support-form-client-tests.log pricing-api:/tmp/pricing-api-tests.log; do
+          for suite in server:/tmp/support-form-tests.log client:/tmp/support-form-client-tests.log pricing-api:/tmp/pricing-api-tests.log gauge-export:/tmp/gauge-export-tests.log; do
             name=${suite%%:*}
             log=${suite#*:}
             count=$(grep -oP '^# tests \K\d+|^ℹ tests \K\d+' "$log" | tail -1)

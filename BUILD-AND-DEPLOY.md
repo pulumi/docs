@@ -1848,6 +1848,20 @@ Delivery: CloudWatch Logs infrastructure v2
 
 **Stack export:** `wafWebAclArn` - ARN of the WAF WebACL (undefined when WAF is disabled)
 
+#### Gauge AI traffic export
+
+**Purpose:** Sends the CDN access logs to Gauge, which reports the pages that AI agents request.
+
+**Toggle:** `enableGaugeExport` stack config (boolean, default `false`). Requires `cdnLogDeliverySourceName`, and the `gaugeEndpointUrl` and `gaugeBearerSecret` secret config values. Gauge shows both values under Settings > Integrations > AI Traffic (manual).
+
+**Flow:** CloudFront standard logging (v2) writes JSON records to a CloudWatch log group. A subscription filter invokes a Lambda function, which maps each record onto the Gauge schema and sends the batch to Gauge. Gauge has no CloudFront integration, and CloudFront cannot rename log fields, so the function does the mapping.
+
+**Data sent:** Timestamp, host, path, status, bytes, user agent, and country. Query strings and client IP addresses are not sent.
+
+**Region:** us-east-1 (required for CloudFront log delivery)
+
+**Code:** `infrastructure/gaugeExport.ts` and `infrastructure/gauge-export/`. Run the tests with `yarn --cwd infrastructure test-gauge-export`.
+
 #### Lambda@Edge Functions
 
 **1. Edge Redirects**
