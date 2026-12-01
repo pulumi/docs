@@ -1,6 +1,7 @@
 ---
 title: "A guided tour of Terraform state, hosted modules, and HCL in Pulumi"
 date: 2026-08-04
+updated: 2026-12-01
 draft: false
 meta_desc: "A hands-on walkthrough of our new support for Terraform and OpenTofu, including state, remote execution, module interop, and first-class support for HCL."
 feature_image: feature.png
@@ -118,7 +119,7 @@ Successfully configured the backend "remote"! Terraform will automatically
 use this backend unless the backend configuration changes.
 ```
 
-Note that nothing about your deployed infrastructure has changed here; all we did was migrate your local state to Pulumi Cloud, and the process is identical whether you're moving from S3, Azure, Google Cloud, or HCP Terraform or Terraform Enterprise. See [Store Terraform state in Pulumi Cloud](/docs/integrations/terraform/state-backend/) for details.
+Note that nothing about your deployed infrastructure has changed here; all we did was migrate your local state to Pulumi Cloud, and the process is identical whether you're moving from S3, Azure, or Google Cloud. From HCP Terraform or Terraform Enterprise, you [export the state and push it](/docs/integrations/terraform/state-backend/#migrate-from-hcp-terraform-terraform-cloud) instead. See [Store Terraform state in Pulumi Cloud](/docs/integrations/terraform/state-backend/) for details.
 
 Now hop over to the Pulumi Cloud console, choose **Stacks**, and you'll see your new stack in the list, along with its first update:
 
