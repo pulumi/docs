@@ -18,7 +18,7 @@ The infrastructure posture report is a monthly snapshot of how your organization
 
 The scan is read-only. It changes nothing in your infrastructure or your stacks, and it uses no new credentials. You don't need to assign the packs to a policy group first.
 
-The report summarizes policy findings. It is not a compliance audit.
+The report summarizes policy findings. It's not a compliance audit.
 
 ## Who can see the report
 
@@ -33,14 +33,14 @@ While the report is off, members don't see it. Admins still do, so they can turn
 1. Review the preview, which shows how many stacks the scan covers and which packs it checks them against.
 1. Select **Turn on**.
 
-The first scan starts right away, and the first report appears on the page when it finishes. After that, a new report is delivered by the 1st of every month. Turning on the report is recorded in the [audit log](/docs/administration/concepts/audit-logs/) with your name and the time.
+The first scan starts right away, and the first report appears on the page when it finishes. After that, a new report is delivered by the first of every month. Turning on the report is recorded in the [audit log](/docs/administration/concepts/audit-logs/) with your name and the time.
 
 If you select **Not now**, the report stays off and members don't see the page. An admin can turn it on at any time from the same page.
 
 If the first scan ends without a report, the page says why:
 
 - **Nothing to report yet:** your organization had no stacks to scan. The next monthly report covers any stacks you create.
-- **Your first report couldn't be prepared:** the scan couldn't evaluate enough of your stacks. The next scan tries again ahead of the 1st.
+- **Your first report couldn't be prepared:** the scan couldn't evaluate enough of your stacks. The next scan tries again before the first of the month.
 
 ## Read the report
 
@@ -48,11 +48,11 @@ The report opens with the scope of the scan:
 
 - **Stacks evaluated:** the stacks whose latest state was checked, with any that failed to evaluate or weren't evaluated.
 - **Resources evaluated:** the resources in those stacks.
-- **Rules run:** the rules in the Pulumi Best Practices packs, and the pack versions the scan used.
+- **Policies run:** the policies in the Pulumi Best Practices packs, and the pack versions the scan used.
 
 ### Summary and coverage
 
-The summary counts findings. A finding is one resource failing one rule, so a resource that fails the same rule more than once counts as one finding.
+The summary counts findings. A finding is one resource failing one policy, so a resource that fails the same policy more than once counts as one finding.
 
 Coverage is the percentage of evaluated resources with no findings. It's rounded down, so it shows 100% only when no resource has a finding.
 
@@ -60,20 +60,20 @@ The report covers resources managed in Pulumi stacks. It doesn't scan discovered
 
 ### Top issues
 
-Top issues group findings by rule and resource family, such as every `aws:s3` resource that fails the same rule. Groups are ranked by severity, then by how many resources they affect. Select **Show findings** on a group to see a sample of the affected resources, and open each finding in [Policy findings](/docs/discovery-governance/operations/policy-findings/), where you can assign and resolve it.
+Top issues group findings by policy and resource family, such as every `aws:s3` resource that fails the same policy. Groups are ranked by severity, then by how many resources they affect. Select **Show findings** on a group to see a sample of the affected resources, and open each finding in [Policy findings](/docs/discovery-governance/operations/policy-findings/), where you can assign and resolve it.
 
 Each report is a snapshot. It doesn't change as you resolve findings; the next month's report reflects the change.
 
 ### Past reports
 
-Use the report menu at the top of the page to open a past month's report. A past report shows each finding's resources as they were when it was delivered, so its findings may have changed since. Reports are kept for a year.
+Use the report menu at the top of the page to open a past month's report. A past report shows each finding's resources as they were at delivery, so its findings may have changed since. Reports are kept for a year.
 
 ### Export the report
 
 Select **Export** to download the report:
 
 - **Download CSV:** the report's scope, finding counts by severity, and top issues as a spreadsheet.
-- **Save as PDF:** a printable version of the report, with when it was exported and by whom.
+- **Save as PDF:** a printable version of the report, showing who exported it and when.
 
 ## Enable continuous monitoring
 
