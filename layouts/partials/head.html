@@ -121,7 +121,7 @@
         <script>
             (function () {
                 try {
-                    var pref = localStorage.getItem("pulumi-docs-theme") || "system";
+                    var pref = localStorage.getItem("pulumi-www-theme") || localStorage.getItem("pulumi-docs-theme") || "system";
                     var el = document.documentElement;
                     el.dataset.themePref = pref;
                     var dark =

@@ -93,14 +93,6 @@
          across every page in that section. */}}
     {{ partialCached "docs/menu-tree.html" (dict "currentSection" $currentSection "expandedIDs" $expandedIDs) $currentSection (delimit $expandedIDs ",") }}
 
-    {{/* Color-theme toggle, pinned to the bottom of the sidebar nav (after the
-         tree, which is flex:1 and scrolls). Gated to docs
-         so it never rides into the _default/section.html fallback that also pulls
-         this partial for non-docs synthesized list pages. */}}
-    {{ if eq $page.Section "docs" }}
-        {{ partial "docs/theme-toggle.html" . }}
-    {{ end }}
-
     {{/* Runs before first paint, because the cached tree can't know the current page. */}}
     <script>
         (function () {

@@ -858,14 +858,7 @@ html[data-theme="dark"] body.section-docs {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Sidebar theme toggle — pinned to the bottom of the docs nav. Three icon
-// buttons (sun / moon / monitor); the active one reflects data-theme-pref.
-// ---------------------------------------------------------------------------
-// Fallbacks on every property: docs/menu.html (which renders this toggle) is also
-// Hugo's _default/section.html fallback, so the markup can ride into a non-docs
-// synthesized list page where --docs-* is undefined. The render is gated to docs
-// in menu.html; these fallbacks keep it from looking broken if it ever leaks.
+// The sidebar theme toggle static/js/versioned-docs.js builds on archived CLI docs.
 .docs-theme-toggle {
     flex-shrink: 0;
     display: flex;

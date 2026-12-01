@@ -256,11 +256,12 @@
   // including here — is consistent and persists everywhere. CLI archives only (SDK generator
   // themes have no docs dark mode); idempotent.
   var THEME_KEY = "pulumi-docs-theme";
+  var SHARED_THEME_KEY = "pulumi-www-theme";
   var DARK_MQ = "(prefers-color-scheme: dark)";
 
   function readThemePref() {
     try {
-      var s = localStorage.getItem(THEME_KEY);
+      var s = localStorage.getItem(SHARED_THEME_KEY) || localStorage.getItem(THEME_KEY);
       if (s === "light" || s === "dark" || s === "system") return s;
     } catch (e) {
       /* storage blocked */
@@ -310,6 +311,7 @@
       b.innerHTML = o[2];
       b.addEventListener("click", function () {
         try {
+          localStorage.setItem(SHARED_THEME_KEY, o[0]);
           localStorage.setItem(THEME_KEY, o[0]);
         } catch (e) {
           /* storage blocked */
