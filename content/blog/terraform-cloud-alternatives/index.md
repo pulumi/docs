@@ -41,7 +41,7 @@ The details in this table come from each vendor's documentation and pricing page
 | [HCP Terraform](https://developer.hashicorp.com/terraform/cloud-docs) | Terraform | Managed | Sentinel, OPA, or Terraform policy | SaaS, with optional agents; Terraform Enterprise is self-hosted | Managed resources |
 | [Pulumi Cloud](/docs/integrations/terraform/) | Pulumi programs, and Terraform or OpenTofu configurations (remote runs use OpenTofu) | Managed | Python, TypeScript, or OPA Rego | SaaS or self-hosted | Edition price, managed resources, and workflow minutes |
 | [Spacelift](https://docs.spacelift.io/) | Terraform, OpenTofu, Terragrunt, Pulumi, CloudFormation, Kubernetes, Ansible | Managed or your own backend | OPA Rego | SaaS, with optional private workers; self-hosted on request | Plan, users, and workers |
-| [env zero](https://docs.envzero.com/) | Terraform, OpenTofu, Terragrunt, Pulumi, CloudFormation, Kubernetes, Helm, Ansible | Managed or your own backend | OPA Rego | SaaS, with optional self-hosted agents | Quote-based plans |
+| [env zero](https://docs.envzero.com/) | Terraform, OpenTofu, Terragrunt, Pulumi, CloudFormation, Kubernetes, Helm, Ansible | Managed or your own backend | OPA Rego | SaaS, with optional self-hosted agents | Runs (EZ Deploy) or cloud assets (EZ Control) |
 | [Scalr](https://docs.scalr.io/docs/introduction) | Terraform and OpenTofu, with Terragrunt as a wrapper | Managed, your own bucket, or your own backend | OPA Rego | SaaS, with optional self-hosted agents | Runs |
 | [Atlantis](https://www.runatlantis.io/) | Terraform and OpenTofu | Your own backend | Conftest | Self-hosted | Free (Apache 2.0); you pay for hosting |
 
@@ -69,7 +69,7 @@ Choose Pulumi Cloud if you want managed state and runs for Terraform today, and 
 
 ## Spacelift
 
-[Spacelift](https://spacelift.io/) is an orchestration platform that runs many infrastructure as code tools from one place, Pulumi included. Its Rego [policies](https://docs.spacelift.io/concepts/policy/) apply at several points in a run, such as login, plan, approval, and notification. Spacelift can hold [Terraform and OpenTofu state](https://docs.spacelift.io/vendors/terraform/state-management), or you can keep your own backend.
+[Spacelift](https://spacelift.io/) is an orchestration platform that runs many infrastructure as code tools from one place, [Pulumi](https://docs.spacelift.io/vendors/pulumi) included. Its Rego [policies](https://docs.spacelift.io/concepts/policy/) apply at several points in a run, such as login, plan, approval, and notification. Spacelift can hold [Terraform and OpenTofu state](https://docs.spacelift.io/vendors/terraform/state-management), or you can keep your own backend.
 
 The [Free plan](https://spacelift.io/pricing) includes two users, and Starter begins at $399 per month with 10 users and two public workers. [Drift detection](https://docs.spacelift.io/concepts/stack/drift-detection) needs the Business plan or higher and private workers.
 
@@ -77,9 +77,9 @@ Choose Spacelift if you run several tools and want one control plane across them
 
 ## env zero
 
-[env zero](https://www.env0.com/) (also written env0) automates Terraform, OpenTofu, Terragrunt, Pulumi, CloudFormation, Kubernetes, Helm, and Ansible. It focuses on self-service environments, with scheduling, time-to-live policies, cost monitoring, and [OPA approval policies](https://docs.envzero.com/guides/policies-governance/approval-policies). It also offers a [remote backend](https://docs.envzero.com/guides/admin-guide/remote-backend) and [drift detection](https://docs.envzero.com/guides/admin-guide/environments/drift-detection).
+[env zero](https://www.env0.com/) (also written env0) automates Terraform, OpenTofu, Terragrunt, Pulumi, CloudFormation, Kubernetes, Helm, and Ansible. It focuses on self-service environments, with [scheduling](https://docs.envzero.com/guides/admin-guide/environments/scheduling), [time-to-live policies](https://docs.envzero.com/guides/policies-governance/policy-ttl), [cost monitoring](https://docs.envzero.com/guides/cost-monitoring/cost-monitoring), and [OPA approval policies](https://docs.envzero.com/guides/policies-governance/approval-policies). It also offers a [remote backend](https://docs.envzero.com/guides/admin-guide/remote-backend) and [drift detection](https://docs.envzero.com/guides/admin-guide/environments/drift-detection).
 
-The [free tier](https://www.env0.com/pricing) covers up to 250 runs per month and 30 active environments. Paid plans are quoted by sales and don't charge per resource.
+The [free tier](https://www.env0.com/pricing) covers up to 250 runs per month and 30 active environments. EZ Deploy starts at $1,000 per month for 1,000 runs, billed annually. EZ Control, which adds a cloud asset inventory, is quoted on cloud assets.
 
 Choose env zero if developers need to create and expire their own environments within limits that a platform team sets.
 
@@ -87,7 +87,7 @@ Choose env zero if developers need to create and expire their own environments w
 
 [Scalr](https://docs.scalr.io/docs/introduction) is the closest to HCP Terraform in shape. It's a remote operations backend for Terraform and OpenTofu that's compatible with the HCP Terraform API, with workspaces, a private registry, OPA policies, and self-hosted agents. You can store state in Scalr or [in your own bucket](https://docs.scalr.io/docs/state-management).
 
-Scalr [charges $0.99 per run](https://scalr.com/pricing), with up to 50 runs per month free. Users, resources, and drift checks aren't billed.
+Scalr [charges $0.99 per run](https://scalr.com/pricing), with up to 50 runs per month free. Volume discounts apply. Users, resources, and scheduled drift checks aren't billed.
 
 Choose Scalr if you plan to stay on Terraform or OpenTofu and want a similar workflow with pricing based on runs.
 
@@ -95,7 +95,7 @@ Choose Scalr if you plan to stay on Terraform or OpenTofu and want a similar wor
 
 [Atlantis](https://www.runatlantis.io/guide/) is an open-source application that you host yourself. It listens for pull request webhooks, runs `terraform plan`, comments with the output, and applies when someone comments `atlantis apply`. It can check plans with [Conftest policies](https://www.runatlantis.io/docs/policy-checking), and it supports [OpenTofu](https://www.runatlantis.io/docs/terraform-versions) as well as Terraform.
 
-Atlantis doesn't [store state](https://www.runatlantis.io/docs/requirements), so you bring a remote backend, and you operate and secure the server.
+Atlantis doesn't [store state](https://www.runatlantis.io/docs/requirements#terraform-state), so you bring a remote backend, and you operate and secure the server.
 
 Choose Atlantis if pull request automation is the part you need, and you'd rather host a service than buy one.
 
@@ -104,7 +104,7 @@ Choose Atlantis if pull request automation is the part you need, and you'd rathe
 Moving a workspace to Pulumi Cloud changes its backend and leaves the resource code alone. You export the state from HCP Terraform and push it to the new backend:
 
 1. [Create a Pulumi Cloud account](https://app.pulumi.com/signup) and stop new runs in the HCP Terraform workspace.
-1. Back up the state:
+1. Back up the state with the Terraform version that the workspace uses, because [`terraform state pull`](https://developer.hashicorp.com/terraform/cli/commands/state/pull) upgrades its output to the state format of the local version:
 
     ```bash
     terraform state pull > hcp_state_backup.tfstate
@@ -124,6 +124,8 @@ Moving a workspace to Pulumi Cloud changes its backend and leaves the resource c
       }
     }
     ```
+
+    The workspace name maps to a Pulumi project and stack, joined by an underscore. For example, `networking_prod` creates a stack named `prod` in the `networking` project.
 
 1. Log in, initialize the backend, and push the state:
 
