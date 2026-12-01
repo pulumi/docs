@@ -612,6 +612,46 @@ function checkSeriesConsistency(series, tags, fullPath) {
 }
 
 /**
+ * Blog posts allowed to point `canonical_url` at another pulumi.com page. Only a
+ * post whose content moved wholesale into that page belongs here.
+ */
+const BLOG_INTERNAL_CANONICAL_ALLOWLIST = new Set(["esc-sync-with-iac"]);
+
+/**
+ * checkBlogCanonicalUrl fails a blog post whose `canonical_url` points at
+ * pulumi.com. A canonical tells search engines the post is a duplicate of the
+ * target, so the post drops out of the index, and Segment logs its page views
+ * under the target's path. `canonical_url` is only for syndicated posts, where
+ * it names the original off-site copy. See BLOGGING.md.
+ *
+ * @param {string} canonicalUrl The `canonical_url` front matter value.
+ * @param {string} fullPath The file's full path.
+ * @returns {string|null} An error message, or null.
+ */
+function checkBlogCanonicalUrl(canonicalUrl, fullPath) {
+    const isBlogPost =
+        fullPath.includes("/content/blog/") && path.basename(fullPath) === "index.md";
+    if (!isBlogPost || !canonicalUrl) {
+        return null;
+    }
+    const slug = path.basename(path.dirname(fullPath));
+    if (BLOG_INTERNAL_CANONICAL_ALLOWLIST.has(slug)) {
+        return null;
+    }
+    const value = String(canonicalUrl).trim();
+    let host = null;
+    try {
+        host = new URL(value).hostname.toLowerCase();
+    } catch (e) {
+        host = null;
+    }
+    if (host === null || host === "pulumi.com" || host.endsWith(".pulumi.com")) {
+        return `Blog post 'canonical_url' points at '${value}'. A canonical tells search engines this post is a duplicate of that page, which drops the post from search and logs its analytics under the other page. Use 'canonical_url' only for a syndicated post, set to the absolute URL of the original off-site copy; to send readers to the docs, link the docs page in the post instead. See BLOGGING.md`;
+    }
+    return null;
+}
+
+/**
  * Approximates Hugo's `anchorize` well enough to detect two session labels that
  * would collide into the same anchor (and so the same DOM key): lowercase, spaces
  * to hyphens, drop anything that isn't a word character or a hyphen.
@@ -1257,6 +1297,7 @@ function searchForMarkdown(paths) {
                     featureImageC2pa: checkFeatureImageC2pa(obj.feature_image, fullPath),
                     blogCategory: checkBlogCategory(obj.category, obj.categories, fullPath),
                     seriesConsistency: checkSeriesConsistency(obj.series, obj.tags, fullPath),
+                    blogCanonicalUrl: checkBlogCanonicalUrl(obj.canonical_url, fullPath),
                     eventSessions: checkEventSessions(obj, fullPath),
                     pulumiCloudFeature: checkPulumiCloudFeature(obj.pulumi_cloud_feature, obj.pulumi_cloud),
                     pulumiCloudShortcode: checkPulumiCloudShortcode(content),
@@ -1411,6 +1452,12 @@ function groupLintErrorOutput(result) {
                 lintErrors.push({
                     lineNumber: "File Header",
                     ruleDescription: frontMatterErrors.seriesConsistency,
+                });
+            }
+            if (frontMatterErrors.blogCanonicalUrl) {
+                lintErrors.push({
+                    lineNumber: "File Header",
+                    ruleDescription: frontMatterErrors.blogCanonicalUrl,
                 });
             }
             if (frontMatterErrors.eventSessions) {

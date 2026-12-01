@@ -16,7 +16,6 @@ tags:
     - features
 category: product
 schema_type: auto
-canonical_url: "https://www.pulumi.com/docs/administration/concepts/rbac/"
 related_posts:
     - organization-access-tokens
     - access-token-expiry-policy
