@@ -1,100 +1,58 @@
-#docs-main-nav {
+// Classes rather than inline utilities because the tree has hundreds of rows on every docs page.
+.docs-tree {
+    ul {
+        @apply m-0 flex list-none flex-col gap-0.5 p-0;
+    }
 
-    pulumi-docs-nav {
-        @apply text-sm block;
+    li {
+        @apply m-0;
+    }
 
-        ul {
-            @apply list-none;
-            padding-left: 0.9rem;
+    li > ul {
+        @apply mt-0.5 ml-3 border-l border-border pl-2;
+    }
 
-            li {
-                @apply my-0.5;
+    .docs-tree-section > ul {
+        @apply m-0 border-0 p-0;
+    }
 
-                a {
-                    @apply relative flex items-center text-gray-800 rounded no-underline transition-all;
-                    padding: 6px 12px;
+    li.expandable:not(.expanded) > ul {
+        @apply hidden;
+    }
 
-                    &.active {
-                        @apply bg-violet-200 text-violet-900;
-                    }
+    .docs-tree-link,
+    .docs-tree-toggle {
+        @apply flex w-full cursor-pointer items-start gap-1.5 rounded-md px-2 py-1 text-left text-sm leading-snug text-muted-foreground no-underline transition-colors hover:bg-muted hover:text-foreground;
+    }
 
-                    button {
-                        @apply hidden absolute text-center p-0 m-0 mb-0.5 left-0;
+    // Lines link text up with the label beside a toggle's caret (size-3 + gap-1.5).
+    .docs-tree-link {
+        @apply pl-[1.625rem];
+    }
 
-                        svg {
-                            @apply w-3.5 h-3.5;
-                        }
-                    }
+    .docs-tree-link[aria-current="page"] {
+        @apply bg-violet-background font-medium text-violet-primary;
+    }
 
-                    span {
-                        @apply pl-2;
-                    }
-                }
-
-                // Only apply hover to non-expandable (document) links
-                &:not(.expandable) a:hover {
-                    @apply bg-violet-100 text-violet-800;
-
-                    i {
-                        @apply text-violet-900;
-                    }
-                }
-
-                > ul {
-                    @apply hidden;
-                }
-
-                &.expanded {
-                    > a {
-                        @apply text-violet-800;
-
-                        > button {
-                            > svg {
-                                rotate: 90deg;
-                                transition: rotate .1s;
-                            }
-                        }
-
-                        > span {
-                            @apply font-semibold;
-                        }
-                    }
-
-                    > ul {
-                        @apply block;
-                    }
-                }
-
-                &.expandable {
-                    > a {
-                        > button {
-                            @apply block;
-                        }
-                    }
-
-                    // Add bold on hover for collapsed expandable items
-                    &:not(.expanded):hover > a > span {
-                        @apply font-semibold;
-                    }
-                }
-            }
+    .docs-tree-toggle {
+        > svg {
+            @apply mt-[0.3125rem] size-3 shrink-0 text-muted-foreground transition-transform;
         }
 
-        // Hide the root item in the list, as we don't want to show it. (We
-        // only want to show the items that belong to that menu.)
-        > ul {
-            padding-left: 0 !important;
+        &[aria-expanded="true"] {
+            @apply font-medium;
 
-            > li {
-                > button, > a {
-                    display: none !important;
-                }
-
-                > ul {
-                    display: block !important;
-                    padding-left: 0 !important;
-                }
+            > svg {
+                @apply rotate-90;
             }
         }
+    }
+
+    .docs-tree-toggle.is-active-parent {
+        @apply font-semibold text-foreground;
+    }
+
+    .docs-tree-external {
+        @apply ml-1 size-3 self-center text-muted-foreground;
     }
 }

@@ -85,6 +85,11 @@ body.section-docs {
     color: var(--docs-fg);
 }
 
+// Dark scrollbars and native form controls.
+html[data-theme="dark"] {
+    color-scheme: dark;
+}
+
 // Dark — override only. Re-points the semantic aliases to their dark steps.
 html[data-theme="dark"] body.section-docs {
     --background: var(--color-service-black);
@@ -131,6 +136,8 @@ html[data-theme="dark"] body.section-docs {
     // `text-violet-primary` / `bg-violet-primary` / `border-violet-primary`
     // utility in docs at once — icons, links, accents, focus rings.
     --color-violet-primary: var(--color-violet-300);
+    --color-violet-muted: var(--color-violet-800);
+    --color-violet-background: var(--color-violet-950);
 }
 
 // Replaces the service-black from shared/_base.scss; layered so utility colors still win.
@@ -157,28 +164,6 @@ html[data-theme="dark"] body.section-docs {
         p a:not(.btn):hover,
         ul li a[href]:hover {
             color: var(--color-violet-200);
-        }
-    }
-
-    // Left sidebar menu (the pulumi-docs-nav tree — see components/_docs-nav.scss,
-    // whose links use @apply text-gray-800 / text-violet-800 / bg-violet-200, etc.).
-    #docs-main-nav pulumi-docs-nav {
-        ul li a {
-            color: var(--docs-fg-muted);
-
-            &.active {
-                background-color: color-mix(in oklch, var(--color-violet-300) 18%, transparent);
-                color: var(--color-white);
-            }
-        }
-
-        ul li:not(.expandable) a:hover {
-            background-color: color-mix(in oklch, var(--color-violet-300) 12%, transparent);
-            color: var(--docs-fg);
-        }
-
-        ul li.expanded > a {
-            color: var(--color-violet-300);
         }
     }
 

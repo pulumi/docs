@@ -12,9 +12,6 @@
     // Do NOT change detachedMediaQuery — /docs shares the same autocomplete code.
     .aa-DetachedSearchButton {
         @extend .btn, .btn-icon, .btn-ghost;
-        // gap-0 (the `!` beats .btn's inherited gap-1, which imports after this
-        // file): the button also holds a zero-width `.aa-DetachedSearchButtonQuery`
-        // flex item, and gap-1 between it and the icon nudges the icon off-center.
         @apply size-9 gap-0! border-transparent bg-transparent p-0 shadow-none;
 
         &:focus:not(:focus-visible) {
@@ -36,8 +33,8 @@
             }
         }
 
-        // Placeholder text: hidden on the icon-only button.
-        .aa-DetachedSearchButtonPlaceholder {
+        .aa-DetachedSearchButtonPlaceholder,
+        .aa-DetachedSearchButtonQuery {
             @apply hidden;
         }
     }
