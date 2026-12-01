@@ -38,7 +38,7 @@ scopes:
     "agent_automations:read":
       note: Also grants viewing access to the tasks these automations start. See [teammate access](/docs/ai/agents/permissions/#give-teammates-access).
     "agent_automations:update":
-      note: Also grants replying to and approving the tasks these automations start.
+      note: Also grants replying to and approving the tasks these automations start, together with `agent_task:create`.
     "agent_definitions:create":
       note: See [Create an agent](/docs/ai/agents/configure/).
     "agent_task:create":
@@ -66,4 +66,4 @@ permission_sets:
   # insights_account:create.
   org-settings-standard:
     description: Member-level organization access. Everything `Read Only` allows, plus creating environments and using deployments, integrations, services, and resources. Excludes billing and member or organization admin settings.
-    note: Whether members can create stacks, teams, and cloud accounts is governed by the organization-wide capability settings, not this permission set. It also grants `agent_task:create`, which lets the holder start Neo tasks, and the scopes that manage Neo automations and custom agents. Build a read-only role on `Read Only`, not `Standard`.
+    note: Whether members can create stacks, teams, and cloud accounts is governed by the organization-wide capability settings, not this permission set. It also grants `agent_task:create`, which lets the holder start Neo tasks, the four `agent_automations` scopes, and `agent_definitions:create`. Build a read-only role on `Read Only`, not `Standard`.
