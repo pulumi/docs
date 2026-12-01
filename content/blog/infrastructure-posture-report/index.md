@@ -56,7 +56,7 @@ Pulumi IaC lets you define your cloud resources in code, and [Pulumi Policies](/
 
 Teams often ask us some version of the same question: how does our infrastructure measure up against Pulumi's best practices?
 
-Until now, getting an answer took some setup. We've made it even simpler to opt-in and learn more about how your infrastructure aligns with Pulumi Best Practices policies. The posture report is structured to highlight areas that warrant further investigation, and use Pulumi Agents to investigate and remediate issues. It summarizes policy findings against Pulumi's own best practices, which makes it a great starting point for a conversation about infrastructure risk.
+Until now, getting an answer took some setup. We've made it simpler to opt in and learn how your infrastructure aligns with Pulumi Best Practices policies. The posture report highlights areas that warrant further investigation, which you can hand to Pulumi Neo to investigate and remediate. It summarizes policy findings against Pulumi's own best practices, which makes it a great starting point for a conversation about infrastructure risk.
 
 ## What does the report check?
 
