@@ -166,3 +166,66 @@ test("announces each distinct wedged run once", () => {
     assert.match(lines.join("\n"), /23509983446/);
     assert.match(lines.join("\n"), /32907599016/);
 });
+
+// Ghosts: runs stuck `queued` with zero jobs. These must be dropped well before the
+// 48-hour bound, and nothing that might be a real run may be dropped with them.
+const { ghostCandidates, ghostMinAgeMs } = require("./await-in-progress.js");
+
+function queued(overrides = {}) {
+    return run({ status: "queued", run_started_at: ago(ghostMinAgeMs + HOUR), ...overrides });
+}
+
+test("drops the real ghost run from 2026-12-01: queued, 0 jobs, past the hour", () => {
+    const ghost = queued({ id: 46595888111 });
+    const live = run({ id: 46737886157 });
+    const kept = dropStaleRuns([ghost, live], NOW, () => {}, new Set(), new Map([[46595888111, 0]]));
+    assert.deepEqual(kept.map(r => r.id), [46737886157]);
+});
+
+test("keeps a queued run with no jobs that is inside the hour", () => {
+    const young = queued({ run_started_at: ago(ghostMinAgeMs - 60 * 1000) });
+    const kept = dropStaleRuns([young], NOW, () => {}, new Set(), new Map([[young.id, 0]]));
+    assert.equal(kept.length, 1, "a run this young may still be expanding its jobs");
+});
+
+test("keeps an old queued run that has jobs", () => {
+    // Waiting for a runner looks like this, and that run will hold the stack.
+    const waiting = queued();
+    const kept = dropStaleRuns([waiting], NOW, () => {}, new Set(), new Map([[waiting.id, 1]]));
+    assert.equal(kept.length, 1, "jobs mean the run is real");
+});
+
+test("keeps an old queued run whose job count is unknown", () => {
+    const unknown = queued();
+    const kept = dropStaleRuns([unknown], NOW, () => {}, new Set(), new Map());
+    assert.equal(kept.length, 1, "a failed jobs lookup must not cause a skip");
+});
+
+test("never treats a non-queued run as a ghost", () => {
+    const runs = ["in_progress", "waiting"].map((status, i) => queued({ id: i + 1, status }));
+    const counts = new Map(runs.map(r => [r.id, 0]));
+    const kept = dropStaleRuns(runs, NOW, () => {}, new Set(), counts);
+    assert.equal(kept.length, 2);
+});
+
+test("only queued runs past the hour are ghost candidates", () => {
+    const runs = [
+        queued({ id: 1 }),
+        queued({ id: 2, run_started_at: ago(5 * 60 * 1000) }),
+        queued({ id: 3, status: "in_progress" }),
+        queued({ id: 4, run_started_at: "not a date" }),
+    ];
+    assert.deepEqual(ghostCandidates(runs, NOW).map(r => r.id), [1]);
+});
+
+test("announces a ghost once, naming it and its job count", () => {
+    const { lines, log } = capture();
+    const warned = new Set();
+    const ghost = queued({ id: 46595888111 });
+    for (let poll = 0; poll < 3; poll++) {
+        dropStaleRuns([ghost], NOW, log, warned, new Map([[ghost.id, 0]]));
+    }
+    assert.equal(lines.length, 1);
+    assert.match(lines[0], /46595888111/);
+    assert.match(lines[0], /0 jobs/);
+});
