@@ -25,7 +25,7 @@ Pulumi Cloud's capabilities for teams include [Pulumi Deployments](/docs/deploym
 
 ## What is HCP Terraform?
 
-HCP Terraform is HashiCorp's managed service for running Terraform. It stores Terraform state, runs `terraform plan` and `terraform apply` remotely through CLI-driven, VCS-driven, or API-driven workflows, and organizes infrastructure into workspaces grouped by project. It includes a private registry for modules and providers, policy enforcement with Sentinel, Open Policy Agent, or HCL-based Terraform policy, dynamic provider credentials for AWS, Azure, Google Cloud, and other platforms, and self-hosted agents for running operations inside private networks. [Terraform Enterprise](https://developer.hashicorp.com/terraform/enterprise) is the self-hosted distribution of the same product.
+[HCP Terraform](https://developer.hashicorp.com/terraform/cloud-docs/overview) is HashiCorp's managed service for running Terraform. It stores Terraform state, runs `terraform plan` and `terraform apply` remotely through CLI-driven, VCS-driven, or API-driven workflows, and organizes infrastructure into workspaces grouped by project. It includes a private registry for modules and providers, [policy enforcement](https://developer.hashicorp.com/terraform/cloud-docs/policy-enforcement) with Sentinel, Open Policy Agent, or HCL-based Terraform policy, dynamic provider credentials for AWS, Azure, Google Cloud, and other platforms, and self-hosted agents for running operations inside private networks. [Terraform Enterprise](https://developer.hashicorp.com/terraform/enterprise) is the self-hosted distribution of the same product.
 
 HCP Terraform is priced by Resources Under Management (RUM), the number of resources tracked in the state files it manages. Its Free tier covers up to 500 managed resources per organization; HashiCorp retired the older user-based Free plan on March 31, 2026. <!-- verified: 2026-08 -->
 
@@ -134,7 +134,7 @@ These paths can be taken independently or combined, and none require the ones af
 To move a workspace from HCP Terraform, you export its state and push it to Pulumi Cloud; `terraform init -migrate-state` doesn't cover this case. These steps move one workspace and leave your resource code unchanged:
 
 1. [Create a Pulumi Cloud account](https://app.pulumi.com/signup), and stop new runs in the HCP Terraform workspace so that its state doesn't change during the move.
-1. Back up the state with the Terraform version that the workspace uses:
+1. Back up the state with the Terraform version that the workspace uses, because [`terraform state pull`](https://developer.hashicorp.com/terraform/cli/commands/state/pull) upgrades its output to the state format of the local version:
 
     ```bash
     terraform state pull > hcp_state_backup.tfstate
@@ -154,6 +154,8 @@ To move a workspace from HCP Terraform, you export its state and push it to Pulu
       }
     }
     ```
+
+    The workspace name maps to a Pulumi project and stack, joined by an underscore. For example, `networking_prod` creates a stack named `prod` in the `networking` project.
 
 1. Authenticate, initialize the backend, and push the state:
 

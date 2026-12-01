@@ -104,7 +104,7 @@ There are several common paths for migrating from CDKTF to Pulumi, and they can 
 
 1. **Use Terraform/CDKTF state alongside Pulumi.** Pulumi can [reference local or remote Terraform state](/docs/iac/guides/migration/migrating-to-pulumi/from-terraform/) — including the state produced by a CDKTF deployment — from a Pulumi program. This lets you continue managing a subset of your infrastructure with CDKTF (or Terraform) while incrementally moving the rest to Pulumi.
 1. **Consume Terraform modules directly.** Pulumi can [reference Terraform modules directly](/docs/integrations/terraform/modules/) by generating language-specific SDKs on demand, so existing module investment is preserved.
-1. **Convert with `pulumi convert --from terraform`.** Run `cdktf synth --hcl` to produce HCL, then convert that HCL to Pulumi with `pulumi convert --from terraform`. For state, [`pulumi-terraform-migrate`](https://github.com/pulumi/pulumi-tool-terraform-migrate) translates Terraform state into Pulumi state.
+1. **Convert with `pulumi convert --from terraform`.** Run [`cdktf synth --hcl`](https://developer.hashicorp.com/terraform/cdktf/cli-reference/commands) to produce HCL, then convert that HCL to Pulumi with `pulumi convert --from terraform`. For state, [`pulumi-terraform-migrate`](https://github.com/pulumi/pulumi-tool-terraform-migrate) translates Terraform state into Pulumi state.
 1. **Import existing resources.** [`pulumi import`](/docs/iac/guides/migration/import/) and the [`import` resource option](/docs/iac/concepts/resources/options/import/) bring already-provisioned resources under Pulumi management and generate the corresponding code in your chosen language.
 1. **Automated migration with Pulumi Neo (recommended).** [Pulumi Neo](/product/neo/) automates code conversion and state migration, then runs `pulumi preview` to verify zero changes before you commit. See [Migrating from Terraform/CDKTF to Pulumi](/docs/iac/guides/migration/migrating-to-pulumi/from-terraform/).
 
@@ -140,7 +140,7 @@ The following steps use the CLI to convert one CDKTF stack named `dev` to TypeSc
     pulumi import --from terraform --out ./imported.ts ./terraform.dev.tfstate
     ```
 
-1. Update the program to match the imported resources, using the generated `imported.ts` as a reference. `pulumi import` marks resources as [protected](/docs/iac/concepts/resources/options/protect/), so add the `protect` option to your program or the next preview shows a change.
+1. Update the program to match the imported resources, using the generated `imported.ts` as a reference. [`pulumi import`](/docs/iac/cli/commands/pulumi_import/) marks resources as [protected](/docs/iac/concepts/resources/options/protect/) by default and writes the `protect` option into the generated code. Keep that option in your program, or the next preview shows a change.
 1. Run `pulumi preview`, and continue to adjust the program until it reports no changes.
 
 The [CDKTF to Pulumi example](https://github.com/pulumi/cdktf-to-pulumi-example) applies these steps to a two-stack AWS project. For more options, see [Migrating from Terraform or CDKTF to Pulumi](/docs/iac/guides/migration/migrating-to-pulumi/from-terraform/).
