@@ -16,16 +16,46 @@
 // Light — the default baseline. These equal the colors the docs already render,
 // so light mode is unchanged.
 body.section-docs {
-    --docs-bg: var(--color-white);
-    --docs-bg-alt: var(--color-violet-50);
-    --docs-surface: var(--color-gray-100);
-    --docs-fg: var(--color-service-black);
-    --docs-fg-muted: var(--color-gray-700);
-    --docs-border: var(--color-gray-200);
-    --docs-link: var(--color-violet-primary);
-    --docs-card: var(--color-white);
-    --docs-card-border: var(--color-gray-200);
-    --docs-ring: var(--color-violet-700);
+    // Same values as marketing-web's packages/ui/src/styles/globals.css.
+    --background: var(--color-white);
+    --background-alt: var(--color-violet-50);
+    --background-muted: var(--color-gray-50);
+    --foreground: var(--color-gray-950);
+    --card: var(--color-white);
+    --card-foreground: var(--color-gray-950);
+    --popover: var(--color-white);
+    --popover-foreground: var(--color-gray-950);
+    --primary: var(--color-violet-700);
+    --primary-foreground: var(--color-white);
+    --secondary: var(--color-gray-100);
+    --secondary-foreground: var(--color-gray-900);
+    --muted: var(--color-gray-100);
+    --muted-foreground: var(--color-gray-800);
+    --accent: var(--color-gray-100);
+    --accent-foreground: var(--color-gray-900);
+    --destructive: var(--color-red-800);
+    --destructive-foreground: var(--color-red-100);
+    --warning: var(--color-yellow-800);
+    --warning-foreground: var(--color-yellow-100);
+    --success: var(--color-green-800);
+    --success-foreground: var(--color-green-100);
+    --info: var(--color-blue-800);
+    --info-foreground: var(--color-blue-100);
+    --border: var(--color-gray-200);
+    --input: var(--color-gray-300);
+    --input-ring: var(--color-violet-800);
+    --ring: var(--color-violet-700);
+
+    --docs-bg: var(--background);
+    --docs-bg-alt: var(--background-alt);
+    --docs-surface: var(--muted);
+    --docs-fg: var(--foreground);
+    --docs-fg-muted: var(--muted-foreground);
+    --docs-border: var(--border);
+    --docs-link: var(--primary);
+    --docs-card: var(--card);
+    --docs-card-border: var(--border);
+    --docs-ring: var(--ring);
 
     // Code chrome (--chrome-bg/-border/-border-hover/-dots) — the light-mode violet
     // tint now lives as a SITE-WIDE default on `body` in components/_chooser.scss, so
@@ -55,16 +85,34 @@ body.section-docs {
 
 // Dark — override only. Re-points the semantic aliases to their dark steps.
 html[data-theme="dark"] body.section-docs {
-    --docs-bg: var(--color-service-black);
-    --docs-bg-alt: var(--color-violet-950);
-    --docs-surface: var(--color-gray-900);
-    --docs-fg: var(--color-gray-50);
-    --docs-fg-muted: var(--color-gray-300);
-    --docs-border: var(--color-gray-800);
-    --docs-link: var(--color-violet-300);
-    --docs-card: var(--color-service-black);
-    --docs-card-border: var(--color-gray-800);
-    --docs-ring: var(--color-violet-300);
+    --background: var(--color-service-black);
+    --background-alt: var(--color-violet-950);
+    --background-muted: var(--color-black);
+    --foreground: var(--color-gray-50);
+    --card: var(--color-service-black);
+    --card-foreground: var(--color-gray-50);
+    --popover: var(--color-service-black);
+    --popover-foreground: var(--color-gray-50);
+    --primary: var(--color-violet-300);
+    --primary-foreground: var(--color-violet-950);
+    --secondary: var(--color-gray-900);
+    --secondary-foreground: var(--color-gray-50);
+    --muted: var(--color-gray-900);
+    --muted-foreground: var(--color-gray-200);
+    --accent: var(--color-gray-900);
+    --accent-foreground: var(--color-gray-50);
+    --destructive: var(--color-red-200);
+    --destructive-foreground: var(--color-red-950);
+    --warning: var(--color-yellow-200);
+    --warning-foreground: var(--color-yellow-950);
+    --success: var(--color-green-200);
+    --success-foreground: var(--color-green-950);
+    --info: var(--color-blue-200);
+    --info-foreground: var(--color-blue-950);
+    --border: var(--color-gray-800);
+    --input: var(--color-gray-700);
+    --input-ring: var(--color-violet-200);
+    --ring: var(--color-violet-300);
 
     --code-inline-bg: var(--color-gray-900);
 
@@ -81,6 +129,13 @@ html[data-theme="dark"] body.section-docs {
     // `text-violet-primary` / `bg-violet-primary` / `border-violet-primary`
     // utility in docs at once — icons, links, accents, focus rings.
     --color-violet-primary: var(--color-violet-300);
+}
+
+// Replaces the service-black from shared/_base.scss; layered so utility colors still win.
+@layer base {
+    body.section-docs :where(main, h1, h2, h3, h4, h5, h6, p) {
+        color: var(--foreground);
+    }
 }
 
 // ---------------------------------------------------------------------------

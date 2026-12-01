@@ -167,7 +167,6 @@ $sitenav-offset: calc($sitenav-height + 16px);
     @import "container";
     @import "copy-button";
     @import "docs/docs-main";
-    @import "docs/main-nav";
     @import "docs/docs-home";
     @import "customer-logo";
     @import "marketing/developer-advocates";
@@ -192,7 +191,6 @@ $sitenav-offset: calc($sitenav-height + 16px);
     @import "marketing/product";
     @import "responsive-video";
     @import "marketing/pulumi-up";
-    @import "search";
     @import "section-nav";
     // NOTE: marketing/shape-backgrounds intentionally removed
     @import "marketing/signup";

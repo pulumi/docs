@@ -103,42 +103,4 @@ handleResize();
             packageCardBackground.style.background = packageCardCheckbox.checked ? "#fff" : "#f9f9f9";
         });
     }
-
-    function loadContentWidthState() {
-        const contentWidthState = window.localStorage.getItem("content-width-state");
-        if (contentWidthState === "expanded") {
-            expandContentWidth();
-        } else {
-            collapseContentWidth();
-        }
-    }
-
-    const collapseContentButton = document.getElementById("collapse-content-button");
-    const expandContentButton = document.getElementById("expand-content-button");
-
-    function expandContentWidth() {
-        document.querySelectorAll(".docs-main-content").forEach(el => {
-            el.classList.add("docs-content-width-expanded");
-            if (window.location.pathname.startsWith("/registry")) {
-                el.classList.add("expand-registry");
-            }
-        });
-        collapseContentButton?.classList.remove("hide");
-        expandContentButton?.classList.add("hide");
-        window.localStorage.setItem("content-width-state", "expanded");
-    }
-
-    function collapseContentWidth() {
-        document.querySelectorAll(".docs-main-content").forEach(el => {
-            el.classList.remove("docs-content-width-expanded");
-        });
-        collapseContentButton?.classList.add("hide");
-        expandContentButton?.classList.remove("hide");
-        window.localStorage.setItem("content-width-state", "collapsed");
-    }
-
-    expandContentButton?.addEventListener("click", expandContentWidth);
-    collapseContentButton?.addEventListener("click", collapseContentWidth);
-
-    loadContentWidthState();
 })();

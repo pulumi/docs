@@ -91,6 +91,7 @@ body.section-registry {
         z-index: 2;
 
         .docs-main-nav {
+            scroll-behavior: smooth;
             border: none;
             display: flex;
             flex-direction: column;
@@ -299,22 +300,6 @@ body.section-registry {
         position: relative;
         min-width: 0;
 
-        .docs-content-width-expanded {
-            @media (min-width: 1526px) {
-                max-width: 1200px !important;
-                &.expand-registry {
-                    width: 100%;
-                    max-width: 1200px !important;
-                }
-            }
-        }
-
-        .docs-content-width-collapsed {
-            @media (min-width: 1526px) {
-                max-width: 700px !important;
-            }
-        }
-
         .docs-main-content {
             min-width: 0;
             flex-shrink: 1;
@@ -364,8 +349,7 @@ body.section-registry {
         }
 
         body.section-docs & .docs-main-content:not(:has(.docs-home)) {
-            // !important to win over a saved .docs-content-width-expanded state.
-            max-width: 56rem !important;
+            max-width: 56rem;
         }
 
         @media (min-width: 1280px) {

@@ -28,14 +28,6 @@ section.docs-home {
             @apply max-w-2xl;
         }
 
-        @include screen-xxl {
-            .docs-content-width-expanded & {
-                p {
-                    @apply max-w-2xl;
-                }
-            }
-        }
-
         &.header-wide p {
             max-width: 64rem;
         }
