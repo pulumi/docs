@@ -4,25 +4,25 @@
   group: Start
 - menu: iac
   label: Infrastructure as code
-  group: Platform
+  group: Capabilities
 - menu: ai
   label: Infrastructure AI
-  group: Platform
+  group: Capabilities
 - menu: deployments
   label: Deployments & workflows
-  group: Platform
+  group: Capabilities
 - menu: delivery
   label: Delivery
-  group: Platform
+  group: Capabilities
 - menu: esc
   label: Secrets & configuration (ESC)
-  group: Platform
+  group: Capabilities
 - menu: discovery-governance
   label: Discovery & governance
-  group: Platform
+  group: Capabilities
 - menu: idp
   label: Internal developer platform
-  group: Platform
+  group: Capabilities
 - menu: administration
   label: Administration
   group: Manage

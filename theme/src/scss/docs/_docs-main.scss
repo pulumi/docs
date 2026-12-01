@@ -1,71 +1,13 @@
-.docs-list-main .docs-main-content,
-body.section-registry {
-    h1 {
-        margin: 16px 0;
-    }
-
+.docs-list-main .docs-main-content {
     div.special-h1 {
         display: inline-block;
 
         > h1 {
-            margin-top: 0;
+            margin: 0 0 16px;
         }
     }
 
     section.docs-content {
-        h1, h2, h3, h4, h5, h6 {
-            scroll-margin-top: 1.5rem;
-        }
-
-        h2, h3, h4, h5, h6 {
-            margin: 18px 0 !important;
-        }
-
-        h1 + h2,
-        h2 + h2,
-        h2 + h3,
-        h3 + h3,
-        h3 + h4,
-        h4 + h4,
-        h5 + h6,
-        h5 + h5,
-        h6 + h6 {
-            margin-top: 0 !important;
-        }
-
-        h1 {
-            margin: 16px 0;
-        }
-
-        p {
-            font-family: 'Inter';
-            font-weight: 400;
-            font-size: 16px;
-            color: var(--docs-fg, var(--color-gray-950));
-            padding: 0 0 12px 0;
-            margin: 0;
-            line-height: 1.6;
-        }
-
-        table {
-            margin-bottom: 16px;
-        }
-
-        ul {
-            margin-bottom: 1.5rem;
-        }
-
-        p a:not(.btn),
-        ul li a[href]  {
-            color: var(--docs-link, var(--color-violet-primary));
-
-            &:hover {
-                color: var(--color-violet-800);
-                text-decoration: underline;
-                text-underline-offset: 2px;
-            }
-        }
-
         div.highlight pre,
         code,
         .font-mono {
@@ -73,15 +15,8 @@ body.section-registry {
             font-weight: 400;
         }
 
-        h1,
-        h2,
-        h3,
-        h4,
-        h5,
-        h6 {
-            code {
-                font-weight: inherit;
-            }
+        :is(h1, h2, h3, h4, h5, h6) code {
+            font-weight: inherit;
         }
     }
 }

@@ -1,0 +1,154 @@
+// From marketing-web's markdown prose.css; :where() keeps it at one class so shortcode styles win.
+.docs-content {
+    @apply text-base leading-[1.75] text-foreground;
+
+    :where(p) {
+        @apply my-[1.25em] p-0 text-base leading-[1.75] text-pretty text-foreground;
+    }
+
+    > :where(:first-child) {
+        @apply mt-0;
+    }
+
+    > :where(:last-child) {
+        @apply mb-0;
+    }
+
+    :where(h1, h2, h3, h4, h5, h6) {
+        @apply font-display leading-[1.1] font-semibold tracking-tighter text-balance text-foreground;
+        scroll-margin-top: 1.5rem;
+    }
+
+    :where(h1, h2, h3, h4, h5, h6) :where(code) {
+        letter-spacing: normal;
+    }
+
+    :where(h1) {
+        @apply mt-0 mb-[0.9em] text-3xl md:text-4xl;
+    }
+
+    :where(h2) {
+        @apply mt-[1.75em] mb-[0.75em] text-2xl md:text-3xl;
+        clear: both;
+    }
+
+    :where(h3) {
+        @apply mt-[1.6em] mb-[0.6em] text-xl md:text-2xl;
+    }
+
+    :where(h4) {
+        @apply mt-[1.5em] mb-[0.5em] text-lg md:text-xl;
+    }
+
+    :where(h5) {
+        @apply mt-[1.5em] mb-[0.5em] text-base md:text-lg;
+    }
+
+    :where(h6) {
+        @apply mt-[1.5em] mb-[0.5em] text-sm md:text-base;
+    }
+
+    // Violet on gray-950 is only 1.8:1, so body links need an underline (WCAG 1.4.1).
+    :where(a:not(.btn, .anchorjs-link)) {
+        @apply break-words text-primary underline decoration-primary/35 underline-offset-[3px] transition-colors hover:decoration-current;
+    }
+
+    :where(strong, b) {
+        @apply font-semibold;
+    }
+
+    :where(code:not(pre code)) {
+        @apply rounded-sm px-[0.35em] py-[0.1em] font-mono text-[0.875em] font-normal;
+        background-color: var(--code-inline-bg);
+    }
+
+    :where(kbd) {
+        @apply rounded-sm border border-b-2 border-border bg-muted px-[0.4em] py-[0.1em] font-mono text-[0.8em];
+    }
+
+    :where(mark) {
+        @apply rounded-sm bg-yellow-100 px-[0.2em] py-[0.1em] text-foreground dark:bg-yellow-900;
+    }
+
+    :where(ul, ol) {
+        @apply my-[1.25em] ps-[1.5em];
+    }
+
+    :where(ul) {
+        @apply list-disc;
+    }
+
+    :where(ol) {
+        @apply list-decimal;
+    }
+
+    :where(ul ul) {
+        list-style-type: circle;
+    }
+
+    :where(ul ul ul) {
+        list-style-type: square;
+    }
+
+    :where(ul ul, ul ol, ol ul, ol ol) {
+        @apply my-[0.5em];
+    }
+
+    :where(li) {
+        @apply my-[0.5em] leading-[1.65];
+    }
+
+    :where(li)::marker {
+        @apply text-muted-foreground;
+    }
+
+    :where(li > p) {
+        @apply my-[0.3125em] leading-[1.65];
+    }
+
+    :where(blockquote) {
+        @apply mx-0 my-[1.25em] rounded-e-sm border-s-4 border-gray-300 bg-gray-50 px-[1em] py-[0.25em] text-base dark:border-gray-700 dark:bg-gray-950;
+    }
+
+    :where(blockquote p) {
+        @apply my-[0.75em];
+    }
+
+    :where(.highlight) {
+        @apply my-[1.5em];
+    }
+
+    // .highlight is a flex row (code + copy button), so the pre's own margin wouldn't collapse.
+    :where(.highlight > pre) {
+        @apply mb-0;
+    }
+
+    :where(img, video) {
+        @apply rounded-md;
+    }
+
+    :where(figure) {
+        @apply mx-0 my-[2em];
+    }
+
+    :where(figcaption) {
+        @apply mt-[0.75em] text-[0.875em] text-muted-foreground not-italic;
+    }
+
+    :where(hr) {
+        @apply my-[3em] border-0 border-t border-border;
+    }
+
+    // Notes carry their own padding, so their first and last paragraphs shouldn't add margin.
+    :where(.note .content) :where(p) {
+        @apply my-[0.75em];
+    }
+
+    :where(.note .content > :first-child) {
+        @apply mt-0;
+    }
+
+    :where(.note .content > :last-child) {
+        @apply mb-0;
+    }
+}
