@@ -189,7 +189,6 @@ $sitenav-offset: calc($sitenav-height + 16px);
     @import "notes";
     @import "github-card";
     @import "neo-card";
-    @import "docs/packages";
     @import "marketing/product";
     @import "responsive-video";
     @import "marketing/pulumi-up";
@@ -198,7 +197,6 @@ $sitenav-offset: calc($sitenav-height + 16px);
     @import "marketing/signup";
     @import "marketing/workshop-signup";
     @import "marketing/slot-machine";
-    @import "docs/registry";
     @import "tables";
     @import "tiles";
     @import "toggle";
@@ -304,11 +302,6 @@ $sitenav-offset: calc($sitenav-height + 16px);
             @apply sticky self-start overflow-y-auto;
             max-height: 90vh;
             top: $sitenav-offset;
-
-            // Registry's nav isn't sticky, so we don't need to position sidebars in relation to it.
-            .section-registry & {
-                @apply top-8;
-            }
         }
     }
 

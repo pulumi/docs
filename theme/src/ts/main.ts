@@ -19,7 +19,6 @@ import "./code-tabbed";
 import "./code-snippets-dropdown";
 import "./resources";
 import "./event-sessions";
-import "./packages";
 import "./support-form";
 import "./developer-advocates";
 import "./docs-main";

@@ -187,3 +187,10 @@ document.querySelectorAll<HTMLElement>("[data-os-tabs]").forEach(group => {
         select(detected);
     }
 });
+
+const topButton = document.querySelector<HTMLElement>("[data-top-button]");
+if (topButton) {
+    const update = () => topButton.toggleAttribute("data-visible", window.scrollY > 2500);
+    window.addEventListener("scroll", update, { passive: true });
+    update();
+}

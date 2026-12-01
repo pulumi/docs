@@ -21,12 +21,6 @@
     }
 }
 
-.docs-list-main {
-    pulumi-top-button .btn {
-        background-color: var(--docs-bg, var(--color-white));
-    }
-}
-
 .docs-toc-list {
     @apply m-0 flex list-none flex-col gap-2 p-0 text-sm;
 

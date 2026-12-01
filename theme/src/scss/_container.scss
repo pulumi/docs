@@ -8,8 +8,7 @@
     @include container-2xl();
 }
 
-.section-docs,
-.section-registry {
+.section-docs {
     .container,
     .header-container nav {
         @include container-2xl();
