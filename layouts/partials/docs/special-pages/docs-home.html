@@ -18,7 +18,7 @@
         </div>
         {{ end }}
         {{ range where .Params.sections "type" "get-started" }}
-            <div class="mt-4 flex flex-col gap-3">
+            <div class="mt-2 flex flex-col gap-3 border-t border-violet-200 pt-6 dark:border-violet-900">
                 <h2 id="{{ anchorize .heading }}" class="no-anchor font-overline-sm m-0 text-violet-primary">{{ .heading }}</h2>
                 <div class="grid items-stretch gap-4 md:grid-cols-3">
                     {{ range .cards }}
@@ -34,7 +34,7 @@
                             </div>
                             {{ range $i, $c := . }}
                             <div role="tabpanel" data-os-panel="{{ $c.os }}" class="flex items-start gap-2 rounded-md border border-border bg-muted/50 py-1 pr-1 pl-3"{{ if ne $i 0 }} hidden{{ end }}>
-                                <code class="min-w-0 flex-1 self-center bg-transparent p-0 py-1 font-mono text-[0.8125rem] leading-relaxed break-words whitespace-pre-wrap text-foreground">{{ $c.command }}</code>
+                                <code class="min-w-0 flex-1 self-center bg-transparent p-0 py-1 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap text-foreground">{{ $c.command }}</code>
                                 <button type="button" data-copy-text="{{ $c.command }}" aria-label="Copy" class="btn btn-ghost btn-icon-sm shrink-0 text-muted-foreground data-[copied]:text-primary">
                                     {{ partial "icon.html" (dict "name" "copy" "class" "size-4") }}
                                 </button>
@@ -47,7 +47,7 @@
                         {{ with .prompt_intro }}<p class="m-0 flex min-h-6 items-center text-sm text-muted-foreground">{{ . }}</p>{{ end }}
                         {{ with .prompt }}
                         <div class="flex items-start gap-2 rounded-md border border-border bg-muted/50 py-1 pr-1 pl-3">
-                            <p class="m-0 line-clamp-2 min-w-0 flex-1 self-center py-1 font-mono text-[0.8125rem] leading-relaxed break-words text-foreground" title="{{ . }}">{{ . }}</p>
+                            <p class="m-0 line-clamp-2 min-w-0 flex-1 self-center py-1 font-mono text-xs leading-relaxed break-words text-foreground" title="{{ . }}">{{ . }}</p>
                             <button type="button" data-copy-text="{{ . }}" aria-label="Copy" class="btn btn-ghost btn-icon-sm shrink-0 text-muted-foreground data-[copied]:text-primary">
                                     {{ partial "icon.html" (dict "name" "copy" "class" "size-4") }}
                                 </button>
