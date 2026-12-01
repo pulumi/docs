@@ -299,4 +299,4 @@ if (require.main === module) {
     waitForInProgressRuns();
 }
 
-module.exports = { dropStaleRuns, ghostCandidates, maxRunAgeMs, ghostMinAgeMs };
+module.exports = { dropStaleRuns, ghostCandidates, countJobs, maxRunAgeMs, ghostMinAgeMs };

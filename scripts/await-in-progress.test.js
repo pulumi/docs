@@ -10,7 +10,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 
-const { dropStaleRuns, maxRunAgeMs } = require("./await-in-progress.js");
+const { dropStaleRuns, ghostCandidates, countJobs, maxRunAgeMs, ghostMinAgeMs } = require("./await-in-progress.js");
 
 const NOW = Date.parse("2026-09-21T23:00:00Z");
 const ago = ms => new Date(NOW - ms).toISOString();
@@ -169,7 +169,6 @@ test("announces each distinct wedged run once", () => {
 
 // Ghosts: runs stuck `queued` with zero jobs. These must be dropped well before the
 // 48-hour bound, and nothing that might be a real run may be dropped with them.
-const { ghostCandidates, ghostMinAgeMs } = require("./await-in-progress.js");
 
 function queued(overrides = {}) {
     return run({ status: "queued", run_started_at: ago(ghostMinAgeMs + HOUR), ...overrides });
@@ -208,6 +207,11 @@ test("never treats a non-queued run as a ghost", () => {
     assert.equal(kept.length, 2);
 });
 
+test("a run exactly at the hour is not yet a ghost candidate", () => {
+    assert.deepEqual(ghostCandidates([queued({ run_started_at: ago(ghostMinAgeMs) })], NOW), []);
+    assert.equal(ghostCandidates([queued({ run_started_at: ago(ghostMinAgeMs + 1000) })], NOW).length, 1);
+});
+
 test("only queued runs past the hour are ghost candidates", () => {
     const runs = [
         queued({ id: 1 }),
@@ -228,4 +232,40 @@ test("announces a ghost once, naming it and its job count", () => {
     assert.equal(lines.length, 1);
     assert.match(lines[0], /46595888111/);
     assert.match(lines[0], /0 jobs/);
+});
+
+function stubOctokit(listJobs) {
+    return { rest: { actions: { listJobsForWorkflowRun: listJobs } } };
+}
+
+test("countJobs records total_count for each run, asking for one job per page", async () => {
+    const calls = [];
+    const octokit = stubOctokit(async params => {
+        calls.push(params);
+        return { data: { total_count: params.run_id === 1 ? 0 : 3 } };
+    });
+    const counts = await countJobs(octokit, "pulumi", "docs", [queued({ id: 1 }), queued({ id: 2 })]);
+    assert.deepEqual([...counts.entries()].sort(), [[1, 0], [2, 3]]);
+    assert.ok(calls.every(c => c.per_page === 1 && c.owner === "pulumi" && c.repo === "docs"));
+});
+
+test("countJobs leaves a run out when its lookup fails, so it is still waited on", async () => {
+    const octokit = stubOctokit(async ({ run_id }) => {
+        if (run_id === 1) {
+            throw new Error("HTTP 502");
+        }
+        return { data: { total_count: 0 } };
+    });
+    const runs = [queued({ id: 1 }), queued({ id: 2 })];
+    const realLog = console.log;
+    console.log = () => {};
+    let counts;
+    try {
+        counts = await countJobs(octokit, "pulumi", "docs", runs);
+    } finally {
+        console.log = realLog;
+    }
+    assert.equal(counts.has(1), false);
+    const kept = dropStaleRuns(runs, NOW, () => {}, new Set(), counts);
+    assert.deepEqual(kept.map(r => r.id), [1], "the run whose lookup failed must be kept");
 });
