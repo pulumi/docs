@@ -1388,69 +1388,23 @@ const distributionArgs: aws.cloudfront.DistributionArgs = {
                 ],
             },
         },
+        // CSS bundles are named <name>.$CSS_BUNDLE_ID.css; versioned-docs-archive.css has one dot, so it is excluded.
         {
             ...baseCacheBehavior,
-            pathPattern: "/css/bundle.*.css",
+            pathPattern: "/css/*.*.css",
             cachePolicyId: oneYearCachePolicy.id,
             responseHeadersPolicyId: ImmutableCachePolicy.id,
         },
+        // Webpack bundles are named [name].[contenthash:8].js. Unhashed files (anchor-js.min.js, components.esm.js) do not match.
         {
             ...baseCacheBehavior,
-            pathPattern: "/css/marketing.*.css",
-            cachePolicyId: oneYearCachePolicy.id,
-            responseHeadersPolicyId: ImmutableCachePolicy.id,
-        },
-        {
-            ...baseCacheBehavior,
-            pathPattern: "/css/homepage.*.css",
-            cachePolicyId: oneYearCachePolicy.id,
-            responseHeadersPolicyId: ImmutableCachePolicy.id,
-        },
-        {
-            ...baseCacheBehavior,
-            pathPattern: "/js/bundle.*.js",
-            cachePolicyId: oneYearCachePolicy.id,
-            responseHeadersPolicyId: ImmutableCachePolicy.id,
-        },
-        {
-            ...baseCacheBehavior,
-            pathPattern: "/js/search.*.js",
+            pathPattern: "/js/*.????????.js",
             cachePolicyId: oneYearCachePolicy.id,
             responseHeadersPolicyId: ImmutableCachePolicy.id,
         },
         {
             ...baseCacheBehavior,
             pathPattern: "/js/chunk-*.js",
-            cachePolicyId: oneYearCachePolicy.id,
-            responseHeadersPolicyId: ImmutableCachePolicy.id,
-        },
-        {
-            ...baseCacheBehavior,
-            pathPattern: "/js/consent-manager.*.js",
-            cachePolicyId: oneYearCachePolicy.id,
-            responseHeadersPolicyId: ImmutableCachePolicy.id,
-        },
-        {
-            ...baseCacheBehavior,
-            pathPattern: "/js/header-nav.*.js",
-            cachePolicyId: oneYearCachePolicy.id,
-            responseHeadersPolicyId: ImmutableCachePolicy.id,
-        },
-        {
-            ...baseCacheBehavior,
-            pathPattern: "/js/algolia.*.js",
-            cachePolicyId: oneYearCachePolicy.id,
-            responseHeadersPolicyId: ImmutableCachePolicy.id,
-        },
-        {
-            ...baseCacheBehavior,
-            pathPattern: "/js/homepage.*.js",
-            cachePolicyId: oneYearCachePolicy.id,
-            responseHeadersPolicyId: ImmutableCachePolicy.id,
-        },
-        {
-            ...baseCacheBehavior,
-            pathPattern: "/js/marketing.*.js",
             cachePolicyId: oneYearCachePolicy.id,
             responseHeadersPolicyId: ImmutableCachePolicy.id,
         },
