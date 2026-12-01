@@ -1,7 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 // @octokit/rest is required lazily inside waitForInProgressRuns so that requiring
-// this file (as scripts/await-in-progress.test.js does, to reach dropStaleRuns)
+// this file (as scripts/await-in-progress.test.js does, to reach the filters)
 // does not need the dependency installed. Nothing at module scope talks to GitHub.
 
 // How long to sleep between checks for other in-progress runs.
@@ -86,6 +86,49 @@ function dropStaleRuns(runs, nowMs, log = console.log, warned = new Set()) {
     });
 }
 
+// A queued run with no jobs, past this grace period, is wedged too.
+//
+// The age filter above only catches a ghost after 48 hours, and a ghost does its
+// damage long before that. Run 46595888111 (testing-build-and-deploy.yml,
+// dispatched 2026-12-01T07:08Z) was reported `queued` with zero jobs, and cancel
+// and force-cancel both refused it, the latter with the same "has not been queued
+// yet" 409 as the runs listed above. For its first 48 hours it is younger than
+// maxRunAgeMs, so every later run of the workflow waited the full 45 minutes on
+// it. Run 46737886157 was cancelled by hand after 33 of them.
+//
+// Zero jobs is the signal that it never really started. A run waiting for a
+// runner, or for environment approval, already has job records, so it is never
+// jobless for long. The only legitimate jobless run is one created seconds ago
+// that GitHub has not expanded into jobs yet, which is what the grace period
+// covers. 32907599016 was jobless too, so this test would have caught it as well.
+const joblessGraceMs = 10 * 60 * 1000;
+
+// Whether a run is worth asking GitHub for its job count: still `queued` and past
+// the grace period. An unreadable timestamp means no, for the same fail-safe reason
+// as in dropStaleRuns. Exported for tests.
+function mayBeJobless(run, nowMs) {
+    const startedAt = Date.parse(run.run_started_at || run.created_at);
+    return run.status === "queued" && !Number.isNaN(startedAt) && nowMs - startedAt > joblessGraceMs;
+}
+
+// Drop the runs in `jobless` (ids of runs mayBeJobless picked out and GitHub
+// reported zero jobs for), logging each one once, like dropStaleRuns. Exported
+// for tests.
+function dropJoblessRuns(runs, jobless, log = console.log, warned = new Set()) {
+    return runs.filter(run => {
+        if (!jobless.has(run.id)) {
+            return true;
+        }
+        if (!warned.has(run.id)) {
+            warned.add(run.id);
+            log(`::warning::Ignoring ${run.html_url} (status ${run.status}, no jobs): ` +
+                `it never started, so it is wedged rather than holding the stack. It ` +
+                `should be cancelled, or reported to GitHub if it refuses to cancel.`);
+        }
+        return false;
+    });
+}
+
 // Where we record the number of seconds this run spent parked in the queue. The
 // build-duration alert (scripts/ci-build-duration-alert.sh) reads this file and subtracts
 // the wait from the wall-clock time of the "Build and deploy" step, so a backed-up queue
@@ -153,6 +196,11 @@ async function waitForInProgressRuns() {
     // deploy rather than once per minute. See dropStaleRuns.
     const warnedStaleRuns = new Set();
 
+    // Runs confirmed jobless, kept across polls so each one costs a single
+    // listJobsForWorkflowRun call. A run that has jobs is checked again next
+    // poll, which is cheap: there are only ever a handful of queued runs.
+    const joblessRuns = new Set();
+
     while (true) {
         // Fetch every run of this workflow that is holding or about to hold
         // the stack. No `branch` filter: the stack is shared by every
@@ -171,7 +219,19 @@ async function waitForInProgressRuns() {
         for (const run of pages.flat()) {
             byId.set(run.id, run);  // a run can change status between calls
         }
-        const runs = dropStaleRuns([...byId.values()], Date.now(), console.log, warnedStaleRuns);
+        const nowMs = Date.now();
+        const fresh = dropStaleRuns([...byId.values()], nowMs, console.log, warnedStaleRuns);
+        for (const run of fresh) {
+            if (run.id < currentRunID && !joblessRuns.has(run.id) && mayBeJobless(run, nowMs)) {
+                const jobs = await octokit.rest.actions.listJobsForWorkflowRun({
+                    owner, repo, run_id: run.id, filter: "all", per_page: 1,
+                });
+                if (jobs.data.total_count === 0) {
+                    joblessRuns.add(run.id);
+                }
+            }
+        }
+        const runs = dropJoblessRuns(fresh, joblessRuns, console.log, warnedStaleRuns);
 
         // Sort in-progress runs descendingly, excluding the current one.
         const recent = runs
@@ -229,4 +289,4 @@ if (require.main === module) {
     waitForInProgressRuns();
 }
 
-module.exports = { dropStaleRuns, maxRunAgeMs };
+module.exports = { dropStaleRuns, maxRunAgeMs, mayBeJobless, dropJoblessRuns, joblessGraceMs };

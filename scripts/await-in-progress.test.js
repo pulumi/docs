@@ -10,7 +10,9 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 
-const { dropStaleRuns, maxRunAgeMs } = require("./await-in-progress.js");
+const {
+    dropStaleRuns, maxRunAgeMs, mayBeJobless, dropJoblessRuns, joblessGraceMs,
+} = require("./await-in-progress.js");
 
 const NOW = Date.parse("2026-09-21T23:00:00Z");
 const ago = ms => new Date(NOW - ms).toISOString();
@@ -165,4 +167,45 @@ test("announces each distinct wedged run once", () => {
     assert.equal(lines.length, 2, "each run gets its own warning, once");
     assert.match(lines.join("\n"), /23509983446/);
     assert.match(lines.join("\n"), /32907599016/);
+});
+
+// A ghost is younger than maxRunAgeMs for its first 48 hours, and every deploy in
+// that window waits 45 minutes on it. Run 46595888111 was one: queued, no jobs,
+// uncancellable, 14 hours old. These pin the jobless check that catches it early.
+const MINUTE = 60 * 1000;
+
+test("checks a queued run past the grace period for jobs", () => {
+    const ghost = run({ id: 46595888111, status: "queued", run_started_at: ago(14 * HOUR) });
+    assert.equal(mayBeJobless(ghost, NOW), true);
+});
+
+test("does not check a queued run GitHub may still be expanding into jobs", () => {
+    const young = run({ status: "queued", run_started_at: ago(joblessGraceMs - MINUTE) });
+    assert.equal(mayBeJobless(young, NOW), false, "a just-created run can be jobless for a moment");
+});
+
+test("does not check runs that are not queued", () => {
+    for (const status of ["in_progress", "waiting"]) {
+        assert.equal(mayBeJobless(run({ status, run_started_at: ago(HOUR) }), NOW), false, status);
+    }
+});
+
+test("does not check a queued run whose timestamp is unreadable", () => {
+    const kept = run({ status: "queued", run_started_at: "not a date", created_at: undefined });
+    assert.equal(mayBeJobless(kept, NOW), false, "an unreadable timestamp must not cause a skip");
+});
+
+test("drops only the runs confirmed jobless, announcing each once", () => {
+    const { lines, log } = capture();
+    const warned = new Set();
+    const runs = [run({ id: 3 }), run({ id: 46595888111, status: "queued" }), run({ id: 1 })];
+
+    const first = dropJoblessRuns(runs, new Set([46595888111]), log, warned);
+    const second = dropJoblessRuns(runs, new Set([46595888111]), log, warned);
+
+    assert.deepEqual(first.map(r => r.id), [3, 1], "filtering must not reorder what it keeps");
+    assert.deepEqual(second.map(r => r.id), [3, 1], "suppressing the log must not stop the filtering");
+    assert.equal(lines.length, 1);
+    assert.match(lines[0], /46595888111/);
+    assert.match(lines[0], /no jobs/);
 });
