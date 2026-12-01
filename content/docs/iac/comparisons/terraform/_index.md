@@ -27,6 +27,10 @@ Pulumi and Terraform are both infrastructure as code tools for provisioning and 
 
 This page covers what each tool is, a feature-by-feature comparison, real-world results from teams that have adopted Pulumi, the most important differences in detail, the available paths for adopting Pulumi alongside or instead of Terraform, and a [mapping of Terraform terms and commands to their Pulumi equivalents](#terraform-terms-and-command-equivalents). For example, a Terraform workspace corresponds to a Pulumi [stack](/docs/iac/concepts/stacks/), an isolated, independently configurable instance of a Pulumi program. If you're also weighing AWS CDK, see [Pulumi vs. AWS CDK](/docs/iac/comparisons/aws-cdk/).
 
+{{< link-cards >}}
+{{< link-card title="Get started with Pulumi" href="/up/" icon="rocket-launch" wide="true" >}}Install the Pulumi CLI and deploy a first project in the language and cloud you choose. HCL is one of the language options.{{< /link-card >}}
+{{< /link-cards >}}
+
 ## What is Pulumi?
 
 {{< what-is-pulumi >}}

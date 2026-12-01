@@ -377,7 +377,7 @@
         "properties": {
           "allowPatternMatching": {
             "default": false,
-            "description": "Allow wildcard matching for exempt subscriptions",
+            "description": "Retained for compatibility; has no effect: exemptSubscriptions is not applied.",
             "type": "boolean"
           },
           "enforcementLevel": {
@@ -390,7 +390,7 @@
             "type": "string"
           },
           "exemptSubscriptions": {
-            "description": "List of subscription IDs to exempt from this policy",
+            "description": "Retained for compatibility; has no effect: the presence check has no subscription scope to match.",
             "items": {
               "type": "string"
             },
@@ -398,12 +398,12 @@
           },
           "requireDigitalSignatures": {
             "default": false,
-            "description": "Require digital signatures for log files",
+            "description": "Retained for compatibility; has no effect: Azure exposes no log digital-signature setting a deployment can declare.",
             "type": "boolean"
           },
           "requireHashValidation": {
             "default": true,
-            "description": "Require hash validation for log files",
+            "description": "Retained for compatibility; has no effect: Azure exposes no log hash-validation setting a deployment can declare.",
             "type": "boolean"
           },
           "requiredIntegrityTags": {
@@ -412,7 +412,7 @@
               "LogIntegrity",
               "IntegrityMonitoring"
             ],
-            "description": "Required tags indicating file integrity monitoring",
+            "description": "Retained for compatibility; has no effect: tags do not configure or prove log integrity.",
             "items": {
               "type": "string"
             },
@@ -421,7 +421,7 @@
         },
         "type": "object"
       },
-      "description": "Ensure Activity Log file integrity monitoring is enabled for security monitoring.",
+      "description": "Ensure an Activity Log diagnostic setting is declared for the subscription.",
       "displayName": "",
       "enforcementLevel": "disabled",
       "framework": {
@@ -432,7 +432,7 @@
       },
       "message": "",
       "name": "activity-log-file-integrity-enabled",
-      "remediationSteps": "## Fix: Enable Activity Log File Integrity Monitoring\n\nYour Activity Log diagnostic settings need file integrity monitoring configured to detect tampering with audit logs.\n\n**Configure Activity Log diagnostic settings with file integrity monitoring:**\n\n```typescript\nconst activityLogDiagnostic = new azure.monitor.DiagnosticSetting(\"activityLogDiag\", {\n    name: \"activity-log-to-workspace\",\n    resourceUri: pulumi.interpolate`/subscriptions/${subscriptionId}`,\n    workspaceId: workspace.id,\n    logs: [\n        { category: \"Administrative\", enabled: true },\n        { category: \"Security\", enabled: true },\n        { category: \"Alert\", enabled: true },\n        { category: \"Policy\", enabled: true },\n    ],\n});\n```\n\n**Apply tags to the Log Analytics Workspace to indicate file integrity monitoring:**\n\n```typescript\nconst workspace = new azure.operationalinsights.Workspace(\"securityWorkspace\", {\n    // ... other properties\n    tags: {\n        FileIntegrity: \"enabled\",              // File integrity monitoring enabled\n        HashValidation: \"sha256\",              // Hash-based integrity validation\n        IntegrityAlerting: \"enabled\",          // Alerts on integrity violations\n    },\n});\n```\n\n**For Storage Account destinations, apply tags to indicate immutable storage:**\n\n```typescript\nconst logStorage = new azure.storage.StorageAccount(\"logStorage\", {\n    // ... other properties\n    tags: {\n        ImmutableStorage: \"enabled\",\n        WORMCompliance: \"enabled\",\n        TamperProof: \"enabled\",\n    },\n});\n```\n\n**Note:** DiagnosticSetting resources do NOT support tags. Apply tags to the destination resources (Log Analytics Workspace or Storage Account) to indicate file integrity monitoring is configured per CIS Controls v8 IG1 4.6. Immutable storage prevents log tampering and ensures audit trail integrity.",
+      "remediationSteps": "## Fix: Declare an Activity Log diagnostic setting\n\nSend the subscription's Activity Log to a destination with a subscription-scoped diagnostic setting:\n\n```typescript\nnew azure.monitor.DiagnosticSetting(\"activityLogDiag\", {\n    resourceUri: `/subscriptions/${subscriptionId}`,\n    workspaceId: workspace.id,\n    logs: [\n        { category: \"Administrative\", enabled: true },\n        { category: \"Security\", enabled: true },\n    ],\n});\n```\n\nOn azure-native v1 and v2 the resource is `azure.insights.DiagnosticSetting`.",
       "severity": "high"
     },
     {
@@ -5935,6 +5935,6 @@
       "severity": "high"
     }
   ],
-  "version": 6,
-  "versionTag": "1.1.1"
+  "version": 7,
+  "versionTag": "1.1.2"
 }

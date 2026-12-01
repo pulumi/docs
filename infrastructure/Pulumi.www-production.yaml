@@ -23,3 +23,8 @@ config:
   www.pulumi.com:supportRedirectDomain: support.pulumi.com
   www.pulumi.com:intercomApiKey:
     secure: AAABABqrMKEtK06xtI+MNA7niGyBS1pe7ns9Se96vKEXESNWcRn9RNX7E06uraYBygHF1PUifKZZemQCgnWUtwufpHxBn+wb4j0qKC/lCuB7fhn65DkgVaYaswY=
+  www.pulumi.com:gaugeEndpointUrl:
+    secure: AAABAPjvLD6Y2WnjtLU1AP+f12anGwsa4BeeqqH0c50BfGMhJYxmfotItXUhyErmXeii2KhVqzFUuYujjUWneXRB5bbCPkh9VdaGC+C+IxIqpm+l5TJsmrrVuWNFfy9aL+2G+/DaPNZGlrq1qB3fg3JAsqwdhpqInzqVySxJ17M3
+  www.pulumi.com:gaugeBearerSecret:
+    secure: AAABAAcDfj8CI/e0YiDJ3Qqyw374MU4y50udFAQrA7GLBd0oro0IZwT0V4WmMEuiIiSgoFaqzrMn/iofuCQruG9gDuZxIhFJDbZ3/g==
+  www.pulumi.com:enableGaugeExport: "true"

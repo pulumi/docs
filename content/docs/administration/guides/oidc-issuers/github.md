@@ -102,14 +102,14 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: pulumi/auth-actions@v2
         with:
           organization: org-name
           requested-token-type: urn:pulumi:token-type:access_token:organization
 
-      - uses: pulumi/actions@v6
+      - uses: pulumi/actions@v7
         with:
           command: preview
           stack-name: org-name/stack-name
@@ -163,7 +163,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: pulumi/auth-actions@v2
         with:
@@ -171,7 +171,7 @@ jobs:
           requested-token-type: urn:pulumi:token-type:access_token:team
           scope: team:<team-slug>
 
-      - uses: pulumi/actions@v6
+      - uses: pulumi/actions@v7
         with:
           command: preview
           stack-name: org-name/stack-name
@@ -223,7 +223,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: pulumi/auth-actions@v2
         with:
@@ -231,7 +231,7 @@ jobs:
           requested-token-type: urn:pulumi:token-type:access_token:personal
           scope: user:<pulumi-username>
 
-      - uses: pulumi/actions@v6
+      - uses: pulumi/actions@v7
         with:
           command: preview
           stack-name: org-name/stack-name
