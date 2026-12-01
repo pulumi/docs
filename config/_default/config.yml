@@ -206,3 +206,8 @@ minify:
   tdewolff:
     html:
       keepQuotes: true
+
+# The docs home reads marketing-web's releases feed at build time; keep it at most an hour old.
+caches:
+  getresource:
+    maxAge: 1h

@@ -3,6 +3,9 @@
     {{ $rightNav := not .Params.norightnav }}
     {{/* Pages without the right column keep its track, so content sits where it does on every other page. */}}
     {{ $columns := "lg:grid-cols-[16rem_minmax(0,1fr)] xl:grid-cols-[16rem_minmax(0,1fr)_17rem]" }}
+    {{ if .Params.docs_home }}
+        {{ $columns = "lg:grid-cols-[16rem_minmax(0,1fr)]" }}
+    {{ end }}
     {{ if not $leftNav }}
         {{ $columns = "xl:grid-cols-[minmax(0,1fr)_17rem]" }}
     {{ end }}
@@ -14,7 +17,7 @@
         {{ $nav }}
 
         <div class="docs-main-content min-w-0 py-6">
-            <div class="mx-auto w-full max-w-3xl">
+            <div class="mx-auto w-full {{ if .Params.docs_home }}max-w-5xl{{ else }}max-w-3xl{{ end }}">
                 {{ partial "docs/content-header.html" . }}
 
                 {{ $title := cond (ne (.Params.h1 | default "") "") .Params.h1 .Title }}

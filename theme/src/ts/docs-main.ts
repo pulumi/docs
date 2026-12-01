@@ -154,3 +154,36 @@
         document.querySelector<HTMLElement>(".aa-DetachedSearchButton")?.click();
     });
 })();
+
+document.querySelectorAll<HTMLButtonElement>("[data-copy-text]").forEach(button => {
+    const label = button.querySelector<HTMLElement>("[data-copy-label]");
+    const original = label?.textContent ?? button.getAttribute("aria-label");
+    const show = (text: string) => (label ? (label.textContent = text) : button.setAttribute("aria-label", text));
+    button.addEventListener("click", async () => {
+        try {
+            await navigator.clipboard.writeText(button.dataset.copyText!);
+            show("Copied");
+            button.dataset.copied = "";
+        } catch {
+            show("Couldn't copy");
+        }
+        window.setTimeout(() => {
+            show(original ?? "Copy");
+            delete button.dataset.copied;
+        }, 1800);
+    });
+});
+
+document.querySelectorAll<HTMLElement>("[data-os-tabs]").forEach(group => {
+    const tabs = Array.from(group.querySelectorAll<HTMLButtonElement>("[data-os]"));
+    const select = (os: string) => {
+        tabs.forEach(tab => tab.setAttribute("aria-selected", String(tab.dataset.os === os)));
+        group.querySelectorAll<HTMLElement>("[data-os-panel]").forEach(panel => (panel.hidden = panel.dataset.osPanel !== os));
+    };
+    tabs.forEach(tab => tab.addEventListener("click", () => select(tab.dataset.os!)));
+    const platform = navigator.platform.toLowerCase();
+    const detected = platform.startsWith("win") ? "Windows" : platform.includes("linux") ? "Linux" : null;
+    if (detected && tabs.some(tab => tab.dataset.os === detected)) {
+        select(detected);
+    }
+});
