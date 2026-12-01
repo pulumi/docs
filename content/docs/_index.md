@@ -7,7 +7,7 @@ layout: main-home
 notitle: true
 docs_home: true
 nobreadcrumb: true
-h1: Pulumi Docs
+h1: Ship infrastructure with Pulumi
 description: <p>Pulumi is an <a href="https://github.com/pulumi/pulumi" target="_blank">open source</a> <a href="https://www.pulumi.com/topics/infrastructure-as-code/">infrastructure as code</a> platform that lets you and your coding agent build and manage cloud infrastructure with programming languages.</p>
 outputs:
 - HTML
