@@ -131,7 +131,7 @@ for f in pathlib.Path(args.src).rglob('*.html'):
     new = FEEDBACK_UL_RE.sub('', txt)
     new = TOPBTN_RE.sub('', new)
     new = strip_balanced(new, '<div id="docsFeedbackContainer"', 'div')
-    new = strip_balanced(new, '<div data-docs-nav-trigger', 'div')
+    new = strip_balanced(new, '<button type="button" data-docs-nav-open', 'button')
     if new != txt:
         txt = new
         stripped += 1

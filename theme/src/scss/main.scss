@@ -151,7 +151,6 @@ $sitenav-offset: calc($sitenav-height + 16px);
     @import "marketing/automation-api";
     @import "benefits";
     @import "blog";
-    @import "breadcrumb";
 
     // Shared design-system primitives (theme/src/scss/shared/). Reuse these —
     // the `.btn`, `.card`, and `.badge` systems — before rolling your own

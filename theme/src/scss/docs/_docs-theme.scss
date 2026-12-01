@@ -15,8 +15,8 @@
 
 // Light — the default baseline. These equal the colors the docs already render,
 // so light mode is unchanged.
-body.section-docs {
-    // Same values as marketing-web's packages/ui/src/styles/globals.css.
+:root {
+    // Same values as marketing-web's packages/ui globals.css; only docs has dark values.
     --background: var(--color-white);
     --background-alt: var(--color-violet-50);
     --background-muted: var(--color-gray-50);
@@ -45,7 +45,9 @@ body.section-docs {
     --input: var(--color-gray-300);
     --input-ring: var(--color-violet-800);
     --ring: var(--color-violet-700);
+}
 
+body.section-docs {
     --docs-bg: var(--background);
     --docs-bg-alt: var(--background-alt);
     --docs-surface: var(--muted);
@@ -499,22 +501,6 @@ html[data-theme="dark"] body.section-docs {
     // --- Prose blockquote ---------------------------------------------------
     main blockquote {
         border-color: var(--docs-border);
-    }
-
-    // --- Breadcrumbs --------------------------------------------------------
-    ol.docs-breadcrumb li {
-        a {
-            color: var(--docs-fg-muted);
-
-            &:hover {
-                color: var(--docs-fg);
-                text-decoration-color: var(--docs-border);
-            }
-        }
-
-        &:not(:last-child)::after {
-            color: var(--color-gray-500);
-        }
     }
 
     // --- Right-rail table of contents (shared selectors w/ registry; the
@@ -1004,118 +990,10 @@ html[data-theme="dark"] body.section-docs {
     }
 }
 
-// Activate the Algolia Autocomplete classic theme's built-in dark palette and
-// re-skin the parts we style by hand. The search modal is rendered at <body>
-// level (detached from the docs DOM), so these rules gate on body[data-theme]
-// rather than body.section-docs. docs-theme.ts sets data-theme on <body> only
-// in dark docs (it self-gates to section-docs), so this never reaches blog /
-// tutorials / marketing search.
+// The search dialog's scrollbar takes RGB triples, so it can't use the dark tokens.
 body[data-theme="dark"] {
-    // Drive the whole widget off our brand tokens rather than the classic
-    // theme's dark defaults (which leave the panel near-black-blue, the input
-    // almost pure black, and the accents off-brand). RGB triples so the theme's
-    // rgba(var(--aa-*), alpha) math keeps working.
-    --aa-background-color-rgb: 31, 27, 33; // service-black panel
-    --aa-background-color-alpha: 1;
-    --aa-input-background-color-rgb: 31, 27, 33; // service-black — matches the panel
-    --aa-input-background-color-alpha: 1;
-    --aa-text-color-rgb: 203, 202, 206; // gray-300 query/result text
-    --aa-text-color-alpha: 1;
-    --aa-muted-color-rgb: 153, 151, 160; // gray-500 placeholder / muted
-    --aa-muted-color-alpha: 1;
-    --aa-icon-color-rgb: 153, 151, 160; // gray search icon (matches light)
-    --aa-primary-color-rgb: 195, 189, 255; // violet-300 — on-brand focus ring in dark
-    --aa-selected-color-rgb: 195, 189, 255;
-    --aa-selected-color-alpha: 0.18;
-    --aa-panel-border-color-rgb: 255, 255, 255;
-    --aa-panel-border-color-alpha: 0.1;
-    --aa-input-border-color-rgb: 255, 255, 255;
-    --aa-input-border-color-alpha: 0.1;
-    --aa-overlay-color-rgb: 0, 0, 0;
-    --aa-overlay-color-alpha: 0.6;
     --aa-scrollbar-track-background-color-rgb: 31, 27, 33;
     --aa-scrollbar-thumb-background-color-rgb: 70, 67, 76;
-
-    .aa-SourceHeader {
-        background-color: var(--color-service-black);
-
-        ul {
-            border-bottom-color: #ffffff1a;
-
-            li {
-                color: var(--color-gray-300);
-
-                // Tab facet icons are dark monochrome SVGs — tint them light.
-                button img {
-                    filter: brightness(0) invert(1);
-                }
-
-                .count {
-                    background-color: color-mix(in oklch, var(--color-violet-300) 18%, transparent);
-                    color: var(--color-gray-300);
-                }
-
-                &.active,
-                &.active:hover:not(.disabled) {
-                    border-bottom-color: var(--color-violet-300);
-
-                    .label {
-                        color: var(--color-white);
-                    }
-                }
-            }
-        }
-    }
-
-    .aa-Item {
-        background-color: var(--color-gray-950);
-
-        .result {
-            .ancestors {
-                color: var(--color-gray-300);
-            }
-
-            .item {
-                .title {
-                    color: var(--color-white);
-
-                    .label {
-                        color: var(--color-gray-300);
-                    }
-                }
-
-                .description {
-                    color: var(--color-gray-300);
-                }
-            }
-        }
-
-        // Matched terms: <mark> text defaults to black (invisible on the dark
-        // card). Make matches a bright on-brand lavender with a faint tint.
-        mark {
-            color: var(--color-violet-300);
-            background-color: color-mix(in oklch, var(--color-violet-300) 14%, transparent);
-            border-bottom-color: color-mix(in oklch, var(--color-violet-300) 60%, transparent);
-        }
-    }
-
-    // No-results view: the echoed query <mark> also defaults to black text.
-    .aa-SourceNoResults mark {
-        color: var(--color-white);
-    }
-
-    .aa-SourceFooter {
-        background-color: var(--color-service-black);
-        color: var(--color-gray-300);
-
-        > div {
-            border-top-color: #ffffff1a;
-        }
-    }
-
-    &.aa-Detached .aa-DetachedSearchButtonQuery {
-        color: var(--color-gray-300);
-    }
 }
 
 // Dark logo is hidden everywhere by default; the body-level reveal under

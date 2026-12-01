@@ -144,13 +144,10 @@ export function generateOnThisPage() {
 
         let tocRafPending = false;
         const setActiveItem = () => {
-            // Active = the last heading scrolled above a line 80px below the
-            // viewport top (just past the headings' 60px scroll-margin-top, so the
-            // heading you click registers instead of the next). Uses viewport-
-            // relative coords; offsetTop would be wrong here (positioned ancestor).
+            // Just past the headings' 5.5rem (88px) scroll-margin-top, so a clicked heading registers.
             let active = headingItems[0];
             for (const heading of headingItems) {
-                if (heading.element.getBoundingClientRect().top <= 80) {
+                if (heading.element.getBoundingClientRect().top <= 96) {
                     active = heading;
                 }
             }

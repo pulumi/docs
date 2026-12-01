@@ -1,15 +1,15 @@
 {{ define "main" }}
     {{ $leftNav := not .Params.noleftnav }}
+    {{ $nav := "" }}
+    {{ if $leftNav }}
+        {{ $nav = partial "docs/nav-column.html" . }}
+    {{ end }}
+    {{ partial "docs/top-bar.html" . }}
     <div class="docs-list-main mx-auto grid w-full max-w-(--breakpoint-xxl) grid-cols-1 gap-x-10 px-4 md:px-6 {{ if $leftNav }}lg:grid-cols-[16rem_minmax(0,1fr)]{{ end }}">
-        {{ if $leftNav }}
-            {{ partial "docs/nav-column.html" . }}
-        {{ end }}
+        {{ $nav }}
 
         <div class="docs-main-content min-w-0 py-6">
-            <div class="mx-auto w-full max-w-6xl">
-                {{ if $leftNav }}
-                    {{ partial "docs/nav-sheet-trigger.html" . }}
-                {{ end }}
+            <div class="w-full">
                 {{ $primary_link_button := .Params.link_buttons.primary }}
                 {{ $secondary_link_button := .Params.link_buttons.secondary }}
 
@@ -83,9 +83,9 @@
                         {{ .description_md | markdownify }}
                     {{ end }}
 
-                    <div class="tiles flex-wrap justify-left items-stretch mt-4">
+                    <div class="tiles mt-4 grid items-stretch gap-4 md:grid-cols-2">
                         {{ range .cards }}
-                        <div class="pb-4 md:pr-4 md:w-1/2">
+                        <div>
                             <div class="tile h-full">
                                 <div class="block p-3 h-full flex flex-col">
                                     <a href="{{ .link }}">

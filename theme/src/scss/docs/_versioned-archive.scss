@@ -26,6 +26,27 @@
         @apply xl:hidden;
     }
 
+    ol.docs-breadcrumb {
+        @apply m-0 mb-4 flex list-none flex-wrap items-center gap-1.5 p-0 text-sm font-semibold sm:gap-2.5;
+
+        li {
+            @apply m-0 flex items-center gap-1.5 sm:gap-2.5;
+
+            &:not(:last-child)::after {
+                @apply text-gray-400;
+                content: "/";
+            }
+        }
+
+        a {
+            @apply text-foreground no-underline hover:text-primary;
+        }
+
+        .active a {
+            @apply font-normal;
+        }
+    }
+
     .docs-toc-desktop {
         @apply hidden xl:sticky xl:top-0 xl:block xl:max-h-screen xl:self-start xl:overflow-y-auto xl:py-6;
     }

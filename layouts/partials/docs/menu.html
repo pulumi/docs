@@ -63,26 +63,6 @@
 {{ $page.Scratch.Set "breadcrumbs" $finalBreadcrumbs }}
 
 <nav data-docs-nav-menu class="flex min-h-0 flex-1 flex-col pt-4 text-sm lg:pt-6">
-    {{/* Search box moved from top nav */}}
-    <div class="docs-search mb-4 shrink-0">
-        {{ if getenv "ALGOLIA_APP_ID" }}
-            <div
-                id="search"
-                data-app-id="{{ getenv "ALGOLIA_APP_ID" }}"
-                data-search-key="{{ getenv "ALGOLIA_APP_SEARCH_KEY" }}"
-                data-facets="Docs,Registry,Dev Center,Blog"
-                data-index="production"
-                data-sprite-url="{{ (partialCached "icon-context.html" "icon-context").spriteUrl }}"
-            ></div>
-        {{ else }}
-            <!-- Visual placeholder styled like real search input -->
-            <div class="border border-gray-300 rounded bg-gray-50 dark:bg-gray-900 px-3 py-2">
-                <div class="text-gray-500 dark:text-gray-300 text-sm">🔍 Search box location</div>
-                <div class="text-xs text-gray-400 mt-1">Algolia search would render here in production</div>
-            </div>
-        {{ end }}
-    </div>
-
     {{/* Build list of menu IDs that should be expanded */}}
     {{ $expandedIDs := default slice $page.Params.expanded_menu_ids }}
 
