@@ -63,6 +63,24 @@
 {{ $page.Scratch.Set "breadcrumbs" $finalBreadcrumbs }}
 
 <nav data-docs-nav-menu class="flex min-h-0 flex-1 flex-col pt-4 text-sm lg:pt-6">
+    <div class="mb-4 shrink-0">
+        {{ if getenv "ALGOLIA_APP_ID" }}
+            <div
+                id="search"
+                data-app-id="{{ getenv "ALGOLIA_APP_ID" }}"
+                data-search-key="{{ getenv "ALGOLIA_APP_SEARCH_KEY" }}"
+                data-facets="Docs,Registry,Dev Center,Blog"
+                data-index="production"
+                data-sprite-url="{{ (partialCached "icon-context.html" "icon-context").spriteUrl }}"
+            ></div>
+        {{ else }}
+            <div class="flex h-9 w-full items-center gap-2 rounded-md border border-dashed border-input px-2.5 text-sm text-muted-foreground" title="Search needs ALGOLIA_APP_ID and ALGOLIA_APP_SEARCH_KEY">
+                {{ partial "icon.html" (dict "name" "magnifying-glass" "class" "size-4") }}
+                Search unavailable locally
+            </div>
+        {{ end }}
+    </div>
+
     {{/* Build list of menu IDs that should be expanded */}}
     {{ $expandedIDs := default slice $page.Params.expanded_menu_ids }}
 
@@ -83,23 +101,13 @@
         {{ partial "docs/theme-toggle.html" . }}
     {{ end }}
 
-    {{/* Stamp per-page state on the cached tree, then scroll the active item
-         into view. Runs inline — before first paint — so the classes are final
-         before the menu is ever rendered: no flash of collapsed items, no jump.
-
-         The cached tree cannot know the current page, so this script does what
-         the walker used to do server-side: mark the current page's link active,
-         and expand and mark its ancestors. It also wires the expand/collapse toggles, so
-         they work before the deferred bundle loads.
-
-         The menu's scroll position is carried across page loads via
-         sessionStorage, so navigating between pages whose nav items are already
-         in view (e.g., siblings) doesn't move the nav at all. Only when the
-         active item falls outside the restored view is it scrolled (centered)
-         into view. */}}
+    {{/* Runs before first paint, because the cached tree can't know the current page. */}}
     <script>
         (function () {
-            var menu = document.currentScript.closest("nav").querySelector("[data-docs-tree]");
+            var nav = document.currentScript.closest("nav");
+            var panels = nav.querySelector("[data-docs-panels]");
+            var section = panels.querySelector('[data-docs-panel="section"]');
+            var menu = section || panels.querySelector('[data-docs-panel="root"]');
             var KEY = "docs-nav-scroll-position";
 
             function setExpanded(li, open) {
@@ -110,11 +118,29 @@
                 }
             }
 
-            menu.addEventListener("click", function (event) {
+            function showView(view) {
+                panels.dataset.view = view;
+                panels.querySelectorAll("[data-docs-panel]").forEach(function (panel) {
+                    panel.inert = panel.dataset.docsPanel !== view;
+                });
+            }
+            showView(panels.dataset.view);
+
+            panels.addEventListener("click", function (event) {
                 var toggle = event.target.closest(".docs-tree-toggle");
                 if (toggle) {
                     var li = toggle.closest("li");
                     setExpanded(li, !li.classList.contains("expanded"));
+                    return;
+                }
+                if (event.target.closest("[data-docs-panel-back]")) {
+                    showView("root");
+                    return;
+                }
+                var row = event.target.closest("[data-current-section] [data-docs-section]");
+                if (row && section && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
+                    event.preventDefault();
+                    showView("section");
                 }
             });
 
@@ -122,10 +148,7 @@
             if (path.slice(-1) !== "/") {
                 path += "/";
             }
-
-            var section = path.split("/")[2] || "";
-            var sectionRoot = section ? menu.querySelector('li[data-menu-id="' + section + '-top"]') : null;
-            var links = (sectionRoot || menu).querySelectorAll("a[href]");
+            var links = menu.querySelectorAll("a[href]");
             for (var i = 0; i < links.length; i++) {
                 var href = links[i].getAttribute("href");
                 if (!href || href.charAt(0) !== "/" || links[i].getAttribute("target")) {
@@ -137,9 +160,8 @@
                 if (href !== path) {
                     continue;
                 }
-                var active = links[i];
-                active.setAttribute("aria-current", "page");
-                var li = active.closest("li.expandable");
+                links[i].setAttribute("aria-current", "page");
+                var li = links[i].closest("li.expandable");
                 while (li && menu.contains(li)) {
                     setExpanded(li, true);
                     li.querySelector(":scope > .docs-tree-toggle").classList.add("is-active-parent");
@@ -169,7 +191,6 @@
             }
             var itemRect = activeLink.getBoundingClientRect();
             if (itemRect.top < menuRect.top || itemRect.bottom > menuRect.bottom) {
-                // Center the active item vertically within the menu.
                 menu.scrollTop += itemRect.top - menuRect.top - (menuRect.height - itemRect.height) / 2;
             }
         })();

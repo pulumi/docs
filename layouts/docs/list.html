@@ -12,12 +12,12 @@
     {{ if $leftNav }}
         {{ $nav = partial "docs/nav-column.html" . }}
     {{ end }}
-    {{ partial "docs/top-bar.html" . }}
-    <div class="docs-list-main mx-auto grid w-full max-w-(--breakpoint-xxl) grid-cols-1 gap-x-10 px-4 md:px-6 {{ $columns }}">
+    <div class="docs-list-main grid w-full grid-cols-1 gap-x-10 px-4 md:px-6 {{ $columns }}">
         {{ $nav }}
 
         <div class="docs-main-content min-w-0 py-6">
-            <div class="mx-auto w-full{{ if not .Params.docs_home }} max-w-3xl{{ end }}">
+            <div class="mx-auto w-full {{ if .Params.docs_home }}max-w-6xl{{ else }}max-w-3xl{{ end }}">
+                {{ partial "docs/content-header.html" . }}
 
                 <div class="special-h1">
                     {{ if and (.Params.h1) (not .Params.notitle) }}
@@ -35,9 +35,7 @@
                     {{ partial "docs/cloud-availability.html" . }}
                 {{ end }}
 
-                <div class="docs-table-of-contents docs-toc-mobile xl:hidden">
-                    {{ partial "docs/table-of-contents.html" . }}
-                </div>
+                {{ partial "docs/page-tools-mobile.html" . }}
 
                 {{ if .Params.docs_home }}
                     {{ partial "docs/special-pages/docs-home.html" . }}
@@ -62,10 +60,8 @@
 
         {{ if $rightNav }}
         <aside class="docs-table-of-contents docs-toc-desktop hidden xl:block">
-            <div class="sticky top-16 max-h-[calc(100vh-4rem)] overflow-y-auto py-6">
-                {{ partial "docs/table-of-contents.html" . }}
-
-                {{ partial "docs/feedback.html" . }}
+            <div class="docs-scrollbar sticky top-0 max-h-screen overflow-y-auto py-6">
+                {{ partial "docs/page-tools.html" . }}
             </div>
         </aside>
         {{ end }}

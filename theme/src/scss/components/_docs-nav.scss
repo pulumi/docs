@@ -1,4 +1,37 @@
 // Classes rather than inline utilities because the tree has hundreds of rows on every docs page.
+// Thin scrollbar that only shows while the pointer or focus is inside.
+.docs-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+
+    &:hover,
+    &:focus-within {
+        scrollbar-color: var(--border) transparent;
+    }
+}
+
+.docs-panels {
+    @apply relative min-h-0 flex-1 overflow-hidden;
+}
+
+.docs-panel {
+    @extend .docs-scrollbar;
+    @apply absolute inset-0 overflow-y-auto pb-6 transition-[translate,visibility] duration-200 ease-out motion-reduce:transition-none;
+}
+
+[data-view="root"] > [data-docs-panel="section"],
+[data-view="section"] > [data-docs-panel="root"] {
+    @apply invisible;
+}
+
+[data-view="root"] > [data-docs-panel="section"] {
+    @apply translate-x-full;
+}
+
+[data-view="section"] > [data-docs-panel="root"] {
+    @apply -translate-x-full;
+}
+
 .docs-tree {
     ul {
         @apply m-0 flex list-none flex-col gap-0.5 p-0;
@@ -12,26 +45,43 @@
         @apply mt-0.5 ml-3 border-l border-border pl-2;
     }
 
-    .docs-tree-section > ul {
-        @apply m-0 border-0 p-0;
-    }
-
     li.expandable:not(.expanded) > ul {
         @apply hidden;
     }
 
+    .docs-tree-group {
+        @apply font-overline-sm m-0 mt-6 mb-2 px-2 text-muted-foreground first:mt-0;
+    }
+
     .docs-tree-link,
-    .docs-tree-toggle {
+    .docs-tree-toggle,
+    .docs-panel-back {
         @apply flex w-full cursor-pointer items-start gap-1.5 rounded-md px-2 py-1 text-left text-sm leading-snug text-muted-foreground no-underline transition-colors hover:bg-muted hover:text-foreground;
     }
 
     // Lines link text up with the label beside a toggle's caret (size-3 + gap-1.5).
-    .docs-tree-link {
+    &[data-docs-panel="section"] .docs-tree-link {
         @apply pl-[1.625rem];
     }
 
     .docs-tree-link[aria-current="page"] {
         @apply bg-violet-background font-medium text-violet-primary;
+    }
+
+    [data-current-section] > .docs-tree-link {
+        @apply bg-muted text-foreground;
+    }
+
+    .docs-tree-drill {
+        @apply mt-[0.3125rem] ml-auto size-3 shrink-0 text-muted-foreground;
+    }
+
+    .docs-panel-back {
+        @apply mb-2 items-center font-semibold text-foreground;
+
+        > svg {
+            @apply text-muted-foreground;
+        }
     }
 
     .docs-tree-toggle {
@@ -54,5 +104,14 @@
 
     .docs-tree-external {
         @apply ml-1 size-3 self-center text-muted-foreground;
+    }
+}
+
+#docs-main-nav .aa-DetachedSearchButton {
+    @apply w-full max-md:h-9 max-md:w-full max-md:justify-start max-md:px-2.5;
+
+    .aa-DetachedSearchButtonPlaceholder,
+    .aa-DetachedSearchButtonQuery {
+        @apply max-md:block;
     }
 }

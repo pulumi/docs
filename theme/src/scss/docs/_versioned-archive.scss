@@ -1,6 +1,6 @@
 // Archived CLI docs (/docs/versioned/) are frozen with the old wrappers but load this bundle.
 .docs-list-main:has(> .docs-main-content-wrapper) {
-    @apply mx-auto grid w-full max-w-(--breakpoint-xxl) grid-cols-1 gap-x-10 px-4 md:px-6 lg:grid-cols-[16rem_minmax(0,1fr)] xl:grid-cols-[16rem_minmax(0,1fr)_17rem];
+    @apply grid w-full grid-cols-1 gap-x-10 px-4 md:px-6 lg:grid-cols-[16rem_minmax(0,1fr)] xl:grid-cols-[16rem_minmax(0,1fr)_17rem];
 
     > .docs-main-nav-toggle-wrapper {
         @apply hidden lg:block;
@@ -49,5 +49,225 @@
 
     .docs-toc-desktop {
         @apply hidden xl:sticky xl:top-0 xl:block xl:max-h-screen xl:self-start xl:overflow-y-auto xl:py-6;
+    }
+
+    .docs-table-of-contents {
+        .table-of-contents {
+            display: none;
+            flex-direction: column;
+            flex: auto;
+        }
+
+        .content {
+            display: flex;
+            flex-direction: column;
+            flex: auto;
+            border: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        label {
+            display: flex;
+            cursor: pointer;
+        }
+
+        .icon-heading-wrapper {
+            display: flex;
+            flex-direction: row;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .heading {
+            justify-content: space-between;
+            flex: auto;
+        }
+
+        div.expand-more-18-18 {
+            display: flex;
+        }
+    }
+
+    .docs-md-actions {
+        display: block;
+        margin-bottom: 16px;
+    }
+
+    .docs-toc-mobile {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+
+        div.table-of-contents {
+            display: flex;
+            margin-bottom: 16px;
+            border-top: 1px solid var(--color-gray-200);
+            border-bottom: 1px solid var(--color-gray-200);
+            padding: 8px 0;
+        }
+
+        .table-of-contents-feedback {
+            display: none;
+        }
+    }
+
+    .docs-toc-desktop {
+        .docs-md-actions {
+            margin-bottom: 1.5rem;
+        }
+
+        .table-of-contents {
+            display: flex;
+        }
+
+        .table-of-contents-list {
+            display: flex;
+        }
+
+        .content {
+            gap: 16px;
+            padding-bottom: 24px;
+            margin-bottom: 4px;
+            border-bottom: 1px solid var(--color-gray-200);
+        }
+
+        div.expand-more-18-18 {
+            display: none;
+        }
+    }
+
+    div.table-of-contents {
+        display: flex;
+
+
+        div.content {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            padding-bottom: 24px;
+            margin-bottom: 24px;
+            border-bottom: 1px solid #dcdcdc;
+        }
+
+        .icon-heading-wrapper {
+            display: flex;
+            flex-direction: row;
+            gap: 8px;
+            align-items: center;
+        }
+
+        div.heading {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+
+            h2 {
+                font-family: 'Inter';
+                font-weight: 600;
+                font-size: 12px;
+                // Full-strength foreground token; flips automatically in docs
+                // dark mode (near-black in light, white in dark). Registry pages
+                // aren't body.section-docs (the token is undefined there), so the
+                // fallback keeps them at their original muted gray.
+                color: var(--docs-fg, #8e8f97);
+                margin: 0 !important;
+            }
+        }
+
+        ul {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+
+            li {
+                position: relative;
+                margin: 0;
+            }
+
+            li a {
+                font-family: 'Inter';
+                font-weight: 400;
+                font-size: 14px;
+                color: var(--color-violet-primary);
+            }
+
+            li.h3 {
+                margin-left: 16px;
+            }
+        }
+
+        @media (min-width: 1280px) {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            ul li.active a {
+                font-weight: 700;
+
+                &::before {
+                    background-color: var(--color-violet-primary);
+                    border-radius: 50%;
+                    width: 10px;
+                    height: 10px;
+                    display: inline-block;
+                    margin-right: 8px;
+                    position: absolute;
+                    left: -19px;
+                    top: 7px;
+                    content: "";
+                }
+            }
+        }
+    }
+
+    div#accordion-table-of-contents {
+        div.accordion-content,
+        input,
+        label.hide,
+        input:checked ~ label.show  {
+            display: none;
+        }
+
+        input:checked ~ div.accordion-content,
+        input:checked ~ label.hide {
+            margin-bottom: 24px;
+            display: flex;
+        }
+
+        .heading:hover {
+            // Resting heading is full-strength --docs-fg, so hover softens to the
+            // muted token (lighter in light mode, dimmer in dark) for feedback.
+            // Fallback keeps registry (non-docs) pages at their original hover.
+            div.icon {
+                background-color: var(--docs-fg-muted, var(--color-gray-900));
+            }
+
+            .icon-heading-wrapper {
+                h2 {
+                    color: var(--docs-fg-muted, var(--color-gray-900));
+                }
+            }
+        }
+
+        @media (min-width: 1280px) {
+            .accordion-checkbox-table-of-contents,
+            label {
+                pointer-events: none;
+            }
+
+            div.accordion-content {
+                display: flex;
+
+                div.content {
+                    min-height: 0;
+                    overflow-y: auto;
+                }
+            }
+
+            label {
+                margin-bottom: 24px;
+            }
+        }
     }
 }

@@ -145,7 +145,7 @@ for f in pathlib.Path(args.src).rglob('*.html'):
         if n:
             toced += 1
     else:
-        txt = re.sub(r'(<div class="table-of-contents")>', r'\1 style="display:none">', txt)
+        txt = re.sub(r'(<(?:nav|details)\b[^>]*\bdata-docs-toc\b[^>]*)>', r'\1 hidden>', txt)
 
     # Pass 1: trim the borrowed left nav.
     txt, items = trim_nav(txt)

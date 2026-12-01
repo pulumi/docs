@@ -1,24 +1,37 @@
+# group: the overline the docs left nav lists the section under.
 - menu: install
   label: Download & install
+  group: Start
 - menu: iac
   label: Infrastructure as code
+  group: Platform
 - menu: ai
   label: Infrastructure AI
+  group: Platform
 - menu: deployments
   label: Deployments & workflows
+  group: Platform
 - menu: delivery
   label: Delivery
+  group: Platform
 - menu: esc
   label: Secrets & configuration (ESC)
+  group: Platform
 - menu: discovery-governance
   label: Discovery & governance
+  group: Platform
 - menu: idp
   label: Internal developer platform
+  group: Platform
 - menu: administration
   label: Administration
+  group: Manage
 - menu: integrations
   label: Integrations
+  group: Manage
 - menu: reference
   label: Reference
+  group: Help
 - menu: support
   label: Support
+  group: Help

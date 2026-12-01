@@ -4,12 +4,12 @@
     {{ if $leftNav }}
         {{ $nav = partial "docs/nav-column.html" . }}
     {{ end }}
-    {{ partial "docs/top-bar.html" . }}
-    <div class="docs-list-main mx-auto grid w-full max-w-(--breakpoint-xxl) grid-cols-1 gap-x-10 px-4 md:px-6 {{ if $leftNav }}lg:grid-cols-[16rem_minmax(0,1fr)]{{ end }}">
+    <div class="docs-list-main grid w-full grid-cols-1 gap-x-10 px-4 md:px-6 {{ if $leftNav }}lg:grid-cols-[16rem_minmax(0,1fr)]{{ end }}">
         {{ $nav }}
 
         <div class="docs-main-content min-w-0 py-6">
-            <div class="w-full">
+            <div class="mx-auto w-full max-w-6xl">
+                {{ partial "docs/content-header.html" . }}
                 {{ $primary_link_button := .Params.link_buttons.primary }}
                 {{ $secondary_link_button := .Params.link_buttons.secondary }}
 

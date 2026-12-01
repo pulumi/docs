@@ -99,10 +99,10 @@ function bindToggles(selector: string) {
 }
 
 export function generateOnThisPage() {
-    const tocs = document.querySelectorAll<HTMLElement>(".table-of-contents");
+    const tocs = document.querySelectorAll<HTMLElement>("[data-docs-toc]");
     tocs.forEach(toc => toc.style.display = "none");
 
-    const uls = document.querySelectorAll(".table-of-contents .content ul.table-of-contents-list");
+    const uls = document.querySelectorAll("[data-docs-toc] ul.table-of-contents-list");
     if (uls.length === 0) return;
 
     let found = false;
@@ -113,7 +113,7 @@ export function generateOnThisPage() {
     // renders in the header, outside #main) don't leak into the TOC.
     const content = document.querySelector("#main") || document;
     content.querySelectorAll("h2, h3").forEach((el: HTMLElement) => {
-        if (el.closest('.hidden')) {
+        if (el.closest('.hidden') || el.classList.contains('no-anchor')) {
             return;
         }
         const id = el.getAttribute("id");
@@ -144,15 +144,22 @@ export function generateOnThisPage() {
 
         let tocRafPending = false;
         const setActiveItem = () => {
-            // Just past the headings' 5.5rem (88px) scroll-margin-top, so a clicked heading registers.
+            // Just past the headings' 1.5rem (24px) scroll-margin-top, so a clicked heading registers.
             let active = headingItems[0];
             for (const heading of headingItems) {
-                if (heading.element.getBoundingClientRect().top <= 96) {
+                if (heading.element.getBoundingClientRect().top <= 40) {
                     active = heading;
                 }
             }
             for (const heading of headingItems) {
-                heading.listItems.forEach(li => li.classList.toggle("active", heading === active));
+                heading.listItems.forEach(li => {
+                    li.classList.toggle("active", heading === active);
+                    if (heading === active) {
+                        li.firstElementChild?.setAttribute("aria-current", "true");
+                    } else {
+                        li.firstElementChild?.removeAttribute("aria-current");
+                    }
+                });
             }
         };
         const onScrollToc = () => {

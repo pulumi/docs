@@ -1,0 +1,15 @@
+{{- $crumbs := and (not .Params.nobreadcrumb) (.Scratch.Get "breadcrumbs") -}}
+{{- $leftNav := not .Params.noleftnav -}}
+{{- if or $crumbs $leftNav }}
+<div class="mb-6 flex min-h-9 items-center justify-between gap-4{{ if not $crumbs }} lg:hidden{{ end }}">
+    {{ if $crumbs }}{{ partial "docs/breadcrumb.html" . }}{{ end }}
+    {{ if $leftNav }}
+        <div class="ml-auto flex shrink-0 items-center gap-2 lg:hidden">
+            {{ partial "docs/nav-sheet-trigger.html" . }}
+            <button type="button" data-docs-search-open aria-label="Search" class="btn btn-outline btn-icon">
+                {{ partial "icon.html" (dict "name" "magnifying-glass" "weight" "bold" "class" "size-4") }}
+            </button>
+        </div>
+    {{ end }}
+</div>
+{{- end }}

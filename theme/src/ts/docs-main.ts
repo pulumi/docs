@@ -69,3 +69,88 @@
         }
     });
 })();
+
+(function () {
+    function track(action: string, page: string | undefined): void {
+        const analytics = (window as any).analytics;
+        analytics?.track?.("llm-helper", { action, page });
+    }
+
+    // Safari drops clipboard access once the click's activation lapses, which an awaited fetch outlives.
+    async function copyMarkdown(url: string): Promise<void> {
+        const text = fetch(url).then(res => {
+            if (!res.ok) {
+                throw new Error(`Fetching ${url} failed: ${res.status}`);
+            }
+            return res.text();
+        });
+        try {
+            await navigator.clipboard.write([
+                new ClipboardItem({ "text/plain": text.then(t => new Blob([t], { type: "text/plain" })) }),
+            ]);
+        } catch {
+            await navigator.clipboard.writeText(await text);
+        }
+    }
+
+    document.querySelectorAll<HTMLElement>("[data-docs-ai-tools]").forEach(list => {
+        const page = list.dataset.pageUrl;
+        list.addEventListener("click", async event => {
+            const row = (event.target as HTMLElement).closest<HTMLElement>("[data-llm-action]");
+            if (!row) {
+                return;
+            }
+            const action = row.dataset.llmAction!;
+            track(action, page);
+            row.closest("details")?.removeAttribute("open");
+            if (action !== "copy-page" && action !== "copy-prompt") {
+                return;
+            }
+            const label = row.querySelector<HTMLElement>("[data-llm-label]")!;
+            const original = label.textContent;
+            const what = action === "copy-page" ? "page" : "prompt";
+            try {
+                if (action === "copy-page") {
+                    await copyMarkdown(row.dataset.mdUrl!);
+                } else {
+                    await navigator.clipboard.writeText(row.dataset.prompt!);
+                }
+                label.textContent = `${what === "page" ? "Page" : "Prompt"} copied`;
+            } catch {
+                label.textContent = `Couldn't copy the ${what}`;
+            }
+            window.setTimeout(() => (label.textContent = original), 1800);
+        });
+    });
+
+    const menus = document.querySelectorAll<HTMLDetailsElement>("[data-docs-ai-menu]");
+    menus.forEach(menu => {
+        menu.addEventListener("toggle", () => {
+            if (menu.open) {
+                menus.forEach(other => other !== menu && other.removeAttribute("open"));
+            }
+        });
+    });
+    document.addEventListener("click", event => {
+        menus.forEach(menu => {
+            if (menu.open && !menu.contains(event.target as Node)) {
+                menu.removeAttribute("open");
+            }
+        });
+    });
+    document.addEventListener("keydown", event => {
+        if (event.key !== "Escape") {
+            return;
+        }
+        menus.forEach(menu => {
+            if (menu.open) {
+                menu.removeAttribute("open");
+                menu.querySelector("summary")?.focus();
+            }
+        });
+    });
+
+    document.querySelector("[data-docs-search-open]")?.addEventListener("click", () => {
+        document.querySelector<HTMLElement>(".aa-DetachedSearchButton")?.click();
+    });
+})();

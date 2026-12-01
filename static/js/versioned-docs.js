@@ -118,6 +118,7 @@
   // have the CLI right-rail; idempotent.
   function wireCliCopyMenu(cfg) {
     if (cfg.mode !== "archive") return;
+    if (wireAiTools()) return;
     var rail = document.querySelector(".docs-table-of-contents.docs-toc-desktop");
     if (!rail || document.querySelector(".vdocs-copy-menu")) return;
     ensureCss();
@@ -175,6 +176,51 @@
     var toc = rail.querySelector(".table-of-contents");
     if (toc) toc.parentNode.insertBefore(wrap, toc.nextSibling);
     else rail.appendChild(wrap);
+  }
+
+  // Newer snapshots have a static AI tools list whose links name the live page, not this archive.
+  function wireAiTools() {
+    var lists = document.querySelectorAll("[data-docs-ai-tools]");
+    if (!lists.length) return false;
+    var page = location.origin + location.pathname.replace(/\/?$/, "/");
+    var md = page + "index.md";
+    var bases = {
+      "open-claude": "https://claude.ai/new?q=",
+      "open-chatgpt": "https://chatgpt.com/?q=",
+      "open-neo": "https://app.pulumi.com/neo?prefer_signup=true&prompt=",
+      "open-claude-code": "claude-cli://open?q=",
+      "open-claude-desktop": "claude://code/new?q=",
+      "open-vscode-claude": "vscode://anthropic.claude-code/open?prompt=",
+      "open-codex": "codex://threads/new?prompt=",
+      "open-cursor": "cursor://anysphere.cursor-deeplink/prompt?text=",
+    };
+    Array.prototype.forEach.call(lists, function (list) {
+      var livePage = list.getAttribute("data-page-url") || "";
+      var promptRow = list.querySelector('[data-llm-action="copy-prompt"]');
+      var prompt = promptRow ? promptRow.getAttribute("data-prompt") : "";
+      if (livePage) prompt = prompt.split(livePage + "index.md").join(md).split(livePage).join(page);
+      if (promptRow) promptRow.setAttribute("data-prompt", prompt);
+      Array.prototype.forEach.call(list.querySelectorAll("[data-llm-action]"), function (row) {
+        var action = row.getAttribute("data-llm-action");
+        if (action === "view-markdown") row.setAttribute("href", md);
+        if (bases[action]) row.setAttribute("href", bases[action] + encodeURIComponent(prompt));
+        if (action !== "copy-page" && action !== "copy-prompt") return;
+        row.addEventListener("click", function () {
+          var label = row.querySelector("[data-llm-label]");
+          var original = label ? label.textContent : "";
+          var what = action === "copy-page" ? "page" : "prompt";
+          var text = action === "copy-page"
+            ? fetch(md, { credentials: "omit" }).then(function (r) { if (!r.ok) throw new Error(); return r.text(); })
+            : Promise.resolve(prompt);
+          text
+            .then(function (t) { return navigator.clipboard.writeText(t); })
+            .then(function () { if (label) label.textContent = (what === "page" ? "Page" : "Prompt") + " copied"; })
+            .catch(function () { if (label) label.textContent = "Couldn't copy the " + what; })
+            .then(function () { setTimeout(function () { if (label) label.textContent = original; }, 1800); });
+        });
+      });
+    });
+    return true;
   }
 
   function el(tag, cls) { var e = document.createElement(tag); if (cls) e.className = cls; return e; }

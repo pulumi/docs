@@ -19,25 +19,59 @@
 {{- $currentSection := .currentSection }}
 {{- $expandedIDs := default slice .expandedIDs }}
 
-<div data-docs-tree class="docs-tree min-h-0 flex-1 overflow-y-auto pb-6">
-    <ul>
-        <li data-menu-id="docs-home"><a class="docs-tree-link" href="/docs/">Docs Home</a></li>
+{{- $sectionRoot := false }}
+{{- range site.Data.docs_menu_sections }}
+    {{- if eq .menu $currentSection }}
+        {{- with index site.Menus .menu }}{{ with index . 0 }}{{ if .HasChildren }}{{ $sectionRoot = . }}{{ end }}{{ end }}{{ end }}
+    {{- end }}
+{{- end }}
 
-        {{/* Menu sections driven by data/docs_menu_sections.yml */}}
-        {{- range site.Data.docs_menu_sections }}
-        {{- $menuName := .menu }}
-        {{- with index site.Menus $menuName }}
-        <li class="docs-tree-section" data-menu-id="{{ $menuName }}-top">
-            <ul>
-                {{- partial "inline/menu/walk.html" (dict "rootMenuID" $menuName "menuEntries" . "expandedIDs" $expandedIDs) }}
-            </ul>
-        </li>
+<div data-docs-panels data-view="{{ if $sectionRoot }}section{{ else }}root{{ end }}" class="docs-panels">
+    <div data-docs-panel="root" data-docs-tree class="docs-panel docs-tree">
+        {{- $group := "" }}
+        {{- range $i, $s := site.Data.docs_menu_sections }}
+            {{- with index site.Menus $s.menu }}{{ with index . 0 }}
+                {{- $entry := . }}
+                {{- if ne $s.group $group }}
+                    {{- $first := not $group }}
+                    {{- if $group }}</ul>{{ end }}
+                    {{- $group = $s.group }}
+        <h2 class="docs-tree-group no-anchor">{{ $s.group }}</h2>
+        <ul>
+                    {{- if $first }}
+            <li><a class="docs-tree-link" href="/docs/">Overview</a></li>
+                    {{- end }}
+                {{- end }}
+            <li{{ if eq $s.menu $currentSection }} data-current-section{{ end }}>
+                <a class="docs-tree-link" href="{{ $entry.URL }}"{{ if $entry.HasChildren }} data-docs-section="{{ $s.menu }}"{{ end }}>
+                    <span>{{ $entry.Name }}</span>
+                    {{- if $entry.HasChildren }}{{ partial "icon.html" (dict "name" "caret-right" "weight" "bold" "class" "docs-tree-drill") }}{{ end }}
+                </a>
+            </li>
+            {{- end }}{{ end }}
         {{- end }}
-        {{- end }}
+        {{- if $group }}</ul>{{ end }}
+        <h2 class="docs-tree-group no-anchor">Resources</h2>
+        <ul>
+            <li><a class="docs-tree-link" href="/dev/" target="_blank" rel="noopener noreferrer">Dev Center {{ partial "icon.html" (dict "name" "arrow-up-right" "weight" "bold" "class" "docs-tree-external") }}</a></li>
+            <li><a class="docs-tree-link" href="/registry/" target="_blank" rel="noopener noreferrer">Registry {{ partial "icon.html" (dict "name" "arrow-up-right" "weight" "bold" "class" "docs-tree-external") }}</a></li>
+        </ul>
+    </div>
 
-        <li data-menu-id="learn-external"><a class="docs-tree-link" href="/dev/" target="_blank" rel="noopener noreferrer">Dev Center {{ partial "icon.html" (dict "name" "arrow-up-right" "weight" "bold" "class" "docs-tree-external") }}</a></li>
-        <li data-menu-id="registry-external"><a class="docs-tree-link" href="/registry/" target="_blank" rel="noopener noreferrer">Registry {{ partial "icon.html" (dict "name" "arrow-up-right" "weight" "bold" "class" "docs-tree-external") }}</a></li>
-    </ul>
+    {{- with $sectionRoot }}
+    <div data-docs-panel="section" data-docs-tree class="docs-panel docs-tree">
+        <button type="button" data-docs-panel-back class="docs-panel-back">
+            {{ partial "icon.html" (dict "name" "caret-left" "weight" "bold" "class" "size-3 shrink-0") }}
+            <span>{{ .Name }}</span>
+        </button>
+        <ul>
+            {{- with .Page }}
+            <li data-menu-id="overview"><a class="docs-tree-link" href="{{ .RelPermalink }}">Overview</a></li>
+            {{- end }}
+            {{- partial "inline/menu/walk.html" (dict "rootMenuID" $currentSection "menuEntries" .Children "expandedIDs" $expandedIDs) }}
+        </ul>
+    </div>
+    {{- end }}
 </div>
 
 {{- define "partials/inline/menu/walk.html" }}
