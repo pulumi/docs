@@ -1460,10 +1460,16 @@ const distributionArgs: aws.cloudfront.DistributionArgs = {
             cachePolicyId: noCacheKeyPolicy.id,
         },
 
-        // /ai -> /product/neo/ redirect, everything else under /ai* -> 410 Gone.
+        // /ai -> /product/neo/ redirect, /ai/* -> 410 Gone
         {
             ...baseCacheBehavior,
-            pathPattern: '/ai*',
+            pathPattern: '/ai',
+            cachePolicyId: oneWeekCacheKeyPolicy.id,
+            lambdaFunctionAssociations: [getAIRedirectAndGoneAssociation()],
+        },
+        {
+            ...baseCacheBehavior,
+            pathPattern: '/ai/*',
             cachePolicyId: oneWeekCacheKeyPolicy.id,
             lambdaFunctionAssociations: [getAIRedirectAndGoneAssociation()],
         },
