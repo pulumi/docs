@@ -49,7 +49,7 @@ Other options cover part of the same job. [Terrakube](https://docs.terrakube.io/
 
 ## What to check before you leave HCP Terraform
 
-HCP Terraform is a good fit if you only run Terraform, want the platform and the CLI from one vendor, or have a library of Sentinel policies. Its Free plan covers up to [500 managed resources](https://developer.hashicorp.com/terraform/cloud-docs/overview) with one concurrent remote run. It manages state for you and runs as SaaS, with optional [self-hosted agents](https://developer.hashicorp.com/terraform/cloud-docs/agents). [Terraform Enterprise](https://developer.hashicorp.com/terraform/enterprise) is the self-hosted version.
+Start with what HCP Terraform gives you today, so that you know what to replace. Its Free plan covers up to [500 managed resources](https://developer.hashicorp.com/terraform/cloud-docs/overview) with one concurrent remote run. It manages state for you and runs as SaaS, with optional [self-hosted agents](https://developer.hashicorp.com/terraform/cloud-docs/agents). [Terraform Enterprise](https://developer.hashicorp.com/terraform/enterprise) is the self-hosted version.
 
 The [paid plans](https://www.hashicorp.com/en/pricing?tab=terraform) (Essentials, Standard, and Premium) charge per resource, metered hourly on the [peak number of managed resources](https://developer.hashicorp.com/terraform/cloud-docs/overview#how-pricing-works) in each hour. [Drift detection](https://developer.hashicorp.com/terraform/cloud-docs/workspaces/health) and [policy sets connected to version control](https://developer.hashicorp.com/terraform/cloud-docs/policy-enforcement/manage-policy-sets) need the Standard or Premium plan.
 
@@ -57,8 +57,8 @@ If you're considering a move, these four questions narrow the list:
 
 - What makes your bill grow? HCP Terraform charges for resources. Pulumi Cloud charges an edition price that includes Pulumi Credits, and bills resources and workflow minutes beyond them. Scalr and the EZ Deploy plan from env zero charge for runs, and Spacelift charges by plan and workers, with a user limit on its Free and Starter plans. A large estate that rarely changes can cost less when you pay per run, and a small one that deploys all day can cost less when you pay per resource, so price your own usage.
 - Which engine do you need? Built-in Terraform support ends at version 1.5 on [Spacelift](https://docs.spacelift.io/concepts/stack/stack-settings#terraform-version), [env zero](https://docs.envzero.com/guides/getting-started/supported-platforms), and [Scalr](https://docs.scalr.io/docs/terraform). All three also run OpenTofu, and Spacelift can run later Terraform versions from [a binary that you supply](https://docs.spacelift.io/vendors/terraform/workflow-tool). Pulumi Cloud runs remote plans and applies with OpenTofu, and Atlantis [runs the Terraform version that you specify](https://www.runatlantis.io/docs/terraform-versions). If your configurations use features that exist only in recent Terraform versions, check that OpenTofu supports them.
-- Is Terraform the only tool? Platforms that run several infrastructure as code tools matter more if some of your teams use Pulumi, CloudFormation, or Kubernetes manifests.
-- What do you want to write next? If the answer is HCL, every platform here works. If some teams want general-purpose languages with their own test frameworks, type checking, and package managers, look at Pulumi Cloud, or at Spacelift and env zero, which run Pulumi programs too.
+- Is Terraform the only tool? Pulumi Cloud runs Terraform and OpenTofu configurations, and Pulumi programs that manage cloud, Kubernetes, and SaaS resources. Spacelift and env zero also run tools such as CloudFormation and Ansible.
+- What do you want to write next? If the answer is HCL, every platform here works. If some teams want general-purpose languages with their own test frameworks, type checking, and package managers, Pulumi Cloud runs them next to the Terraform that you already have.
 
 ## Pulumi Cloud
 
@@ -73,11 +73,11 @@ Your Terraform and Pulumi projects share one platform, which gives you:
 - **Policies for managed and unmanaged resources.** [Pulumi Policies](/docs/discovery-governance/concepts/policy-as-code/) can block a Terraform plan in a remote run before it's applied. It also audits the resources that [Pulumi Discovery](/docs/discovery-governance/concepts/discovery/) finds in your cloud accounts, whichever tool created them.
 - **Agents that know your infrastructure.** [Neo code reviews](/docs/ai/concepts/neo/code-reviews/) give inline feedback on Terraform and OpenTofu pull requests on GitHub.com. Claude Code, Codex, Cursor, and other coding agents work with Pulumi through the [Pulumi MCP server](/docs/ai/guides/set-up-mcp-server/) and [Agent Skills](/docs/ai/concepts/agent-skills/).
 
-Some limits apply to configurations that stay on the Terraform or OpenTofu CLI. [Remote runs](/docs/integrations/terraform/remote-execution/) always use OpenTofu, at a version that Pulumi Cloud manages, and they can't use [customer-managed runners](/docs/administration/concepts/customer-managed-runners/#not-supported-on-customer-managed-runners). [Drift detection](/docs/integrations/terraform/remote-execution/#is-drift-detection-available) isn't available for these configurations. [Self-hosted Pulumi Cloud](/docs/administration/self-hosting/feature-parity/), in the Enterprise edition, can store Terraform state, but doesn't have Terraform remote runs or the Terraform module registry yet.
+A few things differ for configurations that stay on the Terraform or OpenTofu CLI. [Remote runs](/docs/integrations/terraform/remote-execution/) always use OpenTofu, at a version that Pulumi Cloud manages, and they can't use [customer-managed runners](/docs/administration/concepts/customer-managed-runners/#not-supported-on-customer-managed-runners). If you need the Terraform engine, you can set a stack to [local execution](/docs/integrations/terraform/remote-execution/#control-execution-mode) and keep its state in Pulumi Cloud. [Drift detection](/docs/integrations/terraform/remote-execution/#is-drift-detection-available) needs a Pulumi project, so it isn't available for these configurations until you move them to Pulumi HCL or another Pulumi language. It's available in the Pro and Enterprise editions. [Self-hosted Pulumi Cloud](/docs/administration/self-hosting/feature-parity/), in the Enterprise edition, can store Terraform state, but doesn't have Terraform remote runs or the Terraform module registry yet.
 
 The [Free edition](/pricing/) covers one user and 500 workflow minutes per month, and doesn't limit managed resources. Essentials has unlimited users and covers up to 500 managed resources, and Pro covers up to 2,000. Each resource in Terraform state [counts as a managed resource](/docs/integrations/terraform/state-backend/#how-are-terraform-resources-priced), and remote runs use workflow minutes. Discovery, audit policies, and Neo code reviews are available in the Essentials, Pro, and Enterprise editions, and role-based access control, preventative policies, and module publishing are available in the Pro and Enterprise editions.
 
-Choose Pulumi Cloud if you want to leave HCP Terraform without a rewrite, and you want Terraform, Pulumi HCL, and general-purpose languages on one platform. Choose something else if you need scheduled drift detection for configurations that stay on the Terraform CLI, or the Terraform engine for remote runs. If that engine must be Terraform 1.6 or later, check the [version limits](#what-to-check-before-you-leave-hcp-terraform) first. For a feature-by-feature comparison, see [Pulumi vs. HCP Terraform](/docs/iac/comparisons/terraform-cloud/).
+Choose Pulumi Cloud if you want to leave HCP Terraform without a rewrite, and you want Terraform, Pulumi HCL, and general-purpose languages on one platform. For a feature-by-feature comparison, see [Pulumi vs. HCP Terraform](/docs/iac/comparisons/terraform-cloud/).
 
 ## Spacelift
 
@@ -113,7 +113,7 @@ Choose Atlantis if pull request automation is the part you need, and you'd rathe
 
 ## How to move from Terraform Cloud to Pulumi Cloud
 
-These steps are for Pulumi Cloud. Moving a workspace changes its backend and usually leaves the resource code alone. You export the state from HCP Terraform and push it to the new backend:
+Moving a workspace changes its backend and usually leaves the resource code alone. You export the state from HCP Terraform and push it to the new backend:
 
 1. [Create a Pulumi Cloud account](https://app.pulumi.com/signup). Let active runs in the HCP Terraform workspace finish, then [lock the workspace](https://developer.hashicorp.com/terraform/cloud-docs/workspaces/settings#locking) and leave it locked after the move.
 1. In an initialized directory that's [connected to the HCP Terraform workspace](https://developer.hashicorp.com/terraform/cli/cloud/settings), back up the state. A workspace driven by version control might need a `cloud` block first. Use the Terraform version that the workspace uses, because [`terraform state pull`](https://developer.hashicorp.com/terraform/cli/commands/state/pull) upgrades its output to the state format of the local version:
@@ -156,8 +156,6 @@ These steps are for Pulumi Cloud. Moving a workspace changes its backend and usu
 
 Try it on one low-risk workspace first. If other workspaces read its outputs with `terraform_remote_state` or `tfe_outputs`, update them to read from the new backend, or they'll keep reading the old values. The [state backend guide](/docs/integrations/terraform/state-backend/#migrate-from-hcp-terraform-terraform-cloud) covers OpenTofu commands, CI/CD changes, and error handling.
 
-If you choose another platform, see the migration guides for [Spacelift](https://docs.spacelift.io/product/migrating-to-spacelift), [env zero](https://docs.envzero.com/guides/admin-guide/tfc-migration), and [Scalr](https://docs.scalr.io/docs/migrating-to-scalr).
-
 {{< blog/cta-card title="Move one workspace to Pulumi Cloud" label="Get started free" href="https://app.pulumi.com/signup" >}}
 Keep your Terraform code and CLI, and try Pulumi Cloud as the backend for a single workspace on the Free edition.
 {{< /blog/cta-card >}}
@@ -170,7 +168,7 @@ Yes. HashiCorp [renamed Terraform Cloud to HCP Terraform](https://developer.hash
 
 ### Is there a free alternative to Terraform Cloud?
 
-Yes. Atlantis and Terrakube are free, open-source software that you host yourself. Atlantis needs your own state backend. Pulumi Cloud, Spacelift, env zero, and Scalr each have a free edition or plan with limits on users, runs, or minutes. HCP Terraform also has a Free plan, which covers up to 500 managed resources.
+Yes. The Free edition of Pulumi Cloud covers one user and 500 workflow minutes per month, and doesn't limit managed resources. Spacelift, env zero, and Scalr have free plans with limits on users or runs. Atlantis and Terrakube are open-source software that you host yourself.
 
 ### Can you leave Terraform Cloud without rewriting your Terraform code?
 
@@ -182,8 +180,8 @@ You change the backend configuration, and move the state, variables, and policie
 
 ### Does Pulumi Cloud run Terraform?
 
-Not for remote runs. Pulumi Cloud works with the Terraform CLI as a state backend, but plans and applies that run remotely on it use OpenTofu. If you need the Terraform engine, set the stack to [local execution](/docs/integrations/terraform/remote-execution/#control-execution-mode) and run Terraform on your own machine or in CI, with state in Pulumi Cloud. Stacks in local mode support [audit policies](/docs/integrations/terraform/state-backend/#audit-policies), in the Essentials, Pro, and Enterprise editions, but not preventative policies.
+Yes, with the Terraform CLI. Pulumi Cloud is the backend for its state, and plans and applies that run remotely use OpenTofu. If you need the Terraform engine, set the stack to [local execution](/docs/integrations/terraform/remote-execution/#control-execution-mode) and run Terraform on your own machine or in CI, with state in Pulumi Cloud. Stacks in local mode support [audit policies](/docs/integrations/terraform/state-backend/#audit-policies), in the Essentials, Pro, and Enterprise editions, and preventative policies need remote runs.
 
 ## Choosing a Terraform Cloud alternative
 
-Use the [four questions](#what-to-check-before-you-leave-hcp-terraform) to narrow the list, then try the platforms that remain on one low-risk workspace each. If HCP Terraform still fits your engine and pricing needs, staying is a reasonable choice. If you want to keep your Terraform today and have room for other languages later, [move one workspace to Pulumi Cloud](#how-to-move-from-terraform-cloud-to-pulumi-cloud) and leave its code alone.
+If you want to keep your Terraform today and have room for other languages later, choose Pulumi Cloud. You can [move one low-risk workspace](#how-to-move-from-terraform-cloud-to-pulumi-cloud), usually with no change to its resource code, and move the rest at your own pace. To start, [create a free account](https://app.pulumi.com/signup).
