@@ -5,6 +5,7 @@ import * as pulumi from "@pulumi/pulumi";
 import * as fs from "fs";
 
 import { getAIRedirectAndGoneAssociation, getEdgeRedirectAssociation } from "./cloudfrontLambdaAssociations";
+import { GaugeExport } from "./gaugeExport";
 import { getMarkdownNegotiationFunctionAssociation, getMarketingMarkdownNegotiationFunctionAssociation, getApiCatalogContentTypeFunctionAssociation } from "./cloudfrontFunctions";
 import { marketingWebPaths } from "./marketingWebPaths";
 import { PricingApi } from "./pricingApi";
@@ -91,6 +92,11 @@ const config = {
     // Pulumi Cloud monthly bill from usage for Intercom's Fin and other callers. Needs no secrets
     // or other config; see pricing-api/README.md.
     enablePricingApi: stackConfig.getBoolean("enablePricingApi") || false,
+
+    // enableGaugeExport sends the CDN access logs to Gauge for AI traffic analytics (see
+    // gaugeExport.ts). Requires cdnLogDeliverySourceName, and the gaugeEndpointUrl and
+    // gaugeBearerSecret secret config values from Gauge's manual AI Traffic integration.
+    enableGaugeExport: stackConfig.getBoolean("enableGaugeExport") || false,
 
     // supportRedirectDomain is a retired hostname (e.g. support.pulumi.com) permanently redirected to the
     // support-request form at /support/new/ via a dedicated CloudFront distribution — see supportRedirect.ts.
@@ -1382,69 +1388,23 @@ const distributionArgs: aws.cloudfront.DistributionArgs = {
                 ],
             },
         },
+        // CSS bundles are named <name>.$CSS_BUNDLE_ID.css; versioned-docs-archive.css has one dot, so it is excluded.
         {
             ...baseCacheBehavior,
-            pathPattern: "/css/bundle.*.css",
+            pathPattern: "/css/*.*.css",
             cachePolicyId: oneYearCachePolicy.id,
             responseHeadersPolicyId: ImmutableCachePolicy.id,
         },
+        // Webpack bundles are named [name].[contenthash:8].js. Unhashed files (anchor-js.min.js, components.esm.js) do not match.
         {
             ...baseCacheBehavior,
-            pathPattern: "/css/marketing.*.css",
-            cachePolicyId: oneYearCachePolicy.id,
-            responseHeadersPolicyId: ImmutableCachePolicy.id,
-        },
-        {
-            ...baseCacheBehavior,
-            pathPattern: "/css/homepage.*.css",
-            cachePolicyId: oneYearCachePolicy.id,
-            responseHeadersPolicyId: ImmutableCachePolicy.id,
-        },
-        {
-            ...baseCacheBehavior,
-            pathPattern: "/js/bundle.*.js",
-            cachePolicyId: oneYearCachePolicy.id,
-            responseHeadersPolicyId: ImmutableCachePolicy.id,
-        },
-        {
-            ...baseCacheBehavior,
-            pathPattern: "/js/search.*.js",
+            pathPattern: "/js/*.????????.js",
             cachePolicyId: oneYearCachePolicy.id,
             responseHeadersPolicyId: ImmutableCachePolicy.id,
         },
         {
             ...baseCacheBehavior,
             pathPattern: "/js/chunk-*.js",
-            cachePolicyId: oneYearCachePolicy.id,
-            responseHeadersPolicyId: ImmutableCachePolicy.id,
-        },
-        {
-            ...baseCacheBehavior,
-            pathPattern: "/js/consent-manager.*.js",
-            cachePolicyId: oneYearCachePolicy.id,
-            responseHeadersPolicyId: ImmutableCachePolicy.id,
-        },
-        {
-            ...baseCacheBehavior,
-            pathPattern: "/js/header-nav.*.js",
-            cachePolicyId: oneYearCachePolicy.id,
-            responseHeadersPolicyId: ImmutableCachePolicy.id,
-        },
-        {
-            ...baseCacheBehavior,
-            pathPattern: "/js/algolia.*.js",
-            cachePolicyId: oneYearCachePolicy.id,
-            responseHeadersPolicyId: ImmutableCachePolicy.id,
-        },
-        {
-            ...baseCacheBehavior,
-            pathPattern: "/js/homepage.*.js",
-            cachePolicyId: oneYearCachePolicy.id,
-            responseHeadersPolicyId: ImmutableCachePolicy.id,
-        },
-        {
-            ...baseCacheBehavior,
-            pathPattern: "/js/marketing.*.js",
             cachePolicyId: oneYearCachePolicy.id,
             responseHeadersPolicyId: ImmutableCachePolicy.id,
         },
@@ -1602,6 +1562,18 @@ if (config.cdnLogDeliverySourceName) {
             ),
             enableHiveCompatiblePath: false,
         }],
+    });
+}
+
+if (config.enableGaugeExport) {
+    if (!config.cdnLogDeliverySourceName) {
+        throw new Error("enableGaugeExport requires cdnLogDeliverySourceName");
+    }
+
+    new GaugeExport("gauge-export", {
+        deliverySourceName: config.cdnLogDeliverySourceName,
+        endpointUrl: stackConfig.requireSecret("gaugeEndpointUrl"),
+        bearerSecret: stackConfig.requireSecret("gaugeBearerSecret"),
     });
 }
 

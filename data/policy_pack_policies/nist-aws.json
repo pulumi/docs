@@ -1,5 +1,5 @@
 {
-  "applied": true,
+  "applied": false,
   "displayName": "",
   "name": "nist-aws",
   "policies": [
@@ -6062,6 +6062,6 @@
       "severity": "medium"
     }
   ],
-  "version": 6,
-  "versionTag": "1.2.2"
+  "version": 7,
+  "versionTag": "1.2.3"
 }
