@@ -1,20 +1,11 @@
 {{ define "main" }}
-    <div class="docs-list-main">
-        <div class="docs-main-nav-toggle-wrapper">
-            <div class="docs-main-nav-wrapper">
-                <div id="docs-main-nav" class="docs-main-nav">
-                    {{ partial "docs/menu.html" (dict "page" .) }}
-                </div>
-            </div>
-            <div class="docs-nav-toggle">
-                <div class="docs-nav-toggle-icon icon icon-24-24"></div>
-            </div>
-        </div>
+    <div class="docs-list-main mx-auto grid w-full max-w-(--breakpoint-xxl) grid-cols-1 gap-x-10 px-4 md:px-6 lg:grid-cols-[16rem_minmax(0,1fr)] xl:grid-cols-[16rem_minmax(0,1fr)_17rem]">
+        {{ partial "docs/nav-column.html" . }}
 
-        <div class="docs-main-content-wrapper">
-            <div class="docs-main-content">
+        <div class="docs-main-content min-w-0 py-6">
+            <div class="mx-auto w-full max-w-3xl">
+                {{ partial "docs/nav-sheet-trigger.html" . }}
                 {{ partial "docs/breadcrumb.html" . }}
-
 
                 <div class="special-h1">
                     {{ if and (.Params.h1) (not .Params.notitle) }}
@@ -52,7 +43,7 @@
                     {{ partial "docs/cloud-availability.html" . }}
                 {{ end }}
 
-                <div class="docs-table-of-contents docs-toc-mobile">
+                <div class="docs-table-of-contents docs-toc-mobile xl:hidden">
                     {{ partial "docs/table-of-contents.html" . }}
                 </div>
 
@@ -77,14 +68,16 @@
                     {{ partial "openapi/schema-component.html" . }}
                 {{ end }}
 
-                <pulumi-top-button></pulumi-top-button>
+                <pulumi-top-button class="sticky bottom-4 z-10 ml-auto block w-fit"></pulumi-top-button>
             </div>
+        </div>
 
-            <div class="docs-table-of-contents docs-toc-desktop">
+        <aside class="docs-table-of-contents docs-toc-desktop hidden xl:block">
+            <div class="sticky top-0 max-h-screen overflow-y-auto py-6">
                 {{ partial "docs/table-of-contents.html" . }}
 
                 {{ partial "docs/feedback.html" . }}
             </div>
-        </div>
+        </aside>
     </div>
 {{ end }}

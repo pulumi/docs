@@ -1,20 +1,15 @@
 {{ define "main" }}
-    <div class="docs-list-main">
-        {{ if not .Params.noleftnav }}
-        <div class="docs-main-nav-toggle-wrapper">
-            <div class="docs-main-nav-wrapper">
-                <div id="docs-main-nav" class="docs-main-nav">
-                    {{ partial "docs/menu.html" (dict "page" .) }}
-                </div>
-            </div>
-            <div class="docs-nav-toggle">
-                <div class="docs-nav-toggle-icon icon icon-24-24"></div>
-            </div>
-        </div>
+    {{ $leftNav := not .Params.noleftnav }}
+    <div class="docs-list-main mx-auto grid w-full max-w-(--breakpoint-xxl) grid-cols-1 gap-x-10 px-4 md:px-6 {{ if $leftNav }}lg:grid-cols-[16rem_minmax(0,1fr)]{{ end }}">
+        {{ if $leftNav }}
+            {{ partial "docs/nav-column.html" . }}
         {{ end }}
 
-        <div class="docs-main-content-wrapper">
-            <div class="docs-main-content">
+        <div class="docs-main-content min-w-0 py-6">
+            <div class="mx-auto w-full max-w-6xl">
+                {{ if $leftNav }}
+                    {{ partial "docs/nav-sheet-trigger.html" . }}
+                {{ end }}
                 {{ $primary_link_button := .Params.link_buttons.primary }}
                 {{ $secondary_link_button := .Params.link_buttons.secondary }}
 

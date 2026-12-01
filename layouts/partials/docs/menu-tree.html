@@ -19,7 +19,7 @@
 {{- $currentSection := .currentSection }}
 {{- $expandedIDs := default slice .expandedIDs }}
 
-<pulumi-docs-nav expanded-menu-ids="{{ delimit $expandedIDs "," }}">
+<pulumi-docs-nav class="min-h-0 flex-1 overflow-y-auto pb-6" expanded-menu-ids="{{ delimit $expandedIDs "," }}">
     <ul class="list-none pl-0">
 
         <li class="" data-menu-id="docs-home">

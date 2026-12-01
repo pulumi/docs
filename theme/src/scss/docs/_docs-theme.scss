@@ -906,12 +906,10 @@ html[data-theme="dark"] body.section-docs {
     // The copy button is a transparent ghost chip (see _copy-button.scss); it reads
     // fine on the dark panel as-is, so dark mode needs no override here.
 
-    // Masked chrome icons (nav toggles, TOC chevron + "On this page" glyph) bake
+    // Masked chrome icons (TOC chevron + "On this page" glyph) bake
     // a fixed-color SVG behind a mask; drop the image and tint the mask so they
     // follow the theme. Background-image icons (the colored category/cloud/logo
     // marks in _icons.scss) are NOT tintable and remain per-asset follow-up work.
-    div.open-docs-main-nav,
-    div.close-docs-main-nav,
     div.expand-more-18-18,
     div.customize-expand-more-18-18,
     div.customize-expand-less-18-18,

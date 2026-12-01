@@ -62,9 +62,9 @@
 {{ $finalBreadcrumbs = $finalBreadcrumbs | append (dict "name" $page.LinkTitle "url" $page.RelPermalink) }}
 {{ $page.Scratch.Set "breadcrumbs" $finalBreadcrumbs }}
 
-<nav class="text-sm mt-5 mr-2">
+<nav data-docs-nav-menu class="flex min-h-0 flex-1 flex-col pt-4 text-sm lg:pt-6">
     {{/* Search box moved from top nav */}}
-    <div class="docs-search mb-4">
+    <div class="docs-search mb-4 shrink-0">
         {{ if getenv "ALGOLIA_APP_ID" }}
             <div
                 id="search"

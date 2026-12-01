@@ -1,0 +1,21 @@
+{{- /* One element is both the lg+ column and the mobile sheet, so the large menu tree is in the page once. */ -}}
+<div data-docs-nav-overlay data-state="closed" aria-hidden="true"
+    class="fixed inset-0 z-50 bg-black/10 opacity-0 pointer-events-none transition-opacity duration-150
+           data-[state=open]:opacity-100 data-[state=open]:pointer-events-auto
+           supports-[backdrop-filter]:backdrop-blur-xs lg:hidden"></div>
+
+<aside id="docs-main-nav" data-docs-nav data-state="closed" aria-labelledby="docs-nav-title"
+    class="docs-main-nav fixed inset-y-0 left-0 z-50 flex w-3/4 flex-col border-r border-border bg-background px-4 shadow-lg
+           transition-[translate,opacity,visibility] duration-200 ease-in-out sm:max-w-sm
+           max-lg:invisible max-lg:-translate-x-10 max-lg:opacity-0
+           max-lg:data-[state=open]:visible max-lg:data-[state=open]:transition-[translate,opacity] max-lg:data-[state=open]:translate-x-0 max-lg:data-[state=open]:opacity-100
+           lg:sticky lg:inset-auto lg:top-0 lg:z-auto lg:h-screen lg:w-auto lg:max-w-none lg:self-start
+           lg:border-r-0 lg:bg-transparent lg:px-0 lg:pr-2 lg:shadow-none lg:transition-none">
+    <div class="flex shrink-0 items-center justify-between pt-4 lg:hidden">
+        <h2 id="docs-nav-title" class="font-overline-sm text-muted-foreground m-0">Docs</h2>
+        <button type="button" data-docs-nav-close aria-label="Close docs menu" class="btn btn-ghost btn-icon-sm transition-colors">
+            {{ partial "icon.html" (dict "name" "x" "weight" "bold" "class" "size-4") }}
+        </button>
+    </div>
+    {{ partial "docs/menu.html" (dict "page" .) }}
+</aside>

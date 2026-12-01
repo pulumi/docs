@@ -1,0 +1,32 @@
+// Archived CLI docs (/docs/versioned/) are frozen with the old wrappers but load this bundle.
+.docs-list-main:has(> .docs-main-content-wrapper) {
+    @apply mx-auto grid w-full max-w-(--breakpoint-xxl) grid-cols-1 gap-x-10 px-4 md:px-6 lg:grid-cols-[16rem_minmax(0,1fr)] xl:grid-cols-[16rem_minmax(0,1fr)_17rem];
+
+    > .docs-main-nav-toggle-wrapper {
+        @apply hidden lg:block;
+    }
+
+    .docs-main-nav {
+        @apply sticky top-0 flex max-h-screen flex-col pr-2;
+    }
+
+    .docs-nav-toggle {
+        @apply hidden;
+    }
+
+    > .docs-main-content-wrapper {
+        display: contents;
+    }
+
+    .docs-main-content {
+        @apply mx-auto w-full max-w-3xl min-w-0 py-6;
+    }
+
+    .docs-toc-mobile {
+        @apply xl:hidden;
+    }
+
+    .docs-toc-desktop {
+        @apply hidden xl:sticky xl:top-0 xl:block xl:max-h-screen xl:self-start xl:overflow-y-auto xl:py-6;
+    }
+}
