@@ -61,19 +61,19 @@ sections:
 - type: product-list
   heading: Capabilities
   items:
-  - icon: pulumi-iac
+  - icon: custom/pulumi-iac
     heading: Infrastructure as code
     description: Define and manage cloud infrastructure using TypeScript, Python, Go, .NET, Java, YAML, and HCL.
     link: /docs/iac/
-  - icon: key
+  - icon: custom/pulumi-secrets
     heading: Secrets & configuration
     description: Centralized secrets and configuration management with environments.
     link: /docs/esc/
-  - icon: shield-check
+  - icon: custom/pulumi-insights
     heading: Discovery & governance
     description: Search, compliance, and policy enforcement across your cloud infrastructure.
     link: /docs/discovery-governance/
-  - icon: git-pull-request
+  - icon: custom/pulumi-delivery
     heading: Delivery
     description: Write release pipelines as Pulumi programs that promote changes through stages, stacks, jobs, and approval gates.
     link: /docs/delivery/
@@ -81,7 +81,7 @@ sections:
     heading: Deployments & workflows
     description: Cloud-hosted deployments, drift detection, state management, and automation.
     link: /docs/deployments/
-  - icon: sparkle
+  - icon: custom/pulumi-neo
     heading: Infrastructure AI
     description: Investigate incidents and maintain infrastructure with Pulumi Agents, or write Pulumi code with your coding agent.
     link: /docs/ai/
@@ -89,7 +89,7 @@ sections:
     heading: Pulumi Cloud
     description: Manage state, secrets, access control, policies, and drift detection for your team.
     link: /docs/iac/concepts/pulumi-cloud/
-  - icon: squares-four
+  - icon: custom/pulumi-idp
     heading: Internal developer platform
     description: Self-service infrastructure with templates, guardrails, and developer portals.
     link: /docs/idp/
