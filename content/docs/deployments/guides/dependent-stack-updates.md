@@ -35,6 +35,8 @@ Both patterns are directed acyclic graphs.
 
 Every stack you want to deploy automatically must be configured with [deployment settings](/docs/deployments/concepts/settings/), since the trigger runs the target stack through Pulumi Deployments.
 
+The user or token that creates a deployment webhook must be allowed to deploy its target stack, which takes the `stack_deployment:create` scope (granted by the **Stack Write** permission set). When you manage webhooks with Pulumi IaC, that is the identity running `pulumi up` on the orchestration stack, so give it Stack Write on every downstream stack. See [Required permissions](/docs/deployments/concepts/webhooks/#required-permissions) for the full list of checks.
+
 The examples on this page use the [Pulumi Service provider](/registry/packages/pulumiservice/) and Pulumi IaC to manage these webhooks declaratively, which is the recommended approach — your dependency wiring lives in code, is reviewed, and stays in sync with the rest of your infrastructure. You can also configure the same webhooks through the [Pulumi Cloud console](/docs/deployments/concepts/webhooks/) or the [REST API](/docs/reference/cloud-rest-api/webhooks/) if you prefer.
 
 {{% notes type="warning" %}}
