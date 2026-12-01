@@ -64,7 +64,7 @@ table {
         }
 
         tr {
-            @apply block w-full mb-4 rounded border border-gray-300 overflow-hidden bg-white;
+            @apply block w-full mb-4 rounded-lg border border-border overflow-hidden bg-card;
 
             &:last-child {
                 @apply mb-0;
@@ -80,7 +80,7 @@ table {
         }
 
         td {
-            @apply block text-left border-t border-gray-200;
+            @apply block text-left border-t border-border;
             // Break long, unbreakable tokens (e.g. inline <code>) instead of
             // letting them overflow the card.
             overflow-wrap: anywhere;
@@ -93,7 +93,7 @@ table {
             // content wraps naturally within the card.
             &[data-label]::before {
                 content: attr(data-label);
-                @apply block mb-1 text-sm font-semibold text-gray-700;
+                @apply block mb-1 text-sm font-medium text-muted-foreground;
             }
 
             // Empty headers (e.g. an icon-only column) get no label.

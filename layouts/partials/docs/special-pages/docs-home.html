@@ -1,15 +1,16 @@
 {{ $primary_link_button := .Params.link_buttons.primary }}
 {{ $secondary_link_button := .Params.link_buttons.secondary }}
+{{ $heading := "m-0 font-display text-2xl font-semibold tracking-tighter text-foreground" }}
+{{ $lead := "m-0 max-w-3xl text-base leading-relaxed text-muted-foreground [&_p]:my-2 [&_p]:text-muted-foreground [&>:first-child]:mt-0 [&>:last-child]:mb-0" }}
 
-
-<section class="content docs-home">
-    <div id="docs-home-banner" class="header{{ if .Params.wide_banner }} header-wide{{ end }} bg-violet-50 dark:bg-violet-950 bg-right">
-        <h1><strong>{{ .Params.h1 }}</strong></h1>
-        <div class="w-full{{ if not .Params.wide_banner }} md:w-2/3{{ end }}">
+<section class="content docs-home flex flex-col gap-12">
+    <div id="docs-home-banner" class="flex min-h-[200px] flex-col gap-4 rounded-lg bg-violet-50 bg-right-bottom bg-no-repeat p-8 dark:bg-violet-950">
+        <h1 class="m-0 font-display text-3xl font-semibold tracking-tighter text-foreground md:text-4xl">{{ .Params.h1 }}</h1>
+        <div class="w-full text-base leading-relaxed text-foreground [&_p]:my-2 [&>:first-child]:mt-0 [&>:last-child]:mb-0 {{ if .Params.wide_banner }}max-w-5xl{{ else }}max-w-2xl{{ end }}">
             {{ .Params.description | safeHTML }}
         </div>
         {{ if $primary_link_button.link }}
-        <div class="link-buttons">
+        <div class="flex flex-wrap gap-2">
             <a class="btn btn-primary" href="{{ $primary_link_button.link }}">{{ $primary_link_button.label }}</a>
             {{ if $secondary_link_button.link }}
             <a class="btn btn-outline" href="{{ $secondary_link_button.link }}">{{ $secondary_link_button.label }}</a>
@@ -21,120 +22,113 @@
     {{ partial "docs/cloud-availability.html" . }}
 
     {{ range .Params.sections }}
+        {{ $id := anchorize .heading }}
         {{ if eq .type "cards-logo-label-link" }}
-            <div class="docs-home-section">
-                <h2 id="{{ anchorize .heading }}">{{ .heading }}</h2>
-                {{ if .description }}
-                    {{ .description | safeHTML }}
-                {{ end }}
-                <div class="cards-logo-label-link {{ anchorize .heading }}">
+            {{ $compact := in (slice "languages" "languages--sdks" "supported-languages") $id }}
+            {{ $grid := "sm:grid-cols-2 lg:grid-cols-3" }}
+            {{ if in (slice "clouds" "secrets-integrations") $id }}{{ $grid = "md:grid-cols-2" }}{{ end }}
+            {{ if $compact }}{{ $grid = "grid-cols-2 sm:grid-cols-4" }}{{ end }}
+            <div class="docs-home-section flex flex-col gap-4">
+                <h2 id="{{ $id }}" class="{{ $heading }}">{{ .heading }}</h2>
+                {{ with .description }}<div class="docs-home-lead {{ $lead }}">{{ . | safeHTML }}</div>{{ end }}
+                <div class="cards-logo-label-link {{ $id }} grid gap-4 {{ $grid }}">
                     {{ range .cards }}
-                        <a href="{{ .link }}">
-                            <div>
-                                <div class="card-icon">
-                                    <div class="icon {{ .icon }}"></div>
-                                </div>
-                                <div class="label">{{ .label }}</div>
+                        <a href="{{ .link }}" class="docs-card gap-0 overflow-hidden p-0">
+                            <div class="card-icon flex justify-center border-b border-border bg-muted/50 {{ if $compact }}py-4{{ else }}py-8{{ end }}">
+                                <div class="icon {{ .icon }}"></div>
                             </div>
+                            <div class="text-center font-medium text-foreground {{ if $compact }}px-4 py-3 text-sm{{ else }}px-6 py-4 text-base{{ end }}">{{ .label }}</div>
                         </a>
                     {{ end }}
                 </div>
             </div>
         {{ else if eq .type "full-width-cards" }}
-            <div class="docs-home-section">
-                <h2 id="{{ anchorize .heading }}">{{ .heading }}</h2>
+            <div class="docs-home-section flex flex-col gap-4">
+                <h2 id="{{ $id }}" class="{{ $heading }}">{{ .heading }}</h2>
                 {{ range .cards }}
-                    <a class="full-width-card" href="{{ .link }}">
-                        <div class="icon-heading">
+                    <a class="docs-card" href="{{ .link }}">
+                        <span class="flex items-center gap-3">
                             {{ if .emoji }}
-                                <span class="text-2xl mr-2">{{ .emoji }}</span>
+                                <span class="text-2xl">{{ .emoji }}</span>
                             {{ else if .icon }}
-                                <div class="icon icon-21-21 {{ .icon }}"></div>
+                                <span class="icon icon-21-21 {{ .icon }}"></span>
                             {{ end }}
-                            <h3 id="{{ anchorize .heading }}">{{ .heading }}</h3>
-                        </div>
-                        <p>{{ .description }}</p>
+                            <h3 id="{{ anchorize .heading }}" class="docs-card-title">{{ .heading }}</h3>
+                        </span>
+                        <p class="docs-card-description">{{ .description }}</p>
                     </a>
                 {{ end }}
             </div>
         {{ else if eq .type "button-cards" }}
-        <div class="docs-home-section">
-            <h2 id="{{ anchorize .heading }}">{{ .heading }}</h2>
-
-            <div class="tiles mt-4 grid items-stretch gap-4 md:grid-cols-2">
-                {{ range .cards }}
-                <div>
-                    <div class="tile h-full">
-                        <div class="block p-3 h-full flex flex-col">
-                            <a href="{{ .link }}">
-                                <h4 class="no-anchor">
-                                    {{ if .icon }}
-                                        <span class="text-violet-primary mr-2 inline-flex align-top">{{ partial "icon.html" (dict "name" .icon "weight" "duotone") }}</span>
-                                        {{ .heading }}
-                                    {{ else if .emoji }}
-                                        <span class="text-2xl mr-2">{{ .emoji }}</span>
-                                        {{ .heading }}
-                                    {{ else if .image }}
-                                        <span class="flex items-center gap-2">
-                                            {{ $fpSrc := strings.TrimPrefix "/" .image }}
-                                            {{ $fpAsset := resources.Get (printf "fingerprinted/%s" $fpSrc) }}
-                                            {{/* Dark-mode logo: same path with -on-dark before the extension, when that sibling exists. Toggled by the .docs-logo-light/.docs-logo-dark CSS in _docs-theme.scss. */}}
-                                            {{ $darkRel := replaceRE `\.svg$` "-on-dark.svg" .image }}
-                                            {{ $hasDark := and (ne $darkRel .image) (fileExists (printf "static%s" $darkRel)) }}
-                                            {{ $imgClass := "h-6 w-6 object-contain flex-shrink-0" }}
-                                            {{ $lightClass := cond $hasDark (printf "docs-logo-light %s" $imgClass) $imgClass }}
-                                            {{ if $fpAsset }}
-                                                {{ partial "fingerprinted-img.html" (dict "src" $fpSrc "alt" "" "class" $lightClass) }}
-                                            {{ else }}
-                                                <img src="{{ .image }}" alt="" class="{{ $lightClass }}">
-                                            {{ end }}
-                                            {{ if $hasDark }}
-                                                <img src="{{ $darkRel }}" alt="" class="docs-logo-dark {{ $imgClass }}">
-                                            {{ end }}
-                                            <span>{{ .heading }}</span>
-                                        </span>
-                                    {{ else }}
-                                        {{ .heading }}
-                                    {{ end }}
-                            </h4>
-                            <p class="pb-4">
-                            {{ if .description }}
-                                {{ .description | safeHTML }}
-                            {{ end }}
-                            </p>
-                        </a>
-                        <div class="flex space-x-2 flex-grow items-end">
-                                {{ if .primary_button_link }}
-                                <a href="{{ .primary_button_link }}" class="btn btn-primary">{{ .primary_button_label }}</a>
-                                {{ end }}
-                                {{ if .secondary_button_link }}
-                                <a href="{{ .secondary_button_link }}" class="btn btn-outline">{{ .secondary_button_label }}</a>
-                                {{ end }}
-                            </div>
-                        </div>
-                    </div>
-                </div>
+            <div class="docs-home-section flex flex-col gap-4">
+                <h2 id="{{ $id }}" class="{{ $heading }}">{{ .heading }}</h2>
+                {{ if .description }}
+                    <div class="docs-home-lead {{ $lead }}">{{ .description | safeHTML }}</div>
+                {{ else if .description_md }}
+                    <div class="docs-home-lead {{ $lead }}">{{ .description_md | markdownify }}</div>
                 {{ end }}
-            </div>
-        </div>
-        {{ else if eq .type "blue-sparkle" }}
-            <div class="blue-sparkle docs-home-section">
-                <div class="heading">
-                    <h2 id="{{ anchorize .heading }}">{{ .heading }}</h2>
-                    <div class="sparkle"></div>
+                <div class="grid items-stretch gap-4 md:grid-cols-2">
+                    {{ range .cards }}
+                    <div class="docs-card">
+                        <a href="{{ .link }}" class="flex flex-col gap-3 no-underline">
+                            <h3 class="no-anchor docs-card-title flex items-center gap-2">
+                                {{ if .icon }}
+                                    <span class="inline-flex shrink-0 text-violet-primary">{{ partial "icon.html" (dict "name" .icon "class" "size-6") }}</span>
+                                {{ else if .emoji }}
+                                    <span class="text-2xl">{{ .emoji }}</span>
+                                {{ else if .image }}
+                                    {{ $fpSrc := strings.TrimPrefix "/" .image }}
+                                    {{ $fpAsset := resources.Get (printf "fingerprinted/%s" $fpSrc) }}
+                                    {{/* Dark-mode logo: the same path with -on-dark before the extension, when that file exists. */}}
+                                    {{ $darkRel := replaceRE `\.svg$` "-on-dark.svg" .image }}
+                                    {{ $hasDark := and (ne $darkRel .image) (fileExists (printf "static%s" $darkRel)) }}
+                                    {{ $imgClass := "h-6 w-6 object-contain flex-shrink-0" }}
+                                    {{ $lightClass := cond $hasDark (printf "docs-logo-light %s" $imgClass) $imgClass }}
+                                    {{ if $fpAsset }}
+                                        {{ partial "fingerprinted-img.html" (dict "src" $fpSrc "alt" "" "class" $lightClass) }}
+                                    {{ else }}
+                                        <img src="{{ .image }}" alt="" class="{{ $lightClass }}">
+                                    {{ end }}
+                                    {{ if $hasDark }}
+                                        <img src="{{ $darkRel }}" alt="" class="docs-logo-dark {{ $imgClass }}">
+                                    {{ end }}
+                                {{ end }}
+                                <span>{{ .heading }}</span>
+                            </h3>
+                            {{ with .description }}<p class="docs-card-description">{{ . | safeHTML }}</p>{{ end }}
+                        </a>
+                        {{ if or .primary_button_link .secondary_button_link }}
+                        <div class="mt-auto flex flex-wrap gap-2 pt-2">
+                            {{ if .primary_button_link }}
+                            <a href="{{ .primary_button_link }}" class="btn btn-primary">{{ .primary_button_label }}</a>
+                            {{ end }}
+                            {{ if .secondary_button_link }}
+                            <a href="{{ .secondary_button_link }}" class="btn btn-outline">{{ .secondary_button_label }}</a>
+                            {{ end }}
+                        </div>
+                        {{ end }}
+                    </div>
+                    {{ end }}
                 </div>
-                <p>{{ .description }}</p>
+            </div>
+        {{ else if eq .type "blue-sparkle" }}
+            <div class="docs-home-section flex flex-col gap-2 rounded-lg bg-blue-50 p-6 dark:bg-blue-950">
+                <div class="flex items-start justify-between gap-4">
+                    <h2 id="{{ $id }}" class="{{ $heading }}">{{ .heading }}</h2>
+                    <div class="sparkle h-10 w-12 shrink-0 bg-[url(/images/docs/sparkle.svg)]"></div>
+                </div>
+                <p class="m-0 text-base leading-relaxed text-foreground">{{ .description }}</p>
                 {{ if .raw_html }}
                   {{ .raw_html | safeHTML }}
                 {{ end }}
             </div>
         {{ else if eq .type "flat" }}
-            <div class="docs-home-section">
-                <h2 id="{{ anchorize .heading }}">{{ .heading }}</h2>
+            <div class="docs-home-section docs-home-flat flex flex-col gap-4">
+                <h2 id="{{ $id }}" class="{{ $heading }}">{{ .heading }}</h2>
                 {{ if .description }}
-                    {{ .description | safeHTML }}
+                    <div class="docs-home-lead {{ $lead }}">{{ .description | safeHTML }}</div>
                 {{ else if .description_md }}
-                    {{ .description_md | markdownify }}
+                    <div class="docs-home-lead {{ $lead }}">{{ .description_md | markdownify }}</div>
                 {{ end }}
             </div>
         {{ end }}

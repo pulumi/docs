@@ -85,6 +85,13 @@ body.section-docs {
     color: var(--docs-fg);
 }
 
+// The default border for bare `border` utilities; layered so component and utility colors win.
+@layer base {
+    html[data-theme="dark"] body.section-docs * {
+        border-color: var(--docs-border);
+    }
+}
+
 // Dark scrollbars and native form controls.
 html[data-theme="dark"] {
     color-scheme: dark;
@@ -322,115 +329,6 @@ html[data-theme="dark"] body.section-docs {
 // each mapped to the brand's 950 background / 300 accent steps.
 // ===========================================================================
 html[data-theme="dark"] body.section-docs {
-    // --- Notes / callouts ---------------------------------------------------
-    .note {
-        div.content {
-            color: var(--docs-fg);
-        }
-
-        &.note-info {
-            background: var(--color-blue-950);
-
-            a,
-            i {
-                color: var(--color-blue-300);
-            }
-
-            div.icon-and-line svg.ph-icon {
-                color: var(--color-blue-300);
-            }
-
-            div.line {
-                background-color: var(--color-blue-300);
-            }
-
-            code {
-                background-color: color-mix(in oklch, var(--color-blue-300) 22%, transparent);
-            }
-        }
-
-        &.note-tip {
-            background: var(--color-green-950);
-
-            a,
-            i {
-                color: var(--color-green-300);
-            }
-
-            div.icon-and-line svg.ph-icon {
-                color: var(--color-green-300);
-            }
-
-            div.line {
-                background-color: var(--color-green-300);
-            }
-
-            code {
-                background-color: color-mix(in oklch, var(--color-green-300) 22%, transparent);
-            }
-        }
-
-        &.note-warning {
-            background: var(--color-orange-950);
-
-            a,
-            i {
-                color: var(--color-orange-300);
-            }
-
-            div.icon-and-line svg.ph-icon {
-                color: var(--color-orange-300);
-            }
-
-            div.line {
-                background-color: var(--color-orange-300);
-            }
-
-            code {
-                background: color-mix(in oklch, var(--color-orange-300) 22%, transparent);
-            }
-        }
-
-        // Pulumi Cloud availability. Written out longhand like its siblings —
-        // note that `--color-violet-primary` is already remapped to violet-300
-        // above, so naming violet-300 explicitly here is the same value, just
-        // consistent with the other callouts.
-        &.note-cloud {
-            background: var(--color-violet-950);
-
-            a,
-            i {
-                color: var(--color-violet-300);
-            }
-
-            div.icon-and-line svg.ph-icon {
-                color: var(--color-violet-300);
-            }
-
-            div.line {
-                background-color: var(--color-violet-300);
-            }
-
-            code {
-                background: color-mix(in oklch, var(--color-violet-300) 22%, transparent);
-            }
-        }
-    }
-
-    // --- Tables: service-black cells, gray header + gray-900 gridline seams ---
-    table {
-        background-color: var(--docs-surface);
-
-        th {
-            background-color: var(--docs-surface);
-            color: var(--docs-fg);
-        }
-
-        td {
-            background-color: var(--docs-bg);
-        }
-    }
-
     // --- Definition-list "table" (dl.tabular) — e.g. the CLI environment-
     // variables page. Same flip as the <table> above: the dl + dt carry the
     // gray surface, dd is the white value cell. <p> inside dd is already
@@ -758,51 +656,6 @@ html[data-theme="dark"] body.section-docs {
             }
         }
     }
-
-    // --- /docs/ landing page (docs-home) ------------------------------------
-    section.docs-home {
-        h2,
-        h3 {
-            color: var(--docs-fg);
-        }
-
-        div.blue-sparkle {
-            background: var(--color-blue-950);
-        }
-
-        a.full-width-card {
-            background: var(--docs-card);
-            border-color: var(--docs-card-border);
-            box-shadow: 0 2px 24px rgba(0, 0, 0, 0.4);
-
-            div.icon-heading {
-                border-bottom-color: var(--docs-card-border);
-            }
-
-            &:hover {
-                background: var(--docs-surface);
-                border-color: var(--docs-border);
-            }
-        }
-
-        div.cards-logo-label-link a {
-            border-color: var(--docs-card-border);
-
-            div.card-icon {
-                background: var(--color-gray-950);
-                border-bottom-color: var(--docs-card-border);
-            }
-
-            div.label {
-                background: var(--docs-card);
-                color: var(--docs-fg);
-            }
-
-            &:hover {
-                border-color: var(--docs-ring);
-            }
-        }
-    }
 }
 
 // ---------------------------------------------------------------------------
@@ -814,27 +667,6 @@ html[data-theme="dark"] body.section-docs {
 // preflight default for bare `border` utilities), and masked chrome icons.
 // ---------------------------------------------------------------------------
 html[data-theme="dark"] body.section-docs {
-    // Headings and paragraphs set `color: service-black` DIRECTLY on the element
-    // (shared/_base.scss, @layer base) — a direct declaration beats the color
-    // they'd inherit from `main`, so they must be flipped on the element itself.
-    h1,
-    h2,
-    h3,
-    h4,
-    h5,
-    h6,
-    p {
-        color: var(--docs-fg);
-    }
-
-    // shared/_base.scss preflight sets the default border-color to gray-200 so
-    // bare `border` / `border-t` utilities render. Flip that default to the dark
-    // hairline; elements with an explicit (higher-specificity) border color keep
-    // it, and buttons keep their intentional transparent border (re-pinned below).
-    * {
-        border-color: var(--docs-border);
-    }
-
     // Buttons use `border border-transparent` for layout; keep that (focus-visible
     // still draws the ring). .btn-outline re-asserts its visible edge after this.
     .btn {

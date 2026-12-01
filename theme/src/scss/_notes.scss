@@ -1,172 +1,147 @@
+// Matches marketing-web's compact Aside (packages/ui/src/components/aside.tsx).
 .note {
-    display: flex;
-    flex-direction: row;
-    border-radius: 4px;
-    padding: 10px 12px 12px 12px;
-    align-items: flex-start;
-    gap: 12px;
-    margin: 12px 0;
-    position: relative;
+    @apply relative my-6 flex items-start gap-2 border-s-4 px-3 py-2 text-sm text-foreground;
+    background: var(--note-hue-bg);
+    border-color: var(--note-hue-bar);
 
-    p {
-        margin-bottom: 16px;
-        line-height: 1.6;
-
-        &:first-of-type {
-            margin-top: 0;
-        }
+    &.note-info {
+        --note-hue-bg: var(--color-blue-50);
+        --note-hue-bar: var(--color-blue-500);
+        --note-hue-accent: var(--color-blue-800);
+        --note-hue-code: var(--color-blue-200);
     }
 
-    :last-child {
-        margin-bottom: 0;
+    &.note-note {
+        --note-hue-bg: var(--color-blue-50);
+        --note-hue-bar: var(--color-blue-500);
+        --note-hue-accent: var(--color-blue-800);
+        --note-hue-code: var(--color-blue-200);
     }
-    
-    a {
-        &:hover {
-            text-decoration: underline;
-        }
+
+    &.note-tip {
+        --note-hue-bg: var(--color-green-50);
+        --note-hue-bar: var(--color-green-500);
+        --note-hue-accent: var(--color-green-800);
+        --note-hue-code: var(--color-green-200);
+    }
+
+    &.note-warning {
+        --note-hue-bg: var(--color-yellow-50);
+        --note-hue-bar: var(--color-yellow-500);
+        --note-hue-accent: var(--color-yellow-800);
+        --note-hue-code: var(--color-yellow-200);
+    }
+
+    &.note-caution {
+        --note-hue-bg: var(--color-red-50);
+        --note-hue-bar: var(--color-red-500);
+        --note-hue-accent: var(--color-red-800);
+        --note-hue-code: var(--color-red-200);
+    }
+
+    &.note-important {
+        --note-hue-bg: var(--color-violet-50);
+        --note-hue-bar: var(--color-violet-500);
+        --note-hue-accent: var(--color-violet-800);
+        --note-hue-code: var(--color-violet-200);
+    }
+
+    &.note-cloud {
+        --note-hue-bg: var(--color-violet-50);
+        --note-hue-bar: var(--color-violet-500);
+        --note-hue-accent: var(--color-violet-800);
+        --note-hue-code: var(--color-violet-200);
     }
 
     div.icon-and-line {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 4px;
+        @apply mt-0.5 flex shrink-0;
+        color: var(--note-hue-accent);
 
-        svg.ph-icon, i {
-            font-size: 15px;
-            width: 20px;
-            height: 20px;
-            margin-top: 2px;
-            flex-shrink: 0;
+        svg.ph-icon,
+        i {
+            @apply size-[18px];
         }
     }
 
     div.line {
-        display: flex;
-        width: 2px;
-        border-radius: 100px;
-        margin-top: 4px;
-        position: absolute;
-        top: 34px;
-        height: calc(100% - 46px);
+        @apply hidden;
     }
 
     div.content {
-        font-family: 'Inter';
-        font-weight: 400;
-        font-size: 14px;
-        color: #131314;
-        flex-direction: row;
-        min-width: 0;
+        @apply min-w-0 flex-1 text-sm leading-relaxed text-foreground;
+
+        > :first-child {
+            @apply mt-0;
+        }
+
+        > :last-child {
+            @apply mb-0;
+        }
     }
 
-    &.note-large div.content {
-        font-size: 17px;
-        line-height: 1.65;
+    p {
+        @apply my-2 text-sm leading-relaxed;
+    }
 
+    a:not(.btn) {
+        @apply underline-offset-[3px] hover:underline;
+        color: var(--note-hue-accent);
+        text-decoration-color: currentColor;
+    }
+
+    :not(pre) > code {
+        background-color: var(--note-hue-code);
+    }
+
+    &.note-large {
+        div.content,
         p {
-            line-height: 1.65;
+            @apply text-[17px] leading-[1.65];
         }
     }
+}
 
+[data-theme="dark"] .note {
     &.note-info {
-        background: var(--color-blue-background);
+        --note-hue-bg: var(--color-blue-950);
+        --note-hue-accent: var(--color-blue-200);
+        --note-hue-code: var(--color-blue-800);
+    }
 
-        a,
-        i {
-            color: var(--color-blue-primary);
-        }
-
-        div.icon-and-line svg.ph-icon {
-            color: var(--color-blue-primary);
-        }
-
-        div.line {
-            background-color: var(--color-blue-muted);
-        }
-
-        :not(pre) > code {
-            background-color: var(--color-blue-muted);
-        }
+    &.note-note {
+        --note-hue-bg: var(--color-blue-950);
+        --note-hue-accent: var(--color-blue-200);
+        --note-hue-code: var(--color-blue-800);
     }
 
     &.note-tip {
-        background: var(--color-green-background);
-
-        a,
-        i {
-            color: var(--color-green-primary);
-        }
-
-        div.icon-and-line svg.ph-icon {
-            color: var(--color-green-primary);
-        }
-
-        div.line {
-            background-color: var(--color-green-muted);
-        }
-
-        :not(pre) > code {
-            background-color: var(--color-green-muted);
-        }
+        --note-hue-bg: var(--color-green-950);
+        --note-hue-accent: var(--color-green-200);
+        --note-hue-code: var(--color-green-800);
     }
 
     &.note-warning {
-        background: var(--color-orange-background);
-
-        a,
-        i {
-            color: var(--color-orange-primary);
-        }
-
-        div.icon-and-line svg.ph-icon {
-            color: var(--color-orange-primary);
-        }
-
-        div.line {
-            background-color: var(--color-orange-muted);
-        }
-
-        :not(pre) > code {
-            background: var(--color-orange-muted);
-        }
+        --note-hue-bg: var(--color-yellow-950);
+        --note-hue-accent: var(--color-yellow-200);
+        --note-hue-code: var(--color-yellow-800);
     }
 
-    // Pulumi Cloud availability. Named for the semantic, like the variants above
-    // — not `.note-violet` — even though violet is the only hue it will ever use.
+    &.note-caution {
+        --note-hue-bg: var(--color-red-950);
+        --note-hue-accent: var(--color-red-200);
+        --note-hue-code: var(--color-red-800);
+    }
+
+    &.note-important {
+        --note-hue-bg: var(--color-violet-950);
+        --note-hue-accent: var(--color-violet-200);
+        --note-hue-code: var(--color-violet-800);
+    }
+
     &.note-cloud {
-        background: var(--color-violet-background);
-
-        a,
-        i {
-            color: var(--color-violet-primary);
-        }
-
-        div.icon-and-line svg.ph-icon {
-            color: var(--color-violet-primary);
-        }
-
-        div.line {
-            background-color: var(--color-violet-muted);
-        }
-
-        :not(pre) > code {
-            background: var(--color-violet-muted);
-        }
-    }
-
-}
-
-section.docs-content div.note {
-    // Tighten the last content block (scoped to the content's direct children so it
-    // doesn't reach deeply-nested last children like the copy button).
-    div.content > :last-child {
-        padding-bottom: 0;
-    }
-
-    div.content p {
-        font-size: inherit; // 14px normally, 17px for .note-large; overrides the 16px docs-content p rule
+        --note-hue-bg: var(--color-violet-950);
+        --note-hue-accent: var(--color-violet-200);
+        --note-hue-code: var(--color-violet-800);
     }
 }
 

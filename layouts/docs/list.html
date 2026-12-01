@@ -1,12 +1,10 @@
 {{ define "main" }}
     {{ $leftNav := not .Params.noleftnav }}
     {{ $rightNav := not .Params.norightnav }}
+    {{/* Pages without the right column keep its track, so content sits where it does on every other page. */}}
     {{ $columns := "lg:grid-cols-[16rem_minmax(0,1fr)] xl:grid-cols-[16rem_minmax(0,1fr)_17rem]" }}
     {{ if not $leftNav }}
         {{ $columns = "xl:grid-cols-[minmax(0,1fr)_17rem]" }}
-    {{ end }}
-    {{ if not $rightNav }}
-        {{ $columns = cond $leftNav "lg:grid-cols-[16rem_minmax(0,1fr)]" "" }}
     {{ end }}
     {{ $nav := "" }}
     {{ if $leftNav }}
@@ -16,16 +14,15 @@
         {{ $nav }}
 
         <div class="docs-main-content min-w-0 py-6">
-            <div class="mx-auto w-full {{ if .Params.docs_home }}max-w-6xl{{ else }}max-w-3xl{{ end }}">
+            <div class="mx-auto w-full max-w-3xl">
                 {{ partial "docs/content-header.html" . }}
 
+                {{ $title := cond (ne (.Params.h1 | default "") "") .Params.h1 .Title }}
+                {{ if and $title (not .Params.notitle) }}
                 <div class="special-h1">
-                    {{ if and (.Params.h1) (not .Params.notitle) }}
-                        <h1>{{ .Params.h1 }}</h1>
-                    {{ else if and (ne .Title "") (not .Params.notitle) }}
-                        <h1>{{ .Title }}</h1>
-                    {{ end }}
+                    <h1>{{ $title }}</h1>
                 </div>
+                {{ end }}
 
                 {{ if .Params.cli_command_page }}
                     {{ partial "docs/cli-command-banner.html" . }}
@@ -35,7 +32,9 @@
                     {{ partial "docs/cloud-availability.html" . }}
                 {{ end }}
 
-                {{ partial "docs/page-tools-mobile.html" . }}
+                {{ if $rightNav }}
+                    {{ partial "docs/page-tools-mobile.html" . }}
+                {{ end }}
 
                 {{ if .Params.docs_home }}
                     {{ partial "docs/special-pages/docs-home.html" . }}
