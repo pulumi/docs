@@ -251,7 +251,7 @@ A deployment webhook deploys its target stack, so Pulumi Cloud checks that whoev
 | Action | Required scope on the target stack |
 |--------|------------------------------------|
 | Create a deployment webhook | `stack_deployment:create` |
-| Update a webhook so it deploys in more cases: a new target, a newly added event filter, reactivating an inactive webhook, or changing it to a deployment webhook | `stack_deployment:create` |
+| Update a webhook so it deploys in more cases: a new target, subscribing to a new event (through a filter or an event group), reactivating an inactive webhook, or changing it to a deployment webhook | `stack_deployment:create` |
 | Redeliver an event | `stack_deployment:create` |
 | Send a ping, or redeliver a ping event | `stack_deployment_settings:read` |
 
@@ -259,7 +259,7 @@ The **Stack Write** [permission set](/docs/administration/concepts/rbac/permissi
 
 If the caller lacks the scope, the request fails with `403 Forbidden`. If the caller can't see the target stack at all, the request fails with `400 Bad Request` and reports that the stack does not exist.
 
-Updates that don't widen when the webhook deploys, such as renaming it, removing a filter, or deactivating it, need no access to the target stack. Deliveries of events to existing webhooks are not checked, so webhooks keep deploying their targets after the person who created them loses access. In the delivery history, the response body of a ping delivery is redacted for callers who can't read the target stack's deployment settings.
+Updates that don't widen when the webhook deploys, such as renaming it, removing a filter, or deactivating it, need no access to the target stack. Deliveries of events to existing webhooks are not checked, so webhooks keep deploying their targets after the person who created them loses access. In the delivery history, the response body of a ping delivery is redacted for callers who can't read the target stack's deployment settings, and when the target stack no longer exists.
 
 ### Generic JSON Webhooks
 
