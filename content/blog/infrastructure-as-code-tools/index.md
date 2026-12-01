@@ -160,7 +160,7 @@ Tool cost is rarely the license alone. Here's what each option actually costs to
 | Crossplane | Free and open source | N/A (cluster infra costs apply) | N/A |
 | OpenTofu | Free and open source | N/A | N/A |
 
-Spacelift and env zero (formerly env0), two managed CI/CD layers frequently compared against these core tools, publish their own tiers but denominate them differently from the table above. Spacelift's paid plans scale by private worker count rather than seats or resources, with quote-based pricing at the top end. Env zero prices its paid tiers per successful apply or environment. Check their pricing pages directly, since the figures change often and don't map cleanly onto per-resource pricing.
+Spacelift and env zero (formerly env0), two managed CI/CD layers frequently compared against these core tools, publish their own tiers but denominate them differently from the table above. Spacelift's paid plans scale by private worker count rather than seats or resources, with quote-based pricing at the top end. Env zero prices its paid tiers per successful apply or environment. Check their pricing pages directly, since the figures change often and don't map cleanly onto per-resource pricing. For a comparison of these platforms, see [Terraform Cloud alternatives](/blog/terraform-cloud-alternatives/).
 
 ### License, governance, and release cadence
 
