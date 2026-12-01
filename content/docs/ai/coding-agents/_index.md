@@ -13,6 +13,14 @@ menu:
 
 Use Pulumi from Claude Code, Codex, Cursor, or another coding agent in your repository.
 
+## Set up Pulumi with your agent {#onboarding-prompt}
+
+Paste this prompt into your coding agent. The agent [installs the Pulumi CLI](/docs/install/) and skills, asks what you want to build, and builds your first Pulumi project in your own cloud.
+
+```text
+Fetch https://www.pulumi.com/onboard.md and follow its instructions to get me started with Pulumi.
+```
+
 ## Install Pulumi skills {#pulumi-agent-skills}
 
 Skills give your coding agent instructions for work such as writing components, managing secrets, and migrating Terraform projects. [Install the skills for your coding agent](/docs/ai/concepts/agent-skills/), then ask it to use the relevant skill on your project.
