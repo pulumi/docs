@@ -167,6 +167,7 @@ $sitenav-offset: calc($sitenav-height + 16px);
     @import "copy-button";
     @import "docs/docs-main";
     @import "docs/prose";
+    @import "docs/code-blocks";
     @import "docs/versioned-archive";
     @import "docs/cards";
     @import "customer-logo";
