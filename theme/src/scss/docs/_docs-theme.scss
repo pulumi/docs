@@ -858,7 +858,14 @@ html[data-theme="dark"] body.section-docs {
     }
 }
 
-// The sidebar theme toggle static/js/versioned-docs.js builds on archived CLI docs.
+// The head script sets data-theme-pref before first paint, so the saved choice shows without waiting for JS.
+html[data-theme-pref="light"] [data-theme-toggle] [data-theme-set="light"],
+html[data-theme-pref="dark"] [data-theme-toggle] [data-theme-set="dark"],
+html[data-theme-pref="system"] [data-theme-toggle] [data-theme-set="system"] {
+    @apply border-white/20 bg-white/10 text-white;
+}
+
+// The sidebar theme toggle static/js/versioned-docs.js builds on older archived CLI docs.
 .docs-theme-toggle {
     flex-shrink: 0;
     display: flex;

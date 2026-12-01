@@ -121,7 +121,15 @@
         <script>
             (function () {
                 try {
-                    var pref = localStorage.getItem("pulumi-www-theme") || localStorage.getItem("pulumi-docs-theme") || "system";
+                    var valid = function (v) {
+                        return v === "light" || v === "dark" || v === "system";
+                    };
+                    var shared = localStorage.getItem("pulumi-www-theme");
+                    var legacy = localStorage.getItem("pulumi-docs-theme");
+                    var pref = valid(shared) ? shared : valid(legacy) ? legacy : "system";
+                    if (!valid(shared) && valid(legacy)) {
+                        localStorage.setItem("pulumi-www-theme", legacy);
+                    }
                     var el = document.documentElement;
                     el.dataset.themePref = pref;
                     var dark =

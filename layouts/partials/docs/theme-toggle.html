@@ -4,7 +4,7 @@
     (dict "value" "system" "label" "Match system theme" "icon" "monitor") -}}
 <div class="flex items-center gap-1" role="group" aria-label="Color theme" data-theme-toggle>
     {{- range $options }}
-    <button type="button" class="inline-flex size-8 cursor-pointer items-center justify-center rounded-md border border-transparent text-white/70 transition-colors hover:bg-white/10 hover:text-white aria-pressed:border-white/20 aria-pressed:bg-white/10 aria-pressed:text-white" data-theme-set="{{ .value }}" aria-pressed="false" aria-label="{{ .label }}" title="{{ .label }}">
+    <button type="button" class="inline-flex size-8 cursor-pointer items-center justify-center rounded-md border border-transparent text-white/70 transition-colors hover:bg-white/10 hover:text-white" data-theme-set="{{ .value }}" aria-pressed="false" aria-label="{{ .label }}" title="{{ .label }}">
         {{ partial "icon.html" (dict "name" .icon "weight" "bold" "class" "size-[18px]") }}
     </button>
     {{- end }}

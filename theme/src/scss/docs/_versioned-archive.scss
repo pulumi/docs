@@ -22,10 +22,6 @@
         @apply mx-auto w-full max-w-3xl min-w-0 py-6;
     }
 
-    .docs-toc-mobile {
-        @apply xl:hidden;
-    }
-
     ol.docs-breadcrumb {
         @apply m-0 mb-4 flex list-none flex-wrap items-center gap-1.5 p-0 text-sm font-semibold sm:gap-2.5;
 
@@ -95,9 +91,7 @@
     }
 
     .docs-toc-mobile {
-        display: flex;
-        flex-direction: column;
-        align-items: stretch;
+        @apply flex flex-col items-stretch xl:hidden;
 
         div.table-of-contents {
             display: flex;

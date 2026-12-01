@@ -1,6 +1,6 @@
 type ThemePref = "light" | "dark" | "system";
 
-// Shared with marketing-web; archived CLI docs still read the old docs-only key, so write both.
+// Shared with marketing-web; archived CLI docs and pulumi/registry read only the old key, so write both.
 const STORAGE_KEY = "pulumi-www-theme";
 const LEGACY_STORAGE_KEY = "pulumi-docs-theme";
 const DARK_QUERY = "(prefers-color-scheme: dark)";
@@ -9,16 +9,13 @@ function isDocs(): boolean {
     return document.body.classList.contains("section-docs");
 }
 
+function isPref(value: string | null): value is ThemePref {
+    return value === "light" || value === "dark" || value === "system";
+}
+
 function readPref(): ThemePref {
-    try {
-        const stored = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(LEGACY_STORAGE_KEY);
-        if (stored === "light" || stored === "dark" || stored === "system") {
-            return stored;
-        }
-    } catch (e) {
-        return "system";
-    }
-    return "system";
+    const painted = document.documentElement.dataset.themePref ?? null;
+    return isPref(painted) ? painted : "system";
 }
 
 function systemPrefersDark(): boolean {

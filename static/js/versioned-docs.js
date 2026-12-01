@@ -246,27 +246,31 @@
     setTimeout(function () { titleEl.textContent = label; }, 2000);
   }
 
-  // Re-create the docs light/dark/system theme toggle on CLI archive pages. The archive head
-  // keeps the inline pre-paint script that reads the shared "pulumi-docs-theme" localStorage key
-  // and sets data-theme/-pref on <html> (so the snapshot already renders in the user's chosen
-  // theme — and the archive theme bundle carries the dark overrides + the .docs-theme-toggle
-  // styles). What the snapshot loses is the control itself (it lives in the trimmed sidebar) and
-  // the JS that wires it (theme/src/ts/docs-theme.ts, in the stripped site bundle). We rebuild
-  // both here against the SAME key + attributes, so a preference set anywhere on the docs site —
-  // including here — is consistent and persists everywhere. CLI archives only (SDK generator
-  // themes have no docs dark mode); idempotent.
+  // Archives strip docs-theme.ts, and older archive heads read only "pulumi-docs-theme".
   var THEME_KEY = "pulumi-docs-theme";
   var SHARED_THEME_KEY = "pulumi-www-theme";
   var DARK_MQ = "(prefers-color-scheme: dark)";
 
+  function isThemePref(v) {
+    return v === "light" || v === "dark" || v === "system";
+  }
   function readThemePref() {
     try {
-      var s = localStorage.getItem(SHARED_THEME_KEY) || localStorage.getItem(THEME_KEY);
-      if (s === "light" || s === "dark" || s === "system") return s;
+      var shared = localStorage.getItem(SHARED_THEME_KEY);
+      if (isThemePref(shared)) return shared;
     } catch (e) {
       /* storage blocked */
     }
-    return "system";
+    var painted = document.documentElement.getAttribute("data-theme-pref");
+    return isThemePref(painted) ? painted : "system";
+  }
+  function saveThemePref(pref) {
+    try {
+      localStorage.setItem(SHARED_THEME_KEY, pref);
+      localStorage.setItem(THEME_KEY, pref);
+    } catch (e) {
+      /* storage blocked */
+    }
   }
   function systemPrefersDark() {
     return !!(window.matchMedia && window.matchMedia(DARK_MQ).matches);
@@ -282,17 +286,42 @@
       html.removeAttribute("data-theme");
       document.body.removeAttribute("data-theme");
     }
-    var btns = document.querySelectorAll(".docs-theme-toggle [data-theme-set]");
+    var btns = document.querySelectorAll(".docs-theme-toggle [data-theme-set], [data-theme-toggle] [data-theme-set]");
     for (var i = 0; i < btns.length; i++) {
       btns[i].setAttribute("aria-pressed", String(btns[i].getAttribute("data-theme-set") === pref));
     }
   }
 
+  function watchSystemTheme() {
+    if (!window.matchMedia) return;
+    var mq = window.matchMedia(DARK_MQ);
+    var onChange = function () {
+      if (document.documentElement.getAttribute("data-theme-pref") === "system") applyTheme("system");
+    };
+    if (mq.addEventListener) mq.addEventListener("change", onChange);
+    else if (mq.addListener) mq.addListener(onChange);
+  }
+
   function wireThemeToggle(cfg) {
     if (cfg.mode !== "archive") return;
+    if (!document.body.classList.contains("section-docs")) return;
+    if (document.querySelector(".docs-theme-toggle, [data-theme-toggle][data-vdocs-wired]")) return;
+    var footerToggle = document.querySelector("[data-theme-toggle]");
+    if (footerToggle) {
+      footerToggle.setAttribute("data-vdocs-wired", "");
+      Array.prototype.forEach.call(footerToggle.querySelectorAll("[data-theme-set]"), function (b) {
+        b.addEventListener("click", function () {
+          var pref = b.getAttribute("data-theme-set");
+          saveThemePref(pref);
+          applyTheme(pref);
+        });
+      });
+      applyTheme(readThemePref());
+      watchSystemTheme();
+      return;
+    }
     var nav = document.querySelector(".vdocs-cli-nav-wrap");
-    if (!nav || !document.body.classList.contains("section-docs")) return;
-    if (document.querySelector(".docs-theme-toggle")) return;
+    if (!nav) return;
     ensureCss();
     var group = el("div", "docs-theme-toggle");
     group.setAttribute("role", "group");
@@ -310,26 +339,14 @@
       b.setAttribute("aria-pressed", "false");
       b.innerHTML = o[2];
       b.addEventListener("click", function () {
-        try {
-          localStorage.setItem(SHARED_THEME_KEY, o[0]);
-          localStorage.setItem(THEME_KEY, o[0]);
-        } catch (e) {
-          /* storage blocked */
-        }
+        saveThemePref(o[0]);
         applyTheme(o[0]);
       });
       group.appendChild(b);
     });
     nav.appendChild(group);
-    applyTheme(readThemePref()); // sync data-theme-pref + button highlight to the stored choice
-    if (window.matchMedia) {
-      var mq = window.matchMedia(DARK_MQ);
-      var onChange = function () {
-        if (readThemePref() === "system") applyTheme("system");
-      };
-      if (mq.addEventListener) mq.addEventListener("change", onChange);
-      else if (mq.addListener) mq.addListener(onChange);
-    }
+    applyTheme(readThemePref());
+    watchSystemTheme();
   }
 
   // Phosphor "sun"/"moon"/"monitor" (bold), matching the live docs theme-toggle icons.

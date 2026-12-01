@@ -11,9 +11,9 @@
 #
 #   2. RIGHT-RAIL ACTIONS/FEEDBACK — drop the live-only widgets that are meaningless (or dead)
 #      on a frozen snapshot: the "Edit this Page" / "Request a Change" links (they point into
-#      the LIVE GitHub source), the "Copy Page" <pulumi-llm-menu> and <pulumi-top-button> web
-#      components (their defining JS is the site bundle, which the snapshot strips, so they
-#      never upgrade), and the "Was this page helpful?" feedback widget (#docsFeedbackContainer,
+#      the LIVE GitHub source), the "Copy Page" <pulumi-llm-menu> web component and the
+#      scroll-to-top button (old <pulumi-top-button> or new <a data-top-button>), whose JS is the
+#      site bundle the snapshot strips, and the "Was this page helpful?" feedback widget (#docsFeedbackContainer,
 #      which the same stripped JS never reveals). The "On this page" ToC is KEPT.
 #
 #   3. TABLE OF CONTENTS — the ToC <ul> is populated at runtime by theme/src/ts/misc.ts, which
@@ -39,7 +39,7 @@ HREF_RE = re.compile(r'href="(' + re.escape(VR) + r'[^"#?]*)"')
 # Right-rail chrome to strip (pass 2). The feedback <ul> has no nested <ul>, so a non-greedy
 # match is safe; #docsFeedbackContainer nests <div>s, so it needs the balanced remover below.
 FEEDBACK_UL_RE = re.compile(r'<ul[^>]*\btable-of-contents-feedback\b[^>]*>.*?</ul>', re.S)
-TOPBTN_RE = re.compile(r'<pulumi-top-button\b[^>]*>\s*</pulumi-top-button>', re.I)
+TOPBTN_RE = re.compile(r'<pulumi-top-button\b[^>]*>\s*</pulumi-top-button>|<a\b[^>]*\bdata-top-button\b[^>]*>.*?</a>', re.I | re.S)
 
 # ToC (pass 3): the empty desktop+mobile lists, and the content headings that feed them.
 TOC_LIST_RE = re.compile(r'(<ul[^>]*\btable-of-contents-list\b[^>]*>)\s*(</ul>)')
