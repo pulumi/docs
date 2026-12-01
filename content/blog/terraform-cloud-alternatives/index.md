@@ -30,7 +30,7 @@ Alternatives to Terraform Cloud, now named [HCP Terraform](https://developer.has
 
 <!--more-->
 
-This post compares platforms that can replace HCP Terraform while you keep your Terraform code. If you want to replace Terraform itself, read [best Terraform alternatives](/blog/best-terraform-alternatives/) instead. We make Pulumi Cloud, so this post links to vendor documentation and pricing pages, and includes the cases where Pulumi Cloud isn't the right choice.
+This post compares platforms that can replace HCP Terraform while you keep your Terraform code. If you want to replace Terraform itself, read [best Terraform alternatives](/blog/best-terraform-alternatives/) instead. We make Pulumi Cloud, so this post links to vendor documentation and pricing pages.
 
 ## Terraform Cloud alternatives compared
 
