@@ -62,11 +62,11 @@ Until now, getting an answer took some setup. We've made it even simpler to opt-
 
 Once a month, Pulumi Cloud scans the latest state of every IaC stack in your organization against the [Pulumi Best Practices](/docs/discovery-governance/guides/pre-built-policy-packs/) policy packs for AWS, Azure, and Google Cloud.
 
-The scan is read-only. It changes nothing in your infrastructure or your stacks, and it uses no new credentials. The report covers resources managed in Pulumi stacks, so it doesn't include discovered resources that Pulumi IaC doesn't manage yet. 
+The scan is read-only. The report covers resources managed in Pulumi stacks, so it doesn't include discovered resources that Pulumi IaC doesn't manage yet.
 
 ## What's in the report?
 
-Each report opens with what the scan covered: the stacks and resources it evaluated, and any stacks it couldn't evaluate. From there, it answers three questions:
+Each report summarizes the stacks and resources it evaluated, and any stacks it couldn't evaluate. It then highlights:
 
 - **How many findings are there, and how serious are they?** A finding is one resource failing one policy. The report counts findings by severity.
 - **How much of your infrastructure is in good shape?** Coverage is calculated using the percentage of evaluated resources with no findings.
