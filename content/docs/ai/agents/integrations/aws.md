@@ -16,7 +16,7 @@ Connect an AWS account so an agent can use the AWS CLI for the work you delegate
 
 Choose an IAM role with permissions for the agent's work. For example, checking versioning on a known S3 bucket in your account requires [`s3:GetBucketVersioning`](https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetBucketVersioning.html) on that bucket. It doesn't require access to its objects or permission to change versioning.
 
-If you reuse a deployment role, check for permissions the agent's assignment does not require. See [Choose integration permissions](/docs/ai/agents/permissions/#design-access-around-the-job) to choose which permissions to grant.
+If you reuse a deployment role, check for permissions the agent's assignment does not require. See [Choose integration permissions](/docs/ai/agents/permissions/#scope-credentials-for-connected-tools) to choose which permissions to grant.
 
 ## Prepare an ESC environment
 

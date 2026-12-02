@@ -31,7 +31,7 @@ integration_groups:
     cloud:
         - name: Cloudflare
           image: /logos/agents/cloudflare.svg
-          link: /docs/ai/integrations/external-mcp-servers/#cloudflare
+          link: /docs/ai/agents/integrations/cloudflare/
         - name: AWS
           image: /logos/pkg/aws.svg
           link: /docs/ai/agents/integrations/aws/
@@ -43,35 +43,35 @@ integration_groups:
           link: /docs/ai/agents/integrations/azure/
         - name: Kubernetes
           image: /logos/tech/kubernetes.svg
-          link: /docs/ai/integrations/cli-integrations/#kubernetes
+          link: /docs/ai/agents/integrations/kubernetes/
         - name: Supabase
           image: /logos/agents/supabase.svg
-          link: /docs/ai/integrations/external-mcp-servers/#supabase
+          link: /docs/ai/agents/integrations/supabase/
     tools:
         - name: Atlassian
           image: /logos/agents/atlassian.svg
-          link: /docs/ai/integrations/external-mcp-servers/#atlassian-jira-and-confluence
+          link: /docs/ai/agents/integrations/atlassian/
         - name: Dash0
           image: /logos/agents/dash0.svg
-          link: /docs/ai/integrations/external-mcp-servers/#dash0
+          link: /docs/ai/agents/integrations/dash0/
         - name: Datadog
           image: /logos/agents/datadog.svg
           link: /docs/ai/agents/integrations/datadog/
         - name: Honeycomb
           image: /logos/agents/honeycomb.svg
-          link: /docs/ai/integrations/external-mcp-servers/#honeycomb
+          link: /docs/ai/agents/integrations/honeycomb/
         - name: Linear
           image: /logos/agents/linear.svg
-          link: /docs/ai/integrations/external-mcp-servers/#linear
+          link: /docs/ai/agents/integrations/linear/
         - name: New Relic
           image: /logos/agents/newrelic.svg
-          link: /docs/ai/integrations/external-mcp-servers/#new-relic
+          link: /docs/ai/agents/integrations/new-relic/
         - name: Sentry
           image: /logos/agents/sentry.svg
-          link: /docs/ai/integrations/external-mcp-servers/#sentry
+          link: /docs/ai/agents/integrations/sentry/
         - name: PagerDuty
           image: /logos/agents/pagerduty.svg
-          link: /docs/ai/integrations/external-mcp-servers/#pagerduty
+          link: /docs/ai/agents/integrations/pagerduty/
 
 ---
 
@@ -79,15 +79,18 @@ integration_groups:
 // Redirect anchors that belonged to the MCP content formerly on this page.
 // The MCP integrations content moved to /docs/ai/integrations/external-mcp-servers/.
 (function() {
-  var mcpAnchors = ['what-you-can-do-with-mcp-integrations', 'enabling-an-mcp-integration', 'credential-storage', 'disabling-an-integration', 'how-integrations-work-at-task-time', 'per-task-control', 'if-an-integration-fails', 'configuration', 'atlassian-jira-and-confluence', 'datadog', 'honeycomb', 'linear', 'pagerduty', 'supabase'];
+  var mcpAnchors = ['what-you-can-do-with-mcp-integrations', 'enabling-an-mcp-integration', 'credential-storage', 'disabling-an-integration', 'how-integrations-work-at-task-time', 'per-task-control', 'if-an-integration-fails', 'configuration'];
+  var providerPages = {'atlassian-jira-and-confluence': 'atlassian', 'datadog': 'datadog', 'honeycomb': 'honeycomb', 'linear': 'linear', 'pagerduty': 'pagerduty', 'supabase': 'supabase'};
   var anchor = window.location.hash.replace(/^#/, '');
-  if (anchor && mcpAnchors.indexOf(anchor) !== -1) {
+  if (providerPages[anchor]) {
+    window.location.replace('/docs/ai/agents/integrations/' + providerPages[anchor] + '/');
+  } else if (anchor && mcpAnchors.indexOf(anchor) !== -1) {
     window.location.replace('/docs/ai/integrations/external-mcp-servers/#' + anchor);
   }
 })();
 </script>
 
-Connect the tools an agent needs to do its work, such as a repository for code changes or Datadog for an investigation. See [Permissions](/docs/ai/agents/permissions/#design-access-around-the-job) to choose the access to grant.
+Connect the tools an agent needs to do its work, such as a repository for code changes or Datadog for an investigation. See [Permissions](/docs/ai/agents/permissions/#scope-credentials-for-connected-tools) to choose the access to grant.
 
 Connections belong to your organization and can be used by more than one agent. Give each agent access to the connections it needs.
 

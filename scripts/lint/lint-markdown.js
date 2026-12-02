@@ -887,6 +887,37 @@ function checkPulumiCloudFeature(feature, legacy) {
     return pulumiCloudValueError(feature, "'pulumi_cloud_feature'");
 }
 
+const MENUS_CONFIG = "config/_default/menus.yml";
+const MENU_ANCHOR_RULE = `Nav entries must link to a page. A section within a page belongs in that page's "On this page" table of contents (STYLE-GUIDE.md §Navigation patterns)`;
+
+function checkMenusConfig() {
+    let source;
+    let menus;
+    try {
+        source = fs.readFileSync(path.resolve(__dirname, "../..", MENUS_CONFIG), "utf8");
+        menus = yaml.load(source);
+    } catch (e) {
+        return [{ lineNumber: "Data", ruleDescription: `Could not load ${MENUS_CONFIG}: ${e.message}` }];
+    }
+    const urlLines = source.split("\n").map(line => {
+        const match = line.match(/^\s*url:\s*(.*?)\s*$/);
+        return match ? match[1].replace(/^(["'])(.*)\1$/, "$2") : null;
+    });
+    const anchored = Object.values(menus || {})
+        .flat()
+        .filter(entry => entry && typeof entry.url === "string" && entry.url.includes("#"));
+    return anchored.map(function (entry) {
+        const index = urlLines.indexOf(entry.url);
+        if (index >= 0) {
+            urlLines[index] = null;
+        }
+        return {
+            lineNumber: index >= 0 ? index + 1 : "Menu",
+            ruleDescription: `'${entry.identifier || entry.name}' links to the anchor ${entry.url}. ${MENU_ANCHOR_RULE}`,
+        };
+    });
+}
+
 /**
  * Matches any {{< pulumi-cloud ... >}} opening tag and captures whatever stands
  * between the shortcode name and the closing delimiter, quotes and all. The
@@ -1584,6 +1615,11 @@ if (EDITION_DATA.loadError) {
             },
         ],
     });
+}
+
+const menusConfigErrors = checkMenusConfig();
+if (menusConfigErrors.length > 0) {
+    errors.push({ path: MENUS_CONFIG, errors: menusConfigErrors });
 }
 
 // Chooser/choosable shortcode calls live in the body rather than the front
