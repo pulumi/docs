@@ -45,6 +45,7 @@ jobs:
       url: ${{ steps.target.outputs.url }}
       environment: ${{ steps.target.outputs.environment }}
       slack_channel: ${{ steps.target.outputs.slack_channel }}
+      failures: ${{ steps.checks.outputs.failures }}
 
     steps:
       - name: Determine target environment
@@ -69,6 +70,7 @@ jobs:
           fi
 
       - name: Run health checks
+        id: checks
         run: |
           #!/bin/bash
           set -e
@@ -85,6 +87,31 @@ jobs:
           # code alone is not enough to prove the page actually rendered.
           SOFT_404_SIGNATURE="404 Page not found"
 
+          # Every failure is also written here so the Slack alert and the job
+          # summary can say what failed without anyone opening the logs.
+          FAILURES_FILE=$(mktemp)
+
+          # Usage: fail <message> [detail]
+          fail() {
+            echo "❌ $1"
+            echo "$1" >> "$FAILURES_FILE"
+            if [[ -n "${2:-}" ]]; then
+              echo "    $2"
+              echo "    $2" >> "$FAILURES_FILE"
+            fi
+            FAILED=1
+          }
+
+          # Summarizes the final response in a curl -D header dump. The Via
+          # header lists every CloudFront distribution the request crossed,
+          # which is usually what explains a 404 on a proxied path.
+          describe_response() {
+            local final_url="$1"
+            local hdr_file="$2"
+            header() { grep -i "^$1:" "$hdr_file" | tail -1 | cut -d' ' -f2- | tr -d '\r'; }
+            echo "url=$final_url server=$(header server) x-cache=$(header x-cache) pop=$(header x-amz-cf-pop) via=$(header via)"
+          }
+
           # Function to check endpoint returns 200 with a real (non-404) body
           check_endpoint() {
             local path="$1"
@@ -92,17 +119,18 @@ jobs:
             local url="${BASE_URL}${path}"
 
             body_file=$(mktemp)
-            status=$(curl -s -o "$body_file" -w "%{http_code}" -L "$url")
+            hdr_file=$(mktemp)
+            result=$(curl -s -o "$body_file" -D "$hdr_file" -w "%{http_code}|%{url_effective}" -L "$url")
+            status="${result%%|*}"
+            final_url="${result#*|}"
             if [[ "$status" != "200" ]]; then
-              echo "❌ $name: Expected 200, got $status"
-              FAILED=1
+              fail "$name: Expected 200, got $status" "$(describe_response "$final_url" "$hdr_file")"
             elif grep -qF "$SOFT_404_SIGNATURE" "$body_file"; then
-              echo "❌ $name: Got 200 but body is the 404 page (soft 404)"
-              FAILED=1
+              fail "$name: Got 200 but body is the 404 page (soft 404)" "$(describe_response "$final_url" "$hdr_file")"
             else
               echo "✅ $name: $status"
             fi
-            rm -f "$body_file"
+            rm -f "$body_file" "$hdr_file"
           }
 
           # Function to check redirect
@@ -120,8 +148,7 @@ jobs:
             if [[ "$status" == "301" ]] && [[ "$location" =~ $expected_location ]]; then
               echo "✅ $name: $status → $location"
             else
-              echo "❌ $name: Expected 301 to match '$expected_location', got $status → $location"
-              FAILED=1
+              fail "$name: Expected 301 to match '$expected_location', got $status → $location"
             fi
           }
 
@@ -270,6 +297,7 @@ jobs:
               cache=$(grep -i '^x-cache:' "$hdr" 2>/dev/null | tail -1 | tr -d '\r' | cut -d' ' -f2- || true)
               [[ -z "$pop" ]] && pop="unknown"
 
+              LAST_POP_RESULT="pop=$pop cache=${cache:-n/a} HTTP $status"
               if [[ "$status" != "200" ]]; then
                 echo "  [$ip / pop=$pop] $path -> HTTP $status"
                 rm -f "$hdr" "$body"
@@ -291,8 +319,7 @@ jobs:
                   echo "  ⚠️  first attempt failed for $ip$path, retrying once after 5s..."
                   sleep 5
                   if ! check_pop_once "$ip" "$path"; then
-                    echo "❌ Multi-POP check: $ip$path failed twice"
-                    FAILED=1
+                    fail "Multi-POP check: $ip$path failed twice" "$LAST_POP_RESULT"
                   else
                     echo "⚠️  Multi-POP check: $ip$path failed once, passed on retry (transient)"
                   fi
@@ -327,6 +354,17 @@ jobs:
             exit 0
           else
             echo "❌ Some health checks failed!"
+            {
+              echo "### ❌ Failed health checks"
+              echo '```'
+              cat "$FAILURES_FILE"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            {
+              echo "failures<<HEALTH_CHECK_FAILURES_EOF"
+              cat "$FAILURES_FILE"
+              echo "HEALTH_CHECK_FAILURES_EOF"
+            } >> "$GITHUB_OUTPUT"
             exit 1
           fi
 
@@ -344,19 +382,44 @@ jobs:
         id: esc-secrets
         uses: pulumi/esc-action@v3
 
+      # The commit message and failure list are passed through env rather
+      # than interpolated into the script, so their contents can't run as shell.
+      - name: Build Slack message
+        env:
+          ENVIRONMENT: ${{ needs.health-check.outputs.environment || 'production' }}
+          FAILURES: ${{ needs.health-check.outputs.failures }}
+          DEPLOYMENT: ${{ github.event.workflow_run.name || 'manual run' }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          COMMIT_MESSAGE: ${{ github.event.workflow_run.head_commit.message }}
+          COMMIT_AUTHOR: ${{ github.event.workflow_run.head_commit.author.name }}
+          DEPLOY_RUN_URL: ${{ github.event.workflow_run.html_url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          subject="${COMMIT_MESSAGE%%$'\n'*}"
+          {
+            echo "SLACK_MESSAGE<<SLACK_MESSAGE_EOF"
+            echo "🚨 Post-deployment health check failed for ${ENVIRONMENT}"
+            echo ""
+            if [[ -n "$FAILURES" ]]; then
+              echo '```'
+              echo "$FAILURES"
+              echo '```'
+            else
+              echo "The health check job failed before it reported any checks; see the logs."
+            fi
+            echo ""
+            echo "Deployment: ${DEPLOYMENT}${DEPLOY_RUN_URL:+ (${DEPLOY_RUN_URL})}"
+            echo "Commit: ${REPO_URL}/commit/${SHA}${subject:+ ${subject}}${COMMIT_AUTHOR:+ (${COMMIT_AUTHOR})}"
+            echo "Logs: ${RUN_URL}"
+            echo "SLACK_MESSAGE_EOF"
+          } >> "$GITHUB_ENV"
+
       - name: Send Slack notification
         uses: docker://sholung/action-slack-notify:v2.3.0
         env:
           SLACK_CHANNEL: ${{ needs.health-check.outputs.slack_channel || 'docs-ops' }}
           SLACK_COLOR: "#F54242"
-          SLACK_MESSAGE: |
-            🚨 Post-deployment health check failed for ${{ needs.health-check.outputs.environment || 'production' }}
-
-            Workflow: ${{ github.event.workflow_run.html_url }}
-            Deployment: ${{ github.event.workflow_run.name }}
-            Commit: ${{ github.event.workflow_run.head_sha }}
-
-            Check the workflow logs for details: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           SLACK_USERNAME: docsbot
           SLACK_WEBHOOK: ${{ steps.esc-secrets.outputs.SLACK_WEBHOOK_URL }}
           SLACK_ICON: https://www.pulumi.com/logos/brand/avatar-on-white.png
