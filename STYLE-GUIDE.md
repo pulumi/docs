@@ -104,6 +104,8 @@ Not needed for regular in-text links within documentation pages.
 
 ## Navigation patterns
 
+**Nav entries link to pages.** Point every `url` in `config/_default/menus.yml` at a page of its own. Don't add an entry for an anchor (`#…`) within a page: the reader can already reach that page from the nav, and its sections belong in the page's "On this page" table of contents. `make lint` fails on a `url` in `menus.yml` that contains `#`. (A page's `menu:` front matter always links to the page itself.)
+
 Every section has an `_index.md` that the sidebar injects as the first item of the section's submenu. The label it receives — **"Overview"** or **"Introduction"** — depends on the page's role.
 
 ### Overview pages
