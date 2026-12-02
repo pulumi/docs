@@ -102,11 +102,8 @@ columns:
         href: /careers/
         track: footer-careers
       - label: Newsroom
-        href: /about/newsroom/
+        href: /newsroom/
         track: footer-newsroom
-      - label: Awards
-        href: /awards/
-        track: footer-awards
       - label: Security
         href: /security/
         track: footer-security
