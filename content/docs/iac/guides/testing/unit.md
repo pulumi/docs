@@ -369,7 +369,7 @@ Provider functions, such as `aws.ec2.getAmi` or `aws.getAvailabilityZones`, don'
 
 Each function is identified by a token of the form `<package>:<module>/<function>:<function>`, so `getAmi` in the AWS provider's `ec2` module is `aws:ec2/getAmi:getAmi`. You'll find the token for any function on its page in the [Pulumi Registry](/registry/), and in the provider's schema. Match on it to decide what to return.
 
-The `call` handler also receives the arguments the program passed to the function, in `args.inputs` (`args.Args` in Go), so a single mock can answer different queries with different results. A test that exercises both an Amazon Linux lookup and an Ubuntu one can return a different AMI for each, keyed on the filters the program supplied.
+The `call` handler also receives the arguments the program passed to the function, in `args.inputs` in TypeScript (`args.args` in Python and Java, `args.Args` in Go and C#), so a single mock can answer different queries with different results. A test that exercises both an Amazon Linux lookup and an Ubuntu one can return a different AMI for each, keyed on the filters the program supplied.
 
 The snippets below come from a compact, self-contained project rather than from the web server this guide builds, so that the mock and the assertion it enables sit side by side.
 

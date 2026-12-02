@@ -120,7 +120,7 @@ items:
             icon: chalkboard-teacher
             track: header-enterprise-demo
           - label: Professional services
-            href: /proserv/
+            href: /professional-services/
             description: Get expert help with your implementation
             icon: briefcase
             track: header-enterprise-proserv

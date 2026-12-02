@@ -92,6 +92,8 @@ For find/sed implementation patterns, see `.claude/commands/move-doc/SKILL.md`.
 
 The left nav is data-driven from `data/docs_menu_sections.yml`, which is consumed by `layouts/partials/docs/menu.html` (the rendered nav), `layouts/index.llms.txt` (the curated `/llms.txt` index), and `layouts/partials/llm-sitemap-walk.json` (the `/docs/llm-sitemap.json` machine-readable sitemap). When you add, remove, or reorder top-level nav sections, all three flow through automatically. Per-section descriptions in `/llms.txt` come from each landing page's `meta_desc` front-matter — edit the page if you need to change how it reads in the index.
 
+Nav entries link to whole pages, never to an anchor (`#…`) within one; `make lint` fails on a `url` in `config/_default/menus.yml` that contains `#`. See `STYLE-GUIDE.md` §Navigation patterns.
+
 ---
 
 ## Pages that live in pulumi/marketing-web
@@ -116,6 +118,8 @@ Some pulumi.com pages ship from [pulumi/marketing-web](https://github.com/pulumi
 - **`/releases`**: the releases list, the expanded changelog, every changelog entry, both release pages, and the RSS and JSON feeds, built from `apps/www/src/content/changelog/` and `apps/www/src/content/releases/`. See `apps/www/docs/releases.md` there. Every URL stays the same, so no redirects were needed for the move.
 - **`/whitepapers`**: the whitepapers index and each paper, built from `apps/www/src/pages/whitepapers/` and `apps/www/src/content/whitepapers/`. The Pulumi Cloud security whitepaper moved there from `/security/pulumi-cloud-security-whitepaper/` and is now `/whitepapers/pulumi-cloud-security/`. The agentic infrastructure PDF is served from `/assets/whitepapers/`. `scripts/redirects/whitepapers-redirects.txt` 301s the old security whitepaper URL, the `/why-pulumi/point-of-view/` alias, and the old PDF URL; marketing-web 301s the two retired papers (`point-of-view` and `enterprise-innovation-through-cloud-engineering`) to `/whitepapers/` at its own CDN.
 - **`/state-of-agentic-infrastructure`**: the 2026 survey report, built from `apps/www/src/pages/state-of-agentic-infrastructure/` with its data in `apps/www/src/data/state-of-agentic-infrastructure.yaml`.
+- **`/neo-force`**: the NEO FORCE puzzle game, built from `apps/neo-force/` and deployed as its own stack (`pulumi/neo-force-site/production`). It isn't in `marketingWebPaths.ts`: `infrastructure/index.ts` sends `/neo-force*` straight to the game's distribution (the `neoForceStack` config), because CloudFront won't serve a request that has already passed through two distributions, so it can't hop through www-site. Each game deploy sends the `dev-deployed` dispatch with `/neo-force*` as its paths.
+- **`/professional-services`**: the Professional Services page, built from `apps/www/src/content/section-pages/professional-services.yaml`. It replaces `/proserv/` and `/proserv/ai/`, and the Quickstart PDFs under `/documents/proserv/` were retired. `scripts/redirects/proserv-redirects.txt` 301s all of them to `/professional-services/`. The proxy covers `/professional-services`, `/professional-services/*`, and `/professional-services.md` rather than a `/professional-services*` wildcard, which would also take the `/professional-services-agreement/` legal page off S3.
 
 When another page moves over, add its paths to `infrastructure/marketingWebPaths.ts` and a bullet to this list. marketing-web's sitemap at `/sitemap-www-index.xml` (listed in `layouts/robots.txt`) lists every page it builds that isn't noindex, so ship the proxy path in the same release as the page.
 

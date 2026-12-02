@@ -14,6 +14,13 @@ menu:
         identifier: ai-integrations-cli
 ---
 
+<script>
+// Old links still point at the Kubernetes section that used to be on this page.
+if (window.location.hash === '#kubernetes') {
+  window.location.replace('/docs/ai/agents/integrations/kubernetes/');
+}
+</script>
+
 Connect a cloud CLI so an agent can inspect resources in AWS, Google Cloud, Azure, or Kubernetes. Each connection uses a [Pulumi ESC](/docs/esc/) environment to supply credentials when the agent runs a command. Those credentials determine which resources the agent can access and whether it can change them.
 
 ## How CLI integrations work
@@ -42,17 +49,9 @@ The connection stores the environment's organization, project, and name. It does
 - [AWS](/docs/ai/agents/integrations/aws/): use ESC's `aws-login` provider to issue temporary credentials for an IAM role.
 - [Google Cloud](/docs/ai/agents/integrations/google-cloud/): export the `gcp-login` provider's access token as `CLOUDSDK_AUTH_ACCESS_TOKEN`.
 - [Azure](/docs/ai/agents/integrations/azure/): supply service principal credentials and include the Azure CLI sign-in instructions in the connection notes.
+- [Kubernetes](/docs/ai/agents/integrations/kubernetes/)
 
-The **Login Provider Setup** wizard on the **Environments** page can create cloud trust relationships and ESC environments. Check the environment's outputs against the CLI requirements above before connecting it. An environment configured for a Pulumi provider may use different variables from its cloud CLI.
-
-#### Kubernetes
-
-The [Kubernetes Cluster Access](/docs/esc/guides/integrate-with/kubernetes-cluster-access/) guide walks through both options:
-
-- **Stack-output kubeconfig (recommended for Pulumi-managed clusters).** Use the [`pulumi-stacks`](/docs/esc/providers/iac/pulumi-stacks/) ESC provider to read the kubeconfig from an EKS, AKS, or GKE stack output, then write it to a temporary file through `files.KUBECONFIG`. The connection reads the kubeconfig from the stack output when the environment is opened.
-- **Static kubeconfig.** Set the kubeconfig contents in `files.KUBECONFIG` for clusters not managed by a Pulumi program.
-
-If the kubeconfig runs an authentication command, supply the credentials that command needs in the same ESC environment. For example, [Amazon EKS uses `aws eks get-token`](https://docs.aws.amazon.com/eks/latest/userguide/create-kubeconfig.html), so an EKS connection also needs AWS credentials for an identity with access to the cluster.
+The **Login provider setup** wizard on the **Environments** page can create cloud trust relationships and ESC environments. Check the environment's outputs against the CLI requirements above before connecting it. An environment configured for a Pulumi provider may use different variables from its cloud CLI.
 
 ## Setting up a CLI integration
 
@@ -83,17 +82,17 @@ For an agent your team has configured, connected CLI integrations are available 
 
 Neo tasks provide a per-task CLI selector. Tasks for agents your team configures do not have this selector.
 
-By default, all CLI integrations connected to your organization are selected for a Neo task. Open the **CLI integrations** submenu in the task composer and turn off connections that are not needed for the assignment. The selection affects only that task; the organization configuration is unchanged.
+By default, all CLI integrations connected to your organization are selected for a Neo task. Open the **Integrations** submenu in the task composer and, under **CLI tools**, turn off connections that are not needed for the assignment. The selection affects only that task; the organization configuration is unchanged.
 
 Selecting connections does not narrow their credentials or revoke access to other ESC environments. To restrict a Neo task to staging, give the user access only to the staging ESC environments and use credentials that can access only staging resources.
 
 If you keep all connections selected, the task can also use connections added later. If you deselect every connection, the task has no CLI integrations.
 
-The submenu also includes a **Manage CLI integrations** shortcut that takes you to the organization settings page. If your organization hasn't connected any CLI integrations yet, the submenu shows "No CLI integrations connected".
+The submenu also includes a **Manage integrations** shortcut that takes you to the organization settings page. If your organization hasn't connected any CLI integrations yet, the submenu shows "No CLI tools connected".
 
 ## Disconnecting an integration
 
-To remove a CLI integration, navigate to **Agent Settings**, **Integrations**, **CLI tools**, find the connected row, select **Manage integration**, then select **Disconnect integration**. New tasks can no longer use the connection. Existing tasks stop using it when the agent next resumes work.
+To remove a CLI integration, navigate to **Agent settings**, **Integrations**, **CLI tools**, find the connected row, select **Manage integration**, then select **Disconnect integration**. New tasks can no longer use the connection. Existing tasks stop using it when the agent next resumes work.
 
 Disconnecting leaves the ESC environment unchanged. It does not revoke permission to open that environment or invalidate credentials already issued. To remove access immediately, revoke it in ESC or at the cloud provider as appropriate.
 

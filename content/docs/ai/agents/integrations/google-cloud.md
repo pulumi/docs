@@ -14,7 +14,7 @@ Connect Google Cloud so an agent can use the `gcloud` CLI with credentials store
 
 ## Choose the service account
 
-Use a service account with access to the projects and resources the agent needs. Grant only the actions required for its work. See [Choose integration permissions](/docs/ai/agents/permissions/#design-access-around-the-job) to choose which permissions to grant.
+Use a service account with access to the projects and resources the agent needs. Grant only the actions required for its work. See [Choose integration permissions](/docs/ai/agents/permissions/#scope-credentials-for-connected-tools) to choose which permissions to grant.
 
 ## Prepare an ESC environment
 

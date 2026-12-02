@@ -230,7 +230,7 @@ Verify the backup contains your resources:
 {{% choosable tf-tool terraform %}}
 
 ```bash
-terraform state list -state=hcp_state_backup.tfstate
+terraform show hcp_state_backup.tfstate
 ```
 
 {{% /choosable %}}
@@ -238,7 +238,7 @@ terraform state list -state=hcp_state_backup.tfstate
 {{% choosable tf-tool opentofu %}}
 
 ```bash
-tofu state list -state=hcp_state_backup.tfstate
+tofu show hcp_state_backup.tfstate
 ```
 
 {{% /choosable %}}
