@@ -391,6 +391,8 @@ function initAutocomplete(el: HTMLElement) {
     // Start listening for keyboard events.
     const keyEventsState = listenForEvents();
 
+    el.querySelector("[data-search-placeholder]")?.remove();
+
     // Activate the autocomplete control. See the Algolia docs for configuration details.
     // https://www.algolia.com/doc/ui-libraries/autocomplete/api-reference/autocomplete-js/autocomplete
     autocomplete({

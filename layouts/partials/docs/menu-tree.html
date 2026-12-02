@@ -26,7 +26,7 @@
     {{- end }}
 {{- end }}
 
-<div data-docs-panels data-view="{{ if $sectionRoot }}section{{ else }}root{{ end }}" class="docs-panels">
+<div data-docs-panels data-view="{{ if $sectionRoot }}section{{ else }}root{{ end }}" data-section="{{ $currentSection }}" class="docs-panels">
     <div data-docs-panel="root" data-docs-tree class="docs-panel docs-tree">
         {{- $group := "" }}
         {{- range $i, $s := site.Data.docs_menu_sections }}

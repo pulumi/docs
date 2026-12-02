@@ -72,7 +72,15 @@
                 data-facets="Docs,Registry,Dev Center,Blog"
                 data-index="production"
                 data-sprite-url="{{ (partialCached "icon-context.html" "icon-context").spriteUrl }}"
-            ></div>
+            >
+                <div class="aa-Autocomplete" data-search-placeholder aria-hidden="true">
+                    <div class="aa-DetachedSearchButton">
+                        <div class="aa-DetachedSearchButtonIcon">{{ partial "icon.html" (dict "name" "magnifying-glass" "class" "size-4") }}</div>
+                        <div class="aa-DetachedSearchButtonPlaceholder">Search</div>
+                        <span class="aa-ShortcutHint"><kbd>⌘</kbd><kbd>K</kbd></span>
+                    </div>
+                </div>
+            </div>
         {{ else }}
             <div class="flex h-9 w-full items-center gap-2 rounded-md border border-dashed border-input px-2.5 text-sm text-muted-foreground" title="Search needs ALGOLIA_APP_ID and ALGOLIA_APP_SEARCH_KEY">
                 {{ partial "icon.html" (dict "name" "magnifying-glass" "class" "size-4") }}
@@ -100,7 +108,7 @@
             var panels = nav.querySelector("[data-docs-panels]");
             var section = panels.querySelector('[data-docs-panel="section"]');
             var menu = section || panels.querySelector('[data-docs-panel="root"]');
-            var KEY = "docs-nav-scroll-position";
+            var KEY = "docs-nav-scroll-position:" + (section ? panels.dataset.section : "root");
 
             function setExpanded(li, open) {
                 li.classList.toggle("expanded", open);
