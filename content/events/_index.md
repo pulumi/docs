@@ -42,6 +42,7 @@ aliases:
   - /events/aws-immersion-day-hands-on-infrastructure-as-code
   - /events/aws-lambda-api-gateway
   - /events/aws-mapbox
+  - /events/aws-reinvent
   - /events/aws-reinvent-2021
   - /events/azure-cosmos-db-conference-2021
   - /events/azure-cosmos-db-pulumi
@@ -173,6 +174,8 @@ aliases:
   - /events/pulumi-update-2020-04-29
   - /events/pulumipustv-fun-with-datadog-with-dan-maher
   - /events/rebranding-devops-as-cloud-engineering
+  - /events/reinvent
+  - /events/reinvent-meetup
   - /events/scale-kubernetes-on-any-cloud-with-spot
   - /events/securing-the-gitops-workflow
   - /events/securing-your-infrastructure-before-during-and-after-deployment
@@ -205,6 +208,9 @@ aliases:
   - /events/workshop-london-2020-09-23
   - /events/workshop-nyc-2020-07-08
   - /events/workshop-redmond-2020-03-12
+  - /reinvent
+  - /reinvent/aws-reinvent-2021
+  - /aws-reinvent-2021
 
 sections:
     - label: All

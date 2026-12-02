@@ -58,6 +58,8 @@ const config = {
 
     devStack: stackConfig.get("devStack"),
 
+    neoForceStack: stackConfig.get("neoForceStack"),
+
     answersStack: stackConfig.get("answersStack"),
 
     // the versioned-docs storage stack (infrastructure/versioned-docs). When set, the
@@ -1083,6 +1085,34 @@ if (config.devStack) {
     )
 }
 
+// CloudFront refuses a third distribution in a chain, so /neo-force* goes straight to the
+// game's distribution instead of through marketing-web's www-site distribution.
+const neoForceOrigins: aws.types.input.cloudfront.DistributionOrigin[] = [];
+const neoForceBehaviors: aws.types.input.cloudfront.DistributionOrderedCacheBehavior[] = [];
+
+if (config.neoForceStack) {
+    const neoForceStack = new pulumi.StackReference(config.neoForceStack);
+    const neoForceOriginId = "neo-force-origin";
+
+    neoForceOrigins.push({
+        originId: neoForceOriginId,
+        domainName: neoForceStack.getOutput("cloudFrontDomain"),
+        customOriginConfig: {
+            originProtocolPolicy: "https-only",
+            httpPort: 80,
+            httpsPort: 443,
+            originSslProtocols: ["TLSv1.2"],
+        },
+    });
+    neoForceBehaviors.push({
+        ...baseCacheBehavior,
+        targetOriginId: neoForceOriginId,
+        pathPattern: "/neo-force*",
+        cachePolicyId: thirtyMinuteCachePolicy.id,
+        originRequestPolicyId: allViewerExceptHostHeaderId,
+    });
+}
+
 // Versioned SDK & CLI docs: a permanent archive bucket (its own stack) reached as an
 // S3 website endpoint, served under /docs/versioned/*. Additive and fully optional —
 // when versionedDocsStack is unset, nothing here runs and the distribution is unchanged.
@@ -1287,6 +1317,7 @@ const distributionArgs: aws.cloudfront.DistributionArgs = {
         },
         ...registryOrigins,
         ...devOrigins,
+        ...neoForceOrigins,
         ...answersOrigins,
         ...versionedDocsOrigins,
         ...supportFormOrigins,
@@ -1320,6 +1351,7 @@ const distributionArgs: aws.cloudfront.DistributionArgs = {
 
         ...registryBehaviors,
         ...devBehaviors,
+        ...neoForceBehaviors,
         ...answersBehaviors,
 
         // Versioned docs archives. Must come BEFORE /docs/reference/pkg/dotnet/* and

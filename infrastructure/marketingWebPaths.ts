@@ -58,8 +58,6 @@ export const marketingWebPaths = [
     // Hides every S3 object under /whitepapers/, so marketing-web 301s the two retired papers itself.
     "/whitepapers*",
     "/state-of-agentic-infrastructure*",
-    // Not in apps/www: www-site forwards it to the game's own stack, pulumi/neo-force-site.
-    "/neo-force*",
     // /professional-services* would also take the /professional-services-agreement/ legal page off S3. /professional-services/* also matches /professional-services/.
     "/professional-services",
     "/professional-services/*",
