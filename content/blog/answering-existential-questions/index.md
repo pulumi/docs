@@ -19,6 +19,10 @@ social:
         Pulumi introduces the exists API: check whether a resource already exists without failing the deployment.
 
         Combined with the Stash resource, your program can reference infrastructure that's already there and create it when it isn't, which makes migrating to Pulumi much smoother.
+    bluesky: |
+        Migrating an existing bucket into Pulumi runs into a catch. Asking whether it exists is asking about current state, and Pulumi programs are built around desired state.
+
+        The new exists API and the Stash resource get around it. Here's how.
 ---
 
 Within the world of a Pulumi program, the only state that matters is the _eventual, desired_ state: what's expected to be live once `pulumi up` exits successfully. This framing allows Pulumi programs to remain simple and comprehensible, even while expressing complex infrastructure orchestration.
