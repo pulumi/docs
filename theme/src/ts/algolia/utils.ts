@@ -162,6 +162,7 @@ export function symbolForTag(label: string) {
         "all": "list",
         "Docs": "book-open",
         "Registry": "package",
+        "REST API": "code",
         "Dev Center": "compass",
         "Blog": "newspaper",
     }[label] || "list";
