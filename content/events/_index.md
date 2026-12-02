@@ -205,6 +205,9 @@ aliases:
   - /events/workshop-london-2020-09-23
   - /events/workshop-nyc-2020-07-08
   - /events/workshop-redmond-2020-03-12
+  - /reinvent
+  - /reinvent/aws-reinvent-2021
+  - /aws-reinvent-2021
 
 sections:
     - label: All
