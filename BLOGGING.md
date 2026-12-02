@@ -108,9 +108,9 @@ A *series* is an ordered reading path across multiple posts (the third axis, alo
 
 **Canonical link**
 
-If you are posting a blog that originated somewhere else (for example, a syndicated community post) you will want to add the setting `canonical_url` for the URL where the blog post originated.
+Set `canonical_url` only when the post is syndicated from somewhere else (for example, a community post first published on dev.to or Medium). Set it to the absolute URL of the original.
 
-Additionally, if you're writing a blog post to announce a new product or feature that is also documented in our docs, you should set the `canonical_url` to point from the blog post to the relevant docs page. This helps consolidate optimization signals and ensures the docs page remains the primary source of truth in search engines.
+Never point `canonical_url` at a pulumi.com page, including the docs page for a feature the post announces. A canonical tells search engines the post is a duplicate of the target, so they drop the post from search results, and Segment records its page views under the target's path, so the post disappears from blog analytics. To send readers to the docs, link the docs page in the post. `make lint` fails on a blog post whose `canonical_url` is on pulumi.com.
 
 **Schema type (structured data)**
 
