@@ -2,7 +2,7 @@
 title: "New Pulumi Best Practices posture report"
 date: 2026-12-01
 draft: false
-meta_desc: "The infrastructure posture report checks every stack against Pulumi Best Practices each month and shows where your risks are. Available in Pro and Enterprise."
+meta_desc: "The infrastructure posture report checks every stack against Pulumi's foundational set of recommended governance and security controls each month and shows where your risks are. Available in Pro and Enterprise."
 feature_image: feature.png
 authors:
     - tatiana-cooke
@@ -30,7 +30,7 @@ resource_links:
 # Character limits: X ~280, Bluesky 300, LinkedIn 3000. Leave blank to skip a platform.
 social:
     twitter: |
-        How does your infrastructure measure up against Pulumi Best Practices?
+        How does your infrastructure measure up against Pulumi's recommended governance and security controls?
 
         The new infrastructure posture report checks every stack in your organization once a month and shows where the risks are. Enable now to understand more about possible risks.
     linkedin: |
@@ -55,7 +55,7 @@ Pulumi IaC lets you define your cloud resources in code, and [Pulumi Policies](/
 
 Teams often ask us some version of the same question: how does our infrastructure measure up against Pulumi's best practices?
 
-Until now, getting an answer took some setup. We've made it simpler to opt in and learn how your infrastructure aligns with Pulumi Best Practices policies. The posture report highlights areas that warrant further investigation, and each finding opens in Policy findings, where you can assign it or hand it to Pulumi Neo to remediate. It summarizes policy findings against Pulumi's own best practices, which makes it a great starting point for a conversation about infrastructure risk.
+Until now, getting an answer took some setup. We've made it simpler to opt in and learn how your infrastructure aligns with Pulumi Best Practices policies, which reflect a foundational set of recommended governance and security controls. The posture report highlights areas that warrant further investigation, and each finding opens in Policy findings, where you can assign it or hand it to Pulumi Neo to remediate. It summarizes policy findings against Pulumi's own best practices, which makes it a great starting point for a conversation about infrastructure risk.
 
 ## What does the report check?
 
