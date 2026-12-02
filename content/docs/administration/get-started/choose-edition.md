@@ -41,7 +41,7 @@ Learn more about the differences between [the editions](/pricing/).
 {{% /notes %}}
 
 {{% notes type="info" %}}
-For hands-on engineering support, consider Pulumi Professional Services. Our team can help design and implement best practices, build custom providers and components, migrate existing infrastructure, and more. We offer standard packages and custom solutions. [Learn more about Professional Services](/proserv/).
+For hands-on engineering support, consider Pulumi Professional Services. Our team can help design and implement best practices, build custom providers and components, migrate existing infrastructure, and more. We offer standard packages and custom solutions. [Learn more about Professional Services](/professional-services/).
 {{% /notes %}}
 
 ## Choose your deployment model
