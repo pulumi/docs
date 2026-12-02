@@ -25,7 +25,7 @@ The [Kubernetes Cluster Access](/docs/esc/guides/integrate-with/kubernetes-clust
 
 If the kubeconfig runs an authentication command, supply the credentials that command needs in the same ESC environment. For example, [Amazon EKS uses `aws eks get-token`](https://docs.aws.amazon.com/eks/latest/userguide/create-kubeconfig.html), so an EKS connection also needs AWS credentials for an identity with access to the cluster.
 
-The agent's Pulumi Cloud role needs [permission to open the environment](/docs/ai/agents/permissions/#scope-pulumi-cloud-access) before ESC can supply the kubeconfig to `kubectl`. For a Neo task, the user who runs it needs that permission instead.
+The agent's Pulumi Cloud role needs [permission to open the environment](/docs/ai/agents/permissions/#esc-secrets-and-downstream-cloud-access) before ESC can supply the kubeconfig to `kubectl`. For a Neo task, the user who runs it needs that permission instead.
 
 ## Connect the environment
 

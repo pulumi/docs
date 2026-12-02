@@ -10,7 +10,7 @@ menu:
         weight: 70
 ---
 
-Connect New Relic so an agent can query logs, metrics, traces, errors, and infrastructure change events. You need a User API key for a New Relic automation account.
+Connect New Relic so an agent can query logs, metrics, errors, and application change events. You need a User API key for a New Relic automation account.
 
 ## Create the credentials
 

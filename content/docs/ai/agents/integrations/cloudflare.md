@@ -10,7 +10,7 @@ menu:
         weight: 20
 ---
 
-Connect Cloudflare so an agent can inspect DNS, network, security, and Workers configuration. You need an account-owned Cloudflare API token.
+Connect Cloudflare so an agent can work with the Cloudflare API, including DNS and Workers. You need an account-owned Cloudflare API token.
 
 ## Create the credentials
 
