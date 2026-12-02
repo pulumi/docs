@@ -2,7 +2,6 @@
 title: "Answering existential questions"
 date: 2026-12-02
 meta_desc: "Use the new `exists` API with the `Stash` resource to adopt infrastructure that may already exist, without giving up Pulumi's desired state model."
-feature_image: feature.png
 authors:
     - tom-harding
 tags:
