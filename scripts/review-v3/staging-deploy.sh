@@ -58,6 +58,19 @@ for required in REPO HEAD_SHA HEAD_REF; do
   fi
 done
 
+# A PR labeled `staging:hold` owns the testing stack until the label comes
+# off. Deploying another branch over it would wreck what they're testing, so
+# refuse with exit 3 and a "staging is held by" line the callers report.
+HOLD_SCRIPT="$(dirname "$0")/staging-hold.py"
+if [ -f "$HOLD_SCRIPT" ]; then
+  HOLD_STATUS=0
+  HOLD_MSG=$(python3 "$HOLD_SCRIPT" check --repo "$REPO" --head-ref "$HEAD_REF") || HOLD_STATUS=$?
+  if [ "$HOLD_STATUS" = "3" ]; then
+    echo "::error::$HOLD_MSG"
+    exit 3
+  fi
+fi
+
 # The dispatch API returns nothing. Stamp the time first and select the
 # first workflow_dispatch run on this branch created after it — `--limit 1`
 # on the branch would happily pick up an earlier push or re-dispatched run

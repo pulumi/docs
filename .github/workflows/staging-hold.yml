@@ -1,0 +1,137 @@
+name: Staging hold
+
+# The `staging:hold` label keeps pulumi-test.io on one PR's branch while
+# someone tests a deploy change there. This workflow does the parts the deploy
+# workflows can't:
+# - announces the hold on the PR when the label goes on,
+# - redeploys master to testing when the hold is released (label removed, or
+#   the PR merged or closed), because master pushes skipped testing meanwhile,
+# - reminds #docs-ops once a day while any hold is open.
+# How a hold is enforced is in scripts/review-v3/staging-hold.py.
+#
+# pull_request_target so every PR, however old its branch, runs the default
+# branch's copy of this file. No PR code is checked out or run here.
+
+on:
+  pull_request_target:
+    types: [labeled, unlabeled, closed]
+  schedule:
+    - cron: "7 15 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  announce:
+    if: github.event.action == 'labeled' && github.event.label.name == 'staging:hold'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Comment on the PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          gh api "repos/$REPO/issues/$PR/comments" -f body="Staging is held for this PR. Until the \`staging:hold\` label comes off, or this PR merges or closes:
+
+          - master pushes won't deploy to pulumi-test.io,
+          - other PRs' staging deploys are refused, with a note pointing here,
+          - #docs-ops gets a reminder once a day.
+
+          This PR's own staging deploys still work: comment \`/deploy-staging\` or re-run its deploy. Removing the label redeploys master to testing." > /dev/null
+
+  release:
+    if: >-
+      github.event_name == 'pull_request_target'
+      && ((github.event.action == 'unlabeled' && github.event.label.name == 'staging:hold')
+          || (github.event.action == 'closed' && contains(github.event.pull_request.labels.*.name, 'staging:hold')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: scripts/review-v3
+          sparse-checkout-cone-mode: true
+      - name: Redeploy master to testing
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -uo pipefail
+          OTHERS=$(python3 scripts/review-v3/staging-hold.py list --repo "$REPO" \
+            | python3 -c "import json,sys; print(' '.join(f'#{h[\"number\"]}' for h in json.load(sys.stdin) if h['number'] != int(sys.argv[1])))" "$PR")
+          if [ -n "$OTHERS" ]; then
+            BODY="Hold released here, but staging is still held by $OTHERS, so testing stays put."
+          elif gh workflow run testing-build-and-deploy.yml --repo "$REPO" --ref "$DEFAULT_BRANCH"; then
+            BODY="Hold released. Redeploying \`$DEFAULT_BRANCH\` to pulumi-test.io: https://github.com/$REPO/actions/workflows/testing-build-and-deploy.yml"
+          else
+            BODY="Hold released, but the master redeploy didn't start. Testing stays on this branch until the next master push."
+          fi
+          gh api "repos/$REPO/issues/$PR/comments" -f body="$BODY" > /dev/null \
+            || echo "::warning::could not comment on the PR"
+
+  remind:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/review-v3
+          sparse-checkout-cone-mode: true
+      - name: Build the reminder
+        id: msg
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 scripts/review-v3/staging-hold.py remind --repo "$REPO" > "$RUNNER_TEMP/reminder.txt"
+          if [ -s "$RUNNER_TEMP/reminder.txt" ]; then
+            cat "$RUNNER_TEMP/reminder.txt"
+            {
+              echo "text<<STAGING_HOLD_EOF"
+              cat "$RUNNER_TEMP/reminder.txt"
+              echo "STAGING_HOLD_EOF"
+            } >> "$GITHUB_OUTPUT"
+          else
+            echo "No staging holds."
+          fi
+      - name: Fetch secrets from ESC
+        if: steps.msg.outputs.text != ''
+        id: esc-secrets
+        uses: pulumi/esc-action@v3
+      - name: Post to #docs-ops
+        if: steps.msg.outputs.text != ''
+        uses: docker://sholung/action-slack-notify:v2.3.0
+        env:
+          SLACK_CHANNEL: docs-ops
+          SLACK_COLOR: "#F5A623"
+          SLACK_MESSAGE: ${{ steps.msg.outputs.text }}
+          SLACK_TITLE: Staging is held
+          SLACK_USERNAME: docsbot
+          SLACK_WEBHOOK: ${{ steps.esc-secrets.outputs.SLACK_WEBHOOK_URL }}
+          SLACK_ICON: https://www.pulumi.com/logos/brand/avatar-on-white.png
+
+env:
+  ESC_ACTION_OIDC_AUTH: true
+  ESC_ACTION_OIDC_ORGANIZATION: pulumi
+  ESC_ACTION_OIDC_REQUESTED_TOKEN_TYPE: urn:pulumi:token-type:access_token:organization
+  ESC_ACTION_ENVIRONMENT: github-secrets/pulumi-docs
+  ESC_ACTION_EXPORT_ENVIRONMENT_VARIABLES: false

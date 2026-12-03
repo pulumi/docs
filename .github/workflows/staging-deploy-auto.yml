@@ -251,7 +251,11 @@ jobs:
           # Visible, not fatal: see the header. The description is what the
           # merge box and the Sentinel's staging status show, so it names the cause
           # when we know it (140 characters max).
-          if grep -q "disabled workflow" "$LOG"; then
+          if grep -q "staging is held by" "$LOG"; then
+            HELD=$(grep -oE "staging is held by [^(]*" "$LOG" | head -1 | sed 's/ *$//')
+            DESC="Not dispatched: ${HELD}. Comment /deploy-staging after the hold is released."
+            DESC="${DESC:0:140}"
+          elif grep -q "disabled workflow" "$LOG"; then
             DESC="Not dispatched: testing-build-and-deploy.yml is disabled. Re-enable it, then re-run."
           else
             DESC="Staging deploy could not be dispatched. See details for the error."
