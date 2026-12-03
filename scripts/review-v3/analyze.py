@@ -142,8 +142,8 @@ REASON_CODES = {
     "warnings": "⚠️ reviewer-check rows still open on the brief (legacy: low-confidence)",
     "outstanding": "🚨/❓ rows still open on the author card",
     "sent-back": "the approver's own changes-requested review, by date; not a blocker (the approval supersedes it). With no push since, the row waits on the author",
-    "approved": "the approver's own approval, by date. On a human-authored PR with no push since, the row waits on the author to merge",
-    "approved-by-owner": "<logins>:<date>: a member of every owning lane team approved the live head. On a human-authored PR the row waits on the author to merge",
+    "approved": "the approver's own approval, by date, still standing on GitHub (not dismissed). On a human-authored PR the row waits on the author to merge, pushes since included",
+    "approved-by-owner": "<logins>:<date>: a member of every owning lane team approved, and GitHub still counts it (not dismissed). On a human-authored PR the row waits on the author to merge",
     "unblock": "refused:<why>: act.py will not push to this head (dependabot, a generated-docs regen, a fork), so the conflict is the author's to resolve",
     "stances": "the brief lists editorial stances (blocks only with --strict-stances)",
     "mergeable": "GitHub mergeable_state when not clean/blocked",
@@ -626,8 +626,9 @@ def own_approval(pr: dict, approver: str | None) -> dict | None:
     """The approver's own approval, when it is their latest review on the
     PR: the same `{at, by, commit_id, head_moved}` shape as `own_send_back`.
     A human-authored PR that `--stamp` approved without merging stays open
-    for its author to merge; with no push since, there is nothing left for
-    the approver to decide, so the row waits on the author."""
+    for its author to merge, so the row waits on the author -- pushes since
+    included. The approval is the human blessing; what lands after it is the
+    Sentinel's to gate, and only a dismissal hands the row back."""
     latest = _own_latest_review(pr, approver)
     if not latest or latest.get("state") != "APPROVED":
         return None
@@ -637,15 +638,15 @@ def own_approval(pr: dict, approver: str | None) -> dict | None:
 def owner_approval(pr: dict, lanes: dict, ctx: dict) -> dict | None:
     """Someone else's approval that settles every lane this PR touches:
     `{by: [logins], at: YYYY-MM-DD}`, or None. Each owning team needs an
-    approval, as the reviewer's latest word and left on the live head, from
-    one of its members (`team_approvers`, collected per approving login).
+    approval, as the reviewer's latest word and not dismissed, from one of
+    its members (`team_approvers`, collected per approving login).
 
     GitHub clears the team's review request when a member reviews for it,
     which used to bring an approved PR back as a route row asking that same
-    team to review it again. The approval is the hand-off record instead:
-    a push puts the row back, since the approval no longer describes it. A
-    review with no `commit_id` (an older collect) or a membership the token
-    couldn't read never counts, so the row stays on the board on a guess."""
+    team to review it again. The approval is the hand-off record instead,
+    and it holds across pushes for as long as GitHub counts it: a dismissal
+    puts the row back. A membership the token couldn't read never counts,
+    so the row stays on the board on a guess."""
     members = ctx.get("team_approvers") or {}
     head = (pr.get("head") or {}).get("sha") or ""
     me = norm_login(ctx.get("approver")) if ctx.get("approver") else ""
@@ -654,11 +655,11 @@ def owner_approval(pr: dict, lanes: dict, ctx: dict) -> dict | None:
         return None
     latest: dict[str, dict] = {}
     for r in sorted(pr.get("reviews") or [], key=lambda r: r.get("submitted_at") or ""):
-        if (r.get("user_type") or "") == "Bot" or r.get("state") in ("COMMENTED", "PENDING", "DISMISSED"):
+        if (r.get("user_type") or "") == "Bot" or r.get("state") in ("COMMENTED", "PENDING"):
             continue
         latest[r["user"]] = r
     approvals = [r for u, r in latest.items()
-                 if r.get("state") == "APPROVED" and norm_login(u) != me and r.get("commit_id") == head]
+                 if r.get("state") == "APPROVED" and norm_login(u) != me]
     by: list[str] = []
     when: list[str] = []
     for team in sorted(teams):
@@ -847,16 +848,18 @@ def analyze_pr(pr: dict, ctx: dict) -> None:
         reasons.append(f"sent-back:{sent['at']}")
         waiting = revisable and not author_self and not sent["head_moved"]
     # -- my own approval. A human author merges their own PR, so once I have
-    # approved this head the next move is theirs. A bot row is different:
+    # approved it the next move is theirs, whatever they push afterwards:
+    # the Sentinel gates post-approval changes, and only a dismissal hands
+    # the row back to me. A bot row is different:
     # act.py merges those, so an approved-but-open bot row is still mine.
     approved = own_approval(pr, ctx.get("approver"))
     pr["approved"] = approved
     if approved:
         reasons.append(f"approved:{approved['at']}")
-        if author.get("type") != "bot" and not author_self and not approved["head_moved"]:
+        if author.get("type") != "bot" and not author_self:
             waiting = True
     # -- the lane team's approval. Same rule as mine: a human author merges
-    # what the owning team approved, so the row is theirs until a push.
+    # what the owning team approved, so the row is theirs until a dismissal.
     if author.get("type") != "bot" and not author_self:
         owned = owner_approval(pr, lanes, ctx)
         if owned:
