@@ -608,8 +608,8 @@ const otherOutput = other.getOutput("x");
 ```python
 from pulumi import StackReference
 
-other = StackReference(f"acmecorp/infra/other")
-other_output = other.get_output("x");
+other = StackReference("acmecorp/infra/other")
+other_output = other.get_output("x")
 ```
 
 {{% /choosable %}}
