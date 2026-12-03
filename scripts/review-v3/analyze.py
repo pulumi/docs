@@ -57,8 +57,9 @@ review and the author can answer it, `waiting_on_author: true` with every
 decision button removed — it is the author's turn, and the board groups
 those rows the way it groups handed-off ones. The approver's own approval
 does the same on a human-authored PR (`approved:<date>`): `--stamp`
-approves those without merging, so with no push since, the merge is the
-author's move, not the approver's. My own PR (`author:self`)
+approves those without merging, so the merge is the author's move, not
+the approver's -- pushes since included, since the Sentinel gates them;
+only a dismissed approval brings the row back. My own PR (`author:self`)
 gets no stamp or send-back either, since GitHub rejects both (422); it
 routes to the lane team and points at `/address-review`.
 

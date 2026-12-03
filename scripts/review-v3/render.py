@@ -344,11 +344,12 @@ def chip_title(r: str) -> str:  # noqa: C901 — one branch per code, flat on pu
             who, _, when = detail.rpartition(":")
             names = ", ".join(f"@{w}" for w in who.split(",") if w)
             text = (f"{names} approved this PR for the team that owns its lane{f' on {when}' if when else ''}. Its author "
-                    "merges it, so while nothing has been pushed since, it is waiting on them, not on you. It returns to "
-                    "the board when a new commit lands.")
+                    "merges it, so it is waiting on them, not on you. Commits pushed since don't change that: the Sentinel "
+                    "gates them. It returns to the board only if GitHub dismisses the approval.")
         elif code == "approved":
-            text = (f"You approved this PR on {detail or 'an earlier run'}. Its author merges it, so while nothing has been "
-                    "pushed since, it is waiting on them, not on you. It returns to the board when a new commit lands.")
+            text = (f"You approved this PR on {detail or 'an earlier run'}. Its author merges it, so it is waiting on them, "
+                    "not on you. Commits pushed since don't change that: the Sentinel gates them. It returns to the board "
+                    "only if GitHub dismisses the approval.")
         elif code == "unblock":
             why = detail.partition(":")[2].replace("-", " ") if first == "refused" else detail.replace("-", " ")
             if why == "conflict":
@@ -1049,8 +1050,9 @@ def row_html(queue: dict, pr: dict, *, expanded: bool = False) -> str:
                 if no_action(pr) else "")
         if pr.get("waiting_on_author"):
             verb, when = waiting_why(pr)
-            tail = (f' <span class="v v-dim" title="You {verb} this PR{" on " + esc(when) if when else ""} and nothing has been '
-                    'pushed since, so its buttons are off: it is the author\'s turn, not yours.">waiting on the author</span>')
+            since = (" and nothing has been pushed since" if verb == "sent back" else "")
+            tail = (f' <span class="v v-dim" title="You {verb} this PR{" on " + esc(when) if when else ""}{since}, '
+                    'so its buttons are off: it is the author\'s turn, not yours.">waiting on the author</span>')
         body.append(f'<div class="jbox stop"><div class="q">Blocked: {esc(", ".join(pr.get("blockers") or []) or "no blocker named")}{tail}</div></div>')
         # The findings holding it, under the blocker that names them: a
         # send-back, a close, or "ask Claude to fix them" is a decision
@@ -1421,7 +1423,9 @@ def waiting_html(prs: list[dict], queue: dict | None = None) -> str:
 def waiting_on_author_html(prs: list[dict], queue: dict | None = None) -> str:
     """The compact 'waiting on the author' list: rows the approver already
     sent back (`sent-back:<date>`) or approved for a human author to merge
-    (`approved:<date>`), with nothing pushed since. Same shape as the handed-off list: who
+    (`approved:<date>`, or `approved-by-owner:` for the lane team) -- a
+    sent-back row with nothing pushed since, an approved one for as long as
+    GitHub counts the approval. Same shape as the handed-off list: who
     it waits on is the author, and the date is when you asked."""
     queue = queue or {"repo": "pulumi/docs"}
     rows = [p for p in prs if p.get("waiting_on_author") and not p.get("handed_off")]
@@ -1436,8 +1440,8 @@ def waiting_on_author_html(prs: list[dict], queue: dict | None = None) -> str:
 
     items = _waiting_items(queue, rows, who)
     return (f'<section class="waiting"><div class="sec-head"><h2>Waiting on the author</h2><span class="count">{len(rows)}</span>'
-            '<span class="note">you sent these back, or you or the lane team approved them for their author to merge, and nothing has been pushed since · ✗ red CI · ⚠ conflict · '
-            'they return to the groups above when a commit lands; render with --include-handed-off to act on one now</span></div>'
+            '<span class="note">you sent these back and nothing has been pushed since, or you or the lane team approved them for their author to merge · ✗ red CI · ⚠ conflict · '
+            'a sent-back PR returns to the groups above when a commit lands, an approved one only if the approval is dismissed; render with --include-handed-off to act on one now</span></div>'
             '<ul>' + items + "</ul></section>")
 
 
@@ -1488,7 +1492,7 @@ def render_board(queue: dict, *, artifact: bool = False, include_handed_off: boo
                   f'<b>{counts["handed-off"]}</b><span>waiting on others</span></div>')
     on_author = sum(1 for p in all_prs if p.get("waiting_on_author") and not p.get("handed_off"))
     if on_author:
-        tally += (f'<div class="t-dim" title="PRs you already sent back to their author, or approved for them to merge, with nothing pushed since. They are waiting '
+        tally += (f'<div class="t-dim" title="PRs you already sent back to their author with nothing pushed since, or approved for them to merge. They are waiting '
                   f'on the author, so they are listed at the foot of the page instead of taking a row.">'
                   f'<b>{on_author}</b><span>waiting on the author</span></div>')
     stuck = sum(1 for p in prs if no_action(p))
