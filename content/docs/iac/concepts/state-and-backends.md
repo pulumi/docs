@@ -72,7 +72,7 @@ Each backend has its own URL format:
 | Backend | URL format |
 |---------|------------|
 | Pulumi Cloud | `https://api.pulumi.com`. This is the default when you run `pulumi login` with no argument. |
-| Self-hosted Pulumi Cloud | The API URL of your instance, such as `https://pulumi.acmecorp.com`. |
+| Self-hosted Pulumi Cloud | The API URL of your instance, such as `https://api.pulumi.acmecorp.com`. |
 | Local filesystem | `file://~`, or `file://<path>` for another directory. `pulumi login --local` is a shortcut for `pulumi login file://~`. |
 | AWS S3 or an S3-compatible server | `s3://<bucket-name>` |
 | Azure Blob Storage | `azblob://<container-path>` |
@@ -107,16 +107,16 @@ Backend URL: https://app.pulumi.com/<your-username>
 
 ### Logging in without a prompt
 
-By default, `pulumi login` prompts for input. A prompt blocks CI/CD jobs, scripts, and coding agents. To use a backend without a prompt, set environment variables before you run Pulumi commands:
+In a terminal, `pulumi login` prompts for an access token when it logs in to Pulumi Cloud. A CI/CD job, a script, or a coding agent cannot answer that prompt, and in a non-interactive session the login fails when no token is available. To use a backend without a prompt, set environment variables before you run Pulumi commands:
 
-- **Pulumi Cloud**: Set `PULUMI_ACCESS_TOKEN` to an [access token](/docs/administration/concepts/access-tokens/). The CLI uses the token and does not show the access token prompt.
+- **Pulumi Cloud**: Set `PULUMI_ACCESS_TOKEN` to an [access token](/docs/administration/concepts/access-tokens/). The CLI uses the token and does not show the access token prompt. The token does not select the backend. If the current backend is a DIY backend, or the project sets `backend.url` in `Pulumi.yaml`, the CLI stays on that backend. To select Pulumi Cloud, pass its URL to `pulumi login` or set `PULUMI_BACKEND_URL`.
 - **DIY backend**: Set `PULUMI_BACKEND_URL` to the backend URL, and supply the credentials for the storage service the way that service expects them. If the stack uses the default `passphrase` secrets provider, also set `PULUMI_CONFIG_PASSPHRASE` or `PULUMI_CONFIG_PASSPHRASE_FILE`. Without one of these variables, the CLI prompts for the passphrase, or fails when it cannot prompt.
 
 For example, to use Pulumi Cloud:
 
 ```sh
 $ export PULUMI_ACCESS_TOKEN=<access-token>
-$ pulumi login
+$ pulumi login https://api.pulumi.com
 ```
 
 To use a DIY backend in AWS S3:
@@ -124,7 +124,7 @@ To use a DIY backend in AWS S3:
 ```sh
 $ export PULUMI_BACKEND_URL=s3://<bucket-name>
 $ export PULUMI_CONFIG_PASSPHRASE_FILE=<path-to-passphrase-file>
-$ pulumi stack ls
+$ pulumi preview
 ```
 
 For descriptions of these variables, see [Environment variables](/docs/iac/cli/environment-variables/). For complete pipeline setups, see [Continuous delivery](/docs/iac/operations/continuous-delivery/).
@@ -155,7 +155,7 @@ To view your access tokens, or create a new one manually, view the [Access Token
 To log into a self-hosted instance of Pulumi Cloud, pass its API URL to the `login` command:
 
 ```sh
-$ pulumi login https://pulumi.acmecorp.com
+$ pulumi login https://api.pulumi.acmecorp.com
 ```
 
 Everything works the same as with the standard Pulumi Cloud, except that Pulumi targets your private instance instead of the shared one hosted at `app.pulumi.com`.
@@ -281,7 +281,7 @@ $ pulumi stack export --file state.json
 $ pulumi stack import --file state.json
 ```
 
-Secret values stay encrypted in the exported file unless you pass `--show-secrets`. For usage details, see the [`pulumi stack export`](/docs/iac/cli/commands/pulumi_stack_export/) and [`pulumi stack import`](/docs/iac/cli/commands/pulumi_stack_import/) command references.
+Secret values stay encrypted in the exported file unless you pass `--show-secrets`. `pulumi stack import` removes pending operations from the state that it imports, so confirm the result of any interrupted operation in your cloud provider first. For usage details, see the [`pulumi stack export`](/docs/iac/cli/commands/pulumi_stack_export/) and [`pulumi stack import`](/docs/iac/cli/commands/pulumi_stack_import/) command references.
 
 ### Editing state manually
 
@@ -297,7 +297,7 @@ The Pulumi state file uses a human-readable JSON format. The precise JSON format
 | [`pulumi state unprotect`](/docs/iac/cli/commands/pulumi_state_unprotect/) | Clears the `protect` flag on a resource so that Pulumi can delete it. |
 | [`pulumi state repair`](/docs/iac/cli/commands/pulumi_state_repair/) | Repairs an invalid state. It sorts resources that are out of order and removes references to resources that are no longer in the state. |
 
-These commands identify a resource by its URN. To list the URNs in a stack, run `pulumi stack --show-urns`.
+Except for `pulumi state repair`, these commands identify a resource by its URN. To list the URNs in a stack, run `pulumi stack --show-urns`.
 
 ## Troubleshooting state
 
@@ -305,10 +305,14 @@ The following table lists common state errors and the first action to take for e
 
 | Symptom | Action |
 |---------|--------|
-| A `409 conflict: Another update is currently in progress` error with Pulumi Cloud. | If no other update is running, run `pulumi cancel`. See [Update conflicts](/docs/iac/operations/troubleshooting/update-conflicts/). |
-| A `the stack is currently locked by 1 lock(s)` error with a DIY backend. | Wait for the other process to end. If no other process is running, run `pulumi cancel` to delete the lock file. |
-| A `warning: Attempting to deploy or update resources with 1 pending operations from previous deployment` message. | Check in your cloud provider whether each operation completed, then run `pulumi refresh`. See [Interrupted updates](/docs/iac/operations/troubleshooting/interrupted-updates/). |
-| An `error: read ".pulumi/meta.yaml"` error with a DIY backend. | Check the storage credentials and permissions. See [DIY backend troubleshooting](/docs/iac/operations/stack-management/using-a-diy-backend/#troubleshooting). |
-| A snapshot integrity error, which means that the state is invalid. | Run `pulumi state repair`. |
+| `error: [409] Conflict: Another update is currently in progress.` with Pulumi Cloud. | Confirm that no other update is running, then run `pulumi cancel`. If another update is running, `pulumi cancel` makes it fail. See [Update conflicts](/docs/iac/operations/troubleshooting/update-conflicts/). |
+| `the stack is currently locked by <n> lock(s)` with a DIY backend. | The error lists the process that holds each lock. Wait for those processes to end. If none of them is still running, run `pulumi cancel`, which deletes every lock file for the stack. |
+| `warning: Attempting to deploy or update resources with <n> pending operations from previous deployment.` | Check in your cloud provider whether each operation completed, then run `pulumi refresh`. In a non-interactive session, `pulumi refresh` does not clear pending creates unless you pass `--clear-pending-creates` or `--import-pending-creates`. See [Interrupted updates](/docs/iac/operations/troubleshooting/interrupted-updates/). |
+| `error: read ".pulumi/meta.yaml"` with a DIY backend. | Check the storage credentials and permissions. See [DIY backend troubleshooting](/docs/iac/operations/stack-management/using-a-diy-backend/#troubleshooting). |
+| A snapshot integrity error, which means that the state is invalid. | Save a copy of the state with `pulumi stack export --file backup.json`, then run `pulumi state repair`. |
+
+{{% notes type="warning" %}}
+In a non-interactive session, `pulumi cancel` and `pulumi state repair` do not ask for confirmation before they change the stack. `pulumi cancel` can leave the stack in an inconsistent state if a resource operation is in progress.
+{{% /notes %}}
 
 For other errors, see [Troubleshooting](/docs/iac/operations/troubleshooting/).
