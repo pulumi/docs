@@ -173,7 +173,12 @@ jobs:
             echo "dispatched=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if grep -q "disabled workflow" "$LOG"; then
+          if grep -q "staging is held by" "$LOG"; then
+            HELD=$(grep -oE "staging is held by [^(]*" "$LOG" | head -1 | sed 's/ *$//')
+            DESC="Not dispatched: ${HELD}. Comment /deploy-staging after the hold is released."
+            DESC="${DESC:0:140}"
+            DETAIL="$(grep -oE "staging is held by .*" "$LOG" | head -1)"
+          elif grep -q "disabled workflow" "$LOG"; then
             DESC="Not dispatched: testing-build-and-deploy.yml is disabled. Re-enable it, then re-run."
             DETAIL="testing-build-and-deploy.yml is disabled; ask in #docs"
           else

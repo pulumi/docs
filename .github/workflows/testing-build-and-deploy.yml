@@ -8,7 +8,45 @@ permissions:
       id-token: write # This is required for requesting the JWT
       contents: read # This is required for actions/checkout
 jobs:
+  # While an open PR carries `staging:hold`, a master push leaves testing on
+  # that PR's branch (see scripts/review-v3/staging-hold.py). Hold the stack
+  # with the label, never by disabling this workflow: a dispatch right after
+  # re-enabling it creates a run with no jobs that can't be cancelled.
+  # Dispatched runs aren't checked here: staging-deploy.sh checks PR
+  # deploys, and a dispatch at master is how a released hold catches up.
+  hold:
+    name: Check for a staging hold
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    outputs:
+      held: ${{ steps.check.outputs.held }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/review-v3
+          sparse-checkout-cone-mode: true
+      - name: Check
+        id: check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          status=0
+          python3 scripts/review-v3/staging-hold.py check --repo "$REPO" --event push || status=$?
+          if [ "$status" = "3" ]; then
+            echo "::notice::Skipping the testing deploy because staging is held."
+            echo "held=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "held=false" >> "$GITHUB_OUTPUT"
+          fi
+
   buildSite:
+    needs: hold
+    if: ${{ !cancelled() && needs.hold.outputs.held != 'true' }}
     env:
       GOPATH: ${{ github.workspace }}/go
     name: Install deps and build site

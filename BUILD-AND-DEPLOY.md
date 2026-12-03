@@ -1140,6 +1140,14 @@ Key points:
 
 **Environment:** Testing (AWS account `571684982431`). Same pipeline as production, built with `--buildFuture` against the testing stack. Failures go to `#docs-ops-test`.
 
+**Holding staging:** to keep pulumi-test.io on your PR's branch while you test a deploy change, add the `staging:hold` label to the PR. Don't disable this workflow: a dispatch that lands within a second or two of re-enabling it creates a run with no jobs that nobody can cancel or delete, and every later deploy waits on it (GitHub Support ticket 5086521). While any open PR carries the label:
+
+- master pushes skip the deploy (the workflow's `hold` job; the run still completes),
+- `staging-deploy.sh` refuses to deploy any other PR's branch, so `/deploy-staging` and the auto lane say who holds staging instead of overwriting it,
+- `staging-hold.yml` posts a reminder to `#docs-ops` every day at 15:07 UTC.
+
+`staging-hold.yml` also leaves a one-time comment on every same-repo PR that changes the deploy (the PRs that need staging evidence), pointing its author at the label. Your own PR's staging deploys still work. Remove the label, or merge or close the PR, to release the hold; `staging-hold.yml` then redeploys `master` to testing (a merged PR's own push does that instead). While a hold is on, `post-deployment-health-check.yml` skips the master runs that built nothing. Like the other hold checks, the release fails open: if it can't read the remaining holds, it redeploys `master` anyway. A PR whose deploy was refused during the hold needs `/deploy-staging` again afterward. The logic is in `scripts/review-v3/staging-hold.py`.
+
 #### post-deployment-health-check.yml
 
 **Purpose:** Smoke-test the live site after a successful deploy.
@@ -1517,6 +1525,7 @@ All cron expressions are UTC. Eastern times shift by an hour when daylight savin
 | 14:30 | `blog-review-index.yml` | Weekdays |
 | 14:41 | `stale-pr-sweep.yml` (when `STALE_PR_SWEEP=1`) | Daily |
 | 15:00 | `bucket-cleanup.yml`, `bucket-cleanup-testing.yml`, `check-links.yml`, `check-lighthouse.yml` | Daily |
+| 15:07 | `staging-hold.yml` (posts only while a hold is open) | Daily |
 
 ### Workflow inventory
 
@@ -1526,6 +1535,7 @@ Every workflow in `.github/workflows/`, grouped by family.
 |----------|--------|---------|---------|
 | `build-and-deploy.yml` | Ship | Push to master, 3× daily, manual | Production deploy |
 | `testing-build-and-deploy.yml` | Ship | Push to master, manual | Testing deploy; staging evidence for infra PRs |
+| `staging-hold.yml` | Ship | PR events, daily | Tells deploy PRs about `staging:hold`; announces and releases holds; daily `#docs-ops` reminder |
 | `post-deployment-health-check.yml` | Ship | After a successful deploy, manual | Live-site smoke checks |
 | `schedule-social.yml` | Ship | After a successful production deploy, manual | Schedule blog social posts |
 | `update-search-index.yml` | Ship | Hourly, manual | Refresh Algolia |
