@@ -18,7 +18,7 @@ The `ignoreChanges` resource option specifies a list of properties that Pulumi w
 
 {{< resource-option-scope "ignoreChanges" >}}
 
-To apply `ignoreChanges` to the child resources of a component, use the [`transforms`](/docs/iac/concepts/resources/options/transforms/) resource option, which can add resource options to each child resource as Pulumi registers it.
+To apply `ignoreChanges` to the child resources of a component, use the [`transforms`](/docs/iac/concepts/resources/options/transforms/) resource option in a language that supports it. A transform can add resource options to each child resource as Pulumi registers it.
 
 {{% notes type="info" %}}
 The `ignoreChanges` option only applies to resource inputs, not outputs.
@@ -144,6 +144,8 @@ The following entries cover some frequent cases:
 | The Kubernetes Cluster Autoscaler changes the size of an Amazon EKS node group (`aws.eks.NodeGroup`). | `scalingConfig.desiredSize` | `scaling_config[0].desired_size` |
 | An external process adds or changes the tags of a resource. | `tags` | `tags` |
 
+An ignored property keeps the value from the state. Run `pulumi refresh` before an update that changes other properties of the same resource, or Pulumi can send the old value to the provider. See [How `ignoreChanges` works](#how-ignorechanges-works).
+
 ## Property path syntax
 
 Each entry in `ignoreChanges` is a [property path](/docs/reference/property-paths/). A path can take the following forms:
@@ -155,19 +157,19 @@ Each entry in `ignoreChanges` is a [property path](/docs/reference/property-path
 | `tags["kubernetes.io/role"]` | A key that contains `.` or another special character. |
 | `defaultActions[0].type` | The `type` property of the first element of the `defaultActions` array. |
 | `defaultActions[*].type` | The `type` property of every element of the `defaultActions` array. |
-| `*` | Every input property of the resource. |
+| `*` | Every input property of the resource. Pulumi also discards input properties that you add to the program later. |
 
 ### Property name casing
 
-Write each property name in a path in camelCase, as the name appears in the Pulumi resource schema and in the output of `pulumi preview --diff`. This rule applies in every language, including languages whose SDKs use another casing for the same property. For example, the `default_actions` argument of a Python resource and the `DefaultActions` field of a Go or C# resource are both `defaultActions` in a path.
+Write each property name in a path as the name appears in the output of `pulumi preview --diff`. For a resource from a provider package, this is the camelCase name from the Pulumi resource schema, even when the language SDK uses another casing for the same property. For example, the `default_actions` argument of a Python resource and the `DefaultActions` field of a Go or C# resource are both `defaultActions` in a path.
 
-Two languages differ from this rule:
+Python and HCL have their own behavior:
 
 - **Python**: The SDK converts a top-level `snake_case` name to camelCase, so `ignore_changes=["desired_count"]` works. The SDK does not convert the names in a nested path, so `scaling_config.desired_size` matches nothing. Use `scalingConfig.desiredSize`.
-- **HCL**: Each entry is a bare attribute path that uses the provider's `snake_case` names and constant indexes, such as `scaling_config[0].desired_size`. Wildcard (`[*]`) paths are not supported.
+- **HCL**: Each entry is a bare attribute path that uses the provider's `snake_case` names and constant indexes, such as `scaling_config[0].desired_size`. Wildcard (`[*]`) paths and the `*` path are not supported. To ignore every property, use `ignore_changes = all`.
 
 {{% notes type="warning" %}}
-Pulumi does not validate `ignoreChanges` paths. A path that matches no input property, for example because of a spelling or casing error, has no effect, and Pulumi shows no warning. To confirm that a path works, change the property in your program and run `pulumi preview --diff`. The property must not appear in the diff.
+Pulumi does not check that a path names a property that exists. A path with a spelling or casing error has no effect, and Pulumi shows no warning. To confirm that a path works, change the property in your program and run `pulumi preview --diff`. The property must not appear in the diff. Pulumi HCL is the exception: it stops with an error when an entry names an attribute that does not exist.
 {{% /notes %}}
 
 ## Example: Preserve externally managed weights
