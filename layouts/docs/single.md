@@ -1,6 +1,6 @@
 ---
 title: {{ .Title }}
-{{ with .Description }}description: {{ replaceRE `<[^>]+>` "" . }}
+{{ with or .Params.meta_desc .Description }}description: {{ replaceRE `\s+` " " (replaceRE `<[^>]+>` "" (trim . " \n")) }}
 {{ end }}url: {{ .RelPermalink }}
 ---
 {{- $content := .RenderShortcodes -}}
