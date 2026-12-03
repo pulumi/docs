@@ -67,6 +67,6 @@ export const marketingWebPaths = [
     // Also takes the /careers/jobs/ redirect off S3.
     "/careers*",
     "/newsroom*",
-    // marketing-web has no /awards/ page; it 301s the old URL to /about/#awards.
+    // marketing-web has no /awards/ page; it 301s the old URL to /about/.
     "/awards*",
 ];
