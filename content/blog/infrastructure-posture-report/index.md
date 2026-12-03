@@ -32,7 +32,7 @@ social:
     twitter: |
         How does your infrastructure measure up against Pulumi's recommended governance and security controls?
 
-        The new infrastructure posture report checks every stack in your organization once a month and shows where the risks are. Enable now to understand more about possible risks.
+        The new infrastructure posture report checks every stack in your organization once a month and shows where the risks are.
     linkedin: |
         Teams often ask us how their infrastructure measures up against Pulumi's best practices. We've made it even easier to scan your infrastructure for risk with a simple configuration flow for this posture report.
 
@@ -42,9 +42,9 @@ social:
 
         It's available now in the Pro and Enterprise editions. Here's what the report covers and how to go from a monthly snapshot to continuous monitoring.
     bluesky: |
-        How does your infrastructure measure up against Pulumi Best Practices?
+        How does your infrastructure measure up against Pulumi's recommended governance and security controls?
 
-        The new infrastructure posture report checks every stack in your organization once a month and shows where the risks are. Enable now to understand more about possible risks.
+        The new infrastructure posture report checks every stack in your organization once a month and shows where the risks are.
 ---
 
 Pulumi IaC lets you define your cloud resources in code, and [Pulumi Policies](/docs/discovery-governance/concepts/policy-as-code/) checks those resources against policy as code, so you can see where your security and compliance stand. Today we're adding a pre-configured infrastructure posture report: a monthly snapshot of how every stack in your organization measures up against the Pulumi Best Practices policy packs. An organization admin can turn it on from the Pulumi Cloud console, and it's available in the Pro and Enterprise editions.
