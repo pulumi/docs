@@ -1146,7 +1146,7 @@ Key points:
 - `staging-deploy.sh` refuses to deploy any other PR's branch, so `/deploy-staging` and the auto lane say who holds staging instead of overwriting it,
 - `staging-hold.yml` posts a reminder to `#docs-ops` every day at 15:07 UTC.
 
-Your own PR's staging deploys still work. Remove the label, or merge or close the PR, to release the hold; `staging-hold.yml` then redeploys `master` to testing. A PR whose deploy was refused during the hold needs `/deploy-staging` again afterward. The logic is in `scripts/review-v3/staging-hold.py`.
+`staging-hold.yml` also leaves a one-time comment on every same-repo PR that changes the deploy (the PRs that need staging evidence), pointing its author at the label. Your own PR's staging deploys still work. Remove the label, or merge or close the PR, to release the hold; `staging-hold.yml` then redeploys `master` to testing. A PR whose deploy was refused during the hold needs `/deploy-staging` again afterward. The logic is in `scripts/review-v3/staging-hold.py`.
 
 #### post-deployment-health-check.yml
 
@@ -1535,7 +1535,7 @@ Every workflow in `.github/workflows/`, grouped by family.
 |----------|--------|---------|---------|
 | `build-and-deploy.yml` | Ship | Push to master, 3× daily, manual | Production deploy |
 | `testing-build-and-deploy.yml` | Ship | Push to master, manual | Testing deploy; staging evidence for infra PRs |
-| `staging-hold.yml` | Ship | `staging:hold` label changes, PR close, daily | Announces and releases staging holds; daily `#docs-ops` reminder |
+| `staging-hold.yml` | Ship | PR events, daily | Tells deploy PRs about `staging:hold`; announces and releases holds; daily `#docs-ops` reminder |
 | `post-deployment-health-check.yml` | Ship | After a successful deploy, manual | Live-site smoke checks |
 | `schedule-social.yml` | Ship | After a successful production deploy, manual | Schedule blog social posts |
 | `update-search-index.yml` | Ship | Hourly, manual | Refresh Algolia |

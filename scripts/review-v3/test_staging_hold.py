@@ -119,4 +119,11 @@ def test_hold_workflow_runs_the_default_branch_copy_and_no_pr_code():
         for step in job.get("steps", []):
             ref = (step.get("with") or {}).get("ref", "")
             assert "head" not in ref
-    assert "github.event.pull_request.head" not in text
+    assert "pull_request.head.ref" not in text and "pull_request.head.sha" not in text
+
+
+def test_tip_is_posted_once_per_pr():
+    wf = yaml.safe_load((WORKFLOWS / "staging-hold.yml").read_text())
+    run = "\n".join(s.get("run", "") for s in wf["jobs"]["tip"]["steps"])
+    assert "staging-hold-tip" in run and "grep -qF" in run
+    assert "staging_evidence_required" in run

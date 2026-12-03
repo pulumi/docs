@@ -6,7 +6,9 @@ name: Staging hold
 # - announces the hold on the PR when the label goes on,
 # - redeploys master to testing when the hold is released (label removed, or
 #   the PR merged or closed), because master pushes skipped testing meanwhile,
-# - reminds #docs-ops once a day while any hold is open.
+# - reminds #docs-ops once a day while any hold is open,
+# - tells the author of a PR that changes the deploy (the paths that need
+#   staging evidence) that the label exists, once per PR.
 # How a hold is enforced is in scripts/review-v3/staging-hold.py.
 #
 # pull_request_target so every PR, however old its branch, runs the default
@@ -14,7 +16,7 @@ name: Staging hold
 
 on:
   pull_request_target:
-    types: [labeled, unlabeled, closed]
+    types: [labeled, unlabeled, closed, opened, reopened, ready_for_review, synchronize]
   schedule:
     - cron: "7 15 * * *"
   workflow_dispatch:
@@ -44,6 +46,57 @@ jobs:
           - #docs-ops gets a reminder once a day.
 
           This PR's own staging deploys still work: comment \`/deploy-staging\` or re-run its deploy. Removing the label redeploys master to testing." > /dev/null
+
+  tip:
+    if: >-
+      github.event_name == 'pull_request_target'
+      && contains(fromJSON('["opened", "reopened", "ready_for_review", "synchronize"]'), github.event.action)
+      && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: |
+            scripts/review-v3
+            .claude/commands/docs-review
+            .github
+          sparse-checkout-cone-mode: true
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python3 -m pip install --quiet pyyaml
+      - name: Point deploy changes at the label
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -uo pipefail
+          MARKER="<!-- staging-hold-tip -->"
+          if gh api "repos/$REPO/issues/$PR/comments?per_page=100" --paginate \
+               --jq '.[].body' | grep -qF "$MARKER"; then
+            echo "already told this PR about staging:hold"
+            exit 0
+          fi
+          PR_DATA=$(mktemp); DIFF=$(mktemp)
+          gh pr view "$PR" --repo "$REPO" --json files,additions,deletions > "$PR_DATA" \
+            || { echo "::warning::could not read PR files"; exit 0; }
+          gh pr diff "$PR" --repo "$REPO" | head -c 100000 > "$DIFF" || true
+          NEEDED=$(python3 scripts/review-v3/route-pr.py --pr-data "$PR_DATA" --diff "$DIFF" \
+            | jq -r '.staging_evidence_required') || { echo "::warning::could not route this PR"; exit 0; }
+          if [ "$NEEDED" != "true" ]; then
+            echo "this PR doesn't change the deploy"
+            exit 0
+          fi
+          gh api "repos/$REPO/issues/$PR/comments" -f body="$MARKER
+          This PR changes the deploy, so it'll be deployed to pulumi-test.io for staging evidence. If you need staging to stay on this branch while you test, add the \`staging:hold\` label. Master pushes then skip the testing deploy and other PRs can't deploy to staging until you remove it, or this PR merges or closes. Please don't disable the testing workflow to do this: it can leave a stuck run that blocks every deploy." > /dev/null \
+            || echo "::warning::could not comment on the PR"
 
   release:
     if: >-
