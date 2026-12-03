@@ -19,52 +19,60 @@
 {{- $currentSection := .currentSection }}
 {{- $expandedIDs := default slice .expandedIDs }}
 
-<pulumi-docs-nav expanded-menu-ids="{{ delimit $expandedIDs "," }}">
-    <ul class="list-none pl-0">
+{{- $sectionRoot := false }}
+{{- range site.Data.docs_menu_sections }}
+    {{- if eq .menu $currentSection }}
+        {{- with index site.Menus .menu }}{{ with index . 0 }}{{ if .HasChildren }}{{ $sectionRoot = . }}{{ end }}{{ end }}{{ end }}
+    {{- end }}
+{{- end }}
 
-        <li class="" data-menu-id="docs-home">
-            <ul class="list-none">
-                <li><a href="/docs/">
-                    <button>{{ partial "icon.html" (dict "name" "caret-right" "weight" "bold") }}</button>
-                    <span>Docs Home</span>
-                </a></li>
-            </ul>
-        </li>
-
-        {{/* Menu sections driven by data/docs_menu_sections.yml */}}
-        {{- range site.Data.docs_menu_sections }}
-        {{- $menuName := .menu }}
-        {{- $label := .label }}
-        {{- with index site.Menus $menuName }}
-        <li class="expandable expanded{{ if eq $currentSection $menuName }} expanded{{ end }}" data-menu-id="{{ $menuName }}-top">
-            <ul class="list-none">
-                {{- partial "inline/menu/walk.html" (dict "rootMenuID" $menuName "menuEntries" . "forceTopLevelLabel" $label "expandedIDs" $expandedIDs) }}
-            </ul>
-        </li>
+<div data-docs-panels data-view="{{ if $sectionRoot }}section{{ else }}root{{ end }}" data-section="{{ $currentSection }}" class="docs-panels">
+    <div data-docs-panel="root" data-docs-tree class="docs-panel docs-tree">
+        {{- $group := "" }}
+        {{- range $i, $s := site.Data.docs_menu_sections }}
+            {{- with index site.Menus $s.menu }}{{ with index . 0 }}
+                {{- $entry := . }}
+                {{- if ne $s.group $group }}
+                    {{- $first := not $group }}
+                    {{- if $group }}</ul>{{ end }}
+                    {{- $group = $s.group }}
+        <h2 class="docs-tree-group no-anchor">{{ $s.group }}</h2>
+        <ul>
+                    {{- if $first }}
+            <li><a class="docs-tree-link" href="/docs/">Overview</a></li>
+                    {{- end }}
+                {{- end }}
+            <li{{ if eq $s.menu $currentSection }} data-current-section{{ end }}>
+                <a class="docs-tree-link" href="{{ $entry.URL }}"{{ if $entry.HasChildren }} data-docs-section="{{ $s.menu }}"{{ end }}>
+                    <span>{{ $entry.Name }}</span>
+                    {{- if $entry.HasChildren }}{{ partial "icon.html" (dict "name" "caret-right" "weight" "bold" "class" "docs-tree-drill") }}{{ end }}
+                </a>
+            </li>
+            {{- end }}{{ end }}
         {{- end }}
-        {{- end }}
+        {{- if $group }}</ul>{{ end }}
+        <h2 class="docs-tree-group no-anchor">Resources</h2>
+        <ul>
+            <li><a class="docs-tree-link" href="/dev/" target="_blank" rel="noopener noreferrer">Dev Center {{ partial "icon.html" (dict "name" "arrow-up-right" "weight" "bold" "class" "docs-tree-external") }}</a></li>
+            <li><a class="docs-tree-link" href="/registry/" target="_blank" rel="noopener noreferrer">Registry {{ partial "icon.html" (dict "name" "arrow-up-right" "weight" "bold" "class" "docs-tree-external") }}</a></li>
+        </ul>
+    </div>
 
-        <li class="" data-menu-id="learn-external">
-            <ul class="list-none">
-                <li><a href="/dev/" target="_blank" rel="noopener noreferrer">
-                    <button>{{ partial "icon.html" (dict "name" "caret-right" "weight" "bold") }}</button>
-                    <span>Dev Center ↗</span>
-                </a></li>
-            </ul>
-        </li>
-
-        {{/* Registry External Link */}}
-        <li class="" data-menu-id="registry-external">
-            <ul class="list-none">
-                <li><a href="/registry/" target="_blank" rel="noopener noreferrer">
-                    <button>{{ partial "icon.html" (dict "name" "caret-right" "weight" "bold") }}</button>
-                    <span>Registry ↗</span>
-                </a></li>
-            </ul>
-        </li>
-
-    </ul>
-</pulumi-docs-nav>
+    {{- with $sectionRoot }}
+    <div data-docs-panel="section" data-docs-tree class="docs-panel docs-tree">
+        <button type="button" data-docs-panel-back class="docs-panel-back">
+            {{ partial "icon.html" (dict "name" "caret-left" "weight" "bold" "class" "size-3 shrink-0") }}
+            <span>{{ .Name }}</span>
+        </button>
+        <ul>
+            {{- with .Page }}
+            <li data-menu-id="overview"><a class="docs-tree-link" href="{{ .RelPermalink }}">Overview</a></li>
+            {{- end }}
+            {{- partial "inline/menu/walk.html" (dict "rootMenuID" $currentSection "menuEntries" .Children "expandedIDs" $expandedIDs) }}
+        </ul>
+    </div>
+    {{- end }}
+</div>
 
 {{- define "partials/inline/menu/walk.html" }}
     {{- $rootMenuID := .rootMenuID }}
@@ -88,28 +96,15 @@
                  current page's ancestors is applied client-side (the tree is
                  cached and can't know the current page). */}}
             {{- $isExpanded := and .Identifier (in $expandedIDs .Identifier) }}
-            <li {{ if (and .Children (ne .Identifier $rootMenuID)) }} class="expandable{{ if $isExpanded }} expanded{{ end }}" {{ end }}
-                {{ if .Identifier }} data-menu-id="{{ .Identifier }}" {{ end }}
-                >
-                {{- if and .Children (ne .Identifier $rootMenuID) }}
-                    {{/* Parent with children - make it clickable for expand/collapse but not navigation */}}
-                    <a href="javascript:void(0)" onclick="this.closest('li').classList.toggle('expanded'); return false;">
-                    <button style="pointer-events: none;">
-                        {{ partial "icon.html" (dict "name" "caret-right" "weight" "bold") }}
-                    </button>
-                    <span>{{ $name }}</span>
-                    </a>
+            {{- $isParent := and .Children (ne .Identifier $rootMenuID) }}
+            <li{{ if $isParent }} class="expandable{{ if $isExpanded }} expanded{{ end }}"{{ end }}{{ with .Identifier }} data-menu-id="{{ . }}"{{ end }}>
+                {{- if $isParent }}
+                    <button type="button" class="docs-tree-toggle" aria-expanded="{{ if $isExpanded }}true{{ else }}false{{ end }}">{{ partial "icon.html" (dict "name" "caret-right" "weight" "bold") }}<span>{{ $name }}</span></button>
                 {{- else }}
-                    {{/* Regular link or root menu item */}}
-                    <a{{ with .URL }} href="{{ . }}"{{ end }}>
-                    <button>
-                        {{ partial "icon.html" (dict "name" "caret-right" "weight" "bold") }}
-                    </button>
-                    <span>{{ $name }}</span>
-                    </a>
+                    <a class="docs-tree-link"{{ with .URL }} href="{{ . }}"{{ end }}>{{ $name }}</a>
                 {{- end }}
                 {{- with .Children }}
-                    <ul class="list-none">
+                    <ul>
                         {{/* Add Overview link for parent pages that have a URL */}}
                         {{- if $currentMenuItem.URL }}
                             {{- $overviewPage := site.GetPage $currentMenuItem.URL }}
@@ -118,14 +113,7 @@
                                 {{- if $overviewPage.Params.docs_home }}
                                     {{- $overviewLabel = "Overview" }}
                                 {{- end }}
-                                <li data-menu-id="overview">
-                                    <a href="{{ $overviewPage.RelPermalink }}">
-                                    <button>
-                                        {{ partial "icon.html" (dict "name" "caret-right" "weight" "bold") }}
-                                    </button>
-                                    <span>{{ $overviewLabel }}</span>
-                                    </a>
-                                </li>
+                                <li data-menu-id="overview"><a class="docs-tree-link" href="{{ $overviewPage.RelPermalink }}">{{ $overviewLabel }}</a></li>
                             {{- end }}
                         {{- end }}
                         {{- partial "inline/menu/walk.html" (dict "menuEntries" . "rootMenuID" $rootMenuID "expandedIDs" $expandedIDs) }}

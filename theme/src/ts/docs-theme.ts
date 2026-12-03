@@ -1,22 +1,21 @@
 type ThemePref = "light" | "dark" | "system";
 
-const STORAGE_KEY = "pulumi-docs-theme";
+// Shared with marketing-web; archived CLI docs and pulumi/registry read only the old key, so write both.
+const STORAGE_KEY = "pulumi-www-theme";
+const LEGACY_STORAGE_KEY = "pulumi-docs-theme";
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
 function isDocs(): boolean {
     return document.body.classList.contains("section-docs");
 }
 
+function isPref(value: string | null): value is ThemePref {
+    return value === "light" || value === "dark" || value === "system";
+}
+
 function readPref(): ThemePref {
-    try {
-        const stored = localStorage.getItem(STORAGE_KEY);
-        if (stored === "light" || stored === "dark" || stored === "system") {
-            return stored;
-        }
-    } catch (e) {
-        return "system";
-    }
-    return "system";
+    const painted = document.documentElement.dataset.themePref ?? null;
+    return isPref(painted) ? painted : "system";
 }
 
 function systemPrefersDark(): boolean {
@@ -53,6 +52,7 @@ function apply(pref: ThemePref): void {
 function persist(pref: ThemePref): void {
     try {
         localStorage.setItem(STORAGE_KEY, pref);
+        localStorage.setItem(LEGACY_STORAGE_KEY, pref);
     } catch (e) {
         return;
     }
@@ -65,7 +65,7 @@ function init(): void {
 
     apply(readPref());
 
-    const buttons = document.querySelectorAll<HTMLButtonElement>(".docs-theme-toggle [data-theme-set]");
+    const buttons = document.querySelectorAll<HTMLButtonElement>("[data-theme-toggle] [data-theme-set]");
     buttons.forEach(button => {
         button.addEventListener("click", () => {
             const next = button.dataset.themeSet as ThemePref;

@@ -62,9 +62,8 @@
 {{ $finalBreadcrumbs = $finalBreadcrumbs | append (dict "name" $page.LinkTitle "url" $page.RelPermalink) }}
 {{ $page.Scratch.Set "breadcrumbs" $finalBreadcrumbs }}
 
-<nav class="text-sm mt-5 mr-2">
-    {{/* Search box moved from top nav */}}
-    <div class="docs-search mb-4">
+<nav data-docs-nav-menu class="flex min-h-0 flex-1 flex-col pt-4 text-sm lg:pt-6">
+    <div class="mb-4 shrink-0">
         {{ if getenv "ALGOLIA_APP_ID" }}
             <div
                 id="search"
@@ -73,12 +72,19 @@
                 data-facets="Docs,Registry,Dev Center,Blog,REST API"
                 data-index="production"
                 data-sprite-url="{{ (partialCached "icon-context.html" "icon-context").spriteUrl }}"
-            ></div>
+            >
+                <div class="aa-Autocomplete" data-search-placeholder aria-hidden="true">
+                    <div class="aa-DetachedSearchButton">
+                        <div class="aa-DetachedSearchButtonIcon">{{ partial "icon.html" (dict "name" "magnifying-glass" "class" "size-4") }}</div>
+                        <div class="aa-DetachedSearchButtonPlaceholder">Search</div>
+                        <span class="aa-ShortcutHint"><kbd>⌘</kbd><kbd>K</kbd></span>
+                    </div>
+                </div>
+            </div>
         {{ else }}
-            <!-- Visual placeholder styled like real search input -->
-            <div class="border border-gray-300 rounded bg-gray-50 dark:bg-gray-900 px-3 py-2">
-                <div class="text-gray-500 dark:text-gray-300 text-sm">🔍 Search box location</div>
-                <div class="text-xs text-gray-400 mt-1">Algolia search would render here in production</div>
+            <div class="flex h-9 w-full items-center gap-2 rounded-md border border-dashed border-input px-2.5 text-sm text-muted-foreground" title="Search needs ALGOLIA_APP_ID and ALGOLIA_APP_SEARCH_KEY">
+                {{ partial "icon.html" (dict "name" "magnifying-glass" "class" "size-4") }}
+                Search unavailable locally
             </div>
         {{ end }}
     </div>
@@ -95,40 +101,54 @@
          across every page in that section. */}}
     {{ partialCached "docs/menu-tree.html" (dict "currentSection" $currentSection "expandedIDs" $expandedIDs) $currentSection (delimit $expandedIDs ",") }}
 
-    {{/* Color-theme toggle, pinned to the bottom of the sidebar nav (third flex
-         child after pulumi-docs-nav, which is flex:1 and scrolls). Gated to docs
-         so it never rides into the _default/section.html fallback that also pulls
-         this partial for non-docs synthesized list pages. */}}
-    {{ if eq $page.Section "docs" }}
-        {{ partial "docs/theme-toggle.html" . }}
-    {{ end }}
-
-    {{/* Stamp per-page state on the cached tree, then scroll the active item
-         into view. Runs inline — before first paint — so the classes are final
-         before the menu is ever rendered: no flash of collapsed items, no jump.
-
-         The cached tree cannot know the current page, so this script does what
-         the walker used to do server-side: mark the current page's link active,
-         mark and expand its ancestors.
-
-         The menu's scroll position is carried across page loads via
-         sessionStorage, so navigating between pages whose nav items are already
-         in view (e.g., siblings) doesn't move the nav at all. Only when the
-         active item falls outside the restored view is it scrolled (centered)
-         into view. */}}
+    {{/* Runs before first paint, because the cached tree can't know the current page. */}}
     <script>
         (function () {
-            var menu = document.currentScript.closest("nav").querySelector("pulumi-docs-nav");
-            var KEY = "docs-nav-scroll-position";
+            var nav = document.currentScript.closest("nav");
+            var panels = nav.querySelector("[data-docs-panels]");
+            var section = panels.querySelector('[data-docs-panel="section"]');
+            var menu = section || panels.querySelector('[data-docs-panel="root"]');
+            var KEY = "docs-nav-scroll-position:" + (section ? panels.dataset.section : "root");
+
+            function setExpanded(li, open) {
+                li.classList.toggle("expanded", open);
+                var toggle = li.querySelector(":scope > .docs-tree-toggle");
+                if (toggle) {
+                    toggle.setAttribute("aria-expanded", open ? "true" : "false");
+                }
+            }
+
+            function showView(view) {
+                panels.dataset.view = view;
+                panels.querySelectorAll("[data-docs-panel]").forEach(function (panel) {
+                    panel.inert = panel.dataset.docsPanel !== view;
+                });
+            }
+            showView(panels.dataset.view);
+
+            panels.addEventListener("click", function (event) {
+                var toggle = event.target.closest(".docs-tree-toggle");
+                if (toggle) {
+                    var li = toggle.closest("li");
+                    setExpanded(li, !li.classList.contains("expanded"));
+                    return;
+                }
+                if (event.target.closest("[data-docs-panel-back]")) {
+                    showView("root");
+                    return;
+                }
+                var row = event.target.closest("[data-current-section] [data-docs-section]");
+                if (row && section && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
+                    event.preventDefault();
+                    showView("section");
+                }
+            });
 
             var path = window.location.pathname;
             if (path.slice(-1) !== "/") {
                 path += "/";
             }
-
-            var section = path.split("/")[2] || "";
-            var sectionRoot = section ? menu.querySelector('li[data-menu-id="' + section + '-top"]') : null;
-            var links = (sectionRoot || menu).querySelectorAll("a[href]");
+            var links = menu.querySelectorAll("a[href]");
             for (var i = 0; i < links.length; i++) {
                 var href = links[i].getAttribute("href");
                 if (!href || href.charAt(0) !== "/" || links[i].getAttribute("target")) {
@@ -140,24 +160,12 @@
                 if (href !== path) {
                     continue;
                 }
-                var active = links[i];
-                active.classList.add("active");
-                active.setAttribute("aria-current", "page");
-                // Walk up the tree: expand every collapsible ancestor and mark
-                // its toggle link, mirroring the classes the server used to set.
-                var li = active.closest("li");
+                links[i].setAttribute("aria-current", "page");
+                var li = links[i].closest("li.expandable");
                 while (li && menu.contains(li)) {
-                    if (li.classList.contains("expandable")) {
-                        li.classList.add("expanded");
-                    }
-                    var toggle = li.querySelector(":scope > a");
-                    if (toggle && toggle !== active && !toggle.classList.contains("active")) {
-                        toggle.classList.add("ancestor");
-                        if (toggle.getAttribute("href") !== "javascript:void(0)") {
-                            toggle.setAttribute("aria-current", "true");
-                        }
-                    }
-                    li = li.parentElement && li.parentElement.closest("li");
+                    setExpanded(li, true);
+                    li.querySelector(":scope > .docs-tree-toggle").classList.add("is-active-parent");
+                    li = li.parentElement && li.parentElement.closest("li.expandable");
                 }
             }
 
@@ -173,7 +181,7 @@
                 // Storage unavailable; fall through to centering below.
             }
 
-            var activeLink = menu.querySelector("a.active");
+            var activeLink = menu.querySelector("[aria-current=page]");
             if (!activeLink) {
                 return;
             }
@@ -183,7 +191,6 @@
             }
             var itemRect = activeLink.getBoundingClientRect();
             if (itemRect.top < menuRect.top || itemRect.bottom > menuRect.bottom) {
-                // Center the active item vertically within the menu.
                 menu.scrollTop += itemRect.top - menuRect.top - (menuRect.height - itemRect.height) / 2;
             }
         })();

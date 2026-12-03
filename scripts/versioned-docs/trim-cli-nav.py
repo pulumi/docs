@@ -11,9 +11,9 @@
 #
 #   2. RIGHT-RAIL ACTIONS/FEEDBACK — drop the live-only widgets that are meaningless (or dead)
 #      on a frozen snapshot: the "Edit this Page" / "Request a Change" links (they point into
-#      the LIVE GitHub source), the "Copy Page" <pulumi-llm-menu> and <pulumi-top-button> web
-#      components (their defining JS is the site bundle, which the snapshot strips, so they
-#      never upgrade), and the "Was this page helpful?" feedback widget (#docsFeedbackContainer,
+#      the LIVE GitHub source), the "Copy Page" <pulumi-llm-menu> web component and the
+#      scroll-to-top button (old <pulumi-top-button> or new <a data-top-button>), whose JS is the
+#      site bundle the snapshot strips, and the "Was this page helpful?" feedback widget (#docsFeedbackContainer,
 #      which the same stripped JS never reveals). The "On this page" ToC is KEPT.
 #
 #   3. TABLE OF CONTENTS — the ToC <ul> is populated at runtime by theme/src/ts/misc.ts, which
@@ -33,13 +33,13 @@ ap.add_argument('--live-root', required=True)      # e.g. /docs/iac/cli/commands
 args = ap.parse_args()
 
 VR = args.version_root if args.version_root.endswith('/') else args.version_root + '/'
-NAV_RE = re.compile(r'<nav class="text-sm mt-5 mr-2"[^>]*>.*?</nav>', re.S)
+NAV_RE = re.compile(r'<nav data-docs-nav-menu[^>]*>.*?</nav>', re.S)
 HREF_RE = re.compile(r'href="(' + re.escape(VR) + r'[^"#?]*)"')
 
 # Right-rail chrome to strip (pass 2). The feedback <ul> has no nested <ul>, so a non-greedy
 # match is safe; #docsFeedbackContainer nests <div>s, so it needs the balanced remover below.
 FEEDBACK_UL_RE = re.compile(r'<ul[^>]*\btable-of-contents-feedback\b[^>]*>.*?</ul>', re.S)
-TOPBTN_RE = re.compile(r'<pulumi-top-button>\s*</pulumi-top-button>', re.I)
+TOPBTN_RE = re.compile(r'<pulumi-top-button\b[^>]*>\s*</pulumi-top-button>|<a\b[^>]*\bdata-top-button\b[^>]*>.*?</a>', re.I | re.S)
 
 # ToC (pass 3): the empty desktop+mobile lists, and the content headings that feed them.
 TOC_LIST_RE = re.compile(r'(<ul[^>]*\btable-of-contents-list\b[^>]*>)\s*(</ul>)')
@@ -105,7 +105,7 @@ def trim_nav(txt):
         items.append(h)
     if not items:
         return txt, 0
-    nav = ['<nav class="text-sm mt-5 mr-2 vdocs-cli-nav-wrap">',
+    nav = ['<nav data-docs-nav-menu class="flex min-h-0 flex-1 flex-col overflow-y-auto pt-4 text-sm lg:pt-6 vdocs-cli-nav-wrap">',
            '<a class="vdocs-nav-home" href="/docs/">Docs Home</a>',
            f'<a class="vdocs-nav-latest" href="{args.live_root}">Latest Version</a>',
            '<ul class="vdocs-cli-nav">']
@@ -131,6 +131,7 @@ for f in pathlib.Path(args.src).rglob('*.html'):
     new = FEEDBACK_UL_RE.sub('', txt)
     new = TOPBTN_RE.sub('', new)
     new = strip_balanced(new, '<div id="docsFeedbackContainer"', 'div')
+    new = strip_balanced(new, '<button type="button" data-docs-nav-open', 'button')
     if new != txt:
         txt = new
         stripped += 1
@@ -144,7 +145,7 @@ for f in pathlib.Path(args.src).rglob('*.html'):
         if n:
             toced += 1
     else:
-        txt = re.sub(r'(<div class="table-of-contents")>', r'\1 style="display:none">', txt)
+        txt = re.sub(r'(<(?:nav|details)\b[^>]*\bdata-docs-toc\b[^>]*)>', r'\1 hidden>', txt)
 
     # Pass 1: trim the borrowed left nav.
     txt, items = trim_nav(txt)
