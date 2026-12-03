@@ -362,7 +362,7 @@ The following Kubernetes-specific configuration options are available:
 # https://kubernetes.io/docs/concepts/containers/images/#image-pull-policy
 PULUMI_AGENT_IMAGE_PULL_POLICY: IfNotPresent
 
-# How the agent passes each job to its runner Pod.
+# How the agent passes each job to its runner Pod. Requires agent version v2.4.0 or later.
 # One of: secret (recommended), prefer-secret (the default when unset).
 # Set as an environment variable on the agent Deployment.
 # See "Job credentials" below.
@@ -379,7 +379,7 @@ For how to supply a worker Pod template to the agent, see [Pod Spec Configuratio
 
 #### Job objects and RBAC
 
-Starting with the agent release that adds `PULUMI_AGENT_JOB_CREDENTIALS_MODE`, the agent passes each job's credentials to its runner Pod in a Secret named `pulumi-workflow-<suffix>-credentials`. Only that Pod mounts the Secret, and the Pod owns it, so Kubernetes deletes it with the Pod. The Pod then fetches its job definition from Pulumi Cloud. If the agent may not create Secrets, it puts the credentials in a ConfigMap instead, which anyone who can read ConfigMaps in the namespace can read, and logs a warning on every job.
+Starting with agent version v2.4.0, the agent passes each job's credentials to its runner Pod in a Secret named `pulumi-workflow-<suffix>-credentials`. Only that Pod mounts the Secret, and the Pod owns it, so Kubernetes deletes it with the Pod. The Pod then fetches its job definition from Pulumi Cloud. If the agent may not create Secrets, it puts the credentials in a ConfigMap instead, which anyone who can read ConfigMaps in the namespace can read, and logs a warning on every job.
 
 The agent's service account needs a Role in the agent's namespace with these rules:
 
