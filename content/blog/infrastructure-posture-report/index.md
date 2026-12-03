@@ -2,7 +2,7 @@
 title: "New Pulumi Best Practices posture report"
 date: 2026-12-01
 draft: false
-meta_desc: "The infrastructure posture report checks every stack against Pulumi's foundational set of recommended governance and security controls each month and shows where your risks are. Available in Pro and Enterprise."
+meta_desc: "The infrastructure posture report checks every stack against Pulumi's recommended governance and security controls each month and shows where your risks are."
 feature_image: feature.png
 authors:
     - tatiana-cooke
