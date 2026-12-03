@@ -64,10 +64,12 @@ done
 HOLD_SCRIPT="$(dirname "$0")/staging-hold.py"
 if [ -f "$HOLD_SCRIPT" ]; then
   HOLD_STATUS=0
-  HOLD_MSG=$(python3 "$HOLD_SCRIPT" check --repo "$REPO" --head-ref "$HEAD_REF") || HOLD_STATUS=$?
+  HOLD_MSG=$(python3 "$HOLD_SCRIPT" check --repo "$REPO" --head-ref="$HEAD_REF") || HOLD_STATUS=$?
   if [ "$HOLD_STATUS" = "3" ]; then
     echo "::error::$HOLD_MSG"
     exit 3
+  elif [ "$HOLD_STATUS" != "0" ]; then
+    echo "::warning::the staging hold check failed (exit $HOLD_STATUS), so deploying without it"
   fi
 fi
 

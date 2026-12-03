@@ -37,10 +37,41 @@ env:
   ESC_ACTION_EXPORT_ENVIRONMENT_VARIABLES: false
 
 jobs:
-  health-check:
-    name: Run post-deployment health checks
+  # A master push to "Build and deploy testing" while staging is held
+  # (`staging:hold`) succeeds with its build job skipped, so nothing was
+  # deployed and pulumi-test.io still serves the held PR's branch.
+  deployed:
+    name: Check that the run deployed
     runs-on: ubuntu-latest
     if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
+    permissions:
+      actions: read
+    outputs:
+      deployed: ${{ steps.check.outputs.deployed }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          DEPLOYED=true
+          if [ "$EVENT" = "workflow_run" ]; then
+            SKIPPED=$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" \
+              --jq '[.jobs[] | select(.name == "Install deps and build site" and .conclusion == "skipped")] | length') || SKIPPED=0
+            if [ "$SKIPPED" != "0" ]; then
+              echo "The build was skipped (staging is held), so there's nothing new to check."
+              DEPLOYED=false
+            fi
+          fi
+          echo "deployed=$DEPLOYED" >> "$GITHUB_OUTPUT"
+
+  health-check:
+    name: Run post-deployment health checks
+    needs: deployed
+    runs-on: ubuntu-latest
+    if: ${{ needs.deployed.outputs.deployed == 'true' }}
     outputs:
       url: ${{ steps.target.outputs.url }}
       environment: ${{ steps.target.outputs.environment }}

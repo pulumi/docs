@@ -54,6 +54,9 @@ jobs:
       && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    concurrency:
+      group: staging-hold-tip-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
     permissions:
       contents: read
       issues: write
@@ -79,8 +82,9 @@ jobs:
         run: |
           set -uo pipefail
           MARKER="<!-- staging-hold-tip -->"
-          if gh api "repos/$REPO/issues/$PR/comments?per_page=100" --paginate \
-               --jq '.[].body' | grep -qF "$MARKER"; then
+          BODIES=$(gh api "repos/$REPO/issues/$PR/comments?per_page=100" --paginate --jq '.[].body') \
+            || { echo "::warning::could not read the PR's comments"; exit 0; }
+          if grep -qF "$MARKER" <<<"$BODIES"; then
             echo "already told this PR about staging:hold"
             exit 0
           fi
@@ -120,13 +124,16 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
+          MERGED: ${{ github.event.pull_request.merged }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           set -uo pipefail
-          OTHERS=$(python3 scripts/review-v3/staging-hold.py list --repo "$REPO" \
-            | python3 -c "import json,sys; print(' '.join(f'#{h[\"number\"]}' for h in json.load(sys.stdin) if h['number'] != int(sys.argv[1])))" "$PR")
+          # Fails open like the rest: if the holds can't be read, redeploy.
+          OTHERS=$(python3 scripts/review-v3/staging-hold.py list --repo "$REPO" --exclude "$PR" --numbers || true)
           if [ -n "$OTHERS" ]; then
             BODY="Hold released here, but staging is still held by $OTHERS, so testing stays put."
+          elif [ "$MERGED" = "true" ]; then
+            BODY="Hold released. The merge's own push to \`$DEFAULT_BRANCH\` redeploys pulumi-test.io."
           elif gh workflow run testing-build-and-deploy.yml --repo "$REPO" --ref "$DEFAULT_BRANCH"; then
             BODY="Hold released. Redeploying \`$DEFAULT_BRANCH\` to pulumi-test.io: https://github.com/$REPO/actions/workflows/testing-build-and-deploy.yml"
           else

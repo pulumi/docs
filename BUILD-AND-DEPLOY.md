@@ -1146,7 +1146,7 @@ Key points:
 - `staging-deploy.sh` refuses to deploy any other PR's branch, so `/deploy-staging` and the auto lane say who holds staging instead of overwriting it,
 - `staging-hold.yml` posts a reminder to `#docs-ops` every day at 15:07 UTC.
 
-`staging-hold.yml` also leaves a one-time comment on every same-repo PR that changes the deploy (the PRs that need staging evidence), pointing its author at the label. Your own PR's staging deploys still work. Remove the label, or merge or close the PR, to release the hold; `staging-hold.yml` then redeploys `master` to testing. A PR whose deploy was refused during the hold needs `/deploy-staging` again afterward. The logic is in `scripts/review-v3/staging-hold.py`.
+`staging-hold.yml` also leaves a one-time comment on every same-repo PR that changes the deploy (the PRs that need staging evidence), pointing its author at the label. Your own PR's staging deploys still work. Remove the label, or merge or close the PR, to release the hold; `staging-hold.yml` then redeploys `master` to testing (a merged PR's own push does that instead). While a hold is on, `post-deployment-health-check.yml` skips the master runs that built nothing. Like the other hold checks, the release fails open: if it can't read the remaining holds, it redeploys `master` anyway. A PR whose deploy was refused during the hold needs `/deploy-staging` again afterward. The logic is in `scripts/review-v3/staging-hold.py`.
 
 #### post-deployment-health-check.yml
 

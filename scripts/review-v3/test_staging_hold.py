@@ -5,6 +5,8 @@ enforce it."""
 from __future__ import annotations
 
 import importlib.util
+import os
+import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -25,7 +27,7 @@ REPO = "pulumi/docs"
 
 
 def fake_api(issues, prs, events):
-    def api(path):
+    def api(path, paginate=False):
         if path.startswith(f"repos/{REPO}/issues?"):
             assert "labels=staging:hold" in path and "state=open" in path
             return issues
@@ -106,9 +108,91 @@ def test_master_pushes_check_the_hold_and_dispatches_do_not():
     assert "!cancelled()" in build["if"] and "needs.hold.outputs.held != 'true'" in build["if"]
 
 
-def test_staging_deploy_refuses_before_dispatching():
-    script = (HERE / "staging-deploy.sh").read_text()
-    assert script.index("staging-hold.py") < script.index("gh workflow run")
+def _run_deploy(tmp_path, hold_exit):
+    """Run staging-deploy.sh with stub python3 and gh; return (exit, output, gh calls)."""
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    calls = tmp_path / "gh-calls"
+    (bin_dir / "python3").write_text(
+        "#!/bin/bash\n"
+        f'echo "staging is held by #7 by @chris (https://github.com/pulumi/docs/pull/7)."\n'
+        f"exit {hold_exit}\n")
+    (bin_dir / "gh").write_text(
+        "#!/bin/bash\n"
+        f'echo "$*" >> "{calls}"\n'
+        'case "$1 $2" in "run list") echo 12345 ;; esac\n')
+    for stub in bin_dir.iterdir():
+        stub.chmod(0o755)
+    (bin_dir / "sleep").write_text("#!/bin/bash\n")
+    (bin_dir / "sleep").chmod(0o755)
+    env = dict(os.environ, PATH=f"{bin_dir}:{os.environ['PATH']}")
+    p = subprocess.run(
+        ["bash", str(HERE / "staging-deploy.sh"), "--repo", REPO,
+         "--head-sha", "c0ffee", "--head-ref", "-weird/branch"],
+        capture_output=True, text=True, env=env)
+    ran = calls.read_text() if calls.exists() else ""
+    return p.returncode, p.stdout + p.stderr, ran
+
+
+def test_staging_deploy_refuses_a_held_stack_without_dispatching(tmp_path):
+    code, out, gh_calls = _run_deploy(tmp_path, hold_exit=3)
+    assert code == 3
+    assert "::error::staging is held by #7" in out
+    assert "workflow run" not in gh_calls
+
+
+def test_staging_deploy_dispatches_when_not_held(tmp_path):
+    code, out, gh_calls = _run_deploy(tmp_path, hold_exit=0)
+    assert code == 0, out
+    assert "workflow run testing-build-and-deploy.yml" in gh_calls
+
+
+def test_staging_deploy_warns_and_dispatches_when_the_check_breaks(tmp_path):
+    code, out, gh_calls = _run_deploy(tmp_path, hold_exit=2)
+    assert code == 0, out
+    assert "hold check failed" in out
+    assert "workflow run testing-build-and-deploy.yml" in gh_calls
+
+
+def test_head_ref_is_passed_as_one_word():
+    assert '--head-ref="$HEAD_REF"' in (HERE / "staging-deploy.sh").read_text()
+
+
+def test_reminder_escapes_slack_markup_in_titles():
+    now = datetime(2026, 12, 3, 15, 0, tzinfo=timezone.utc)
+    text = sh.reminder([sh.Hold(7, "a <b> | c & d", "https://x/7", "b", "", "")], now)
+    assert "<https://x/7|#7 a &lt;b&gt; ¦ c &amp; d>" in text
+
+
+def test_list_excludes_and_prints_numbers(monkeypatch, capsys):
+    holds = [sh.Hold(n, "t", "u", f"b{n}", "", "") for n in (7, 9)]
+    monkeypatch.setattr(sh, "list_holds", lambda repo: holds)
+    assert sh.main(["list", "--repo", REPO, "--exclude", "7", "--numbers"]) == 0
+    assert capsys.readouterr().out.strip() == "#9"
+
+
+def test_list_fails_when_holds_are_unreadable(monkeypatch):
+    def boom(repo):
+        raise RuntimeError("502")
+    monkeypatch.setattr(sh, "list_holds", boom)
+    assert sh.main(["list", "--repo", REPO]) == 1
+
+
+def test_health_check_skips_runs_that_built_nothing():
+    wf = yaml.safe_load((WORKFLOWS / "post-deployment-health-check.yml").read_text())
+    check = wf["jobs"]["health-check"]
+    assert check["needs"] == "deployed"
+    assert "needs.deployed.outputs.deployed == 'true'" in check["if"]
+    run = wf["jobs"]["deployed"]["steps"][0]["run"]
+    assert "Install deps and build site" in run
+    build = yaml.safe_load((WORKFLOWS / "testing-build-and-deploy.yml").read_text())["jobs"]["buildSite"]
+    assert build["name"] == "Install deps and build site"
+
+
+def test_release_leaves_a_merged_pr_to_its_own_push():
+    wf = yaml.safe_load((WORKFLOWS / "staging-hold.yml").read_text())
+    run = wf["jobs"]["release"]["steps"][-1]["run"]
+    assert run.index('"$MERGED" = "true"') < run.index("gh workflow run")
 
 
 def test_hold_workflow_runs_the_default_branch_copy_and_no_pr_code():
@@ -127,3 +211,8 @@ def test_tip_is_posted_once_per_pr():
     run = "\n".join(s.get("run", "") for s in wf["jobs"]["tip"]["steps"])
     assert "staging-hold-tip" in run and "grep -qF" in run
     assert "staging_evidence_required" in run
+
+
+def test_a_branch_starting_with_a_dash_still_gets_checked(monkeypatch):
+    monkeypatch.setattr(sh, "list_holds", lambda repo: [sh.Hold(7, "t", "u", "chris/x", "", "")])
+    assert sh.main(["check", "--repo", REPO, "--head-ref=-weird/branch"]) == sh.HELD

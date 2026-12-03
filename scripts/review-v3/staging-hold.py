@@ -19,7 +19,9 @@ after re-enabling the workflow creates a run with no jobs that nobody can
 cancel (GitHub Support ticket 5086521).
 
 Subcommands:
-  list                     JSON list of holds.
+  list [--exclude N] [--numbers]
+                           JSON list of holds, or "#N #M" with --numbers.
+                           Exits 1 when the holds can't be read.
   check --head-ref REF     Exit 3 and print why when a hold belongs to a
                            different branch; exit 0 when deploying REF is fine.
   check --event push       Exit 3 when any hold exists (a master push).
@@ -53,11 +55,15 @@ class Hold:
     held_since: str
 
 
-def _gh_api(path: str) -> object:
-    p = subprocess.run(["gh", "api", path], capture_output=True, text=True)
+def _gh_api(path: str, paginate: bool = False) -> object:
+    cmd = ["gh", "api", path] + (["--paginate", "--slurp"] if paginate else [])
+    p = subprocess.run(cmd, capture_output=True, text=True)
     if p.returncode != 0:
         raise RuntimeError(f"gh api {path}: {(p.stderr or p.stdout).strip()[:300]}")
-    return json.loads(p.stdout or "null")
+    data = json.loads(p.stdout or "null")
+    if paginate:
+        return [item for page in data or [] for item in page]
+    return data
 
 
 def held_by(events: list[dict]) -> tuple[str, str]:
@@ -76,7 +82,7 @@ def list_holds(repo: str, api=_gh_api) -> list[Hold]:
             continue
         number = issue["number"]
         pr = api(f"repos/{repo}/pulls/{number}")
-        events = api(f"repos/{repo}/issues/{number}/events?per_page=100")
+        events = api(f"repos/{repo}/issues/{number}/events?per_page=100", paginate=True)
         who, since = held_by(events or [])
         holds.append(Hold(
             number=number,
@@ -117,6 +123,10 @@ def age(since: str, now: datetime) -> str:
     return f"for {days}d {rest}h"
 
 
+def slack_escape(text: str) -> str:
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("|", "¦")
+
+
 def reminder(holds: list[Hold], now: datetime) -> str:
     if not holds:
         return ""
@@ -124,7 +134,7 @@ def reminder(holds: list[Hold], now: datetime) -> str:
              "aren't deploying to testing and other PRs can't deploy to staging."]
     for h in holds:
         held = f"held{_who(h)} {age(h.held_since, now)}"
-        lines.append(f"• <{h.url}|#{h.number} {h.title}> ({held})")
+        lines.append(f"• <{h.url}|#{h.number} {slack_escape(h.title)}> ({held})")
     lines.append(f"When you're done testing, remove the `{LABEL}` label. "
                  "That redeploys master to testing.")
     return "\n".join(lines)
@@ -156,6 +166,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--repo")
     ap.add_argument("--head-ref")
     ap.add_argument("--event")
+    ap.add_argument("--exclude", type=int, help="list: leave out this PR number")
+    ap.add_argument("--numbers", action="store_true", help="list: print '#N #M' instead of JSON")
     args = ap.parse_args(argv)
 
     if args.command == "self-test":
@@ -167,10 +179,14 @@ def main(argv: list[str] | None = None) -> int:
         holds = list_holds(args.repo)
     except (RuntimeError, json.JSONDecodeError) as exc:
         print(f"::warning::could not read staging holds, so not honoring any: {exc}", file=sys.stderr)
-        return 0
+        return 1 if args.command == "list" else 0
 
     if args.command == "list":
-        print(json.dumps([asdict(h) for h in holds], indent=2))
+        holds = [h for h in holds if h.number != args.exclude]
+        if args.numbers:
+            print(" ".join(f"#{h.number}" for h in holds))
+        else:
+            print(json.dumps([asdict(h) for h in holds], indent=2))
         return 0
     if args.command == "remind":
         text = reminder(holds, datetime.now(timezone.utc))
