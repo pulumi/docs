@@ -71,6 +71,8 @@ Each report summarizes the stacks and resources it evaluated, and any stacks it 
 - **How much of your infrastructure is in good shape?** Coverage is calculated using the percentage of evaluated resources with no findings.
 - **Where should you start?** Top issues group findings by policy and resource family, such as every `aws:s3` resource that fails the same policy. Groups are ranked by severity, then by how many resources they affect.
 
+![An infrastructure posture report in Pulumi Cloud showing stacks and resources evaluated, findings by severity, the share of resources with no findings, and the top issues](/blog/infrastructure-posture-report/posture-report-overview.png)
+
 Each report is a snapshot. It doesn't change as you resolve findings, which means you can use it as a baseline to compare findings month over month. Past reports are kept for a year, and you can export any report as a CSV or a PDF to share with people who don't sign in to Pulumi Cloud.
 
 ## How do you turn it on?
