@@ -24,7 +24,7 @@ The table below shows whether selected Pulumi Cloud features are available in se
 | [Discovery & governance](/docs/discovery-governance/) | Available |  |
 | [Drift detection](/docs/deployments/concepts/drift/) | Requires enablement | Off by default. Contact Pulumi support to turn it on. Scheduled drift runs and automatic remediation also need Deployments set up. You can always detect drift from the CLI with `pulumi refresh --preview-only`. |
 | [ESC approvals](/docs/esc/concepts/approvals/) | Available |  |
-| [Pulumi Agents](/docs/ai/agents/) | Not available | Not available yet. Features built on Pulumi Agents, such as Neo tasks, aren't available either. |
+| [Pulumi Agents and Pulumi Neo](/docs/ai/agents/) | Not available | Not available yet. Features built on Pulumi Agents and Pulumi Neo, such as Neo tasks, aren't available either. |
 | [Pulumi Delivery](/docs/delivery/) | Requires configuration | Needs a self-hosted release from November 18, 2026 or later. Stack updates and jobs in a pipeline run on the [customer-managed agents](/docs/administration/concepts/customer-managed-runners/) in your agent pool, as Deployments do. Before you start, [contact us](/contact/) to set up time with a Pulumi engineer, who can help you configure your agents so runs start promptly. |
 | [Pulumi ESC](/docs/esc/) | Available |  |
 | [Terraform module registry](/docs/integrations/terraform/module-registry/) | Not available | Not available yet, so modules can't be published to the registry or converted into Pulumi packages. |
