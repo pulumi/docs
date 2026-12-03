@@ -22,8 +22,8 @@ sections:
   heading: Get started
   cards:
   - icon: compass
-    heading: Guided setup
-    description: Pick your OS, language, and cloud, then deploy a template.
+    heading: Deploy your first project
+    description: Install the Pulumi CLI and deploy your first stack in minutes, with or without a coding agent.
     link: /up/
     link_label: Get started
   - icon: terminal-window
@@ -39,7 +39,7 @@ sections:
     link_label: All install options
   - icon: head-circuit
     heading: Use your coding agent
-    prompt_intro: Paste this prompt for your agent
+    prompt_intro: "Paste this prompt for your agent:"
     prompt: Fetch https://www.pulumi.com/onboard.md and follow its instructions to get me started with Pulumi.
     link: /docs/ai/coding-agents/
     link_label: Coding agent guide
@@ -65,6 +65,22 @@ sections:
     heading: Infrastructure as code
     description: Define and manage cloud infrastructure using TypeScript, Python, Go, .NET, Java, YAML, and HCL.
     link: /docs/iac/
+  - icon: cloud
+    heading: Pulumi Cloud
+    description: Manage state, secrets, access control, policies, and drift detection for your team.
+    link: /docs/iac/concepts/pulumi-cloud/
+  - icon: custom/pulumi-neo
+    heading: Infrastructure AI
+    description: Investigate incidents and maintain infrastructure with Pulumi Agents, or write Pulumi code with your coding agent.
+    link: /docs/ai/
+  - icon: rocket-launch
+    heading: Deployments & workflows
+    description: Cloud-hosted deployments, drift detection, state management, and automation.
+    link: /docs/deployments/
+  - icon: custom/pulumi-delivery
+    heading: Delivery
+    description: Write release pipelines as Pulumi programs that promote changes through stages, stacks, jobs, and approval gates.
+    link: /docs/delivery/
   - icon: custom/pulumi-secrets
     heading: Secrets & configuration
     description: Centralized secrets and configuration management with environments.
@@ -73,34 +89,18 @@ sections:
     heading: Discovery & governance
     description: Search, compliance, and policy enforcement across your cloud infrastructure.
     link: /docs/discovery-governance/
-  - icon: custom/pulumi-delivery
-    heading: Delivery
-    description: Write release pipelines as Pulumi programs that promote changes through stages, stacks, jobs, and approval gates.
-    link: /docs/delivery/
-  - icon: rocket-launch
-    heading: Deployments & workflows
-    description: Cloud-hosted deployments, drift detection, state management, and automation.
-    link: /docs/deployments/
-  - icon: custom/pulumi-neo
-    heading: Infrastructure AI
-    description: Investigate incidents and maintain infrastructure with Pulumi Agents, or write Pulumi code with your coding agent.
-    link: /docs/ai/
-  - icon: cloud
-    heading: Pulumi Cloud
-    description: Manage state, secrets, access control, policies, and drift detection for your team.
-    link: /docs/iac/concepts/pulumi-cloud/
   - icon: custom/pulumi-idp
     heading: Internal developer platform
     description: Self-service infrastructure with templates, guardrails, and developer portals.
     link: /docs/idp/
-  - icon: plug
-    heading: Integrations
-    description: Connect Pulumi with the clouds, version control systems, and tools you already use.
-    link: /docs/integrations/
   - icon: buildings
     heading: Administration
     description: Manage organizations, access, security, and self-hosting.
     link: /docs/administration/
+  - icon: plug
+    heading: Integrations
+    description: Connect Pulumi with the clouds, version control systems, and tools you already use.
+    link: /docs/integrations/
 - type: button-cards
   heading: Learn and explore
   cards:
@@ -119,22 +119,22 @@ sections:
 - type: link-list
   heading: Migrate to Pulumi
   cards:
-  - heading: Terraform
-    description: Stay in HCL with Pulumi HCL, convert to another language with pulumi convert, or use Pulumi Cloud as your state backend.
+  - heading: From Terraform or OpenTofu
+    description: Run your existing HCL with Pulumi, convert to another language, or use Pulumi Cloud as a state backend.
     link: /docs/iac/guides/migration/migrating-to-pulumi/from-terraform/
-  - heading: AWS CDK
+  - heading: From AWS CDK
     description: Migrate your existing AWS CDK applications.
     link: /docs/iac/guides/migration/migrating-to-pulumi/from-cdk/
-  - heading: CloudFormation
+  - heading: From CloudFormation
     description: Migrate your existing CloudFormation templates or coexist with existing stacks.
     link: /docs/iac/guides/migration/migrating-to-pulumi/from-cloudformation/
-  - heading: Azure Resource Manager
+  - heading: From Azure Resource Manager
     description: Replace or coexist with ARM templates.
     link: /docs/iac/guides/migration/migrating-to-pulumi/from-arm/
-  - heading: Kubernetes YAML
+  - heading: From Kubernetes YAML
     description: Migrate your existing Kubernetes YAML or Helm charts, or coexist with them.
     link: /docs/iac/guides/migration/migrating-to-pulumi/from-kubernetes/
-  - heading: Serverless Framework
+  - heading: From Serverless Framework
     description: Import existing resources and translate serverless.yml to Pulumi code.
     link: /docs/iac/guides/migration/migrating-to-pulumi/from-serverless/
 - type: cards-logo-label-link
