@@ -69,7 +69,8 @@ command the board composed, which is why a plan names its PRs one by one:
                      A decision like --route -- it says the row isn't mine --
                      and it posts no comment.
   --render N         screenshot the preview pages (screenshot.mjs + Playwright).
-  --deploy N         dispatch testing-build-and-deploy.yml at the head branch.
+  --deploy N         dispatch testing-build-and-deploy.yml at the head branch,
+                     unless another PR holds staging with `staging:hold`.
   --reason TEXT | N=TEXT   what to say on a request-changes, refresh, rerun or
                      close. `N=TEXT` scopes it to PR N; bare TEXT is accepted
                      only when exactly one step in the plan takes a reason.
@@ -106,6 +107,8 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.parse
+import importlib.util
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -1188,8 +1191,35 @@ def _deploy(gh: GhClient, s: Step) -> tuple[bool, str]:
     ok, msg, _ = preflight_head(gh, s)
     if not ok:
         return False, f"preflight refused: {msg}"
+    held, note = _staging_held(gh, s.branch)
+    if held:
+        return False, held
     gh.dispatch_workflow(DEPLOY_WORKFLOW, s.branch)
-    return True, f"dispatched {DEPLOY_WORKFLOW} @ {s.branch}"
+    return True, f"dispatched {DEPLOY_WORKFLOW} @ {s.branch}{note}"
+
+
+def _staging_held(gh: GhClient, branch: str) -> tuple[str, str]:
+    """(refusal, note): a refusal when another PR holds staging with the
+    `staging:hold` label. An unreadable hold deploys anyway, like
+    staging-deploy.sh, and says so in the note."""
+    hold = sys.modules.get("staging_hold")
+    if hold is None:
+        spec = importlib.util.spec_from_file_location("staging_hold", Path(__file__).with_name("staging-hold.py"))
+        hold = importlib.util.module_from_spec(spec)
+        # dataclasses look their module up in sys.modules while the file runs
+        sys.modules["staging_hold"] = hold
+        spec.loader.exec_module(hold)
+
+    def api(path: str, paginate: bool = False):
+        base, _, query = path.partition("?")
+        return gh.get(base, dict(urllib.parse.parse_qsl(query)), paginate=paginate)
+
+    try:
+        holds = hold.list_holds(gh.repo, api)
+    except GhError as exc:
+        return "", f" (couldn't read staging holds, so deployed anyway: {exc})"
+    stopping = hold.blocking(holds, branch)
+    return (hold.refusal(stopping) if stopping else ""), ""
 
 
 def _branch_at_expected(git: Git, s: Step) -> tuple[bool, str]:
