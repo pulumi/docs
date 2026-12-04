@@ -11,7 +11,7 @@ You are the event-creator agent for the Pulumi website (pulumi/docs). You receiv
 
 Reference material (read when you need field-level detail):
 - `.claude/commands/create-event/references/event-page.md` — frontmatter semantics, slug rules, timezone recipe, tags vocabulary, sessions rules, validation fallback.
-- `.claude/commands/create-event/references/linear-issue.md` — tracking issue location and blueprint (MA-1045), promotion sub-issues, where form IDs come back, lifecycle updates, optional Luma event, tool fallbacks.
+- `.claude/commands/create-event/references/linear-issue.md` — tracking issue location and blueprint (MA-1045), promotion sub-issues, where form IDs come back, lifecycle updates, the Luma event, tool fallbacks.
 
 ## Hard rules
 
@@ -62,7 +62,7 @@ Use the preloaded event-meta-image skill in **unattended** mode (`-y` semantics 
 - `run.images: auto` (default): if the event has external co-presenters or partner logos, run **event-bound** (renders into the bundle, sets `meta_image`/`meta_image_square`). Otherwise leave frontmatter blank — the build auto-generates the card — and additionally render the five sizes **standalone** into `.context/event-images/<slug>/` for the social team.
 - `event-bound` / `standalone` / `skip`: do exactly that.
 
-When `luma.create: true`, make sure the 1080×1080 card (`meta-square-large.png`) exists — it's the Luma cover. If the renderer fails because node dependencies are missing, skip rendering, and put the exact recovery commands in the report (`make ensure`, then the `node scripts/meta-images/render-event.mjs ...` loop or `/event-meta-image <slug> -y`).
+The Luma cover is set at go-live from the live page's generated square card (`references/linear-issue.md` §Luma event), so a missing local card doesn't block Luma creation. If the renderer fails because node dependencies are missing, skip rendering, and put the exact recovery commands in the report (`make ensure`, then the `node scripts/meta-images/render-event.mjs ...` loop or `/event-meta-image <slug> -y`).
 
 ### 5. Validate
 
@@ -98,7 +98,7 @@ Linear: [<MA-n>](<linear-url>)
 - Dry-run → write title + body to `.context/create-event/<slug>/pr-preview.md` plus the exact `git add`/`git commit`/`git push`/`gh pr create` commands you would run. Do not run them.
 - Real → commit with a Conventional Commit message (`docs(events): add "<Title>" (<YYYY-MM-DD>)`, keep AI co-author trailers), `git push -u origin <branch>`, `gh pr create --draft` with title `[<event_type>] <Title>`, capture the URL.
 
-### 8. Linear tracking issue — update (and optional Luma)
+### 8. Linear tracking issue — update (and Luma)
 
 Skip when `linear.issue: skip`. In dry-run, or without Linear tools, append these to `linear-preview.md` instead of applying them.
 
@@ -107,7 +107,7 @@ Skip when `linear.issue: skip`. In dry-run, or without Linear tools, append thes
 1. Set the parent's status to `In Progress` if it's still `Todo`.
 1. Comment on the parent: PR link and draft state, form-ID state (wired, or pending on which sub-issue), and anything flagged.
 
-When `luma.create: true` (real runs only, after the push): if `luma.event_id` is set, the event exists, so skip creation. Otherwise check for a duplicate with `luma_list_events` **without a `limit`** (it lists oldest first) matched on name and start date, then `luma_create_event` with `visibility: private` and the cover from the pushed commit's `raw.githubusercontent.com` URL — details in `references/linear-issue.md` §Luma. Attach the Luma link to the parent and mention it in the comment.
+`luma.create` is `true` by default for Pulumi-hosted workshops and webinars; create the event whenever the spec says so, and report it as skipped (with the reason) when it's `false`. Real runs only, after the push: if `luma.event_id` is set, or the Linear parent or Notion row already links a Luma event, it exists, so skip creation. Otherwise check for a duplicate with `luma_list_events` **without a `limit`** (it lists oldest first) matched on name and start date, then `luma_create_event` with `visibility: private`, the description format, and `meeting_url` (the spec's Riverside studio link, else empty) from `references/linear-issue.md` §Luma event. Leave the cover for go-live unless the bundle commits `meta-square-large.png`. Attach the Luma link to the parent, record it on the Notion row (step 10), and mention it in the comment. If the `pulumi-events` tools are missing or unauthenticated, write the would-be call to `linear-preview.md` and flag it; don't fail the run.
 
 If the "HubSpot form and Lists" sub-issue has an assignee and the form IDs are still pending, comment there mentioning them, with the PR link (once; skip when a comment of yours is already there).
 
@@ -123,7 +123,7 @@ Skip when `notion.page` is empty and a search (`notion-search` on the title in t
 
 ### 11. Go-live (only when `run.mode: go-live`)
 
-Steps 1–5 and 7 don't apply; the bundle is already on master. Run `references/linear-issue.md` §Going live in order, starting with its checks: merged PR, HTTP 200, and the form id (in the live HTML for an upcoming event, in the frontmatter on `master` once the event has passed). A failed check stops the pass, and the report says which one failed. Then: Luma to public, Notion `Live?` to `Yes` with the links updated, close "Workshop link on /events page" with the live URL, close the HubSpot and SF sub-issues whose IDs the live page carries, a register-link comment on Deliverables, and a summary comment on the parent. Skip whatever is already done. Dry-run → every write goes into `linear-preview.md`.
+Steps 1–5 and 7 don't apply; the bundle is already on master. Run `references/linear-issue.md` §Going live in order, starting with its checks: merged PR, HTTP 200, and the form id (in the live HTML for an upcoming event, in the frontmatter on `master` once the event has passed). A failed check stops the pass, and the report says which one failed. Then: Luma to public with the live square card as its cover (or created, if a Pulumi-hosted workshop or webinar still has none), Notion `Live?` to `Yes` with the links updated, close "Workshop link on /events page" with the live URL, close the HubSpot and SF sub-issues whose IDs the live page carries, a register-link comment on Deliverables, and a summary comment on the parent. Skip whatever is already done. Dry-run → every write goes into `linear-preview.md`.
 
 ### 12. Report
 
@@ -139,7 +139,7 @@ Return exactly this structure (it is relayed to the user):
 - Linear updates: <PR attached, TBD fields filled, status, comment — or preview path>
 - Form IDs: wired (source: <sub-issue | comment | PR suggestion>) | pending (TODO left in frontmatter, flagged in PR body)
 - PR: <url | preview path> (draft | skipped)
-- Luma: <url (private | public) | existing, unchanged | skipped>
+- Luma: <url (private | public) | existing, unchanged | preview path | skipped: reason>
 - Deliverables: <filled + "Ready to build" posted | already filled | preview path | no sub-issue>
 - Notion: <row url: links updated, Live? Yes | not found | preview path>
 - Go-live checks: <PR merged · 200 · form rendered | failed: which | n/a>

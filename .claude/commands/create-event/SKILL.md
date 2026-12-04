@@ -2,7 +2,7 @@
 name: create-event
 description: "Creates a Pulumi event (workshop, webinar, or partner event) end to end and takes it live: collects details from the prompt, a Google Doc brief, the Linear tracking issue, or a wizard; scaffolds the content/events/<slug>/ bundle; renders social cards via event-meta-image; opens the docs PR; keeps the Linear tracking issue (Marketing team) and its sub-issues current, including the Deliverables invite intake; creates the Luma event (private until launch); and syncs the Notion schedule row. After merge, a go-live pass makes Luma public, sets Notion Live?, and closes finished sub-issues. Use when the user types /create-event or asks to create, set up, or launch a workshop, webinar, livestream, event page, event registration, or workshop tracking issue, even if they only say 'new workshop', 'schedule a webinar', or 'the event page is live'. Accepts pasted details, a Google Doc URL, a Linear issue URL or MA-<n>, a brief file, --dry-run, -y, and --go-live."
 model: claude-opus-5
-argument-hint: "[details | Google Doc URL | Linear issue URL or MA-<n> | brief file] [--dry-run] [-y] [--no-issue] [--no-pr] [--luma] [--go-live]"
+argument-hint: "[details | Google Doc URL | Linear issue URL or MA-<n> | brief file] [--dry-run] [-y] [--no-issue] [--no-pr] [--luma | --no-luma] [--go-live]"
 metadata:
   companion-agent: event-creator   # .claude/agents/event-creator.md — executes the confirmed spec (see Step 4)
 ---
@@ -15,13 +15,13 @@ Display progress as **[Step X/5]**. Minimize open-ended questions: batch `AskUse
 
 References (read when needed, one level deep):
 - `references/event-page.md` — every frontmatter field, slug rules, timezone/DST recipe, tags vocabulary, multi-session events, validation fallback.
-- `references/linear-issue.md` — where the tracking issue lives, find-before-create, title and description blueprint (MA-1045), promotion sub-issues, where form IDs come back, lifecycle updates, optional Luma event, and fallbacks when the Linear tools aren't available.
+- `references/linear-issue.md` — where the tracking issue lives, find-before-create, title and description blueprint (MA-1045), promotion sub-issues, where form IDs come back, lifecycle updates, the Luma event (on by default for Pulumi-hosted workshops and webinars), and fallbacks when the Linear tools aren't available.
 
 ## [Step 1/5] Parse input and detect context
 
 Parse `$ARGUMENTS` / the user's message for:
 
-- **Flags**: `--dry-run` (prepare everything, write PR/Linear previews, zero GitHub, Linear, or Luma writes — safe to run anytime); `-y` / `--yes` / `--non-interactive` / "no questions" (skip the wizard *and* the final confirmation, applying the defaults below — also assume this whenever running non-interactively, e.g. under `claude -p` or an eval, where questions can't be answered); `--no-issue` (`linear.issue: skip`); `--no-pr` (`run.pr: skip`); `--luma` (`luma.create: true`); `--go-live` (`run.mode: go-live`, see Step 1's update-mode bullet).
+- **Flags**: `--dry-run` (prepare everything, write PR/Linear previews, zero GitHub, Linear, or Luma writes — safe to run anytime); `-y` / `--yes` / `--non-interactive` / "no questions" (skip the wizard *and* the final confirmation, applying the defaults below — also assume this whenever running non-interactively, e.g. under `claude -p` or an eval, where questions can't be answered); `--no-issue` (`linear.issue: skip`); `--no-pr` (`run.pr: skip`); `--no-luma` (`luma.create: false`, to opt a workshop or webinar out of the default Luma event); `--luma` (`luma.create: true`, to force one for a type that doesn't get it by default); `--go-live` (`run.mode: go-live`, see Step 1's update-mode bullet).
 - **A Linear issue URL or `MA-<n>` identifier** → the tracking issue. `get_issue` it, then prefill title, date/time, duration, presenters, theme, tags, abstract, learn bullets, and HubSpot segmentation from its description (the blueprint sections in `references/linear-issue.md`). List its sub-issues and their comments, plus the parent's comments, for form IDs. Set `linear.issue: existing`. Fields marked `TBD` on the issue are still unknown — the wizard fills them.
 - **A `pulumi/marketing` GitHub issue URL** (events tracked before Q4 2026) → read-only prefill via `gh issue view <n> --repo pulumi/marketing --json title,body --comments`. Never create or edit anything there; set `linear.issue: skip` unless a Linear issue also exists.
 - **A Google Doc URL** (`docs.google.com/document/d/<id>/…`) → the session brief. Read it with the Google Drive connector (`read_file_content` with the file id); never web-fetch it, since it needs auth. Take the title, abstract, learn bullets, presenters, and format from it. A brief often carries open questions; list them in the report rather than answering them. No Drive access → ask the user to export it or paste it.
@@ -35,7 +35,7 @@ Then check for prior art — this skill is **idempotent**:
 - If `content/events/<slug>/index.md` exists → **update mode**: diff what the spec provides against the page, plan only the gap (most often: wiring in form IDs that landed in Linear or on the PR). Then check where the PR stands with `gh pr list --state all --search "<slug> in:title,body"` or the PR attached to the Linear parent. Don't trust memory or an earlier comment for this. A **merged** PR means the gap is the go-live pass (`run.mode: go-live`, `references/linear-issue.md` §Going live); an open one means review or form IDs. Report the event as fully set up and stop only when the page is live, Luma (if any) is public, the Notion row says `Live? Yes`, the Deliverables intake is in, and the finished sub-issues are closed. Never duplicate.
 - If no tracking issue was given, search Linear: `list_issues` with team `Marketing`, the event quarter's `Workshops (Q<n> <yy>)` project, and a `query` of distinctive title words. Most workshops already have a parent issue synced from the Notion schedule; a match → use it as the existing issue instead of creating a duplicate.
 - Find the **Notion schedule row** (`notion-search` on the title in the Workshops & Webinars Schedule data source; see `references/linear-issue.md` §Notion schedule row) and the **Luma event**, if one exists (a Luma link on the parent or the row, else `luma_list_events` with no limit, matched on name and date).
-- **Check tool access here**, in the main conversation: Linear, plus Notion, Google Drive, and the `pulumi-events` Luma server when the run needs them. If a connector is missing or needs authentication, tell the user now (they can connect it with `/mcp`); the subagent can't prompt for it. Without Linear, plan `linear.issue: preview` (see `references/linear-issue.md` §Tool access). Without Notion or Luma, those steps go into the preview.
+- **Check tool access here**, in the main conversation: Linear, plus Notion, Google Drive, and the `pulumi-events` Luma server when the run needs them. If a connector is missing or needs authentication, tell the user now (they can connect it with `/mcp`); the subagent can't prompt for it. For Luma, point them at `/mcp` → "claude.ai pulumi-events"; the gateway's OAuth flow doesn't complete inside the sandbox. Without Linear, plan `linear.issue: preview` (see `references/linear-issue.md` §Tool access). Without Notion or Luma, those steps go into the preview.
 
 ## [Step 2/5] Wizard — fill the gaps only
 
@@ -59,7 +59,7 @@ Ask **only for fields still unknown** after Step 1, in at most two `AskUserQuest
 | HubSpot segmentation | Optional; derive from tags; "when in doubt, do not add" |
 | Form IDs | Only if already known (Linear sub-issues/comments, a PR suggestion, or the user). Never invented — pending IDs become frontmatter TODOs |
 | needs-design | `false`; `true` adds the `needs-design` label for a designer-made card |
-| Luma event | Only with `--luma` or when the user asks; private until the page is live |
+| Luma event | On by default for Pulumi-hosted workshops and webinars (no `event_url` pointing elsewhere); off for `talk`, partner-hosted events, and hosted-elsewhere stubs. `--no-luma` opts out, `--luma` forces it on. Private until the page is live. `meeting_url` is the Riverside studio link when the Riverside sub-issue or webinar has it, never invented |
 | Deliverables intake | Always drafted when the parent has a Deliverables sub-issue that isn't filled in. Audience defaults and email guidance come from `references/linear-issue.md` §Deliverables intake. Interactive runs show the draft in the Step 3 preview |
 | Sessions | Only when the user mentions multiple dates (AMER + EMEA etc.) — rules in `references/event-page.md` |
 
@@ -110,7 +110,8 @@ deliverables:
 notion:
   page: ""             # schedule row URL or id, when found
 luma:
-  create: false        # true only when asked
+  create: true         # default for Pulumi-hosted workshop/webinar; false for talk, partner-hosted, event_url stubs, or --no-luma
+  meeting_url: ""      # https://riverside.com/w/pulumis-studio/<riverside-slug> when known; never invented
   event_id: ""         # evt-… when one already exists
 run:
   mode: create         # create | update | go-live
@@ -120,7 +121,7 @@ run:
   branch: event/<slug>
 ```
 
-Show the user the spec plus a short preview: the tracking issue (existing `MA-<n>` link, or the would-be title `[YYYY-MM-DD] <Title> (<presenter first names>)` plus the 10 promotion sub-issues), the files to be created, the drafted Deliverables intake, and which outward writes will really happen (PR, Linear comments and mentions, Luma, Notion). Then gate:
+Show the user the spec plus a short preview: the tracking issue (existing `MA-<n>` link, or the would-be title `[YYYY-MM-DD] <Title> (<presenter first names>)` plus the 10 promotion sub-issues), the files to be created, the drafted Deliverables intake, and which outward writes will really happen (PR, Linear comments and mentions, Luma, Notion). List the Luma event as its own line: create (private) with its name and start time, reuse of an existing one, or skipped and why. Then gate:
 
 - **Dry-run** → proceed without asking (nothing outward happens).
 - **`-y`** → proceed (the flag is the user's standing go-ahead), but still show the preview.
@@ -140,12 +141,13 @@ Relay the agent's structured report, then close the loop:
 1. **Dry-run** → the previews live in `.context/create-event/<slug>/` (`pr-preview.md`, `linear-preview.md`); rerun without `--dry-run` to apply them.
 1. **Pending form IDs** → the gated page ships with TODOs; they come back on the "HubSpot form and Lists" / "SF campaign …" sub-issues, the parent issue, or as a review suggestion on the PR. Rerun `/create-event <MA-n>` to wire them in (update mode), then comment on the tracking issue.
 1. **PR is a draft** → mark ready after previewing; each ready-transition fires a full review, so do it once. Then work the review to zero with `/address-review`, and post the outcome on the tracking issue.
-1. **After merge and deploy** → rerun `/create-event <MA-n>` (or add `--go-live`) for the go-live pass: it checks the PR is merged and the page serves the form, makes Luma public, sets the Notion row `Live?` to `Yes`, closes "Workshop link on /events page" and the form-ID sub-issues, and tells the Deliverables owner the register link works (`references/linear-issue.md` §Going live).
+1. **After merge and deploy** → rerun `/create-event <MA-n>` (or add `--go-live`) for the go-live pass: it checks the PR is merged and the page serves the form, sets the Luma cover to the live page's square card and makes Luma public, sets the Notion row `Live?` to `Yes`, closes "Workshop link on /events page" and the form-ID sub-issues, and tells the Deliverables owner the register link works (`references/linear-issue.md` §Going live).
 1. Suggest `/docs-review` for a content pass when the description was substantially drafted by the wizard.
 
 ## Error handling
 
 - **Slug collision with a different event** (same slug, different topic) → suffix the slug (`-2026`, or the month) and tell the user.
+- **Luma (`pulumi-events`) unavailable or unauthenticated** → write the would-be `luma_create_event` call to `linear-preview.md`, tell the user to connect it via `/mcp` → "claude.ai pulumi-events", and rerun to create it.
 - **Linear unavailable or unauthenticated** → finish everything local and in GitHub, write `linear-preview.md`, and tell the user Linear wasn't updated (they can connect it with `/mcp` and rerun).
 - **Spec disagrees with a Notion-synced issue** (title, date, presenter) → Notion is the source of truth; ask (interactive) or flag the mismatch (unattended) instead of editing the issue.
 - **No `Workshops (Q<n> <yy>)` project for the event's quarter** → don't create a project; ask, or file without one and flag it.
