@@ -1275,6 +1275,26 @@ def test_request_changes_with_only_a_reason_goes_back():
         env.close()
 
 
+def test_the_merge_preflight_refuses_a_red_sentinel_review_gate_before_approving():
+    """#23011 / #23040: the stamp approved, then waited ten minutes on a
+    Sentinel whose review gate no approval moves. Red there refuses the
+    merge in the preflight, before any write; approve-only is unaffected."""
+    red = {"context": "Sentinel / review", "state": "failure",
+           "description": "Waiting on a current review (/new-review)"}
+    env = Env([stampable(1)])
+    try:
+        p = act.plan(env.queue, args(stamp=["1"]))
+        env.set_statuses(1, [red])
+        res = act.execute(p, env.gh, queue=env.queue, sleep=lambda s: None)
+        assert res[0].ok is False and "review gate is red" in res[0].message, res[0].message
+        assert res[0].writes == [], res[0].writes
+        s = act.Step("stamp", 1, {"merge": False}, expect_head=row(env.queue, 1)["head"]["sha"])
+        ok, msg, _ = act.preflight(env.gh, s)
+        assert ok, msg
+    finally:
+        env.close()
+
+
 def test_the_merge_preflight_refuses_a_review_it_cannot_read_whole():
     """The preflight's re-read goes through the same collector, so a split v2
     review now comes back joined. Two ways it can still be unreadable, and

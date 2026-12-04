@@ -794,6 +794,23 @@ def sentinel_gates(statuses: list[dict], head_sha: str) -> dict | None:
     return {"head": head_sha, "gates": gates} if gates else None
 
 
+def sentinel_review_red(sentinel: dict | None) -> str | None:
+    """The `Sentinel / review` gate's description when that gate is red at
+    this head, else None.
+
+    Unlike the required `Sentinel` status, which stays red until an approval
+    exists, a red review gate is not waiting on an approver: it says no
+    review the Sentinel accepts covers this head, and only the remedy its
+    description names (`/new-review` or `/update-review`) turns it green.
+    #23011 and #23040 sat as judge rows labeled `review:trivial` while the
+    Sentinel, re-deriving the shape from the diff, said they weren't; the
+    approval posted and the merge timed out on a verdict no approval moves."""
+    for g in (sentinel or {}).get("gates") or []:
+        if g.get("name") == "review" and g.get("state") == "red":
+            return g.get("detail") or ""
+    return None
+
+
 def unblock_conflict(comments: list[dict], head_sha: str, authors: set[str] | None = None) -> dict | None:
     """The record `act.py` leaves when a `--unblock` base merge stops on
     conflicts, but only while it still describes *this* head.
