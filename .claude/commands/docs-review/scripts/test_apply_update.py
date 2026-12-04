@@ -848,3 +848,109 @@ def test_a_summary_that_reports_settled_checks_is_kept():
         card = ("## Author action guide v3 — nothing blocks merge\n\n"
                 f"_{text}._\n\n### ✅ Resolved\n")
         assert au.drop_stale_summary(card, 0)[1], text
+
+
+_BRIEF_23277 = """<!-- CLAUDE_REVIEW_BRIEF -->
+## Reviewer's guide v1 — not for the author
+
+> [!NOTE]
+> **What this PR changes:**
+>
+> - `layouts/docs/single.md`: `description` now uses `meta_desc`, falling back to `.Description`.
+> - `layouts/docs/list.md`: the same change for docs section pages.
+>
+> The risk is malformed front matter. The Hugo build passes.
+>
+> **Review confidence:**
+>
+> | Dimension | Level | Notes |
+> | :--- | :---: | :--- |
+> | mechanics | HIGH | |
+
+### ⚠️ Check these before approving
+
+_Nothing needs a human eye beyond the rubber-stamp list below._
+"""
+
+
+def test_changes_replaces_the_brief_bullets_and_nothing_else():
+    """pulumi/docs#23277: a second commit removed the `.Description` fallback,
+    and the refreshed brief still described the first commit."""
+    new = ["`layouts/docs/single.md`: `description` reads `meta_desc` only, written as a quoted string.",
+           "`layouts/docs/list.md`: the same change for docs section pages.",
+           "`title` is now a quoted string on every docs page."]
+    out, swapped = au.replace_changes_bullets(_BRIEF_23277, new)
+    assert swapped and "falling back" not in out
+    lines = out.splitlines()
+    head = lines.index("> **What this PR changes:**")
+    assert lines[head + 1:head + 6] == [">", *(f"> - {b}" for b in new), ">"]
+    assert lines[head + 6] == "> The risk is malformed front matter. The Hugo build passes."
+    untouched = _BRIEF_23277.split("> The risk is", 1)[1]
+    assert out.endswith(untouched), "everything after the bullets is byte-identical"
+    assert au.replace_changes_bullets(out, new) == (out, True), "idempotent"
+    assert au.replace_changes_bullets("## no block here\n", new) == ("## no block here\n", False)
+
+
+def test_changes_lands_where_pruning_left_no_bullets():
+    """After prune_changes_bullets removed every bullet, the block is the
+    label, blank quote lines, and the sentence. New bullets go between."""
+    bare = _BRIEF_23277.replace(
+        "> - `layouts/docs/single.md`: `description` now uses `meta_desc`, falling back to `.Description`.\n"
+        "> - `layouts/docs/list.md`: the same change for docs section pages.\n", "")
+    out, swapped = au.replace_changes_bullets(bare, ["one change"])
+    assert swapped
+    lines = out.splitlines()
+    head = lines.index("> **What this PR changes:**")
+    assert lines[head + 1:head + 5] == [">", "> - one change", ">",
+                                        "> The risk is malformed front matter. The Hugo build passes."]
+
+
+def test_changes_is_applied_through_the_patch_and_omitted_means_untouched():
+    brief = BRIEF.replace(
+        "> - <TODO: one bullet per meaningful change", "> - `x.md`: the first commit's change <TODO", 1)
+    up = _update([{"id": "F1", "action": "resolve", "annotation": "fixed in 9f9f9f9"}])
+    _, kept, _, _ = au.apply(AUTHOR, brief, up, head_sha=SHA, actor="cam", auto=False)
+    assert "the first commit's change" in kept, "an omitted `changes` leaves the bullets alone"
+    up["changes"] = ["`x.md`: what the PR does now.", "A second change."]
+    _, b_out, _, _ = au.apply(AUTHOR, brief, up, head_sha=SHA, actor="cam", auto=False)
+    assert "the first commit's change" not in b_out
+    assert "> - `x.md`: what the PR does now.\n> - A second change.\n>\n" in b_out
+    assert "### ⚠️ Check these before approving" in b_out and "**Review confidence:**" in b_out
+
+
+def test_changes_shape_is_normalized_then_validated():
+    """Same split as `summary`: empties, placeholders, copied list markers,
+    and overlong bullets are repaired; a wrong type is a contract violation."""
+    for empty in (None, "", [], ["", "<one bullet per change>"]):
+        up = _update([])
+        up["changes"] = empty
+        fixed, _ = au.normalize_update(up)
+        assert "changes" not in fixed, repr(empty)
+    up = _update([])
+    up["changes"] = ["> - copied from the card", "- dashed", "two\nlines", "x" * 400]
+    fixed, notes = au.normalize_update(up)
+    assert fixed["changes"][:3] == ["copied from the card", "dashed", "two lines"]
+    assert len(fixed["changes"][3]) <= au.CHANGE_BULLET_MAX
+    assert any("changes[0]" in n and "list marker" in n for n in notes)
+    assert not au.validate_update(fixed, set())
+    for bad in ("one string, not a list", [1, 2], ["ok", ""]):
+        up = _update([])
+        up["changes"] = bad
+        assert any("update.changes" in p for p in au.validate_update(up, set())), repr(bad)
+    up = _update([])
+    up["changes"] = "one string, not a list"
+    try:
+        au.apply(AUTHOR, BRIEF, up, head_sha=SHA, actor="cam", auto=False)
+    except au.UpdateError as exc:
+        assert "update.changes" in str(exc)
+    else:
+        raise AssertionError("a non-list `changes` must be rejected")
+
+
+def test_changes_without_a_block_warns_and_still_publishes(capsys):
+    brief = BRIEF.replace("> **What this PR changes:**", "> **Summary:**", 1)
+    up = _update([])
+    up["changes"] = ["a change"]
+    _, b_out, _, _ = au.apply(AUTHOR, brief, up, head_sha=SHA, actor="cam", auto=False)
+    assert "> - a change" not in b_out
+    assert "`changes` was not applied" in capsys.readouterr().err
