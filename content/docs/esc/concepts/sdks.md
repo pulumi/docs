@@ -10,7 +10,7 @@ menu:
     weight: 14
 ---
 
-The Pulumi ESC SDKs are language libraries that let you work with [environments](/docs/esc/concepts/) from your own code. They provide a programmatic interface to create, read, update, and delete environment definitions, and to open environments so you can read their evaluated configuration and resolved secrets.
+The Pulumi ESC SDKs are language libraries that let you work with [environments](/docs/esc/concepts/environments/) from your own code. They provide a programmatic interface to create, read, update, and delete environment definitions, and to open environments so you can read their evaluated configuration and resolved secrets.
 
 {{< esc-sdk-config-note >}}
 
