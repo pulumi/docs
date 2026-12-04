@@ -502,6 +502,9 @@ def domains_and_owner(pr: dict, config: routing.Config) -> dict:
     files = [{"filename": f["path"], "patch": f.get("patch"), "status": f.get("status"),
               "previous_filename": f.get("previous_filename")} for f in pr.get("files") or []]
     detail = {"additions": pr.get("additions") or 0, "deletions": pr.get("deletions") or 0}
+    # Unseeded on purpose: the queue fetches no file contents, so where the
+    # Sentinel's fence seed clears a false "code" reading this can still say
+    # substantive. That errs toward more scrutiny, never less.
     mechanical, claims, _ = sentinel._mechanical_and_claims(detail, files, set(pr.get("labels") or []))
     res = routing.resolve_lanes([f["filename"] for f in files], mechanical, claims, config)
     change_type = "mechanical" if (mechanical and not claims) else "substantive"

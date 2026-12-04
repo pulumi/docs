@@ -150,7 +150,10 @@ class StubGh:
 
     def get_file_at(self, path, ref):
         self.content_reads.append((path, ref))
-        return self.contents.get((path, ref))
+        text = self.contents.get((path, ref))
+        if isinstance(text, BaseException):
+            raise text
+        return text
 
     def list_commits(self):
         if self.commits is None:
@@ -726,8 +729,10 @@ def test_the_trivial_skip_reads_fences_from_the_head_file_like_triage_does():
 
 def test_the_fence_seed_tree_stays_inside_its_temp_dir():
     files = [{"filename": "../../escape.md", "status": "modified"},
+             {"filename": "/tmp/abs.md", "status": "modified"},
              {"filename": "content/docs/a.md", "status": "modified"}]
-    gh = StubGh(contents={("../../escape.md", "s"): "x", ("content/docs/a.md", "s"): "y"})
+    gh = StubGh(contents={("../../escape.md", "s"): "x", ("/tmp/abs.md", "s"): "x",
+                          ("content/docs/a.md", "s"): "y"})
     tmp = sentinel._fence_seed_root(gh, "s", files)
     root = Path(tmp.name)
     assert (root / "content/docs/a.md").read_text() == "y"
@@ -737,6 +742,70 @@ def test_the_fence_seed_tree_stays_inside_its_temp_dir():
     many = [{"filename": f"content/docs/p{i}.md", "status": "modified"}
             for i in range(sentinel.FENCE_SEED_MAX_FILES + 1)]
     assert sentinel._fence_seed_root(StubGh(), "s", many) is None
+
+
+def _python_edit_file(start, ctx_before, ctx_after):
+    return {"filename": "content/docs/iac/concepts/y.md", "status": "modified",
+            "patch": (f"@@ -{start},{len(ctx_before) + len(ctx_after) + 1} "
+                      f"+{start},{len(ctx_before) + len(ctx_after) + 1} @@\n"
+                      + "".join(f" {c}\n" for c in ctx_before)
+                      + "-x = compute(a, c)\n+x = compute(a, b)\n"
+                      + "\n".join(f" {c}" for c in ctx_after))}
+
+
+def test_the_seed_never_turns_a_real_code_edit_into_prose():
+    """Review of the fence-seed change: a naive fence count read
+    `~~~` / ``` / `~~~` as an open fence, so an opener in the hunk then
+    "closed" it and a Python edit read as prose. Seeded or not, a code edit
+    is code, and the trivial skip stays refused."""
+    filler = ["filler"] * 40
+    # 1. a backtick line inside a tilde block above the hunk
+    doc = filler + ["# T", "", "~~~", "```", "~~~", "", "Prose.", "", "```python",
+                    "x = compute(a, b)", "y = x + 1", "print(y)", "```", ""]
+    f = _python_edit_file(48, ["", "```python"], ["y = x + 1", "print(y)", "```"])
+    gh = StubGh(pr=pr_meta(labels=["review:trivial"]), files=[f],
+                contents={(f["filename"], HEAD): "\n".join(doc) + "\n"})
+    g1 = _gate(sentinel.evaluate(gh, CONFIG), "review")
+    assert g1.status == "red" and "/new-review" in g1.message, g1.message
+    # 2. the hunk starts inside a tilde block and shows a backtick line in context
+    doc = filler + ["# T", "", "~~~", "```", "x = compute(a, b)", "y = x + 1", "~~~", ""]
+    f = _python_edit_file(44, ["```"], ["y = x + 1", "~~~"])
+    gh = StubGh(pr=pr_meta(labels=["review:trivial"]), files=[f],
+                contents={(f["filename"], HEAD): "\n".join(doc) + "\n"})
+    g1 = _gate(sentinel.evaluate(gh, CONFIG), "review")
+    assert g1.status == "red", g1.message
+
+
+def test_a_seed_read_that_fails_falls_back_and_never_crashes_the_gate():
+    f = fenced_prose_file()
+    for bad in (RuntimeError("boom"), UnicodeDecodeError("utf-8", b"\xff", 0, 1, "invalid")):
+        gh = StubGh(pr=pr_meta(labels=["review:trivial"]), files=[f],
+                    contents={(f["filename"], HEAD): bad})
+        g1 = _gate(sentinel.evaluate(gh, CONFIG), "review")
+        assert g1.status == "red" and "/new-review" in g1.message, g1.message  # the unseeded reading
+
+
+def test_get_file_at_quotes_the_path_and_never_raises(monkeypatch):
+    calls = []
+
+    class R:
+        def __init__(self, rc, out):
+            self.returncode, self.stdout = rc, out
+
+    def fake_run(argv, **kw):
+        calls.append(argv)
+        return R(0, b"caf\xc3\xa9 \xff")
+    monkeypatch.setattr(sentinel.subprocess, "run", fake_run)
+    gh = sentinel.Gh("pulumi/docs", 1)
+    assert gh.get_file_at("content/a b?x=1#y&z.md", "abc") == "café \ufffd"
+    assert calls[0][-1] == "repos/pulumi/docs/contents/content/a%20b%3Fx%3D1%23y%26z.md?ref=abc"
+    monkeypatch.setattr(sentinel.subprocess, "run", lambda *a, **k: R(1, b""))
+    assert gh.get_file_at("content/a.md", "abc") is None
+
+    def boom(*a, **k):
+        raise OSError("no gh")
+    monkeypatch.setattr(sentinel.subprocess, "run", boom)
+    assert gh.get_file_at("content/a.md", "abc") is None
 
 
 def test_prose_flagged_frontmatter_only_stands_on_the_triage_comment():

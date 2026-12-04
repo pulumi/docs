@@ -390,11 +390,17 @@ class Gh:
         """A file's text at `ref`, read as data (never executed). None when
         GitHub can't serve it: the seeding it feeds falls back to the
         diff-only tracker, which only ever errs toward "code"."""
+        url = f"repos/{self.repo}/contents/{urllib.parse.quote(path)}?ref={urllib.parse.quote(ref)}"
         try:
-            return self._run(["api", "-H", "Accept: application/vnd.github.raw",
-                              f"repos/{self.repo}/contents/{urllib.parse.quote(path)}?ref={ref}"])
-        except SentinelDataError:
+            # Bytes, not `_run`'s strict text decoding: invalid UTF-8 in a PR's
+            # file must cost the seed, never crash the gate.
+            result = subprocess.run(["gh", "api", "-H", "Accept: application/vnd.github.raw", url],
+                                    capture_output=True, timeout=30)
+        except (OSError, subprocess.SubprocessError):
             return None
+        if result.returncode != 0:
+            return None
+        return result.stdout.decode("utf-8", errors="replace")
 
     def require_org_read(self) -> None:
         """Fail loudly when this process cannot read org team membership.
@@ -814,22 +820,30 @@ def _fence_seed_root(gh, head_sha: str, files: list[dict]):
     can't be read is simply left out, and the tracker falls back as before."""
     if not head_sha or not hasattr(gh, "get_file_at"):
         return None
+    # `.md` only: that is all classify_file seeds (`is_md`).
     md = [f["filename"] for f in files
-          if (f.get("filename") or "").endswith((".md", ".markdown"))
-          and f.get("status") != "removed"]
+          if (f.get("filename") or "").endswith(".md") and f.get("status") != "removed"]
     if not md or len(md) > FENCE_SEED_MAX_FILES:
         return None
-    tmp = tempfile.TemporaryDirectory(prefix="sentinel-fence-seed-")
+    try:
+        tmp = tempfile.TemporaryDirectory(prefix="sentinel-fence-seed-")
+    except OSError:
+        return None
     root = Path(tmp.name).resolve()
     for path in md:
-        target = (root / path).resolve()
-        if root not in target.parents:  # no `..` escapes
+        # Fail soft, per file: a name the filesystem refuses, a read that
+        # errors, anything -- that file goes unseeded and the gate goes on.
+        try:
+            target = (root / path).resolve()
+            if root not in target.parents:  # no `..` or absolute-path escapes
+                continue
+            text = gh.get_file_at(path, head_sha)
+            if text is None:
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(text, encoding="utf-8")
+        except Exception:  # noqa: BLE001 — never crash the gate over a seed
             continue
-        text = gh.get_file_at(path, head_sha)
-        if text is None:
-            continue
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(text, encoding="utf-8")
     return tmp
 
 
@@ -1405,10 +1419,18 @@ def evaluate(gh: Gh, config: routing.Config, *, report_only: bool = False) -> Ve
     reviews = gh.list_reviews()
     # Seeds the fence tracker the way triage's checkout does (see
     # `_fence_seed_root`); held for the rest of the evaluation.
+    # Both classifications run here, so the tree is gone before the rest
+    # of the evaluation. If the head moved between `get_pr` and
+    # `list_files`, the fetched text won't line up with the patch and
+    # `_fence_parity_from_file` falls back to the unseeded reading.
     fence_seed = _fence_seed_root(gh, head_sha, files)
-    fence_root = fence_seed.name if fence_seed else None
-
-    mechanical, claims, mech_reasons = _mechanical_and_claims(pr, files, labels, fence_root)
+    try:
+        fence_root = fence_seed.name if fence_seed else None
+        mechanical, claims, mech_reasons = _mechanical_and_claims(pr, files, labels, fence_root)
+        shortcut_shape = _shortcut_shape(pr, files, fence_root)
+    finally:
+        if fence_seed:
+            fence_seed.cleanup()
     paths = [f["filename"] for f in files]
     resolution = routing.resolve_lanes(paths, mechanical, claims, config)
 
@@ -1472,7 +1494,7 @@ def evaluate(gh: Gh, config: routing.Config, *, report_only: bool = False) -> Ve
         # The review lane skipped this PR on the label, and it is not
         # mechanical (that bar is stricter). The diff, not the label, decides
         # whether the skip was legitimate.
-        shape = _shortcut_shape(pr, files, fence_root)
+        shape = shortcut_shape
         if shape is None:
             gates.append(Gate(
                 "review", "red",
