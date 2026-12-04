@@ -197,6 +197,19 @@ python3 .claude/commands/docs-review/scripts/review-worklist.py --pr "$PR" \
   --state ".review-worklist-$PR.json" --require-clean
 ```
 
+### Step 6b — When Eon reviewed the PR too
+
+Eon (`eon-pulumi-reviewer[bot]`, asked with an `@pulumi-eon /review` comment) is an approver, not part of the pipeline. Its inline notes aren't findings on the author card, so walk them in Step 4 like ⚠️ items. It won't approve while the `Sentinel` status is red or the author card is behind the head, and fixing its notes puts the PR in exactly that state. Branch protection doesn't dismiss stale approvals, so the order matters:
+
+- **Eon already approved at an earlier head:** the approval stands. Push the fixes, refresh the card (below), and don't ask Eon again.
+- **Eon commented without approving:** do one round per batch of fixes, in this order, and don't skip ahead:
+  1. Push every fix for Eon's notes and any open findings in one push.
+  1. Refresh the card. Eon's notes don't anchor the auto-refresh gate, so a push that fixes only them needs `/update-review` saying what changed ("Fixed Eon's notes: …"). Don't post one if a 🔄 banner shows the gate already fired.
+  1. Wait for the `Sentinel` status to go green at the new head (event subscription or the bounded poll in [references/watching.md](references/watching.md)). A red `Sentinel / <gate>` after the refresh lands is a real problem: report it and stop the round.
+  1. Post `@pulumi-eon /review` on its own line. Asking before the Sentinel is green costs a run that can only end in another comment.
+
+If Eon's comment declines for a reason other than the gate state or its own notes, such as a REVIEW.md rule that sends the PR to a person, say which rule and stop asking it. Another round won't change that.
+
 ### Step 7 — Report and hand off
 
 Report in one block: what was fixed (with the commit), what was refuted (and how the model adjudicated), what was deferred (with issue links), what was accepted (with reasons), and anything still open. Then say what's next.
@@ -208,7 +221,7 @@ gh pr checks "$PR" | grep -i sentinel
 ```
 
 - **Clean and Sentinel green** — the PR is ready for a maintainer. Mention `/pr-review <PR>` for the adjudication pass.
-- **Clean and Sentinel green, but no approval** — nothing is yours. It's waiting on a human approver; say so once and stop. A push cannot add an approval.
+- **Clean and Sentinel green, but no approval** — if Eon commented without approving and its notes are answered, ask it again (Step 6b). Otherwise nothing is yours: it's waiting on an approver, so say so once and stop. A push cannot add an approval.
 - **Not clean** — name exactly what's left and offer to keep going. Don't call a PR ready while the exit code says otherwise.
 
 The Sentinel is behind `REVIEW_V3_SENTINEL` (unset = dark, `report` = report-only, `1` = enforcing). That's a repo variable, so which mode is live can't be read from the repo — read the check itself instead of trusting any sentence about the rollout, this one included. A passing check whose description starts `Preview — would be: …` is report-only mode, and `Draft — not evaluated` is a draft PR; in both the verdict rides along rather than gating. Any other `success` / `failure` means it's enforcing. (PRs from before 2026-10 can still carry the old Sentinel *check run*, which reports `neutral` for those two cases.) Report-only mode maintains the gate-status *comment* only on `sentinel:preview` PRs, so no comment doesn't mean no check. When there's no Sentinel check on the PR at all, `--require-clean` is the whole bar — say that rather than implying a gate that isn't running.
