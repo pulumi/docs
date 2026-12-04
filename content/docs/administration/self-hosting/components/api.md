@@ -244,13 +244,11 @@ Only required if using GitLab as the backing identity provider for your organiza
 
 ## Detecting Client IPs
 
-Pulumi Cloud records the IP address of the client behind a request, for example in audit logs. When the API service sits behind a proxy or load balancer, the address of the connection is the proxy's, so the service reads the client's address from request headers instead.
-
-Two settings control how the service finds that address. If a CDN or proxy in front of the API already puts the client's address in a header of its own, point the service at that header and it skips `X-Forwarded-For` parsing altogether. Otherwise, the service parses `X-Forwarded-For`, and you tell it which proxies to trust.
+To accurately record the IP addresses of clients connecting through proxies and load balancers, the API service works out each client's address from request headers. Two settings determine which headers to trust.
 
 ### Real IP header
 
-Set `PULUMI_REAL_IP_HEADER` when a CDN or proxy puts the client's address in a header of its own, such as `CloudFront-Viewer-Address`, `CF-Connecting-IP`, or `X-Real-IP`. When that header is present and holds a valid IP, the service uses it and doesn't parse `X-Forwarded-For` at all. If the header is absent or doesn't hold a valid IP, the service falls back to `X-Forwarded-For`. A trailing port, as in `CloudFront-Viewer-Address`, is stripped.
+Set `PULUMI_REAL_IP_HEADER` when a CDN or proxy puts the client's address in a header of its own, such as `CloudFront-Viewer-Address`, `CF-Connecting-IP`, or `X-Real-IP`. When that header is present and holds a valid IP, the service uses it and doesn't parse `X-Forwarded-For` at all. If the header is absent or doesn't hold a valid IP, the service falls back to `X-Forwarded-For`. A trailing port, for example the format CloudFront uses in `CloudFront-Viewer-Address`, is stripped.
 
 ```bash
 PULUMI_REAL_IP_HEADER=CloudFront-Viewer-Address
@@ -262,13 +260,11 @@ The API service fails to start if the value is `X-Forwarded-For` or `Forwarded`,
 
 ### Trusted proxy ranges
 
-Without a real IP header, the service reads the `X-Forwarded-For` header from right to left, skipping addresses that belong to your trusted proxies. The first address outside the trusted ranges is the client. A client can add entries of its own to the left of the header, but it can't get past the entries your proxies append on the right, so the recorded address can't be forged this way. If every address in the header is trusted and the connection itself is trusted too, as in a deployment that sits entirely on a private network, the service records the leftmost address in the header. If the header is missing, an entry in it isn't a valid IP, or the connection isn't trusted, the service uses the address of the connection itself.
+Without a real IP header set, the service reads the `X-Forwarded-For` header from right to left, ensuring every address in the chain belongs to your list of trusted proxies until it reaches the client. The first address outside the trusted ranges is the client. A client can add entries of its own to the left of the header, but it can't get past the entries your proxies append on the right, so the recorded address can't be forged this way. If every address in the header is trusted and the connection itself is trusted too, as in a deployment that sits entirely on a private network, the service records the leftmost address in the header. If the header is missing, or the connection itself isn't from a trusted range, the service records the address of the machine that connected to it.
 
-By default, all internal ranges are trusted, and a trusted host can choose the address recorded for its own requests by sending an `X-Forwarded-For` header. You may need to configure this further if you have load balancers in public address spaces, or if you want to prevent some internal clients from spoofing headers.
+By default, all internal ranges are trusted. You may need to configure this further if you have load balancers in public address spaces, or if you want to prevent some internal address ranges from being able to set (spoof) headers.
 
-Set `PULUMI_TRUSTED_PROXY_IP_RANGES` when a proxy or load balancer in front of the API connects from a public or otherwise non-default address. Without it, the service takes that proxy's address for the client's.
-
-The value is a comma-separated list of CIDR ranges. Write a single host with a `/32` suffix (`192.168.1.1/32`); a bare address is rejected. Your list replaces the defaults rather than adding to them, so include the private ranges your other proxies connect from. The defaults are `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, loopback (`127.0.0.0/8`), carrier-grade NAT (`100.64.0.0/10`), and the IPv6 equivalents `fc00::/7`, `fe80::/10`, and `::1/128`.
+Set `PULUMI_TRUSTED_PROXY_IP_RANGES` to a comma-separated list of CIDR ranges. Write a single host with a `/32` suffix (`192.168.1.1/32`); a bare address is rejected. Your list replaces the defaults rather than adding to them, so include the private ranges your other proxies connect from. The defaults are `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, loopback (`127.0.0.0/8`), carrier-grade NAT (`100.64.0.0/10`), and the IPv6 equivalents `fc00::/7`, `fe80::/10`, and `::1/128`.
 
 ```bash
 PULUMI_TRUSTED_PROXY_IP_RANGES=203.0.113.0/24,10.0.0.0/8
