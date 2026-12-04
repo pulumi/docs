@@ -231,8 +231,9 @@ Only required if using GitLab as the backing identity provider for your organiza
 | PULUMI_DATABASE_USER_PASSWORD | Password of the database user Pulumi Cloud connects as. Leave default unless you are having trouble connecting to your database.                                                                                                                 |
 | PULUMI_CORS_ALLOWED_ORIGINS   | Comma-separated list of browser origins allowed to call the API cross-origin, each written as `<scheme>://<host>[:<port>]` with no path and no default port (`https://pulumiconsole.acmecorp.com`, not `https://pulumiconsole.acmecorp.com:443`). Two keywords are accepted: `*` allows every origin, and `localhost` allows any `http` or `https` origin on a loopback host regardless of port. Default is `*`, which will answer every cross-origin request. Set it to the origin of your Console (the `PULUMI_CONSOLE_DOMAIN` value with its scheme) to reject other sites' browser requests; add further entries only for other web apps you run that call the API from a browser. Requests that carry no `Origin` header, such as the `pulumi` CLI and server-to-server callers, are unaffected. Each rejected request is logged as `CORS origin mismatch` and counted by the `cors.origin_mismatch` metric. |
 | PULUMI_CORS_ENFORCE           | When `false`, requests whose `Origin` is not in `PULUMI_CORS_ALLOWED_ORIGINS` are still logged and counted but are answered as if the list were `*`. Use it to audit a candidate allowlist without affecting users, then unset it (or set `true`, the default) to enforce. |
-| PULUMI_TRUSTED_PROXY_IP_RANGES | Comma-separated CIDR ranges of the proxies and load balancers in front of the API. Defaults to the private, loopback, and carrier-grade NAT ranges. See [Detecting Client IPs](#detecting-client-ips). |
-| PULUMI_REAL_IP_HEADER         | Name of a request header, set by a CDN or proxy, that carries the client IP, such as `CloudFront-Viewer-Address`. Unset by default. See [Detecting Client IPs](#detecting-client-ips). |
+| PULUMI_TRUSTED_PROXY_IP_RANGES | Comma-separated CIDR ranges of the proxies and load balancers whose client IP headers are believed, or `none`. Defaults to the private, loopback, and carrier-grade NAT ranges, or to none when `PULUMI_PROXY_PROTOCOL_TRUSTED_RANGES` is set. Set the same value on the Console. See [Detecting client IPs](#detecting-client-ips). |
+| PULUMI_REAL_IP_HEADER         | Name of a request header, set by a CDN or proxy, that carries the client IP, such as `CloudFront-Viewer-Address`. Believed only from a trusted proxy. Unset by default. Set the same value on the Console. See [Detecting client IPs](#detecting-client-ips). |
+| PULUMI_PROXY_PROTOCOL_TRUSTED_RANGES | Comma-separated CIDR ranges of a TCP load balancer that sends a PROXY protocol header. Unset by default. Set the same value on the Console. See [PROXY protocol](#proxy-protocol). |
 | PULUMI_DISABLE_EMAIL_LOGIN    | When `true` the API will disallow logins using the email/password identity. To hide the email login option from the Console refer to the [email identity configuration](/docs/administration/self-hosting/components/console#email-identity) for the Console.   |
 | PULUMI_DISABLE_EMAIL_SIGNUP   | When `true` the API will disallow signups using the email/password identity. To hide the email signup option from the Console refer to the [email identity configuration](/docs/administration/self-hosting/components/console#email-identity) for the Console. |
 | PULUMI_DISABLE_SSRF_PROTECTION | Comma-separated list of features whose SSRF protection is switched off: `ESC`, `AGENTS_BYOK`, `OIDC_ISSUER`, `VCS`, `WEBHOOKS`. Unset by default, which keeps the protection on for every feature. See [SSRF protection](#ssrf-protection). |
@@ -242,35 +243,53 @@ Only required if using GitLab as the backing identity provider for your organiza
 | SAML_CERTIFICATE_PUBLIC_KEY   | Public key used by the IdP to sign SAML assertions. Learn how to [set SAML_CERTIFICATE_PUBLIC_KEY](/docs/administration/self-hosting/saml-sso/).                                                                                |
 | SAML_CERTIFICATE_PRIVATE_KEY  | Private key used by Pulumi to validate the SAML assertions sent by the IdP. Learn how to [set SAML_CERTIFICATE_PRIVATE_KEY](/docs/administration/self-hosting/saml-sso/).                                                                                       |
 
-## Detecting Client IPs
+## Detecting client IPs
 
-To accurately record the IP addresses of clients connecting through proxies and load balancers, the API service works out each client's address from request headers. Two settings determine which headers to trust.
+Pulumi Cloud records the IP address of the client behind each request in audit logs, and uses it for per-IP sign-in rate limits and analytics. When the service sits behind a proxy or load balancer, the connection comes from that proxy, so the service takes the client's address from a header the proxy sets or from a PROXY protocol header sent by a TCP load balancer. Three settings control which of these it believes.
 
-### Real IP header
-
-Set `PULUMI_REAL_IP_HEADER` when a CDN or proxy puts the client's address in a header of its own, such as `CloudFront-Viewer-Address`, `CF-Connecting-IP`, or `X-Real-IP`. When that header is present and holds a valid IP, the service uses it and doesn't parse `X-Forwarded-For` at all. If the header is absent or doesn't hold a valid IP, the service falls back to `X-Forwarded-For`. A trailing port, for example the format CloudFront uses in `CloudFront-Viewer-Address`, is stripped.
-
-```bash
-PULUMI_REAL_IP_HEADER=CloudFront-Viewer-Address
-```
-
-Set it only if that CDN or proxy is the sole way to reach the API and replaces any value a client sends for the header. Otherwise clients can set the header themselves and forge their recorded address.
-
-The API service fails to start if the value is `X-Forwarded-For` or `Forwarded`, which are handled separately.
+The [Console service](/docs/administration/self-hosting/components/console/) reads the same three variables. Sign-ins pass through the Console, which hands the client's address on to the API, so set the variables to the same values on both containers. Otherwise sign-in audit events and rate limits record the proxy's address.
 
 ### Trusted proxy ranges
 
-Without a real IP header set, the service reads the `X-Forwarded-For` header from right to left, ensuring every address in the chain belongs to your list of trusted proxies until it reaches the client. The first address outside the trusted ranges is the client. A client can add entries of its own to the left of the header, but it can't get past the entries your proxies append on the right, so the recorded address can't be forged this way. If every address in the header is trusted and the connection itself is trusted too, as in a deployment that sits entirely on a private network, the service records the leftmost address in the header. If the header is missing, or the connection itself isn't from a trusted range, the service records the address of the machine that connected to it.
+`PULUMI_TRUSTED_PROXY_IP_RANGES` lists the address ranges of the proxies and load balancers whose client IP headers the service believes. When a connection comes from outside these ranges, the service ignores its `X-Forwarded-For` and [real IP header](#real-ip-header) and records the address of the connection itself. The first time this happens, it logs a warning that names the header and the address.
 
-By default, all internal ranges are trusted. You may need to configure this further if you have load balancers in public address spaces, or if you want to prevent some internal address ranges from being able to set (spoof) headers.
+From a trusted connection, the service reads the `X-Forwarded-For` header from right to left, skipping addresses in the trusted ranges. The first address outside them is the client. A client can add entries of its own to the left of the header, but it can't get past the entries your proxies append on the right, so the recorded address can't be forged this way. If every address in the header is trusted, as in a deployment that sits entirely on a private network, the service records the leftmost address. If the header is missing or an entry in it isn't a valid IP, the service records the address of the connection.
 
-Set `PULUMI_TRUSTED_PROXY_IP_RANGES` to a comma-separated list of CIDR ranges. Write a single host with a `/32` suffix (`192.168.1.1/32`); a bare address is rejected. Your list replaces the defaults rather than adding to them, so include the private ranges your other proxies connect from. The defaults are `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, loopback (`127.0.0.0/8`), carrier-grade NAT (`100.64.0.0/10`), and the IPv6 equivalents `fc00::/7`, `fe80::/10`, and `::1/128`.
+By default, the private ranges are trusted: `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, loopback (`127.0.0.0/8`), carrier-grade NAT (`100.64.0.0/10`), and the IPv6 equivalents `fc00::/7`, `fe80::/10`, and `::1/128`. When `PULUMI_PROXY_PROTOCOL_TRUSTED_RANGES` is set, the default is no ranges instead (see [PROXY protocol](#proxy-protocol)).
+
+Set `PULUMI_TRUSTED_PROXY_IP_RANGES` if a proxy or load balancer in front of the service connects from a public or otherwise non-default address, or to stop hosts in some private ranges from choosing the address recorded for their requests. The value is a comma-separated list of CIDR ranges. Write a single host with a `/32` suffix (`192.168.1.1/32`); a bare address is rejected. Your list replaces the defaults rather than adding to them, so include the private ranges your other proxies connect from. The value `none` trusts no proxy.
 
 ```bash
 PULUMI_TRUSTED_PROXY_IP_RANGES=203.0.113.0/24,10.0.0.0/8
 ```
 
-The API service fails to start if an entry is invalid or the list contains no ranges.
+The service fails to start if an entry is invalid or the list contains no ranges.
+
+### Real IP header
+
+Set `PULUMI_REAL_IP_HEADER` when a CDN or proxy puts the client's address in a header of its own, such as `CloudFront-Viewer-Address`, `CF-Connecting-IP`, or `X-Real-IP`. The header is believed only from a connection in the trusted proxy ranges, like `X-Forwarded-For`. When it is present and holds a valid IP, the service uses it and doesn't parse `X-Forwarded-For` at all; otherwise it falls back to `X-Forwarded-For`. If the header appears more than once, the last instance is used. A trailing port, such as the one CloudFront adds in `CloudFront-Viewer-Address`, is stripped.
+
+```bash
+PULUMI_REAL_IP_HEADER=CloudFront-Viewer-Address
+```
+
+Set it only if every trusted proxy that requests pass through sets or replaces the header. A trusted proxy that passes a client's value through unchanged lets that client forge its recorded address.
+
+The service fails to start if the value is `X-Forwarded-For` or `Forwarded`, which are handled separately.
+
+### PROXY protocol
+
+A TCP (layer 4) load balancer, such as an AWS Network Load Balancer, doesn't add HTTP headers. It can instead open each connection with a [PROXY protocol](https://www.haproxy.org/download/2.9/doc/proxy-protocol.txt) header that carries the client's address. To use it, enable PROXY protocol on the load balancer and set `PULUMI_PROXY_PROTOCOL_TRUSTED_RANGES` to the comma-separated CIDR ranges of the load balancer's own addresses.
+
+```bash
+PULUMI_PROXY_PROTOCOL_TRUSTED_RANGES=10.0.1.0/24
+```
+
+Every connection from those ranges must start with a PROXY protocol header, and the service treats the address in that header as the address of the connection. A connection from those ranges that sends a request without the header, such as an HTTP health check, is closed without a response, and the service logs a warning the first time it happens. A connection that closes without sending anything, such as a TCP health check, is closed quietly. Connections from other addresses are served as usual. List only the load balancer's addresses, and make sure its health checks either use TCP or send the PROXY protocol header.
+
+When this variable is set, `PULUMI_TRUSTED_PROXY_IP_RANGES` defaults to no ranges, because clients behind a TCP load balancer connect from their own addresses, which are often private (for example, through a VPN or AWS PrivateLink), and trusting them would let them choose their recorded address. If an HTTP proxy in front of the load balancer sets `X-Forwarded-For` or a real IP header, set `PULUMI_TRUSTED_PROXY_IP_RANGES` to that proxy's addresses.
+
+The service fails to start if an entry is invalid or the list contains no ranges.
 
 ## SSRF protection
 
