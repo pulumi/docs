@@ -1,6 +1,6 @@
 ---
 title: "New Pulumi infrastructure posture report"
-date: 2026-12-03
+date: 2026-12-04
 draft: false
 meta_desc: "The infrastructure posture report checks every stack against Pulumi's recommended governance and security controls each month and shows where your risks are."
 feature_image: feature.png
@@ -36,7 +36,7 @@ social:
     linkedin: |
         Teams often ask us how their infrastructure measures up against Pulumi's best practices. We've made it even easier to scan your infrastructure for risk with a simple configuration flow for this posture report.
 
-        If you opt in, once a month Pulumi Cloud scans the latest state of every stack in your organization against the Pulumi Best Practices policy packs for AWS, Azure, and Google Cloud. The report shows findings by severity, the share of your resources impacted by these findings, and which issues affect the most resources.
+        If you opt in, once a month Pulumi Cloud scans the latest state of every stack in your organization against the Pulumi Best Practices policy packs for AWS, Azure, and Google Cloud. The report shows findings by severity, the share of your resources with no findings, and which issues affect the most resources.
 
         The scan is read-only and needs no new credentials. An organization admin turns it on from Governance > Posture report in the Pulumi Cloud console.
 
