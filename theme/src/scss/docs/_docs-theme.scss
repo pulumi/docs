@@ -329,8 +329,24 @@ html[data-theme="dark"] body.section-docs {
 // each mapped to the brand's 950 background / 300 accent steps.
 // ===========================================================================
 html[data-theme="dark"] body.section-docs {
+    // Tables outside .docs-content (e.g. overview-page description_md sections) still use
+    // _tables.scss's white cells, so flip them here.
+    table:not(.docs-content table):not(.table-plain) {
+        background-color: var(--docs-border);
+
+        th {
+            background-color: var(--docs-surface);
+            color: var(--docs-fg);
+        }
+
+        td {
+            background-color: var(--docs-bg);
+            color: var(--docs-fg);
+        }
+    }
+
     // --- Definition-list "table" (dl.tabular) — e.g. the CLI environment-
-    // variables page. Same flip as the <table> above: the dl + dt carry the
+    // variables page. Same flip as a <table>: the dl + dt carry the
     // gray surface, dd is the white value cell. <p> inside dd is already
     // force-flipped to --docs-fg by the base rule, so without the dd background
     // flip the description text renders white-on-white.
