@@ -1,6 +1,6 @@
 ---
 title_tag: Pulumi Delivery pipeline identity
-meta_desc: Learn which identity a Pulumi Delivery pipeline runs as, what it can access, and how to run a pipeline, a stage, a job, or a stack as your own service principal or as a team.
+meta_desc: Learn which identity a Pulumi Delivery pipeline, stage, job, or stack runs as, what it can access, and how to run it as your own service principal or a team.
 title: Pipeline identity
 h1: Pipeline identity
 menu:
