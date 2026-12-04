@@ -20,7 +20,7 @@
         {{ range where .Params.sections "type" "get-started" }}
             <div class="mt-2 flex flex-col gap-3 border-t border-violet-200 pt-6 dark:border-violet-900">
                 <h2 id="{{ anchorize .heading }}" class="no-anchor font-overline-sm m-0 text-violet-primary">{{ .heading }}</h2>
-                <div class="grid items-stretch gap-4 md:grid-cols-3">
+                <div class="grid grid-cols-1 items-stretch gap-4 md:grid-cols-3">
                     {{ range .cards }}
                     <div class="docs-card">
                         <h3 class="no-anchor docs-card-title">{{ .heading }}</h3>
@@ -114,7 +114,7 @@
                 {{ else if .description_md }}
                     <div class="docs-home-lead {{ $lead }}">{{ .description_md | markdownify }}</div>
                 {{ end }}
-                <div class="grid items-stretch gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <div class="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 lg:grid-cols-3">
                     {{ range .cards }}
                     <div class="docs-card">
                         <a href="{{ .link }}" class="flex flex-col gap-3 no-underline">
