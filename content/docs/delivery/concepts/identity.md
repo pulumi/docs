@@ -344,7 +344,7 @@ delivery.Job(
 prod, err := delivery.NewStage(ctx, "prod", &delivery.StageArgs{
 	Pipeline: pipeline,
 	From:     delivery.StageArray{staging},
-	ServicePrincipal: &delivery.ServicePrincipalArgs{
+	ServicePrincipal: &delivery.PipelineServicePrincipalArgs{
 		TeamName: pulumi.String("platform-prod"),
 	},
 })
@@ -360,7 +360,7 @@ _, err = delivery.NewStacks(ctx, "prod", &delivery.StacksArgs{
 			Stack:     pulumi.String("billing/prod"),
 			Source:    repo,
 			Directory: pulumi.String("billing"),
-			ServicePrincipal: &delivery.ServicePrincipalArgs{
+			ServicePrincipal: &delivery.PipelineServicePrincipalArgs{
 				UserId: pulumi.String("service-principal:0b6f1c2e-5d3a-4f7b-9c1d-2e8a7b6c5d4f"),
 			},
 		},
@@ -375,7 +375,7 @@ _, err = delivery.NewJob(ctx, "migrate", &delivery.JobArgs{
 	Source:    repo,
 	Directory: pulumi.String("db"),
 	Command:   pulumi.String("sh migrate.sh"),
-	ServicePrincipal: &delivery.ServicePrincipalArgs{
+	ServicePrincipal: &delivery.PipelineServicePrincipalArgs{
 		UserId: pulumi.String("service-principal:7a2d9e4b-1c6f-4e8a-b3d5-9f0c2a7e6b1d"),
 	},
 })
@@ -392,7 +392,7 @@ var prod = new Stage("prod", new StageArgs
 {
     Pipeline = pipeline,
     From = { staging },
-    ServicePrincipal = new ServicePrincipalArgs { TeamName = "platform-prod" },
+    ServicePrincipal = new PipelineServicePrincipalArgs { TeamName = "platform-prod" },
 });
 
 new Stacks("prod", new StacksArgs
@@ -406,7 +406,7 @@ new Stacks("prod", new StacksArgs
             Stack = "billing/prod",
             Source = repo,
             Directory = "billing",
-            ServicePrincipal = new ServicePrincipalArgs
+            ServicePrincipal = new PipelineServicePrincipalArgs
             {
                 UserId = "service-principal:0b6f1c2e-5d3a-4f7b-9c1d-2e8a7b6c5d4f",
             },
@@ -420,7 +420,7 @@ new Job("migrate", new JobArgs
     Source = repo,
     Directory = "db",
     Command = "sh migrate.sh",
-    ServicePrincipal = new ServicePrincipalArgs { UserId = "service-principal:7a2d9e4b-1c6f-4e8a-b3d5-9f0c2a7e6b1d" },
+    ServicePrincipal = new PipelineServicePrincipalArgs { UserId = "service-principal:7a2d9e4b-1c6f-4e8a-b3d5-9f0c2a7e6b1d" },
 });
 ```
 
@@ -431,7 +431,7 @@ new Job("migrate", new JobArgs
 var prod = new Stage("prod", StageArgs.builder()
     .pipeline(pipeline)
     .from(staging)
-    .servicePrincipal(ServicePrincipalArgs.builder()
+    .servicePrincipal(PipelineServicePrincipalArgs.builder()
         .teamName("platform-prod")
         .build())
     .build());
@@ -448,7 +448,7 @@ new Stacks("prod", StacksArgs.builder()
             .stack("billing/prod")
             .source(repo)
             .directory("billing")
-            .servicePrincipal(ServicePrincipalArgs.builder()
+            .servicePrincipal(PipelineServicePrincipalArgs.builder()
                 .userId("service-principal:0b6f1c2e-5d3a-4f7b-9c1d-2e8a7b6c5d4f")
                 .build())
             .build()))
@@ -459,7 +459,7 @@ new Job("migrate", JobArgs.builder()
     .source(repo)
     .directory("db")
     .command("sh migrate.sh")
-    .servicePrincipal(ServicePrincipalArgs.builder()
+    .servicePrincipal(PipelineServicePrincipalArgs.builder()
         .userId("service-principal:7a2d9e4b-1c6f-4e8a-b3d5-9f0c2a7e6b1d")
         .build())
     .build());
