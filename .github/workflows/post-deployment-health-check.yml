@@ -415,7 +415,7 @@ jobs:
     steps:
       - name: Fetch secrets from ESC
         id: esc-secrets
-        uses: pulumi/esc-action@v3
+        uses: pulumi/esc-action@v4
 
       # The commit message and failure list are passed through env rather
       # than interpolated into the script, so their contents can't run as shell.
