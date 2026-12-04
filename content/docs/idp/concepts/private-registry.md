@@ -79,6 +79,7 @@ pulumi package publish github.com/acme/k8s-cluster --readme README_LOCATION
 If your repository is private, a valid `GITHUB_TOKEN` or `GITLAB_TOKEN` is required for all commands, including `publish`, `get schema`, and when using the component in a program (`pulumi install`, `pulumi up`, etc.).
 
 By default, the Pulumi CLI will look for a token in the `GITHUB_TOKEN` and `GITLAB_TOKEN` environment variables.
+It also reads `AZURE_DEV_OPS_TOKEN` for Azure DevOps, `BITBUCKET_TOKEN` for Bitbucket, and, for any host, `GENERIC_VCS_TOKEN`, or `GIT_USERNAME` and `GIT_PASSWORD`.
 
 ```bash
 GITHUB_TOKEN="$(gh auth token)"

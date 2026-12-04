@@ -25,7 +25,7 @@ A local SDK is a Pulumi package SDK generated on your own computer, in the langu
 Local SDKs allow you to generate SDKs in any Pulumi language for resources or components before they're published.
 
 {{% notes type="info" %}}
-Generating an SDK locally is not the only option. You can also **pre-publish** SDKs to your language's package registry ahead of time, which avoids the local generation step for consumers. See [Publishing Packages](/docs/iac/guides/building-extending/packages/publishing-packages/) for a comparison of the trade-offs, and [Authoring a component for distribution](/docs/iac/concepts/packages/#authoring-a-component-for-distribution) for guidance on which to choose.
+Generating an SDK locally is not the only option. You can also **pre-publish** SDKs to your language's package registry ahead of time, which avoids the local generation step for consumers. See [Pre-publishing SDKs](/docs/iac/guides/building-extending/packages/pre-publishing-sdks/) for how, and [Authoring a component for distribution](/docs/iac/concepts/packages/#authoring-a-component-for-distribution) for guidance on which to choose.
 {{% /notes %}}
 
 ## Adding a local SDK with `pulumi package add`
