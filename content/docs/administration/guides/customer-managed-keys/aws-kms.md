@@ -112,8 +112,8 @@ the AWS KMS key as well as the customer managed key in Pulumi Cloud.
 }
 ```
 
-Before you log out of the AWS console, make sure to make a note of your key’s ARN value and or alias ARN value as you
-will need it to set up the customer managed key in Pulumi Cloud.
+Before you log out of the AWS console, make sure to make a note of your key’s ARN value as you will need it to set up
+the customer managed key in Pulumi Cloud.
 
 ## Add the customer managed key in Pulumi Cloud
 
@@ -129,7 +129,7 @@ re-encrypted with the new key. The encrypted data itself does not change.
 1. Select **Add Customer Managed Key**.
 1. Enter a unique name for the key.
 1. Provide the **Role ARN** of the IAM role you created.
-1. Provide the **Key ARN** of the AWS KMS key. Alias ARNs are also supported.
+1. Provide the **Key ARN** of the AWS KMS key. Alias ARNs are not accepted.
 
 To set the key as your organization's default, or to disable a key later, see
 [Customer managed keys](/docs/administration/concepts/customer-managed-keys/).
