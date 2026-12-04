@@ -267,7 +267,7 @@ A stack update or job runs as the first identity it finds:
 1. The identity that its `Stage` names.
 1. The identity of the pipeline.
 
-In this example, the stacks and jobs of the `prod` stage run as the `platform-prod` team, except the `billing` stack, which runs as a service principal:
+In this example, the stacks and jobs of the `prod` stage run as the `platform-prod` team, except the `billing` stack and the `migrate` job, which run as service principals you manage:
 
 {{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
 
@@ -291,6 +291,14 @@ new delivery.Stacks("prod", {
             servicePrincipal: { userId: "service-principal:0b6f1c2e-5d3a-4f7b-9c1d-2e8a7b6c5d4f" },
         },
     },
+});
+
+new delivery.Job("migrate", {
+    stage: prod,
+    source: repo,
+    directory: "db",
+    command: "sh migrate.sh",
+    servicePrincipal: { userId: "service-principal:7a2d9e4b-1c6f-4e8a-b3d5-9f0c2a7e6b1d" },
 });
 ```
 
@@ -317,6 +325,15 @@ delivery.Stacks(
             "service_principal": {"user_id": "service-principal:0b6f1c2e-5d3a-4f7b-9c1d-2e8a7b6c5d4f"},
         },
     },
+)
+
+delivery.Job(
+    "migrate",
+    stage=prod,
+    source=repo,
+    directory="db",
+    command="sh migrate.sh",
+    service_principal={"user_id": "service-principal:7a2d9e4b-1c6f-4e8a-b3d5-9f0c2a7e6b1d"},
 )
 ```
 
@@ -347,6 +364,19 @@ _, err = delivery.NewStacks(ctx, "prod", &delivery.StacksArgs{
 				UserId: pulumi.String("service-principal:0b6f1c2e-5d3a-4f7b-9c1d-2e8a7b6c5d4f"),
 			},
 		},
+	},
+})
+if err != nil {
+	return err
+}
+
+_, err = delivery.NewJob(ctx, "migrate", &delivery.JobArgs{
+	Stage:     prod,
+	Source:    repo,
+	Directory: pulumi.String("db"),
+	Command:   pulumi.String("sh migrate.sh"),
+	ServicePrincipal: &delivery.ServicePrincipalArgs{
+		UserId: pulumi.String("service-principal:7a2d9e4b-1c6f-4e8a-b3d5-9f0c2a7e6b1d"),
 	},
 })
 if err != nil {
@@ -383,6 +413,15 @@ new Stacks("prod", new StacksArgs
         },
     },
 });
+
+new Job("migrate", new JobArgs
+{
+    Stage = prod,
+    Source = repo,
+    Directory = "db",
+    Command = "sh migrate.sh",
+    ServicePrincipal = new ServicePrincipalArgs { UserId = "service-principal:7a2d9e4b-1c6f-4e8a-b3d5-9f0c2a7e6b1d" },
+});
 ```
 
 {{% /choosable %}}
@@ -414,6 +453,16 @@ new Stacks("prod", StacksArgs.builder()
                 .build())
             .build()))
     .build());
+
+new Job("migrate", JobArgs.builder()
+    .stage(prod)
+    .source(repo)
+    .directory("db")
+    .command("sh migrate.sh")
+    .servicePrincipal(ServicePrincipalArgs.builder()
+        .userId("service-principal:7a2d9e4b-1c6f-4e8a-b3d5-9f0c2a7e6b1d")
+        .build())
+    .build());
 ```
 
 {{% /choosable %}}
@@ -444,6 +493,15 @@ resources:
           directory: billing
           servicePrincipal:
             userId: service-principal:0b6f1c2e-5d3a-4f7b-9c1d-2e8a7b6c5d4f
+  migrate:
+    type: delivery:Job
+    properties:
+      stage: ${prod}
+      source: ${repo}
+      directory: db
+      command: sh migrate.sh
+      servicePrincipal:
+        userId: service-principal:7a2d9e4b-1c6f-4e8a-b3d5-9f0c2a7e6b1d
 ```
 
 {{% /choosable %}}
@@ -472,13 +530,23 @@ resource "delivery_stacks" "prod" {
     }
   }
 }
+
+resource "delivery_job" "migrate" {
+  stage     = delivery_stage.prod
+  source    = delivery_git_hub_source.repo
+  directory = "db"
+  command   = "sh migrate.sh"
+  service_principal = {
+    user_id = "service-principal:7a2d9e4b-1c6f-4e8a-b3d5-9f0c2a7e6b1d"
+  }
+}
 ```
 
 {{% /choosable %}}
 
 {{< /chooser >}}
 
-A `Job` takes `servicePrincipal` in the same way. Set `userId` or `teamName`, not both.
+Set `userId` or `teamName`, not both.
 
 When you register the pipeline, Delivery adds each service principal and team that a stage, job, or stack names to the pipeline's identities, with the [same checks](#who-can-choose-the-identity) as for the pipeline's own identity. It grants each of them the same access as it would grant the pipeline's identity: Stack Write on the pipeline stack and nothing else. Give each one access to the stacks, upstream pipelines, and environments that its stage, job, or stack uses, as you would for [a service principal you manage](#running-as-your-own-service-principal) or [a team](#running-as-a-team).
 
