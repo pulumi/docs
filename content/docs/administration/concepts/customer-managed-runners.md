@@ -107,7 +107,7 @@ This mode requires only a Docker daemon on the host, which makes it the simplest
 
 ### Kubernetes
 
-With `deploy_target: kubernetes`, the agent uses the in-cluster Kubernetes API to launch a **runner Pod for each job**, so every job gets Pod-level isolation and is scheduled by Kubernetes across your cluster. In this mode the agent runs as a Kubernetes Deployment, and its configuration is supplied as environment variables on that Deployment or through a configuration file mounted into the agent Pod. The Kubernetes-specific [`PULUMI_AGENT_IMAGE_PULL_POLICY`](#kubernetes-managed-runners) setting controls the pull policy of the agent image used by each runner Pod, not of your executor image. See [Executor image pull policy](#executor-image-pull-policy) for how to control the executor image.
+With `deploy_target: kubernetes`, the agent uses the in-cluster Kubernetes API to launch a **runner Pod for each job**, so every job gets Pod-level isolation and is scheduled by Kubernetes across your cluster. In this mode the agent runs as a Kubernetes Deployment, and its configuration is supplied as environment variables on that Deployment or through a configuration file mounted into the agent Pod. The Kubernetes-specific [`PULUMI_AGENT_IMAGE_PULL_POLICY`](#kubernetes-managed-runners) setting controls the pull policy of the agent image used by each runner Pod, not of your executor image. See [Executor image pull policy](#executor-image-pull-policy) for how to control the executor image. For the objects the agent creates for each job and the permissions it needs, see [Job objects and RBAC](#job-objects-and-rbac).
 
 This mode fits environments that already run Kubernetes and want the cluster to handle scheduling and resource limits. It also enables ephemeral, per-job runners: set [`single_run: true`](#configuration-reference) so the agent exits after one job, and drive it with a Kubernetes `Job` or `CronJob` so a fresh agent starts for each job.
 
@@ -361,6 +361,12 @@ The following Kubernetes-specific configuration options are available:
 # This does not set the pull policy of the executor image.
 # https://kubernetes.io/docs/concepts/containers/images/#image-pull-policy
 PULUMI_AGENT_IMAGE_PULL_POLICY: IfNotPresent
+
+# How the agent passes each job to its runner Pod. Requires agent version v2.4.0 or later.
+# One of: secret (recommended), prefer-secret (the default when unset).
+# Set as an environment variable on the agent Deployment.
+# See "Job credentials" below.
+PULUMI_AGENT_JOB_CREDENTIALS_MODE: secret
 ```
 
 #### Executor image pull policy
@@ -370,6 +376,35 @@ Each job runs in a worker Pod with two containers: the `copy-workflow-runner` in
 The executor image's pull policy is controlled by `imagePullPolicy` on the `pulumi-workflow` container in the worker Pod template. To keep an executor image on the node between deployments, set `imagePullPolicy: IfNotPresent` on that container. To force a fresh pull for every job, set `imagePullPolicy: Always`.
 
 For how to supply a worker Pod template to the agent, see [Pod Spec Configuration](https://github.com/pulumi/customer-managed-workflow-agent/blob/main/kubernetes/README.md#pod-spec-configuration) in the agent's Kubernetes README.
+
+#### Job objects and RBAC
+
+Starting with agent version v2.4.0, the agent passes each job's credentials to its runner Pod in a Secret named `pulumi-workflow-<suffix>-credentials`. Only that Pod mounts the Secret, and the Pod owns it, so Kubernetes deletes it with the Pod. The Pod then fetches its job definition from Pulumi Cloud. If the agent may not create Secrets, it puts the credentials in a ConfigMap instead, which anyone who can read ConfigMaps in the namespace can read, and logs a warning on every job.
+
+The agent's service account needs a Role in the agent's namespace with these rules:
+
+```yaml
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "configmaps"]
+    verbs: ["create", "get", "list", "watch", "update", "delete"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["create"]
+```
+
+Don't grant any other verb on Secrets: `delete` and `deletecollection` can return Secret contents. A job whose image needs registry credentials needs the `secrets` rule in either flow.
+
+Your worker Pod template must not set the `pulumi-workflow` container's `command` or `args`: the agent sets them itself and fails the job during setup if the template does. Admission policies must allow the agent to create Secrets and allow job Pods to use `secret` volumes.
+
+#### Job credentials
+
+`PULUMI_AGENT_JOB_CREDENTIALS_MODE` on the agent Deployment selects the flow:
+
+- **`secret`** (recommended): always use a Secret. If the agent may not create Secrets, the job fails during setup. The install program sets this value.
+- **`prefer-secret`** (the default when unset): use a Secret when the agent may create Secrets, and a ConfigMap otherwise.
+
+To upgrade an existing install, see [Upgrading to the Secret-based job credentials](https://github.com/pulumi/customer-managed-workflow-agent/blob/main/kubernetes/README.md#upgrading-to-the-secret-based-job-credentials) in the agent's Kubernetes README.
 
 ### ECS-managed runners
 
