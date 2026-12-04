@@ -11,7 +11,7 @@ menu:
 aliases: []
 ---
 
-Every Pulumi Delivery pipeline runs as an identity in Pulumi Cloud. Each stack update, job, and pass of a run acts with that identity's permissions, no matter who or what started the run. A stage, a job, or a stack in a `Stacks` resource can [run as another identity](#running-a-stage-job-or-stack-as-another-identity) than the rest of the pipeline. The person who starts a run, approves a gate, or pushes a commit doesn't lend the run their own access.
+Every Pulumi Delivery pipeline runs as an identity in Pulumi Cloud. Each stack update, job, and pass of a run acts with the permissions of the identity it runs as, no matter who or what started the run. That's the pipeline's identity, unless a stage, a job, or a stack in a `Stacks` resource [names another one](#running-a-stage-job-or-stack-as-another-identity). The person who starts a run, approves a gate, or pushes a commit doesn't lend the run their own access.
 
 A pipeline runs as one of these:
 
@@ -24,7 +24,7 @@ A pipeline runs as one of these:
 
 ## The Free edition
 
-An organization on the Free edition has a single member, its admin, so its pipelines run as that admin, with the admin's access. There's nothing to set up: no service principal is created, there's no **Identities** tab, and the program can't set `servicePrincipal` on a pipeline, a stage, a job, or a stack.
+An organization on the Free edition has a single member, its admin, so its pipelines run as that admin, with the access of the admin. There's nothing to set up: no service principal is created, there's no **Identities** tab, and the program can't set `servicePrincipal` on a pipeline, a stage, a job, or a stack.
 
 Moving between editions changes what a pipeline runs as:
 
