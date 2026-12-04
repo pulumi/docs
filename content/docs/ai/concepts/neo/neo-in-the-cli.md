@@ -22,6 +22,8 @@ Run `pulumi neo` to work with Neo from the terminal in your local project. You c
 
 The agent can read and change local files and run installed CLIs. It uses your `pulumi login` account for Pulumi Cloud and credentials from your environment variables, CLI logins, and Kubernetes configuration for other systems. Sign in to the tools the task needs before starting a session. See [Permissions and approvals](/docs/ai/agents/permissions/) for access and approval controls.
 
+Don't paste a secret value into a message and ask the agent to use it. In a terminal session, the agent declines to run a command or write a file whose arguments contain a recognized credential, because Pulumi [replaces credentials in stored task events](/docs/ai/agents/permissions/#esc-secrets-and-downstream-cloud-access) and the local command would otherwise run with `[REDACTED]` in place of the value. Set the value in an environment variable and have the agent reference it, for example `pulumi config set --secret githubToken "$GITHUB_TOKEN"`, or run that command yourself.
+
 ## Get started
 
 1. Authenticate to Pulumi Cloud with `pulumi login`.

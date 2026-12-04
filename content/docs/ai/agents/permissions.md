@@ -46,7 +46,7 @@ Cloud CLI integrations use `pulumi env run` to obtain credentials from an ESC en
 
 Limit which environments the agent can open, and use [ESC open approvals](/docs/esc/concepts/approvals/) when access requires review. An enabled connection still fails if the agent cannot open its environment.
 
-Secrets supplied through ESC are accessible to the task and can reach the model if a command prints them. The agent is instructed not to run secret-revealing commands such as `pulumi env open` or `pulumi env get --show-secrets`. Pulumi replaces recognized credential patterns in task events with `[REDACTED]` before storing them, but cannot detect every secret. [MCP integration credentials](/docs/ai/integrations/external-mcp-servers/) are supplied to the integration without being exposed to the model.
+Secrets supplied through ESC are accessible to the task and can reach the model if a command prints them. The agent is instructed not to run secret-revealing commands such as `pulumi env open` or `pulumi env get --show-secrets`. Pulumi replaces recognized credential patterns in task events with `[REDACTED]` before storing them, but cannot detect every secret. In a [`pulumi neo` terminal session](/docs/ai/concepts/neo/neo-in-the-cli/#what-local-execution-unlocks), the agent declines a local command or file write whose arguments contain a recognized credential, so reference an environment variable instead of a literal value. [MCP integration credentials](/docs/ai/integrations/external-mcp-servers/) are supplied to the integration without being exposed to the model.
 
 ## Approval modes {#separate-approvals-from-access}
 
