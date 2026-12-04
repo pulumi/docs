@@ -15,7 +15,7 @@ Kubernetes solution --- Google GKE, Azure AKS, and AWS AKS --- making it
 easier than ever to start writing and deploying Kubernetes
 applications.
 
-[Pulumi for Kubernetes](https://info.pulumi.com/press-release/pulumi-cloud-native-sdk-delivers-cloud-native-infrastructure-as-code-for-kubernetes) is
+[Pulumi for Kubernetes](/newsroom/pulumi-cloud-native-sdk-delivers-cloud-native-infrastructure-as-code-for-kubernetes/) is
 a way to create, deploy, and manage Kubernetes applications using your
 favorite programming languages.
 that works across AWS, Azure, Google Cloud, OpenStack, and other clouds,

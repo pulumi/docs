@@ -245,26 +245,6 @@ export function generateOnThisPage() {
         list.classList.remove("invisible");
     });
 
-    const aboutNavItem = document.querySelector(`#about-nav li[data-filter-name="who-we-are"]`);
-    if (aboutNavItem) {
-        aboutNavItem.classList.add("active-about-nav-item");
-    }
-
-    document.querySelectorAll("#about-nav li").forEach(li => {
-        li.addEventListener("click", function () {
-            const activeClassName = "active-about-nav-item";
-            this.classList.add(activeClassName);
-
-            const activeLink = (this as HTMLElement).dataset.filterName;
-            const allLinks = ["who-we-are", "what-we-believe", "community", "history", "awards", "newsroom", "join-us"];
-            const inactiveLinks = allLinks.filter(link => link !== activeLink);
-
-            inactiveLinks.forEach(link => {
-                document.querySelector(`#about-nav li[data-filter-name="${link}"]`)?.classList.remove(activeClassName);
-            });
-        });
-    });
-
     // Wrap "required" asterisks in tooltips.
     document.querySelectorAll("dl.resources-properties dt.property-required.property-replacement").forEach(dt => {
         dt.removeAttribute("title");

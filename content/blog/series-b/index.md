@@ -9,7 +9,7 @@ date: "2020-10-27"
 
 ---
 
-Today I'm thrilled to [announce](https://info.pulumi.com/press-release/series-b-announcement) that we've raised $37.5 million in Series B funding led by NEA with participation from existing investors, Madrona Venture Group and Tola Capital. We will use this funding to continue serving our fast-growing community of developers and infrastructure practitioners, making Cloud Engineering the new reality for organizations embracing the modern cloud in all aspects of how they ship software.
+Today I'm thrilled to [announce](/newsroom/series-b-announcement/) that we've raised $37.5 million in Series B funding led by NEA with participation from existing investors, Madrona Venture Group and Tola Capital. We will use this funding to continue serving our fast-growing community of developers and infrastructure practitioners, making Cloud Engineering the new reality for organizations embracing the modern cloud in all aspects of how they ship software.
 
 <!--more-->
 
