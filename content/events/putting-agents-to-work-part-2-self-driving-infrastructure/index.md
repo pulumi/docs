@@ -25,7 +25,7 @@ event_type: workshop
 youtube_url:
 
 # Sortable date. The datetime Hugo will use to sort the events in date order.
-sortable_date: 2026-12-09T09:00:00.000-08:00
+sortable_date: 2027-01-20T09:00:00.000-08:00
 
 # Duration of the event.
 duration: 60 minutes
@@ -60,7 +60,7 @@ tags:
 
 # Registration form (only rendered when gated: true).
 form:
-    # TODO: wire in from MA-1348 (https://linear.app/pulumi/issue/MA-1348/2026-12-09-putting-agents-to-work-part-2-self-driving-infrastructure) once marketing creates the form and campaign.
+    # TODO: wire in from MA-1348 (https://linear.app/pulumi/issue/MA-1348) once marketing creates the form and campaign.
     hubspot_form_id: ""
     salesforce_campaign_id: ""
 ---
