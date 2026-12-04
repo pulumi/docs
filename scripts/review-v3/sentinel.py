@@ -1418,7 +1418,7 @@ def evaluate(gh: Gh, config: routing.Config, *, report_only: bool = False) -> Ve
     comments = gh.list_issue_comments()
     reviews = gh.list_reviews()
     # Seeds the fence tracker the way triage's checkout does (see
-    # `_fence_seed_root`); held for the rest of the evaluation.
+    # `_fence_seed_root`).
     # Both classifications run here, so the tree is gone before the rest
     # of the evaluation. If the head moved between `get_pr` and
     # `list_files`, the fetched text won't line up with the patch and

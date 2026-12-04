@@ -753,6 +753,30 @@ def _python_edit_file(start, ctx_before, ctx_after):
                       + "\n".join(f" {c}" for c in ctx_after))}
 
 
+def test_a_seeded_trivial_edit_over_the_mechanical_bar_passes_through_the_skip():
+    """Eon on #23326: the prose case above clears the mechanical bar, so the
+    review gate never reads the trivial shape. #23011 / #23040 / #23317 were
+    trivial but NOT mechanical; this pins that path. Over the mechanical
+    deletions cap (trivial caps only additions), so it can't be mechanical,
+    and below a closed fence it is trivial only when seeded."""
+    doc = "\n".join(["filler"] * 40 + [
+        "# Title", "", "Intro.", "", "```yaml", "config:", "  key: v", "```", "",
+        "New infrastructure can coexist with old infrastructure in three ways.", "", "```yaml", "other: 1", "```", ""]) + "\n"
+    f = {"filename": "content/docs/iac/concepts/x.md", "status": "modified",
+         "patch": ("@@ -48,5 +48,5 @@\n ```\n \n"
+                   "-New infrastructure can coexist with old infrastructure in two ways.\n"
+                   "+New infrastructure can coexist with old infrastructure in three ways.\n \n ```yaml")}
+    pr = dict(pr_meta(labels=["review:trivial"]), additions=1,
+              deletions=sentinel._replay.tc.MECHANICAL_MAX_DELETIONS + 1)
+    base = dict(pr=pr, files=[f])
+    v = sentinel.evaluate(StubGh(**base, contents={(f["filename"], HEAD): doc}), CONFIG)
+    g1 = _gate(v, "review")
+    assert v.mechanical is False
+    assert g1.status == "ok" and g1.message.startswith("trivial change"), g1.message
+    v = sentinel.evaluate(StubGh(**base), CONFIG)
+    assert v.mechanical is False and _gate(v, "review").status == "red"
+
+
 def test_the_seed_never_turns_a_real_code_edit_into_prose():
     """Review of the fence-seed change: a naive fence count read
     `~~~` / ``` / `~~~` as an open fence, so an opener in the hunk then
