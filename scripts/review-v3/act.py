@@ -1441,6 +1441,8 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--force", action="store_true", help="stamp a judge row (approve as-is); also sends a review back to a workflow author")
     ap.add_argument("--approve-note", help="one sentence appended to the approval body")
     ap.add_argument("--plan-out", default=str(_REPO_ROOT / ".pr-review-plan.json"))
+    ap.add_argument("--replace-plan", action="store_true",
+                    help="overwrite a plan at --plan-out that was planned within the hour and hasn't run")
     ap.add_argument("--execute", metavar="PLAN.json", help="run a plan written earlier")
     ap.add_argument("--dry-run", action="store_true", help="run the preflights and list every write without sending one; never runs git")
     ap.add_argument("--expect-digest", metavar="D",
@@ -1451,6 +1453,26 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--snapshot-dir")
     ap.add_argument("--self-test", action="store_true")
     return ap
+
+
+def refuse_pending_plan(path: str | Path, now: datetime | None = None) -> None:
+    """Refuse to overwrite another batch's plan. Executing spends a plan (it is
+    renamed to *.executed.json), so a plan file still in place hasn't run. One
+    over the hour is one the board's Confirm would refuse anyway, and an
+    unreadable one can't be run, so both are overwritten."""
+    import relay  # noqa: PLC0415
+    p = Path(path)
+    if not p.is_file():
+        return
+    try:
+        age = relay.plan_age_s(json.loads(p.read_text()), now)
+    except (ValueError, TypeError, KeyError):
+        return
+    if age > relay.MAX_AGE_S:
+        return
+    raise ActError(
+        f"{p.name} holds a plan made {int(age // 60)} minutes ago that hasn't run (digest {relay.plan_digest(p)}): "
+        "execute or discard it first, give this batch its own file with --plan-out, or pass --replace-plan")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1471,17 +1493,19 @@ def main(argv: list[str] | None = None) -> int:
         except ActError as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 2
-        if args.expect_digest and not args.dry_run:
+        if not args.dry_run:
             # Spent before the first write, not after the last: a batch that
-            # dies halfway must not be runnable again from the same Confirm.
+            # dies halfway must not be runnable again from the same file.
             spent = Path(args.execute).with_suffix(".executed.json")
             Path(args.execute).replace(spent)
-            print(f"plan {args.expect_digest} spent → {spent}", file=sys.stderr)
+            print(f"plan spent → {spent}", file=sys.stderr)
         gh = GhClient(plan_.repo, args.backend, snapshot_dir=args.snapshot_dir)
         results = execute(plan_, gh, queue=queue, dry_run=args.dry_run)
         sys.stdout.write(report(results, writes=args.dry_run))
         return 0 if all(r.ok for r in results) else 1
     try:
+        if not args.replace_plan:
+            refuse_pending_plan(args.plan_out)
         plan_ = plan(queue, args)
     except ActError as exc:
         print(f"error: {exc}", file=sys.stderr)
