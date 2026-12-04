@@ -243,6 +243,7 @@ If the author deletes the 1/M comment via the GitHub UI, the next re-entrant run
 {"schema": 1, "case": "fix-response|dispute|re-verify|mixed",
  "history_summary": "one line for the evidence history (hard limit 120 chars)",
  "summary": "optional: one sentence to replace the card's italic summary (hard limit 300 chars)",
+ "changes": ["optional: the full replacement list for the brief's \"What this PR changes\" bullets, one line each (hard limit 240 chars)"],
  "findings": [
    {"id": "F3", "action": "resolve", "annotation": "fixed in a1b2c3"},
    {"id": "F4", "action": "concede", "reason": "author is right about X"},
@@ -300,10 +301,12 @@ inline") are theirs to make, not grounds to hold.
 description that now mentions it, is an answer → `concede`. A push that
 reverts the change → `resolve`. A new push that adds an undeclared change
 worth asking about may `add` a ❓ row (`"bucket": "author-answer"`) like any
-other new problem in the pushed lines. This lane never edits the brief, so
-the `_(not in the PR description)_` marker stays as the full review wrote it:
-an answered ❓ leaves it in place as a record of what the description said,
-and a ❓ this lane adds has no marker until the next full review.
+other new problem in the pushed lines. The `_(not in the PR description)_`
+marker on a brief bullet stays as the full review wrote it unless you send
+`changes` (§Known simplifications): an answered ❓ leaves it in place as a
+record of what the description said. When you do send `changes`, copy the
+marker with each bullet it still applies to, and put it on the bullet for a
+❓ you `add` for an undeclared change.
 
 ### What the deterministic side does
 
@@ -325,7 +328,8 @@ while empty), its table folded into a `<details>` whose summary counts the
 rows (`compose-review.render_resolved_block`, shared by both paths); a 🔄 re-review banner stamped by the auto-refresh gate is
 cleared by the card rewrite (or, on the error path, explicitly); the
 brief's `#### Editorial stances` sub-list sits below the ⚠️ table's section
-span and comes through verbatim. It then
+span and comes through verbatim; a `changes` list replaces the bullets under
+the brief's "What this PR changes" (`replace_changes_bullets`). It then
 validates both cards against schema v24,
 records the evidence object (prior trail/investigation log/stances carried
 forward from S3; `"degraded": "prior-evidence-unavailable"` when it can't be
@@ -359,6 +363,20 @@ disputes or raise findings.
   confirm (pulumi/docs#21871). The replacement describes the PR and what the
   review checked, never the open-item state: the header and sections carry
   that. Omit it when the existing sentence stays true.
+- `changes` is the only way to change the brief's "What this PR changes"
+  bullets. The full review writes them once, and a later push can change what
+  the PR does: the brief on pulumi/docs#23277 still said that a value fell
+  back to `.Description` after the second commit removed the fallback, and a
+  reviewer reads those bullets before the diff. Compare the bullets with the
+  current diff on every refresh. Send `changes` when a bullet describes
+  something the PR no longer does, or the PR now makes a change that no bullet
+  covers. It is the **full replacement list**, not a patch: copy every bullet
+  that is still true unchanged, one line per change, at most 240 characters
+  each. Omit it when the bullets still describe the diff. The sentences under
+  the bullets and the Review-confidence table are not replaceable here; a
+  full re-write of those is `/new-review`. With no `changes`, the publish step
+  still drops a bullet that names a file the PR no longer touches
+  (`prune_changes_bullets`).
 - Both summaries have **hard length limits**: `summary` is one sentence of at
   most 300 characters, `history_summary` one line of at most 120. Count before
   you write. `apply-update.py` folds line breaks and clips anything longer at a

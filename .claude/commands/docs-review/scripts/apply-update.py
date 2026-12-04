@@ -33,6 +33,12 @@ confirm", pulumi/docs#21871). It's capped at 300 chars and `history_summary`
 at 120; an overlong or multi-line one is folded and clipped with a
 ::warning::, not rejected (pulumi/docs#22863).
 
+An optional top-level `changes` list replaces the bullets under the brief's
+"What this PR changes". Those bullets are also written once at v1, and a
+later push can change what the PR does: #23277's brief still said the
+description fell back to `.Description` after the second commit removed the
+fallback. Each bullet is folded to one line and clipped like `summary`.
+
 Disposition mapping (aligned with scrape-review-outcomes.py's v3
 classifier, which this must never contradict):
   - `resolve` writes REVIEW_STATE disposition `fixed` (actor `update-lane`,
@@ -135,6 +141,7 @@ ADD_BUCKETS = ("outstanding", "author-answer", "reviewer-check")
 RESOLVED_HEADING = "### ✅ Resolved since last review"
 SUMMARY_MAX = 300
 HISTORY_SUMMARY_MAX = 120
+CHANGE_BULLET_MAX = 240
 RESOLVED_PLACEHOLDER = "_No items resolved since the last review._"
 # Same placeholder strings the composer uses, so an emptied section reads
 # identically whether the initial lane or a refresh emptied it.
@@ -185,6 +192,8 @@ _FINDINGS_ALIASES = ("actions", "entries", "updates", "patch")
 
 
 _SENTENCE_END_RE = re.compile(r"[.!?](?=\s)")
+# A `changes` bullet copied from the card keeps its `> - ` lead.
+_BULLET_LEAD_RE = re.compile(r"^(?:>\s*)?[-*]\s+")
 
 
 def clip_one_line(text: str, limit: int) -> tuple[str, str]:
@@ -251,6 +260,29 @@ def normalize_update(update: dict) -> tuple[dict, list[str]]:
             if how:
                 u[key] = fixed
                 notes.append(f"`{key}` {how}")
+    # `changes` gets the same treatment as `summary`: an empty value or a
+    # copied placeholder means "leave the bullets alone", and a bullet that
+    # carries its own list marker or runs long is repaired, not rejected.
+    if "changes" in u and u["changes"] in (None, "", []):
+        del u["changes"]
+        notes.append("empty `changes` dropped")
+    if isinstance(u.get("changes"), list) and all(isinstance(b, str) for b in u["changes"]):
+        bullets = []
+        for i, raw in enumerate(u["changes"]):
+            text = _BULLET_LEAD_RE.sub("", raw.strip())
+            if not text or (text.startswith("<") and text.endswith(">")):
+                notes.append(f"`changes[{i}]` empty/placeholder, dropped")
+                continue
+            fixed, how = clip_one_line(text, CHANGE_BULLET_MAX)
+            if how:
+                notes.append(f"`changes[{i}]` {how}")
+            elif text != raw.strip():
+                notes.append(f"`changes[{i}]` list marker stripped")
+            bullets.append(fixed)
+        if bullets:
+            u["changes"] = bullets
+        else:
+            del u["changes"]
     if isinstance(u.get("findings"), list):
         fixed = []
         for e in u["findings"]:
@@ -342,6 +374,13 @@ def validate_update(update: dict, known_ids: set[str],
             problems.append("update.summary must be one line")
         elif len(summary.strip()) > SUMMARY_MAX:
             problems.append(f"update.summary must be ≤{SUMMARY_MAX} chars")
+    if "changes" in update:
+        changes = update.get("changes")
+        if (not isinstance(changes, list) or not changes
+                or not all(isinstance(b, str) and b.strip() for b in changes)):
+            problems.append("update.changes, when present, must be a non-empty list of non-empty strings")
+        elif any("\n" in b.strip() or len(b.strip()) > CHANGE_BULLET_MAX for b in changes):
+            problems.append(f"update.changes bullets must be one line of ≤{CHANGE_BULLET_MAX} chars")
     findings = update.get("findings")
     if not isinstance(findings, list):
         return problems + ["update.findings must be a list"]
@@ -472,8 +511,9 @@ def backfill_resolved_dispositions(state: dict, resolved_rows: list[str], *,
 # `use-terraform-module.md` (moved out of the PR), its confidence notes said
 # "→ see F1" about a conceded finding, #21798/#21799/#21828 pointed at an
 # empty ⚠️ list, and #21790's card said "these four need a source from you"
-# under "nothing blocks merge". The model may send a new `summary`, but
-# nothing made the carried text agree with the live card. These repairs are
+# under "nothing blocks merge". The model may send a new `summary` or new
+# `changes` bullets, but when it sends neither, nothing makes the carried
+# text agree with the live card. These repairs are
 # deterministic and only ever REMOVE or neutralize a statement the card
 # itself now contradicts; they never write new analysis.
 
@@ -551,6 +591,34 @@ def prune_changes_bullets(brief: str, pr_files: list[str] | None) -> tuple[str, 
                 continue
         out.append(line)
     return "\n".join(out) + ("\n" if brief.endswith("\n") else ""), dropped
+
+
+def replace_changes_bullets(brief: str, bullets: list[str]) -> tuple[str, bool]:
+    """Swap the bullets under the brief's "What this PR changes" for
+    `bullets`. Only the bullet run under the label changes: the sentences
+    after it and the confidence table stay. Returns (brief, False) when the
+    brief has no such label."""
+    lines = brief.splitlines()
+    head = next((i for i, ln in enumerate(lines) if _CHANGES_HEAD_RE.match(ln)), None)
+    if head is None:
+        return brief, False
+    n = len(lines)
+    i = head + 1
+    while i < n and lines[i].strip() == ">":
+        i += 1
+    in_run = False
+    # A wrapped bullet continues on `>` lines indented past the marker.
+    while i < n and (lines[i].startswith("> - ")
+                     or (in_run and lines[i].startswith(">  ") and lines[i].strip() != ">")):
+        in_run = True
+        i += 1
+    while i < n and lines[i].strip() == ">":
+        i += 1
+    new = [">", *(f"> - {b}" for b in bullets)]
+    if i < n and lines[i].startswith(">"):
+        new.append(">")
+    lines[head + 1:i] = new
+    return "\n".join(lines) + ("\n" if brief.endswith("\n") else ""), True
 
 
 def settle_confidence_pointers(brief: str, open_ids: set[str], open_checks: bool,
@@ -981,6 +1049,11 @@ def apply(
     author_out = be.drop_empty_author_sections(author_out)
     if str(update.get("summary") or "").strip():
         author_out = replace_summary(author_out, update["summary"])
+    if update.get("changes"):
+        brief_out, swapped = replace_changes_bullets(brief_out, update["changes"])
+        if not swapped:
+            print("::warning::apply-update: the brief has no 'What this PR changes' block; "
+                  "`changes` was not applied", file=sys.stderr)
     author_out = _HEAD_RE.sub(f"<!-- CLAUDE_REVIEW_HEAD {head_sha} -->", author_out, count=1)
     brief_out = _BRIEF_HEADER_RE.sub(
         f"## Reviewer's guide v{new_rev} — not for the author", brief_out, count=1)
