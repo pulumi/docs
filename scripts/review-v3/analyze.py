@@ -87,6 +87,7 @@ _HERE = Path(__file__).resolve().parent
 _REPO_ROOT = _HERE.parent.parent
 sys.path.insert(0, str(_HERE))
 import act  # noqa: E402  (push policy, so the board and the act layer can't disagree)
+import collect  # noqa: E402
 import pr_review_config  # noqa: E402
 import routing  # noqa: E402
 import sentinel  # noqa: E402
@@ -138,7 +139,7 @@ REASON_CODES = {
     "risk": "risk tier from the diff shape (typo/minor/standard/major/infra)",
     "scrutiny": "heightened content scrutiny (AI-suspect) — caps at judge",
     "ai-suspect": "which AI-suspect signal fired",
-    "review": "pinned review status when not CURRENT (stale/absent/in-progress/error/triage-prose); base-merged: the head moved only by merging the base, so the reviewed diff still stands; unreadable:<why>: the review did not arrive whole (a missing page of a split review, or a tally declaring more findings than parsed) — blocked, never judge; parse-confidence:low: it parsed into no findings and nothing corroborates that; waived: `review:waived` is on the PR, so a stale, errored, running or missing review no longer blocks the row (it is judge at best, never stamp; open 🚨 rows and an unreadable review still block)",
+    "review": "pinned review status when not CURRENT (stale/absent/in-progress/error/triage-prose); base-merged: the head moved only by merging the base, so the reviewed diff still stands; unreadable:<why>: the review did not arrive whole (a missing page of a split review, or a tally declaring more findings than parsed) — blocked, never judge; parse-confidence:low: it parsed into no findings and nothing corroborates that; sentinel-red: the Sentinel's review gate is red at this head (e.g. it did not accept a review:trivial skip) — blocked, with the remedy the gate names, since no approval clears it; waived: `review:waived` is on the PR, so a stale, errored, running or missing review no longer blocks the row (it is judge at best, never stamp; open 🚨 rows and an unreadable review still block)",
     "label": "the review:* state label; `card-clean`: the label lags a base merge, but the card itself says nothing blocks, so it stands in for review:no-blockers",
     "warnings": "⚠️ reviewer-check rows still open on the brief (legacy: low-confidence)",
     "outstanding": "🚨/❓ rows still open on the author card",
@@ -927,6 +928,20 @@ def analyze_pr(pr: dict, ctx: dict) -> None:
         # No review ran (trivial / frontmatter-only / draft / bot skip);
         # a full one is a side action the approver can ask for.
         add_action({"id": "rerun", "label": "run a full review", "cmd": f"--rerun {n}"})
+    # The Sentinel's review gate is the merge gate's own word on the review,
+    # and a red one is not cleared by an approval (collect.sentinel_review_red).
+    # The states above already block and carry their remedy; this catches the
+    # rest -- a skip label the Sentinel didn't accept, chiefly -- so the row
+    # is blocked with the remedy the gate names instead of offering a merge
+    # that can only time out.
+    gate_red = collect.sentinel_review_red(pr.get("sentinel"))
+    if gate_red is not None and status not in ("STALE", "ERROR", "IN_PROGRESS"):
+        gate_fail("review:sentinel-red")
+        review_block("review:sentinel-red")
+        if "/update-review" in gate_red:
+            add_action({"id": "refresh", "label": "refresh review", "cmd": f"--refresh {n}"})
+        elif "/new-review" in gate_red:
+            add_action({"id": "rerun", "label": "run the review the Sentinel needs", "cmd": f"--rerun {n}"})
     # A review nobody could read whole is not a review, and a row carrying
     # one must never be a `judge` row: `--force` would then merge over the
     # findings that never arrived. Two ways to know: GitHub did not return a

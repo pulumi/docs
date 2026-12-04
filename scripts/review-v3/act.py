@@ -825,6 +825,13 @@ def preflight(gh: GhClient, s: Step) -> tuple[bool, str, dict]:
             open_ids = unanswered_blockers(review)
             if open_ids:
                 return False, f"{len(open_ids)} unanswered blocking finding(s) on the review: {', '.join(open_ids)}", detail
+        # The Sentinel's review gate, unlike its rolled-up status, is not
+        # waiting on an approval: red here means the post-approval wait can
+        # only time out. Refuse before approving rather than after.
+        gate_red = collect.sentinel_review_red(collect.sentinel_gates(gh.commit_statuses(head), head))
+        if gate_red is not None:
+            return False, (f"the Sentinel's review gate is red ({gate_red}) — an approval can't clear it, "
+                           "so not approving to merge"), detail
     return True, "ok", detail
 
 

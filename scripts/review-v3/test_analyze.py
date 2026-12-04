@@ -1071,6 +1071,30 @@ def test_the_sentinel_chip_counts_passing_gates_out_of_the_ones_that_apply():
     assert not any(r.startswith("sentinel:") for r in p["reasons"]), p["reasons"]
 
 
+def test_a_red_sentinel_review_gate_blocks_the_row_with_the_remedy_it_names():
+    """#23011 / #23040: labeled review:trivial, so no review ran and the row
+    was judge with an approve & merge button, but the Sentinel's review gate
+    said the diff wasn't trivial. No approval clears that gate, so the merge
+    timed out. The row is blocked, and the unblock is the gate's own remedy."""
+    red = [_gate_status("review", "failure", "Waiting on a current review (/new-review)")]
+    p = row(run([stampable(labels=["review:trivial", "domain:docs"], comments=[], statuses=red)]), 100)
+    assert p["verdict"] == "blocked" and "review:sentinel-red" in p["blockers"], (p["verdict"], p["reasons"])
+    assert [a["cmd"] for a in p["actions"] if a["id"] == "rerun"] == ["--rerun 100"]
+    assert not any(a["id"] in ("stamp", "stamp-merge") for a in p["actions"])
+    # a gate asking for /update-review offers the refresh
+    red = [_gate_status("review", "failure", "Waiting on a current review (/update-review)")]
+    p = row(run([stampable(labels=["review:trivial", "domain:docs"], comments=[], statuses=red)]), 100)
+    assert p["verdict"] == "blocked" and [a["cmd"] for a in p["actions"] if a["id"] == "refresh"] == ["--refresh 100"]
+    # a green gate on the same skip leaves the row as it was: judge
+    ok = [_gate_status("review", "success", "trivial change — triage's prose check stands in")]
+    p = row(run([stampable(labels=["review:trivial", "domain:docs"], comments=[], statuses=ok)]), 100)
+    assert p["verdict"] == "judge" and "review:sentinel-red" not in p["reasons"]
+    # a stale review already carries the block and the refresh; no second code
+    red = [_gate_status("review", "failure", "Waiting on a current review (/update-review)")]
+    p = row(run([stampable(head_sha="f" * 40, statuses=red)]), 100)
+    assert "review:stale" in p["blockers"] and "review:sentinel-red" not in p["reasons"]
+
+
 def test_own_changes_requested_is_not_a_blocker_and_waits_on_the_author():
     """The approver's own CR is superseded by the approval about to post
     (act.py ignores it in the preflight); the row is the author's turn until
