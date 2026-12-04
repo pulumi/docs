@@ -103,6 +103,7 @@ class StubGh:
         compare=None,
         statuses_by_sha=None,
         workflow_runs_by_sha=None,
+        contents=None,
     ):
         self.pr = pr or {}
         self.files = files or []
@@ -123,6 +124,8 @@ class StubGh:
         self.compare = compare or {}  # sha -> files at that commit
         self.statuses_by_sha = statuses_by_sha  # sha -> statuses; overrides `statuses`
         self.workflow_runs_by_sha = workflow_runs_by_sha
+        self.contents = contents or {}  # (path, sha) -> text; unstubbed reads as unavailable
+        self.content_reads = []
         self.compare_calls = []
         self.patched = []  # (comment_id, body)
         self.posted = []   # body
@@ -144,6 +147,10 @@ class StubGh:
         if self.statuses_by_sha is not None:
             return self.statuses_by_sha.get(sha, [])
         return self.statuses
+
+    def get_file_at(self, path, ref):
+        self.content_reads.append((path, ref))
+        return self.contents.get((path, ref))
 
     def list_commits(self):
         if self.commits is None:
@@ -674,6 +681,62 @@ def test_clean_trivial_skip_that_misses_the_mechanical_bar_passes_g1():
         StubGh(**base, reviews=[approval("guild")],
                memberships={("docs-guild", "guild"): "active"}), CONFIG)
     assert approved.conclusion == "success", approved.to_json()
+
+
+_FENCED_DOC = "\n".join(["filler"] * 40 + [
+    "# Title", "", "Intro.", "", "```yaml", "config:", "  key: v", "```", "",
+    "Prose between the blocks.", "", "```yaml", "other: 1", "```", ""]) + "\n"
+
+
+def fenced_prose_file():
+    """#23011 / #23040 / #23317: a prose edit whose hunk opens on the CLOSING
+    fence of a block above. Diff-only, that fence reads as an opener and the
+    prose as code; seeded from the file, it is prose."""
+    return {
+        "filename": "content/docs/iac/concepts/x.md",
+        "status": "modified",
+        "patch": ("@@ -48,5 +48,5 @@\n ```\n \n"
+                  "-Prose between blocks.\n+Prose between the blocks.\n \n ```yaml"),
+    }
+
+
+def test_the_trivial_skip_reads_fences_from_the_head_file_like_triage_does():
+    """Triage seeds its fence tracker from a checkout; the Sentinel has none,
+    so it refused skips triage had applied correctly. It now fetches the head
+    file to seed the same tracker; without that file it falls back to the
+    diff-only reading, unchanged."""
+    f = fenced_prose_file()
+    base = dict(pr=pr_meta(labels=["review:trivial"]), files=[f])
+    gh = StubGh(**base, contents={(f["filename"], HEAD): _FENCED_DOC})
+    v = sentinel.evaluate(gh, CONFIG)
+    g1 = _gate(v, "review")
+    # Seeded, this one-word prose edit clears the mechanical bar too, as it
+    # does in triage, which seeds both from the same checkout.
+    assert g1.status == "ok" and v.mechanical is True, g1.message
+    assert gh.content_reads == [(f["filename"], HEAD)]
+    # unseeded (the contents read fails): the old reading, red with the fix
+    g1 = _gate(sentinel.evaluate(StubGh(**base), CONFIG), "review")
+    assert g1.status == "red" and "/new-review" in g1.message, g1.message
+    # a removed file or a non-markdown file is never fetched
+    gone = dict(f, status="removed")
+    gh = StubGh(pr=pr_meta(labels=["review:trivial"]), files=[gone, infra_file()])
+    sentinel.evaluate(gh, CONFIG)
+    assert gh.content_reads == []
+
+
+def test_the_fence_seed_tree_stays_inside_its_temp_dir():
+    files = [{"filename": "../../escape.md", "status": "modified"},
+             {"filename": "content/docs/a.md", "status": "modified"}]
+    gh = StubGh(contents={("../../escape.md", "s"): "x", ("content/docs/a.md", "s"): "y"})
+    tmp = sentinel._fence_seed_root(gh, "s", files)
+    root = Path(tmp.name)
+    assert (root / "content/docs/a.md").read_text() == "y"
+    assert not (root.parent.parent / "escape.md").exists()
+    assert gh.content_reads == [("content/docs/a.md", "s")]
+    tmp.cleanup()
+    many = [{"filename": f"content/docs/p{i}.md", "status": "modified"}
+            for i in range(sentinel.FENCE_SEED_MAX_FILES + 1)]
+    assert sentinel._fence_seed_root(StubGh(), "s", many) is None
 
 
 def test_prose_flagged_frontmatter_only_stands_on_the_triage_comment():
