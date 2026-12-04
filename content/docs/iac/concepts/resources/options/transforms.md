@@ -103,9 +103,7 @@ var vpc = new MyVpcComponent("vpc", new ComponentResourceOptions
 {{% /choosable %}}
 {{% choosable language java %}}
 
-```java
-// Pulumi Java support for transforms is coming soon
-```
+The Java SDK does not yet have the `transforms` option. Use the `resourceTransformations` option of `ComponentResourceOptions` instead, which applies a callback to a resource and its children. See the Java example in [Transformations](/docs/iac/concepts/resources/options/transformations/).
 
 {{% /choosable %}}
 {{% choosable language yaml %}}
@@ -243,9 +241,7 @@ return await Deployment.RunAsync(async () =>
 {{% /choosable %}}
 {{% choosable language java %}}
 
-```java
-// Pulumi Java support for transforms is coming soon
-```
+The Java SDK does not yet have stack-level `transforms`. Use the `resourceTransformations` option of `StackOptions` instead. See the Java example in [Stack transformations](/docs/iac/concepts/resources/options/transformations/#stack-transformations).
 
 {{% /choosable %}}
 {{% choosable language yaml %}}
