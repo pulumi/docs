@@ -204,7 +204,7 @@ Eon (`eon-pulumi-reviewer[bot]`, asked with an `@pulumi-eon /review` comment) is
 - **Eon already approved at an earlier head:** the approval stands. Push the fixes, refresh the card (below), and don't ask Eon again.
 - **Eon commented without approving:** do one round per batch of fixes, in this order, and don't skip ahead:
   1. Push every fix for Eon's notes and any open findings in one push.
-  1. Refresh the card. Eon's notes don't anchor the auto-refresh gate, so a push that fixes only them needs `/update-review` saying what changed ("Fixed Eon's notes: …"). Don't post one if a 🔄 banner shows the gate already fired.
+  1. Refresh the card. Eon's notes don't anchor the auto-refresh gate, so any push that touches one, alone or mixed with finding fixes, needs `/update-review` saying what changed ("Fixed Eon's notes: …"). Only a push whose every hunk sits on a 🚨/❓ anchor refreshes itself: give it a minute for the 🔄 banner, and post the comment if none shows.
   1. Wait for the `Sentinel` status to go green at the new head (event subscription or the bounded poll in [references/watching.md](references/watching.md)). A red `Sentinel / <gate>` after the refresh lands is a real problem: report it and stop the round.
   1. Post `@pulumi-eon /review` on its own line. Asking before the Sentinel is green costs a run that can only end in another comment.
 
