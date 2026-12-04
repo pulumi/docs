@@ -119,9 +119,9 @@ Wording, flow, and "could be tighter" are **Nit** at most. Report at most **5 Ni
 
 ## How to decide
 
-**APPROVE** when none of the never-approve rules apply, a bot's PR is clean, both cards are current at the head, nothing is open, the Sentinel is green, every ⚠️ row holds, and the spot-check found nothing. Open the rationale with the risk level, name which ⚠️ rows you checked, and end with "Automated assessment, not a human review." Example:
+**APPROVE** when none of the never-approve rules apply, a bot's PR is clean, both cards are current at the head, nothing is open, the Sentinel is green, every ⚠️ row holds, and the spot-check found nothing. In the rationale, name which ⚠️ rows you checked, and end with "Automated assessment, not a human review." Example:
 
-`LOW risk: Docs-only change to content/docs/iac/concepts/stacks.md; author card current at head with F1-F2 answered, ⚠️ F3 (stack output example) holds against the diff, build green, preview renders. Automated assessment, not a human review.`
+`Docs-only change to content/docs/iac/concepts/stacks.md; author card current at head with F1-F2 answered, ⚠️ F3 (stack output example) holds against the diff, build green, preview renders. Automated assessment, not a human review.`
 
 **COMMENT** otherwise. Name the specific F-rows (or the spot-check finding) that need a person and say why in one line each, so the routed team can pick it up. Don't restate findings the cards already carry; point at them by ID.
 

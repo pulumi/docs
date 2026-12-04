@@ -39,7 +39,7 @@ And we're just getting started! Today we are thrilled to announce that
 we've raised $15M in additional funding from our partners, Madrona
 Venture Group and Tola Capital, both here in Seattle. We are honored by
 their shared belief in our vision and our team. [Read more in our press
-release.](https://info.pulumi.com/press-release/pulumi-announces-15m-in-series-a-funding-to-accelerate-development-and-adoption-of-its-cloud-native-development-platform)
+release.](/newsroom/pulumi-announces-15m-in-series-a-funding-to-accelerate-development-and-adoption-of-its-cloud-native-development-platform/)
 
 ## How We Got Here, a Tale of Cloud Evolution
 

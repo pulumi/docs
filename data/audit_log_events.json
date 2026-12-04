@@ -2000,6 +2000,36 @@
       "event": "vcs-github-installation-linked",
       "requiresOrgAdmin": true,
       "requiresStackAdmin": false
+    },
+    {
+      "authenticationFailure": false,
+      "category": "integrations",
+      "deprecated": false,
+      "description": "An org admin registered a self-managed GitLab instance and its OAuth application.",
+      "displayName": "VCS GitLab Instance Created",
+      "event": "vcs-gitlab-instance-created",
+      "requiresOrgAdmin": true,
+      "requiresStackAdmin": false
+    },
+    {
+      "authenticationFailure": false,
+      "category": "integrations",
+      "deprecated": false,
+      "description": "An org admin removed a self-managed GitLab instance.",
+      "displayName": "VCS GitLab Instance Deleted",
+      "event": "vcs-gitlab-instance-deleted",
+      "requiresOrgAdmin": true,
+      "requiresStackAdmin": false
+    },
+    {
+      "authenticationFailure": false,
+      "category": "integrations",
+      "deprecated": false,
+      "description": "An org admin replaced the OAuth application secret of a self-managed GitLab instance.",
+      "displayName": "VCS GitLab Instance Updated",
+      "event": "vcs-gitlab-instance-updated",
+      "requiresOrgAdmin": true,
+      "requiresStackAdmin": false
     }
   ]
 }

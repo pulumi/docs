@@ -64,6 +64,13 @@ export const marketingWebPaths = [
     "/professional-services",
     "/professional-services/*",
     "/professional-services.md",
+    // Wildcards so the .md twins (/about.md) match too; nothing on S3 shares these prefixes.
+    "/about*",
+    // Also takes the /careers/jobs/ redirect off S3.
+    "/careers*",
+    "/newsroom*",
+    // marketing-web has no /awards/ page; it 301s the old URL to /about/.
+    "/awards*",
     // marketing-web 301s the old /security/pulumi-cloud-security-whitepaper/ URL at its own CDN.
     "/security*",
 ];

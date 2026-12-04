@@ -239,6 +239,8 @@ The Deployment webhook destination lets you trigger updates on your stacks via [
 
 Deployment webhooks require that your stacks are configured with [Deployment Settings](/docs/deployments/concepts/settings/).
 
+Creating or changing a deployment webhook requires permission to deploy its target stack. See [Required permissions](/docs/deployments/concepts/webhooks/#required-permissions).
+
 ### Generic JSON Webhooks
 
 When using generic JSON webhooks, Pulumi will send an HTTP `POST` request to

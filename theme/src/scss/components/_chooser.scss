@@ -209,13 +209,8 @@ pulumi-chooser {
             }
         }
 
-        // Code-only choosers (every choosable holds exactly one code block and
-        // nothing else): run the code flush to the card edges, like example-program
-        // choosers. The pair of :has() conditions means "some choosable has a lone
-        // .highlight, and none has anything more". CSS can't see bare text nodes,
-        // so a choosable mixing loose text with a code block still counts as
-        // code-only — keep prose in real elements (<p>) inside choosables.
-        &:has(pulumi-choosable > div > .highlight:only-child):not(:has(pulumi-choosable > div > :not(.highlight:only-child))) {
+        // CSS can't see bare text nodes, so loose prose beside a code block still renders flush.
+        &:has(pulumi-choosable > div.active > .highlight:only-child) {
             @apply px-0 pb-0;
 
             .chooser-toolbar {

@@ -44,6 +44,12 @@ on:
       # resolvable, matrix complete, SLA entries present), so a config-only
       # edit must run it too.
       - '.github/review-routing.yml'
+      # The staging hold suite pins these workflows' shape.
+      - '.github/workflows/staging-hold.yml'
+      - '.github/workflows/staging-deploy-auto.yml'
+      - '.github/workflows/staging-deploy-command.yml'
+      - '.github/workflows/testing-build-and-deploy.yml'
+      - '.github/workflows/post-deployment-health-check.yml'
       - '.github/workflows/review-pipeline-tests.yml'
 
 permissions:

@@ -87,6 +87,11 @@ function debouncePromise(fn, time): any {
 export const debounce = debouncePromise(items => Promise.resolve(items), 220);
 
 // Listens for search-relevant events.
+function isTypingTarget(target: EventTarget | null): boolean {
+    const el = target as HTMLElement | null;
+    return !!el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
+}
+
 export function listenForEvents() {
 
     // Tiny object make it easier to share data between event handlers and the autocomplete instance.
@@ -97,13 +102,15 @@ export function listenForEvents() {
         upDownPressed: false,
     };
 
-    // Handle command/control-k events by triggering the search button directly.
+    // Handle command/control-k and a bare "/" by triggering the search button directly.
     window.addEventListener("keydown", (event: KeyboardEvent) => {
-        if ((event.key.toLowerCase() === "k" && (event.metaKey || event.ctrlKey))) {
+        const modK = event.key.toLowerCase() === "k" && (event.metaKey || event.ctrlKey);
+        const slash = event.key === "/" && !event.metaKey && !event.ctrlKey && !event.altKey && !isTypingTarget(event.target);
+        if (modK || slash) {
             event.preventDefault();
 
             const searchButton = document.querySelector(`.aa-DetachedSearchButton`) as HTMLButtonElement;
-            searchButton.click();
+            searchButton?.click();
         }
     });
 
@@ -162,6 +169,7 @@ export function symbolForTag(label: string) {
         "all": "list",
         "Docs": "book-open",
         "Registry": "package",
+        "REST API": "code",
         "Dev Center": "compass",
         "Blog": "newspaper",
     }[label] || "list";

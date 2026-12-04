@@ -147,11 +147,9 @@ $sitenav-offset: calc($sitenav-height + 16px);
     @import "api-nodejs";
     @import "api-python";
     @import "api-symbol";
-    @import "awards";
     @import "marketing/automation-api";
     @import "benefits";
     @import "blog";
-    @import "breadcrumb";
 
     // Shared design-system primitives (theme/src/scss/shared/). Reuse these —
     // the `.btn`, `.card`, and `.badge` systems — before rolling your own
@@ -167,8 +165,10 @@ $sitenav-offset: calc($sitenav-height + 16px);
     @import "container";
     @import "copy-button";
     @import "docs/docs-main";
-    @import "docs/main-nav";
-    @import "docs/docs-home";
+    @import "docs/prose";
+    @import "docs/code-blocks";
+    @import "docs/versioned-archive";
+    @import "docs/cards";
     @import "customer-logo";
     @import "marketing/developer-advocates";
     @import "docs/footer";
@@ -188,17 +188,14 @@ $sitenav-offset: calc($sitenav-height + 16px);
     @import "notes";
     @import "github-card";
     @import "neo-card";
-    @import "docs/packages";
     @import "marketing/product";
     @import "responsive-video";
     @import "marketing/pulumi-up";
-    @import "search";
     @import "section-nav";
     // NOTE: marketing/shape-backgrounds intentionally removed
     @import "marketing/signup";
     @import "marketing/workshop-signup";
     @import "marketing/slot-machine";
-    @import "docs/registry";
     @import "tables";
     @import "tiles";
     @import "toggle";
@@ -209,7 +206,6 @@ $sitenav-offset: calc($sitenav-height + 16px);
     @import "components/choosable";
     @import "components/docs-nav";
     @import "components/filter-select";
-    @import "components/greenhouse-jobs-list";
     @import "components/install";
     @import "components/resource-links";
     @import "components/examples";
@@ -304,11 +300,6 @@ $sitenav-offset: calc($sitenav-height + 16px);
             @apply sticky self-start overflow-y-auto;
             max-height: 90vh;
             top: $sitenav-offset;
-
-            // Registry's nav isn't sticky, so we don't need to position sidebars in relation to it.
-            .section-registry & {
-                @apply top-8;
-            }
         }
     }
 

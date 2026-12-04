@@ -155,15 +155,10 @@ items:
             icon: briefcase
             track: header-company-careers
           - label: Newsroom
-            href: /about/newsroom/
+            href: /newsroom/
             description: Pulumi in the news
             icon: newspaper
             track: header-company-newsroom
-          - label: Awards
-            href: /awards/
-            description: Recognition from press and analysts
-            icon: trophy
-            track: header-company-awards
 
 cta:
   contact:    { label: Contact us,    href: "/contact/", track: header-contact }

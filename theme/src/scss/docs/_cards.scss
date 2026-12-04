@@ -1,0 +1,12 @@
+// Matches marketing-web's Card (packages/ui/src/components/card.tsx) and the Dev Center tile card.
+.docs-card {
+    @apply flex flex-col gap-3 rounded-lg border border-border bg-card p-6 text-sm text-card-foreground no-underline transition-colors hover:border-gray-400 dark:hover:border-gray-600;
+}
+
+.docs-card-title {
+    @apply m-0 font-display text-base leading-snug font-semibold tracking-tight text-foreground md:text-lg;
+}
+
+.docs-card-description {
+    @apply m-0 text-sm leading-relaxed text-pretty text-muted-foreground;
+}

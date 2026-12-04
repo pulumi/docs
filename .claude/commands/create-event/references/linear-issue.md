@@ -1,6 +1,6 @@
 # Linear tracking issue reference — Marketing team
 
-Contents: where it lives · find before you create · title and fields · description blueprint · promotion sub-issues · form IDs · Deliverables intake · lifecycle updates · going live · Notion schedule row · Luma (optional) · tool access and fallbacks.
+Contents: where it lives · find before you create · title and fields · description blueprint · promotion sub-issues · form IDs · Deliverables intake · lifecycle updates · going live · Notion schedule row · Luma event · tool access and fallbacks.
 
 Every Pulumi-hosted workshop or webinar is tracked by a **parent issue in Linear** with a promotion checklist as sub-issues. That issue replaces the old GitHub tracking issue in `pulumi/marketing`, which this skill no longer creates. The reference blueprint is [MA-1045](https://linear.app/pulumi/issue/MA-1045/2026-10-22-give-your-coding-agent-an-elastic-memory-engin); copy its shape rather than inventing a new one.
 
@@ -158,7 +158,7 @@ The tracking issue is the team's view of progress, so keep it current at each mi
 Run this when the docs PR has merged: on a rerun of `/create-event <MA-n>` in update mode, with `--go-live`, or when the user says the page is live. Every step is idempotent, so skip the ones that are already done.
 
 1. **Check, don't assume.** `gh pr view <n> --json state,mergedAt` must say `MERGED`, and `https://www.pulumi.com/events/<slug>/` must return 200. For a gated page whose event is still upcoming, the HTML must also contain the `hubspot_form_id`. Once the event has started, the page replaces the form with "This event has passed" after the next build. For a past event, check instead that the frontmatter on `master` carries the ID, and say in the report that the event already ran. If any check fails, stop and report which one; nothing below runs.
-1. **Luma**: if the event is `private`, switch it to `public` (`luma_update_event` with `visibility: public`). Interactive runs confirm first. If the Linear parent's Luma attachment title names the old visibility ("… (private)"), re-attach the same URL with the new title.
+1. **Luma**: if the event is `private`, switch it to `public` and set the cover in the same call (`luma_update_event` with `visibility: public` and `cover_image_url: https://www.pulumi.com/images/generated/events/<slug>/index.square.png`; check the URL returns 200 first). Interactive runs confirm first. A Pulumi-hosted workshop or webinar with no Luma event at all (and no `--no-luma`) gets one now, per §Luma event, created public. If the Linear parent's Luma attachment title names the old visibility ("… (private)"), re-attach the same URL with the new title.
 1. **Notion**: set the schedule row's `Live?` to `Yes` and update its links (§Notion schedule row).
 1. **"Workshop link on /events page"**: mark it `Done`, attach the live URL as a link, and comment with the URL and the Luma link.
 1. **"HubSpot form and Lists" and "SF campaign …"**: mark each `Done` when the page on `master` carries its ID (and, for an upcoming event, the live HTML renders the form), with a one-line comment naming the ID. Leave them open if the page doesn't have the ID.
@@ -174,20 +174,18 @@ Every workshop has a row in the Notion **Workshops & Webinars Schedule** data so
 - At go-live, set `Live?` to `Yes` and update the same lines: the live event URL instead of "draft", and Luma's new visibility.
 - Dry-run or no Notion tools: put the intended edits in `linear-preview.md`.
 
-## Luma (optional)
+## Luma event
 
-## Luma (optional)
-
-Create a Luma event only when the user asks. Use the `pulumi-events` MCP server (`luma_create_event`):
+Every Pulumi-hosted workshop and webinar gets a public Luma event: marketing's registration segments count Luma sign-ups, and every recent workshop has one (for example [luma.com/pulumi-iuvr](https://luma.com/pulumi-iuvr) for "Onboarding Your First Non-Human Platform Engineer"). So `luma.create` defaults to `true` for `event_type` `workshop` and `webinar` without an `event_url`, and to `false` for `talk`, partner-hosted events, and hosted-elsewhere stubs. `--no-luma` opts out; `--luma` forces one for the other types. Use the `pulumi-events` MCP server (`luma_create_event`):
 
 - **Check for a duplicate first, properly.** `luma_list_events` returns the oldest events first, so a capped `limit` (such as 30) misses recent ones. Call it with no `limit` and match on the name and the start date. Also look for a Luma link already attached to the Linear parent or on the Notion row; that's the fastest way to find the event.
 - Set `visibility: private` until the event page is live, then switch it to `public` at go-live (§Going live).
-- Attach the Luma URL to the Linear parent as soon as the event exists, so later runs can find it without a search.
+- Attach the Luma URL to the Linear parent as soon as the event exists, so later runs can find it without a search, and record it with its visibility in the Notion row's **Tracking and links** section.
 - Name it with the Linear title's capitalization, without the date or presenter.
 - Use the event's timezone, and convert `start_at`/`end_at` to UTC.
-- For the description, use the abstract and learn bullets plus a `**Presenter:**` line.
-- The cover is the 1080×1080 card (`meta-square-large.png`). The server can't read local files, so push the bundle first and pass the `raw.githubusercontent.com/pulumi/docs/<commit-sha>/…` URL as `cover_image_url`.
-- Leave `meeting_url` empty unless the user gives one or the Riverside sub-issue has the studio link.
+- Description: mirror the existing events (pulumi-iuvr is the reference). The abstract paragraphs, then `**Join us to learn:**` with the learn bullets as a list, then `**Presenters:** Name, Role, Company · Name, Role, Company` (singular `**Presenter:**` for one).
+- `meeting_url`: the Riverside studio link (`https://riverside.com/w/pulumis-studio/<riverside-slug>`) when the "Riverside invite w/ presenter links" sub-issue or the Riverside webinar has it. Otherwise leave it empty and say so in the Linear comment. Never invent it.
+- **Cover image**: the remote Luma server can't read local files, so set the cover at go-live. The live page's generated square card, `https://www.pulumi.com/images/generated/events/<slug>/index.square.png`, is a public URL it can fetch; pass it as `cover_image_url` in the same `luma_update_event` that flips visibility. Only when the bundle commits its own `meta-square-large.png` can you set the cover at creation, from the pushed commit's `raw.githubusercontent.com/pulumi/docs/<commit-sha>/…` URL.
 
 ## Tool access and fallbacks
 

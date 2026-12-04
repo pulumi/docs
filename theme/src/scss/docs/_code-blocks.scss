@@ -1,0 +1,22 @@
+// Matches marketing-web's Expressive Code skin (packages/markdown/src/styles/markdown.css).
+:where(body.section-docs) {
+    pre {
+        @apply rounded-lg text-[0.875rem] leading-[1.7];
+    }
+
+    div.highlight .copy-button-container {
+        @apply top-2 right-2 rounded-md hover:bg-transparent;
+    }
+
+    div.highlight .copy-button {
+        @apply size-7 justify-center rounded-md p-0 text-muted-foreground transition-colors hover:text-foreground;
+
+        &:hover {
+            background-color: var(--chrome-border);
+        }
+
+        svg {
+            @apply size-4;
+        }
+    }
+}

@@ -35,6 +35,14 @@ scopes:
       note: Opening resolves the environment's values, including decrypted secrets and dynamically generated credentials. Changing its definition requires `environment:write`.
 
   global:
+    "agent_automations:read":
+      note: Also grants viewing access to the tasks these automations start. See [teammate access](/docs/ai/agents/permissions/#give-teammates-access).
+    "agent_automations:update":
+      note: Also grants replying to and approving the tasks these automations start, together with `agent_task:create`.
+    "agent_definitions:create":
+      note: See [Create an agent](/docs/ai/agents/configure/).
+    "agent_task:create":
+      note: Required to start a Neo task from the console, the API, Slack, a pull request, or a schedule, and to reply to, approve, or cancel a task. It also gates Neo explanations of previews and failed updates in the CLI and on pull requests. The `Standard` permission set includes this scope, so build a read-only role on `Read Only`, not `Standard`.
     "agent_pool:create":
       note: Agent pools are [customer-managed runner](/docs/administration/concepts/customer-managed-runners/) pools, which run deployments, Discovery scans, and audit policy evaluations on infrastructure you host.
     # pulumi/pulumi-service#52195: "Change organization backend" doesn't say what the backend is.
@@ -58,4 +66,4 @@ permission_sets:
   # insights_account:create.
   org-settings-standard:
     description: Member-level organization access. Everything `Read Only` allows, plus creating environments and using deployments, integrations, services, and resources. Excludes billing and member or organization admin settings.
-    note: Whether members can create stacks, teams, and cloud accounts is governed by the organization-wide capability settings, not this permission set.
+    note: Whether members can create stacks, teams, and cloud accounts is governed by the organization-wide capability settings, not this permission set. It also grants `agent_task:create`, which lets the holder start Neo tasks, the four `agent_automations` scopes, and `agent_definitions:create`. Build a read-only role on `Read Only`, not `Standard`.

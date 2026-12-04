@@ -1,126 +1,174 @@
 @import "../../node_modules/@algolia/autocomplete-theme-classic/dist/theme.min.css";
 
-// CSS variables exposed by the Autocomplete classic theme.
-// https://www.algolia.com/doc/ui-libraries/autocomplete/api-reference/autocomplete-theme-classic
-// TODO: Replace hardcoded RGB values below with references to theme color tokens
-// once Tailwind v4's theme() function supports extracting RGB channels.
+// Matches marketing-web's ⌘K palette (packages/ui/src/components/search-palette.tsx).
 :root {
     --aa-base-unit: 14;
-    --aa-primary-color-rgb: 90,48,197; // violet-700 (#5a30c5) — on-brand input focus ring
     --aa-font-family: theme(fontFamily.body);
     --aa-input-icon-size: 16px;
-    --aa-icon-color-rgb: 153,151,160; // gray-500 (#9997a0) — gray search icon in both modes
-    --aa-input-border-color-rgb: 190,191,201; // gray-500 (#bebfc9)
-    --aa-input-border-color-alpha: 1;
-    --aa-selected-color-rgb: 237,239,251; // blue-100 (#edeffb)
-    --aa-selected-color-alpha: 0.9;
-    --aa-description-highlight-background-color-rgb: 219,222,247; // blue-200 (#dbdef7)
-    --aa-description-highlight-background-color-alpha: 0;
-    --aa-search-input-height: 42px;
+    --aa-icon-size: 16px;
+    --aa-search-input-height: 40px;
+    --aa-detached-modal-max-width: 820px; // Wide enough for all six result tabs.
+    --aa-detached-modal-max-height: min(60vh, 32rem);
+    --aa-overlay-color-rgb: 0, 0, 0;
+    --aa-overlay-color-alpha: 0.1;
 }
 
-// Use our standard rounding for the button and the modal.
-.aa-Form, .aa-DetachedSearchButton {
-    @apply rounded;
+.aa-DetachedSearchButton {
+    @include form-control-base;
+    @apply flex w-64 cursor-pointer items-center gap-2 border-input bg-background text-muted-foreground;
+
+    &:focus,
+    &:focus-visible {
+        @apply border-ring;
+        box-shadow: inset 0 0 0 2px var(--input-ring), var(--form-resting-shadow, none);
+    }
+
+    @apply max-md:size-9 max-md:justify-center max-md:p-0;
 }
 
+.aa-DetachedSearchButtonIcon {
+    @apply h-auto w-auto text-muted-foreground;
 
-// The container of the modal, including search-box and results panel.
+    svg {
+        @apply size-4;
+    }
+}
+
+.aa-DetachedSearchButtonPlaceholder,
+.aa-DetachedSearchButtonQuery {
+    @apply flex-1 text-left max-md:hidden;
+}
+
+.aa-DetachedSearchButtonQuery {
+    @apply text-foreground;
+}
+
+.aa-ShortcutHint {
+    @apply ml-auto inline-flex items-center gap-1 max-md:hidden;
+}
+
+.aa-ShortcutHint kbd,
+.aa-SourceFooter kbd {
+    @apply pointer-events-none inline-flex h-5 min-w-5 items-center justify-center rounded-sm bg-muted px-1 font-body text-xs font-medium text-muted-foreground select-none;
+}
+
+.aa-DetachedOverlay {
+    @apply supports-[backdrop-filter]:backdrop-blur-xs;
+}
+
+.aa-DetachedContainer {
+    @apply bg-popover text-popover-foreground;
+}
+
+.aa-DetachedContainer--modal {
+    @apply top-[12vh] overflow-hidden rounded-xl border border-border shadow-lg;
+}
+
 .aa-DetachedFormContainer {
-    @apply border-transparent;
+    @apply items-center gap-2 border-b border-border p-2 text-popover-foreground;
 }
 
-.aa-Panel {
-    @apply relative;
+.aa-Form {
+    @include form-control-base;
+    @include form-control-lg;
+    @apply flex items-center border-input bg-background px-0;
+
+    &:focus-within {
+        @apply border-ring;
+        box-shadow: inset 0 0 0 2px var(--input-ring), var(--form-resting-shadow, none);
+    }
 }
 
-// The container of a data source. (In our panel, we only have one.)
+.aa-Input {
+    @apply h-10 text-base text-foreground placeholder:text-muted-foreground md:text-sm;
+}
+
+.aa-Label svg,
+.aa-LoadingIndicator svg {
+    @apply text-muted-foreground;
+}
+
+.aa-ClearButton {
+    @apply text-muted-foreground hover:text-foreground focus:text-foreground;
+}
+
+.aa-DetachedCancelButton {
+    @extend .btn;
+    @extend .btn-ghost;
+    @extend .btn-sm;
+    @apply m-0 shrink-0 text-foreground;
+
+    .aa-DetachedContainer--modal & {
+        @apply hidden;
+    }
+}
+
+.aa-DetachedContainer .aa-Panel {
+    @apply relative bg-popover text-popover-foreground;
+}
+
+// Static and unfiltered so the tab header and footer pin to .aa-Panel; padded to clear them.
 .aa-Source {
+    @apply static px-1 pt-12 pb-10;
 
-    // By default, Algolia gives this element `relative` positioning, which causes it to act as an
-    // absolute positioning container. However, because we want the header and footer to be pinned
-    // to the top and bottom of the `.aa-Panel` (this element's parent), we override this setting to
-    // give it `static` positioning instead.
-    @apply pt-12 pb-6 static;
-
-    // Similarly, we unset the `filter` property (which Algolia sets on this element when a query is
-    // running), as it implicitly turns the element into a relative-positioning container.
-    // https://stackoverflow.com/questions/52937708/why-does-applying-a-css-filter-on-the-parent-break-the-child-positioning
     .aa-Panel--stalled & {
         @apply filter-none;
     }
 }
 
-// The container of the header, which renders the tabs.
 .aa-SourceHeader {
-    @apply bg-white z-40 m-0 absolute top-0 right-0 left-0;
+    @apply absolute top-0 right-0 left-0 z-40 m-0 bg-popover;
 
-    // We need a bit more specificity here to override the defaults set by the control.
-    .aa-DetachedContainer &  {
+    .aa-DetachedContainer & {
         @apply my-0;
     }
 
-    // The list of tabs.
     ul {
-        @apply p-0 m-0 flex items-center font-normal border-b border-gray-200;
+        @apply m-0 flex items-center border-b border-border p-0 px-1 font-normal;
 
         li {
-            @apply border-b-2 border-transparent flex items-end transition-colors text-gray-700 mr-2;
+            @apply mr-1 flex items-end border-b-2 border-transparent text-muted-foreground transition-colors;
 
             button {
-                @apply px-3 py-2 flex items-center whitespace-nowrap;
+                @apply flex items-center px-2.5 py-2 text-sm whitespace-nowrap;
 
-                // The tab icon (inline sprite SVG, tinted via currentColor).
                 .tab-icon {
                     @apply mr-1.5 inline-flex items-center opacity-70;
 
                     .ph-icon {
-                        width: 1rem;
-                        height: 1rem;
+                        @apply size-4;
                     }
                 }
 
-                // The tab label (e.g., "All results").
                 .label {
-                    @apply font-semibold;
-                    font-size: 0.9em;
+                    @apply font-medium;
                 }
 
-                // The result-count badge.
                 .count {
                     @extend .badge;
                     @extend .badge-secondary;
                     @extend .badge-sm;
                     @apply ml-2;
 
-                    // When the item count is zero, don't show a background.
                     &.count-0 {
                         @apply bg-transparent;
                     }
                 }
             }
 
-            // On hover, show a faint underline.
             &:hover:not(.disabled) {
-                @apply border-violet-300;
+                @apply text-foreground;
             }
 
-            // When active, show a strong underline.
-            &.active, &.active:hover:not(.disabled) {
-                @apply text-gray-900 border-violet-600;
+            &.active,
+            &.active:hover:not(.disabled) {
+                @apply border-primary text-foreground;
 
-                button {
-                    .tab-icon {
-                        @apply opacity-100;
-                    }
-
-                    .label {
-                        @apply text-gray-900;
-                    }
+                .tab-icon {
+                    @apply opacity-100;
                 }
             }
 
-            // Make disabled tabs look disabled.
             &.disabled {
                 @apply opacity-50;
 
@@ -132,93 +180,66 @@
     }
 }
 
-// The container of an individual result item.
 .aa-Item {
-    @apply bg-gray-100/80 mb-2 px-2 relative;
+    @apply relative mb-0.5 rounded-lg bg-transparent px-2 py-2;
 
-    .result {
+    &[aria-selected="true"] {
+        @apply bg-muted;
+    }
 
-        // The breadcrumb.
-        .ancestors {
-            @apply text-xs text-gray-700 mb-2;
+    .result .container {
+        @apply flex flex-col gap-0.5 no-underline;
+    }
+
+    .ancestors {
+        @apply text-xs text-muted-foreground;
+    }
+
+    .item {
+        @apply leading-relaxed;
+
+        .title {
+            @apply inline-flex items-center pr-20 text-sm font-medium text-foreground;
+
+            .label {
+                @apply absolute top-2 right-2 inline-flex items-center rounded-sm border border-border px-1.5 py-0.5 text-xs font-normal text-muted-foreground;
+            }
         }
 
-        // The title and description.
-        .item {
-            @apply leading-relaxed;
+        .description {
+            @apply line-clamp-2 text-xs leading-relaxed text-muted-foreground;
+        }
 
-            .title {
-                @apply font-semibold text-gray-900 mb-2 inline-flex items-center;
-
-                .label {
-                    @apply absolute top-4 right-3 text-xs text-gray-700 ml-3 inline-flex items-center rounded px-1 py-0.5 font-normal border;
-
-                    &.docs {
-                        @apply border-orange-300;
-                    }
-
-                    &.registry {
-                        @apply border-yellow-300;
-                    }
-                }
-            }
-
-            .description {
-                @apply text-xs text-gray-800 leading-relaxed;
-            }
-
-            .date {
-                @apply text-gray-600 -mt-1 mb-3;
-                font-size: 0.6875rem;
-            }
+        .date {
+            @apply text-xs text-muted-foreground;
         }
     }
 
-    // The highlight indicator (i.e., the portion of item, if any, that matches the search query).
     mark {
-        @apply bg-transparent border-b border-violet-primary/50;
+        @apply bg-transparent font-semibold text-primary;
     }
 }
 
-// The container of the footer.
 .aa-SourceFooter {
-    @apply bg-white z-40 py-2 mt-2 px-2 absolute right-0 bottom-0 left-0 text-xs text-gray-600;
+    @apply absolute right-0 bottom-0 left-0 z-40 m-0 border-t border-border bg-popover px-3 py-2 text-xs text-muted-foreground;
 
     > div {
-        @apply pt-2 border-t border-gray-300 flex items-center justify-start;
+        @apply flex items-center gap-4;
 
         > span {
-            @apply mr-4;
+            @apply flex items-center gap-1.5;
         }
     }
 }
 
-// The no-results panel.
 .aa-SourceNoResults {
-    @apply flex flex-col items-center justify-center px-4 py-8;
+    @apply flex flex-col items-center justify-center px-4 py-8 text-sm text-muted-foreground;
 
     mark {
-        @apply bg-transparent font-semibold;
+        @apply bg-transparent font-semibold text-foreground;
     }
 
     p {
-        @apply my-1;
-    }
-
-    img {
-        @apply mb-4;
-    }
-}
-
-// The autocomplete button (i.e., the widget rendered by Algolia that opens the search dialog).
-.aa-Autocomplete {
-
-    // When the dialog is open, this class gets set on the `body` tag.
-    .aa-Detached & {
-
-        // Lighten the text color when the dialog is open to make it less contrasty/distracting.
-        .aa-DetachedSearchButtonQuery {
-            @apply text-gray-600;
-        }
+        @apply my-1 text-muted-foreground;
     }
 }

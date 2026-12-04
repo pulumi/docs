@@ -42,8 +42,8 @@
       "lastmod": "2026-11-21"
     },
     "AI Agents": {
-      "hash": "15db67efefd7d12da741feb54b44090a65274c83edc27a521a5afe062ce53882",
-      "lastmod": "2026-11-17"
+      "hash": "f581c332465eb54cc9d04d60923becb1d25e3131c0367d969798e114d0b5d933",
+      "lastmod": "2026-12-04"
     },
     "AccessTokens": {
       "hash": "42164ae8f650d13b2914abe93aab30d61ddd51160d937dd7ae946d9c59f432e2",
@@ -92,8 +92,8 @@
       "lastmod": "2026-08-25"
     },
     "Neo": {
-      "hash": "a94f26b8992b12e19f3d75633d3f160168101630ca556abd5fe9ef89a2d5a24e",
-      "lastmod": "2026-10-31"
+      "hash": "d41646d47e2a48c3b297e08086f5ad31a2d2f9bde7cf9d7a813ac7888d51b3d5",
+      "lastmod": "2026-12-04"
     },
     "OAuthTokenExchange": {
       "hash": "c38b243b0f25e563b19f0762ef1b2c54d5e3e2bcdac3d85fb84e142d83fca5cc",
@@ -175,8 +175,8 @@
       "lastmod": "2026-09-15"
     },
     "VCS Integrations": {
-      "hash": "2b478b021eb18a0ee8b97554efd6a5ad96c085e2389329431dc033e59e647549",
-      "lastmod": "2026-11-19"
+      "hash": "ed0caf8080c6420f34d0b8ea71ae6a1adbe2b90699f6a72fa0ea7eaa35472b8e",
+      "lastmod": "2026-12-04"
     },
     "Webhooks": {
       "hash": "fda2095a9c22c0543987a16f6d43dc3ccb2535a8e163f4e38b6b119bb0c29d7d",
@@ -1417,10 +1417,12 @@
       "hash": "6db4bf099f6090ef724d9b2133f9885ebf1fc728e02ed5421b688e73b26fd76a"
     },
     "DeliveryCondition": {
-      "hash": "cc76d9f781cfcec0f5aabc920028f7a6f3a958753f44d8892a200fcf6a4b9c9c"
+      "hash": "5d4594dcf8511ca53b85b52222f80c046c764e058b4f7579e17a8040925a207f",
+      "lastmod": "2026-12-04"
     },
     "DeliveryConditionChip": {
-      "hash": "3f61d63962c6f8a51919b3dd73c162a9530401373a01ce910836641e46498fc6"
+      "hash": "1109213f9069f6f888ed99aa79d0489e1c58a740091f363920e051016cb831e4",
+      "lastmod": "2026-12-04"
     },
     "DeliveryDeployment": {
       "hash": "49e56e93cb38cdf2bd0f9df4880e4ca045fd787ddcbf8311eb2a3bdf8491ab32"
@@ -1489,13 +1491,15 @@
       "hash": "9b96690591d146370faef44fe7793e57461e97f642727407cc9585b64b45f3c3"
     },
     "DeliveryReleaseSource": {
-      "hash": "6733ba408af866a4f04b5d2b99476858c2e94f9752a571bf3f8c4fb565e3fb01"
+      "hash": "3cc9d9ff0b6b3ebcdf36d330ccaf34683ffb84bc5c9704b060bb1028cae4878a",
+      "lastmod": "2026-12-04"
     },
     "DeliveryRollout": {
       "hash": "bfce7d9c7698d48d9083b42ca128223d5fefb7245425be12c0a307839634ac45"
     },
     "DeliveryRuleNode": {
-      "hash": "7ed445dff46dbe6a1ea3920ea34b4347ff0ce6384cbfa3bddb6ac3de3abd60f8"
+      "hash": "66d16458e865ed99fc3472e5eef43685d58c76d10a6abc3ca43b021ad5a22e1e",
+      "lastmod": "2026-12-04"
     },
     "DeliveryRun": {
       "hash": "8a3fa829bfcdc10eb0607de2c16f2d28894e534b7aedd72a33ab6bb0903f1e45"
@@ -1519,7 +1523,8 @@
       "hash": "3afb869c1867f2583bbb4077f18ae14e7c8d7fd9b66b1c0c3857278f28c31045"
     },
     "DeliverySourceRef": {
-      "hash": "4b5b1230ffc5023529fc83f31ce04b37d4d2166b6efbefb178b8df370ad42a6c"
+      "hash": "81d14db4d7182efa7fa088d1b7e31a010e667661df22256f2ca4aa5058fe3938",
+      "lastmod": "2026-12-04"
     },
     "DeliveryStackRef": {
       "hash": "5b098ae5c68fe280e9bfff9b768166e18105046db336b452f6a00ebf8fcbb083"
@@ -1541,7 +1546,8 @@
       "lastmod": "2026-11-21"
     },
     "DeliveryStatus": {
-      "hash": "409779c2f2a3a832d45ee0eace4ae34aa1c1325efb423586e4e781d842e4e92a"
+      "hash": "482ae50a925c7a0da3111b2b7dc24a6e96867e34eba4e231ccc6d7c278b2ee6e",
+      "lastmod": "2026-12-04"
     },
     "DeliverySummary": {
       "hash": "4d6cc6d82cc2e320340e3d8712fe6ecabe6e797632ac7c42752ad1b330c7d14a"
@@ -2056,16 +2062,16 @@
       "lastmod": "2026-09-15"
     },
     "GitLabIntegrationDetails": {
-      "hash": "f9899fc323e00c8629097ec630b28d28bf56a5d9cbd6f6f5e439a80142e39096",
-      "lastmod": "2026-09-15"
+      "hash": "66e0606a3db7e949d6d9eebf35dc4941aa49bc5c186697afe45bd762f13dc3ad",
+      "lastmod": "2026-12-04"
     },
     "GitLabSettingsRequest": {
       "hash": "d82d6e5a7af5b660e3da77ce56c1999a871faf7d6f153ef349f4e9715bb3b8ca",
       "lastmod": "2026-05-13"
     },
     "GitLabSetupRequest": {
-      "hash": "eb20058f3b7ebaf28f1c098c805f258d03ea841de3ab765d8d57fa22369db66e",
-      "lastmod": "2026-05-13"
+      "hash": "5ed9ff59857960b260875cb9f031db3cbf0bd9080df8c6ca5a3d6939e31a516e",
+      "lastmod": "2026-12-04"
     },
     "GraphAggregateMetric": {
       "hash": "753fc90b537f1e4c3f78d201e58fcd10cb2c93248923e30d19b585373bfcdb15",
@@ -2677,8 +2683,8 @@
       "lastmod": "2026-10-29"
     },
     "OrganizationFeatures": {
-      "hash": "27334a23c0d6fe360c8319d6ef6e56e3f7dd29eff384e9810a506d681b20d51b",
-      "lastmod": "2026-11-21"
+      "hash": "b559e1cdef815455cdf23ab7eaab779e2c9238239f4a0a620112953838cb6159",
+      "lastmod": "2026-12-04"
     },
     "OrganizationMember": {
       "hash": "63580abab554fb9a2782c1471b6ebafc55c5d78f3cb323452095db640a968fef",
@@ -3607,8 +3613,8 @@
       "hash": "74a0092584a66fce1199ed27f4897a5024381d713ac3776ace8b7586f4dbb31a"
     },
     "VCSIntegrationSummary": {
-      "hash": "485bc750990e8c1562eb9198405650ccb44dc94dc78d6be5680b455bdb4b75de",
-      "lastmod": "2026-11-19"
+      "hash": "739e4b40d55862d1ed886970f98363073f0945a58b76e0864d282f2ccaf86d48",
+      "lastmod": "2026-12-04"
     },
     "VCSRepo": {
       "hash": "e1aba8c1d0ea96d4decd5c56dad3d8f43501c676401fc95e90d7c6139f3edd1e",

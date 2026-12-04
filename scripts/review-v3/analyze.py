@@ -57,8 +57,9 @@ review and the author can answer it, `waiting_on_author: true` with every
 decision button removed — it is the author's turn, and the board groups
 those rows the way it groups handed-off ones. The approver's own approval
 does the same on a human-authored PR (`approved:<date>`): `--stamp`
-approves those without merging, so with no push since, the merge is the
-author's move, not the approver's. My own PR (`author:self`)
+approves those without merging, so the merge is the author's move, not
+the approver's -- pushes since included, since the Sentinel gates them;
+only a dismissed approval brings the row back. My own PR (`author:self`)
 gets no stamp or send-back either, since GitHub rejects both (422); it
 routes to the lane team and points at `/address-review`.
 
@@ -86,6 +87,7 @@ _HERE = Path(__file__).resolve().parent
 _REPO_ROOT = _HERE.parent.parent
 sys.path.insert(0, str(_HERE))
 import act  # noqa: E402  (push policy, so the board and the act layer can't disagree)
+import collect  # noqa: E402
 import pr_review_config  # noqa: E402
 import routing  # noqa: E402
 import sentinel  # noqa: E402
@@ -137,13 +139,13 @@ REASON_CODES = {
     "risk": "risk tier from the diff shape (typo/minor/standard/major/infra)",
     "scrutiny": "heightened content scrutiny (AI-suspect) — caps at judge",
     "ai-suspect": "which AI-suspect signal fired",
-    "review": "pinned review status when not CURRENT (stale/absent/in-progress/error/triage-prose); base-merged: the head moved only by merging the base, so the reviewed diff still stands; unreadable:<why>: the review did not arrive whole (a missing page of a split review, or a tally declaring more findings than parsed) — blocked, never judge; parse-confidence:low: it parsed into no findings and nothing corroborates that; waived: `review:waived` is on the PR, so a stale, errored, running or missing review no longer blocks the row (it is judge at best, never stamp; open 🚨 rows and an unreadable review still block)",
+    "review": "pinned review status when not CURRENT (stale/absent/in-progress/error/triage-prose); base-merged: the head moved only by merging the base, so the reviewed diff still stands; unreadable:<why>: the review did not arrive whole (a missing page of a split review, or a tally declaring more findings than parsed) — blocked, never judge; parse-confidence:low: it parsed into no findings and nothing corroborates that; sentinel-red: the Sentinel's review gate is red at this head (e.g. it did not accept a review:trivial skip) — blocked, with the remedy the gate names, since no approval clears it; waived: `review:waived` is on the PR, so a stale, errored, running or missing review no longer blocks the row (it is judge at best, never stamp; open 🚨 rows and an unreadable review still block)",
     "label": "the review:* state label; `card-clean`: the label lags a base merge, but the card itself says nothing blocks, so it stands in for review:no-blockers",
     "warnings": "⚠️ reviewer-check rows still open on the brief (legacy: low-confidence)",
     "outstanding": "🚨/❓ rows still open on the author card",
     "sent-back": "the approver's own changes-requested review, by date; not a blocker (the approval supersedes it). With no push since, the row waits on the author",
-    "approved": "the approver's own approval, by date. On a human-authored PR with no push since, the row waits on the author to merge",
-    "approved-by-owner": "<logins>:<date>: a member of every owning lane team approved the live head. On a human-authored PR the row waits on the author to merge",
+    "approved": "the approver's own approval, by date, still standing on GitHub (not dismissed). On a human-authored PR the row waits on the author to merge, pushes since included",
+    "approved-by-owner": "<logins>:<date>: a member of every owning lane team approved, and GitHub still counts it (not dismissed). On a human-authored PR the row waits on the author to merge",
     "unblock": "refused:<why>: act.py will not push to this head (dependabot, a generated-docs regen, a fork), so the conflict is the author's to resolve",
     "stances": "the brief lists editorial stances (blocks only with --strict-stances)",
     "mergeable": "GitHub mergeable_state when not clean/blocked",
@@ -626,8 +628,9 @@ def own_approval(pr: dict, approver: str | None) -> dict | None:
     """The approver's own approval, when it is their latest review on the
     PR: the same `{at, by, commit_id, head_moved}` shape as `own_send_back`.
     A human-authored PR that `--stamp` approved without merging stays open
-    for its author to merge; with no push since, there is nothing left for
-    the approver to decide, so the row waits on the author."""
+    for its author to merge, so the row waits on the author -- pushes since
+    included. The approval is the human blessing; what lands after it is the
+    Sentinel's to gate, and only a dismissal hands the row back."""
     latest = _own_latest_review(pr, approver)
     if not latest or latest.get("state") != "APPROVED":
         return None
@@ -637,15 +640,15 @@ def own_approval(pr: dict, approver: str | None) -> dict | None:
 def owner_approval(pr: dict, lanes: dict, ctx: dict) -> dict | None:
     """Someone else's approval that settles every lane this PR touches:
     `{by: [logins], at: YYYY-MM-DD}`, or None. Each owning team needs an
-    approval, as the reviewer's latest word and left on the live head, from
-    one of its members (`team_approvers`, collected per approving login).
+    approval, as the reviewer's latest word and not dismissed, from one of
+    its members (`team_approvers`, collected per approving login).
 
     GitHub clears the team's review request when a member reviews for it,
     which used to bring an approved PR back as a route row asking that same
-    team to review it again. The approval is the hand-off record instead:
-    a push puts the row back, since the approval no longer describes it. A
-    review with no `commit_id` (an older collect) or a membership the token
-    couldn't read never counts, so the row stays on the board on a guess."""
+    team to review it again. The approval is the hand-off record instead,
+    and it holds across pushes for as long as GitHub counts it: a dismissal
+    puts the row back. A membership the token couldn't read never counts,
+    so the row stays on the board on a guess."""
     members = ctx.get("team_approvers") or {}
     head = (pr.get("head") or {}).get("sha") or ""
     me = norm_login(ctx.get("approver")) if ctx.get("approver") else ""
@@ -654,11 +657,11 @@ def owner_approval(pr: dict, lanes: dict, ctx: dict) -> dict | None:
         return None
     latest: dict[str, dict] = {}
     for r in sorted(pr.get("reviews") or [], key=lambda r: r.get("submitted_at") or ""):
-        if (r.get("user_type") or "") == "Bot" or r.get("state") in ("COMMENTED", "PENDING", "DISMISSED"):
+        if (r.get("user_type") or "") == "Bot" or r.get("state") in ("COMMENTED", "PENDING"):
             continue
         latest[r["user"]] = r
     approvals = [r for u, r in latest.items()
-                 if r.get("state") == "APPROVED" and norm_login(u) != me and r.get("commit_id") == head]
+                 if r.get("state") == "APPROVED" and norm_login(u) != me]
     by: list[str] = []
     when: list[str] = []
     for team in sorted(teams):
@@ -847,16 +850,18 @@ def analyze_pr(pr: dict, ctx: dict) -> None:
         reasons.append(f"sent-back:{sent['at']}")
         waiting = revisable and not author_self and not sent["head_moved"]
     # -- my own approval. A human author merges their own PR, so once I have
-    # approved this head the next move is theirs. A bot row is different:
+    # approved it the next move is theirs, whatever they push afterwards:
+    # the Sentinel gates post-approval changes, and only a dismissal hands
+    # the row back to me. A bot row is different:
     # act.py merges those, so an approved-but-open bot row is still mine.
     approved = own_approval(pr, ctx.get("approver"))
     pr["approved"] = approved
     if approved:
         reasons.append(f"approved:{approved['at']}")
-        if author.get("type") != "bot" and not author_self and not approved["head_moved"]:
+        if author.get("type") != "bot" and not author_self:
             waiting = True
     # -- the lane team's approval. Same rule as mine: a human author merges
-    # what the owning team approved, so the row is theirs until a push.
+    # what the owning team approved, so the row is theirs until a dismissal.
     if author.get("type") != "bot" and not author_self:
         owned = owner_approval(pr, lanes, ctx)
         if owned:
@@ -923,6 +928,20 @@ def analyze_pr(pr: dict, ctx: dict) -> None:
         # No review ran (trivial / frontmatter-only / draft / bot skip);
         # a full one is a side action the approver can ask for.
         add_action({"id": "rerun", "label": "run a full review", "cmd": f"--rerun {n}"})
+    # The Sentinel's review gate is the merge gate's own word on the review,
+    # and a red one is not cleared by an approval (collect.sentinel_review_red).
+    # The states above already block and carry their remedy; this catches the
+    # rest -- a skip label the Sentinel didn't accept, chiefly -- so the row
+    # is blocked with the remedy the gate names instead of offering a merge
+    # that can only time out.
+    gate_red = collect.sentinel_review_red(pr.get("sentinel"))
+    if gate_red is not None and status not in ("STALE", "ERROR", "IN_PROGRESS"):
+        gate_fail("review:sentinel-red")
+        review_block("review:sentinel-red")
+        if "/update-review" in gate_red:
+            add_action({"id": "refresh", "label": "refresh review", "cmd": f"--refresh {n}"})
+        elif "/new-review" in gate_red:
+            add_action({"id": "rerun", "label": "run the review the Sentinel needs", "cmd": f"--rerun {n}"})
     # A review nobody could read whole is not a review, and a row carrying
     # one must never be a `judge` row: `--force` would then merge over the
     # findings that never arrived. Two ways to know: GitHub did not return a

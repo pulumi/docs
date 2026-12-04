@@ -14,7 +14,7 @@ Connect Azure so an agent can use the Azure CLI with credentials stored in [Pulu
 
 ## Choose the service principal
 
-Use a service principal with access to the Azure resources the agent needs. Assign roles at the narrowest scope that covers its work, such as a resource group. See [Choose integration permissions](/docs/ai/agents/permissions/#design-access-around-the-job) to choose which permissions to grant.
+Use a service principal with access to the Azure resources the agent needs. Assign roles at the narrowest scope that covers its work, such as a resource group. See [Choose integration permissions](/docs/ai/agents/permissions/#scope-credentials-for-connected-tools) to choose which permissions to grant.
 
 ## Prepare an ESC environment
 
