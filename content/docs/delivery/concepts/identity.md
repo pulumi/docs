@@ -1,6 +1,6 @@
 ---
 title_tag: Pulumi Delivery pipeline identity
-meta_desc: Learn which identity a Pulumi Delivery pipeline runs as, what it can access, and how to run a pipeline as your own service principal or as a team.
+meta_desc: Learn which identity a Pulumi Delivery pipeline, stage, job, or stack runs as, what it can access, and how to run it as your own service principal or a team.
 title: Pipeline identity
 h1: Pipeline identity
 menu:
@@ -11,7 +11,7 @@ menu:
 aliases: []
 ---
 
-Every Pulumi Delivery pipeline runs as one identity in Pulumi Cloud. Each stack update, job, and pass of a run acts with that identity's permissions, no matter who or what started the run. The person who starts a run, approves a gate, or pushes a commit doesn't lend the run their own access.
+Every Pulumi Delivery pipeline runs as an identity in Pulumi Cloud. Each stack update, job, and pass of a run acts with the permissions of the identity it runs as, no matter who or what started the run. That's the pipeline's identity, unless a stage, a job, or a stack in a `Stacks` resource [names another one](#running-a-stage-job-or-stack-as-another-identity). The person who starts a run, approves a gate, or pushes a commit doesn't lend the run their own access.
 
 A pipeline runs as one of these:
 
@@ -24,7 +24,7 @@ A pipeline runs as one of these:
 
 ## The Free edition
 
-An organization on the Free edition has a single member, its admin, so its pipelines run as that admin, with the admin's access. There's nothing to set up: no service principal is created, there's no **Identities** tab, and the program can't set `servicePrincipal`.
+An organization on the Free edition has a single member, its admin, so its pipelines run as that admin, with the access of the admin. There's nothing to set up: no service principal is created, there's no **Identities** tab, and the program can't set `servicePrincipal` on a pipeline, a stage, a job, or a stack.
 
 Moving between editions changes what a pipeline runs as:
 
@@ -257,9 +257,306 @@ In an organization on the permissive [permission mode](/docs/administration/conc
 
 If the team is deleted, the pipeline's work fails until you name another identity and register again.
 
+## Running a stage, job, or stack as another identity
+
+A `Stage`, a `Job`, and each stack in a `Stacks` resource take the same `servicePrincipal` input as a `Pipeline`, with `userId` for a service principal you manage or `teamName` for a team. Use it when parts of a pipeline need different access, for example a production stage that only a production team can deploy.
+
+A stack update or job runs as the first identity it finds:
+
+1. The identity that the `Job`, or the stack's entry in its `Stacks` resource, names.
+1. The identity that its `Stage` names.
+1. The identity of the pipeline.
+
+In this example, the stacks and jobs of the `prod` stage run as the `platform-prod` team, except the `billing` stack and the `migrate` job, which run as service principals you manage:
+
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+
+{{% choosable language typescript %}}
+
+```typescript
+const prod = new delivery.Stage("prod", {
+    pipeline,
+    from: [staging],
+    servicePrincipal: { teamName: "platform-prod" },
+});
+
+new delivery.Stacks("prod", {
+    stage: prod,
+    stacks: {
+        api: { stack: "api/prod", source: repo, directory: "api" },
+        billing: {
+            stack: "billing/prod",
+            source: repo,
+            directory: "billing",
+            servicePrincipal: { userId: "service-principal:0b6f1c2e-5d3a-4f7b-9c1d-2e8a7b6c5d4f" },
+        },
+    },
+});
+
+new delivery.Job("migrate", {
+    stage: prod,
+    source: repo,
+    directory: "db",
+    command: "sh migrate.sh",
+    servicePrincipal: { userId: "service-principal:7a2d9e4b-1c6f-4e8a-b3d5-9f0c2a7e6b1d" },
+});
+```
+
+{{% /choosable %}}
+{{% choosable language python %}}
+
+```python
+prod = delivery.Stage(
+    "prod",
+    pipeline=pipeline,
+    from_=[staging],
+    service_principal={"team_name": "platform-prod"},
+)
+
+delivery.Stacks(
+    "prod",
+    stage=prod,
+    stacks={
+        "api": {"stack": "api/prod", "source": repo, "directory": "api"},
+        "billing": {
+            "stack": "billing/prod",
+            "source": repo,
+            "directory": "billing",
+            "service_principal": {"user_id": "service-principal:0b6f1c2e-5d3a-4f7b-9c1d-2e8a7b6c5d4f"},
+        },
+    },
+)
+
+delivery.Job(
+    "migrate",
+    stage=prod,
+    source=repo,
+    directory="db",
+    command="sh migrate.sh",
+    service_principal={"user_id": "service-principal:7a2d9e4b-1c6f-4e8a-b3d5-9f0c2a7e6b1d"},
+)
+```
+
+{{% /choosable %}}
+{{% choosable language go %}}
+
+```go
+prod, err := delivery.NewStage(ctx, "prod", &delivery.StageArgs{
+	Pipeline: pipeline,
+	From:     delivery.StageArray{staging},
+	ServicePrincipal: &delivery.ServicePrincipalArgs{
+		TeamName: pulumi.String("platform-prod"),
+	},
+})
+if err != nil {
+	return err
+}
+
+_, err = delivery.NewStacks(ctx, "prod", &delivery.StacksArgs{
+	Stage: prod,
+	Stacks: delivery.StacksEntryMap{
+		"api": delivery.StacksEntryArgs{Stack: pulumi.String("api/prod"), Source: repo, Directory: pulumi.String("api")},
+		"billing": delivery.StacksEntryArgs{
+			Stack:     pulumi.String("billing/prod"),
+			Source:    repo,
+			Directory: pulumi.String("billing"),
+			ServicePrincipal: &delivery.ServicePrincipalArgs{
+				UserId: pulumi.String("service-principal:0b6f1c2e-5d3a-4f7b-9c1d-2e8a7b6c5d4f"),
+			},
+		},
+	},
+})
+if err != nil {
+	return err
+}
+
+_, err = delivery.NewJob(ctx, "migrate", &delivery.JobArgs{
+	Stage:     prod,
+	Source:    repo,
+	Directory: pulumi.String("db"),
+	Command:   pulumi.String("sh migrate.sh"),
+	ServicePrincipal: &delivery.ServicePrincipalArgs{
+		UserId: pulumi.String("service-principal:7a2d9e4b-1c6f-4e8a-b3d5-9f0c2a7e6b1d"),
+	},
+})
+if err != nil {
+	return err
+}
+```
+
+{{% /choosable %}}
+{{% choosable language csharp %}}
+
+```csharp
+var prod = new Stage("prod", new StageArgs
+{
+    Pipeline = pipeline,
+    From = { staging },
+    ServicePrincipal = new ServicePrincipalArgs { TeamName = "platform-prod" },
+});
+
+new Stacks("prod", new StacksArgs
+{
+    Stage = prod,
+    Stacks =
+    {
+        ["api"] = new StacksEntryArgs { Stack = "api/prod", Source = repo, Directory = "api" },
+        ["billing"] = new StacksEntryArgs
+        {
+            Stack = "billing/prod",
+            Source = repo,
+            Directory = "billing",
+            ServicePrincipal = new ServicePrincipalArgs
+            {
+                UserId = "service-principal:0b6f1c2e-5d3a-4f7b-9c1d-2e8a7b6c5d4f",
+            },
+        },
+    },
+});
+
+new Job("migrate", new JobArgs
+{
+    Stage = prod,
+    Source = repo,
+    Directory = "db",
+    Command = "sh migrate.sh",
+    ServicePrincipal = new ServicePrincipalArgs { UserId = "service-principal:7a2d9e4b-1c6f-4e8a-b3d5-9f0c2a7e6b1d" },
+});
+```
+
+{{% /choosable %}}
+{{% choosable language java %}}
+
+```java
+var prod = new Stage("prod", StageArgs.builder()
+    .pipeline(pipeline)
+    .from(staging)
+    .servicePrincipal(ServicePrincipalArgs.builder()
+        .teamName("platform-prod")
+        .build())
+    .build());
+
+new Stacks("prod", StacksArgs.builder()
+    .stage(prod)
+    .stacks(Map.of(
+        "api", StacksEntryArgs.builder()
+            .stack("api/prod")
+            .source(repo)
+            .directory("api")
+            .build(),
+        "billing", StacksEntryArgs.builder()
+            .stack("billing/prod")
+            .source(repo)
+            .directory("billing")
+            .servicePrincipal(ServicePrincipalArgs.builder()
+                .userId("service-principal:0b6f1c2e-5d3a-4f7b-9c1d-2e8a7b6c5d4f")
+                .build())
+            .build()))
+    .build());
+
+new Job("migrate", JobArgs.builder()
+    .stage(prod)
+    .source(repo)
+    .directory("db")
+    .command("sh migrate.sh")
+    .servicePrincipal(ServicePrincipalArgs.builder()
+        .userId("service-principal:7a2d9e4b-1c6f-4e8a-b3d5-9f0c2a7e6b1d")
+        .build())
+    .build());
+```
+
+{{% /choosable %}}
+{{% choosable language yaml %}}
+
+```yaml
+resources:
+  prod:
+    type: delivery:Stage
+    properties:
+      pipeline: ${shop}
+      from:
+        - ${staging}
+      servicePrincipal:
+        teamName: platform-prod
+  prodStacks:
+    type: delivery:Stacks
+    properties:
+      stage: ${prod}
+      stacks:
+        api:
+          stack: api/prod
+          source: ${repo}
+          directory: api
+        billing:
+          stack: billing/prod
+          source: ${repo}
+          directory: billing
+          servicePrincipal:
+            userId: service-principal:0b6f1c2e-5d3a-4f7b-9c1d-2e8a7b6c5d4f
+  migrate:
+    type: delivery:Job
+    properties:
+      stage: ${prod}
+      source: ${repo}
+      directory: db
+      command: sh migrate.sh
+      servicePrincipal:
+        userId: service-principal:7a2d9e4b-1c6f-4e8a-b3d5-9f0c2a7e6b1d
+```
+
+{{% /choosable %}}
+{{% choosable language hcl %}}
+
+```hcl
+resource "delivery_stage" "prod" {
+  pipeline = delivery_pipeline.shop
+  from     = [delivery_stage.staging]
+  service_principal = {
+    team_name = "platform-prod"
+  }
+}
+
+resource "delivery_stacks" "prod" {
+  stage = delivery_stage.prod
+  stacks = {
+    api = { stack = "api/prod", source = delivery_git_hub_source.repo, directory = "api" }
+    billing = {
+      stack     = "billing/prod"
+      source    = delivery_git_hub_source.repo
+      directory = "billing"
+      service_principal = {
+        user_id = "service-principal:0b6f1c2e-5d3a-4f7b-9c1d-2e8a7b6c5d4f"
+      }
+    }
+  }
+}
+
+resource "delivery_job" "migrate" {
+  stage     = delivery_stage.prod
+  source    = delivery_git_hub_source.repo
+  directory = "db"
+  command   = "sh migrate.sh"
+  service_principal = {
+    user_id = "service-principal:7a2d9e4b-1c6f-4e8a-b3d5-9f0c2a7e6b1d"
+  }
+}
+```
+
+{{% /choosable %}}
+
+{{< /chooser >}}
+
+Set `userId` or `teamName`, not both.
+
+When you register the pipeline, Delivery adds each service principal and team that a stage, job, or stack names to the pipeline's identities, with the [same checks](#who-can-choose-the-identity) as for the pipeline's own identity. It grants each of them the same access as it would grant the pipeline's identity: Stack Write on the pipeline stack and nothing else. Give each one access to the stacks, upstream pipelines, and environments that its stage, job, or stack uses, as you would for [a service principal you manage](#running-as-your-own-service-principal) or [a team](#running-as-a-team).
+
+A push can move a stage, a job, or a stack to any identity that's already on the pipeline's **Identities** tab, or back to the pipeline's identity. A push that names any other identity fails to register, and the pipeline keeps its previous definition until someone with enough access registers it.
+
+If an identity that a stage, job, or stack names is deleted, that work fails until you name another identity and register again. It never falls back to the identity of its stage or of the pipeline.
+
 ## Who can choose the identity
 
-You set or change what a pipeline runs as by running `pulumi delivery register` yourself, and the checks below apply to you. A push can't do it: a pushed commit that changes the identity fails until someone registers the pipeline.
+You set or change what a pipeline runs as by running `pulumi delivery register` yourself, and the checks below apply to you. A push can't do it: a pushed commit that changes the pipeline's identity, or that names a new identity on a stage, job, or stack, fails until someone registers the pipeline.
 
 To add a service principal or a team to a pipeline, you need:
 
@@ -267,13 +564,13 @@ To add a service principal or a team to a pipeline, you need:
 - Every permission the service principal or team holds, on the same stacks and environments. You can't use a pipeline to reach something you can't reach yourself.
 - For a team, permission to manage the team (the `team:update` scope).
 
-Changing the identity of a pipeline that already has one, including back to the generated service principal, also requires permission to change who has access to the pipeline stack.
+Changing the identity of a pipeline that already has one, including back to the generated service principal, also requires permission to change who has access to the pipeline stack. So does registering a change to the identity of a stage, job, or stack, including back to the identity of the pipeline.
 
 The pipeline's **Settings** > **Identities** tab lists the service principals and teams the pipeline has been registered with, and who added each one. Anyone who can update the pipeline stack can start runs as these identities, and anyone who can push to the branch that holds the pipeline program can change what those runs deploy. Protect that branch as you would the stacks the pipeline can reach.
 
 ## Credentials in stack updates and jobs
 
-Each stack update and job gets a temporary `PULUMI_ACCESS_TOKEN` that acts as the pipeline's identity, with that identity's permissions. The token is revoked when the stack update or job finishes. It can't create other access tokens, and it can't approve, cancel, or retry runs.
+Each stack update and job gets a temporary `PULUMI_ACCESS_TOKEN` that acts as the identity it runs as, with that identity's permissions. The token is revoked when the stack update or job finishes. It can't create other access tokens, and it can't approve, cancel, or retry runs.
 
 A target stack's own [deployment settings](/docs/deployments/concepts/settings/) play no part in a Delivery run, including its [**Run as**](/docs/deployments/concepts/settings/pulumi-cloud-role/) setting.
 
