@@ -75,10 +75,7 @@ Whoever creates a stack is automatically granted the Stack Admin permission set 
 
 Like every other grant, a creator grant is additive, so no role or organization-wide setting suppresses it. This matters most for automation: a long-lived machine token accumulates a creator grant on every stack it has ever created, so its standing access grows well beyond what its assigned role suggests. For automation that creates stacks, have the run remove the grant or transfer stack ownership to a break-glass user or team once the stack exists, so the token keeps only the access its role provides.
 
-To change a creator grant after the fact:
-
-- **Remove the grant**: open the stack, select the **Access** tab, and delete the automatically added Stack Admin entry.
-- **Change the owner**: from the stack's details page, under **Access** > **Settings** > **Change owner**.
+To change a creator grant after the fact, open the stack, go to **Settings** > **Access**, and select **Reassign** on the **Owner** row to transfer ownership to another member, such as a break-glass user. The creator grant can't be deleted from the **Access** page; reassigning ownership is how you remove it from the identity that created the stack.
 
 ## RBAC Constructs
 
