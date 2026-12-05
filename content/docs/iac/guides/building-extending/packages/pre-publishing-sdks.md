@@ -37,14 +37,15 @@ Pre-publishing a package's SDKs takes four steps, each covered below:
 A local SDK lives in your project, so you either commit it to version control or regenerate it every time the repository is cloned, including on every CI run.
 Pre-publishing avoids both: the SDK is generated once per release, and projects install it like any other dependency.
 
-The cost is a release pipeline that builds and publishes the SDK, and, for an internal package, a private package feed.
+This requires a release pipeline that builds and publishes the SDK, and, for an internal package, a private package feed.
 You only need to publish the languages your consumers use.
 To compare distributing a component as a Pulumi package with distributing it as a native language package, see [Packaging components](/docs/iac/guides/building-extending/components/packaging-components/).
 
 ## Generate the SDK
 
 `pulumi package gen-sdk` takes the same package source as `pulumi package add`.
-Generate only the languages your consumers use, one `--language` at a time.
+Without `--language`, it generates an SDK for every supported language.
+To generate only the languages your consumers use, run it once per language with `--language`, as the examples below do.
 Each SDK is written to its own directory under `sdk/`.
 
 ### Source-based plugin package
@@ -117,7 +118,7 @@ Generate from your provider's schema:
 {{% choosable language typescript %}}
 
 ```bash
-pulumi package gen-sdk ./schema.json --language nodejs --out sdk
+pulumi package gen-sdk ./bin/pulumi-resource-my-provider --language nodejs --out sdk
 ```
 
 {{% /choosable %}}
@@ -125,7 +126,7 @@ pulumi package gen-sdk ./schema.json --language nodejs --out sdk
 {{% choosable language python %}}
 
 ```bash
-pulumi package gen-sdk ./schema.json --language python --out sdk
+pulumi package gen-sdk ./bin/pulumi-resource-my-provider --language python --out sdk
 ```
 
 {{% /choosable %}}
@@ -133,7 +134,7 @@ pulumi package gen-sdk ./schema.json --language python --out sdk
 {{% choosable language go %}}
 
 ```bash
-pulumi package gen-sdk ./schema.json --language go --out sdk
+pulumi package gen-sdk ./bin/pulumi-resource-my-provider --language go --out sdk
 ```
 
 {{% /choosable %}}
@@ -141,7 +142,7 @@ pulumi package gen-sdk ./schema.json --language go --out sdk
 {{% choosable language csharp %}}
 
 ```bash
-pulumi package gen-sdk ./schema.json --language dotnet --out sdk
+pulumi package gen-sdk ./bin/pulumi-resource-my-provider --language dotnet --out sdk
 ```
 
 {{% /choosable %}}
@@ -149,21 +150,19 @@ pulumi package gen-sdk ./schema.json --language dotnet --out sdk
 {{% choosable language java %}}
 
 ```bash
-pulumi package gen-sdk ./schema.json --language java --out sdk
+pulumi package gen-sdk ./bin/pulumi-resource-my-provider --language java --out sdk
 ```
 
 {{% /choosable %}}
 
 {{< /chooser >}}
 
-If you don't have the schema as a file, get it from the provider executable with `pulumi package get-schema ./bin/pulumi-resource-my-provider > schema.json`.
-
-Before you generate, make sure the schema sets:
+Before you generate, make sure you set:
 
 - `pluginDownloadURL` to where you host the provider's release archives, for example `github://api.github.com/my-org`. See [`pluginDownloadURL`](/docs/iac/guides/building-extending/packages/executable-plugin/#plugindownloadurl) for the supported forms.
-- `version` to the release version, and `respectSchemaVersion: true` in the `language` section for each language you publish. Without it, the TypeScript SDK gets a `${VERSION}` placeholder and the Python SDK gets version `0.0.0`, so consumers' CLIs ask for a plugin version that doesn't exist.
+- The release version, either as `version` in the schema or with `gen-sdk --version`, and `respectSchemaVersion: true` in the `language` section for each language you publish. Without `respectSchemaVersion`, the TypeScript SDK gets a `${VERSION}` placeholder and the Python SDK gets version `0.0.0`, so consumers' CLIs ask for a plugin version that doesn't exist.
 
-See [Set package names](#set-package-names) for the `language` section.
+To publish under your own names, set them in the same `language` section, using the keys in [Set package names](#set-package-names).
 
 ### Any Terraform Provider
 
@@ -274,7 +273,8 @@ You can't publish under a generated SDK's default names in these cases:
 - Any Terraform Provider and Terraform module SDKs default to Pulumi's own names.
 - A Go SDK's default module path rarely matches the repository you publish it from.
 
-To set your own names, first write the schema to a file, using the same package source you pass to `gen-sdk`:
+For an executable plugin package, set the names in the schema your provider returns.
+For any other package, first write the schema to a file, using the same package source you pass to `gen-sdk`:
 
 ```bash
 pulumi package get-schema terraform-provider -- hashicorp/dns 3.4.3 > schema.json
@@ -552,11 +552,12 @@ A source-based plugin package runs from source, so consumers still need the runt
 
 ## How a published SDK finds its plugin
 
-Every generated SDK carries a small piece of metadata that names the plugin it needs: the plugin's name and version, where to download it from, and, for Any Terraform Provider and Terraform modules, which provider or module to load.
-In TypeScript this is the `pulumi` block in `package.json`; the other languages ship it as `pulumi-plugin.json` or an equivalent resource file inside the package.
+Every generated SDK carries a small piece of metadata that names the plugin it needs: the plugin's name and version, where to download it from, and, for a [parameterized package](/docs/iac/concepts/providers/#installing-a-parameterized-provider-via-pulumi-package-add), the parameters that tell the plugin what to load.
+Parameterized packages include Any Terraform Provider, Terraform modules, Azure Native SDKs for a specific API version, and Kubernetes SDKs for custom resource definitions.
+In every language, the generated code passes this to the Pulumi engine when the program registers resources.
 
 When a consumer runs `pulumi preview` or `pulumi up`, the Pulumi CLI reads that metadata and downloads the plugin if it isn't already installed.
-Consumers don't install plugins themselves and don't list the package in `Pulumi.yaml`.
+Consumers don't need to install plugins themselves and don't list the package in `Pulumi.yaml`.
 
 | Package type | Plugin downloaded at run time | Download location recorded in the SDK |
 |---|---|---|

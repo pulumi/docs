@@ -66,7 +66,7 @@ This generates an SDK directly from a schema file, which is useful for component
 pulumi package add example.com/org/repo.git/path[@version]
 ```
 
-This clones the repo and executes the source, enabling you to use packages from private or public git repositories with specific version control. You can specify a branch, tag, or commit hash to control which version is used.
+This clones the repo and executes the source, enabling you to use packages from private or public git repositories with specific version control. You can specify a semantic version tag or a commit hash to control which version is used; branch names aren't supported.
 
 #### Using `terraform-provider`
 
