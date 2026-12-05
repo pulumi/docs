@@ -44,7 +44,7 @@ Three settings decide who can get credentials:
 * A Google Cloud project to hold the workload identity pool and the service accounts, and `roles/owner` on it.
   The service accounts can be granted roles on other projects too.
 * The IAM, IAM Service Account Credentials, and Security Token Service APIs (`iam.googleapis.com`, `iamcredentials.googleapis.com`, and `sts.googleapis.com`) enabled in that project.
-* If your Google Cloud organization enforces the `constraints/iam.workloadIdentityPoolProviders` org policy, `https://api.pulumi.com/oidc` in its allowed values.
+* If your Google Cloud organization enforces the `constraints/iam.workloadIdentityPoolProviders` org policy, add `https://api.pulumi.com/oidc` to its allowed issuer URIs.
 
 {{< notes type="warning" >}}
 This guide follows Google Cloud's documentation, which can change.
@@ -53,7 +53,7 @@ For the current details, see Google Cloud's [workload identity federation with o
 
 ## Set up with a Pulumi program
 
-The [Google Cloud OIDC example](/dev/examples/gcp-ts-oidc-provider-pulumi-cloud/) is a Pulumi program that sets up everything in this guide, including the ESC environments: an admin one for Pulumi programs and a read-only one for [Discovery](/docs/discovery-governance/).
+The [Google Cloud OIDC example](/dev/examples/gcp-ts-oidc-provider-pulumi-cloud/) is a Pulumi program that sets up everything in this guide, including the ESC environments: one for Pulumi programs, with `roles/editor` by default, and a read-only one for [Discovery](/docs/discovery-governance/).
 To use it, create a project from the example, which prompts for the Google Cloud project to use, and deploy it:
 
 ```bash
@@ -106,7 +106,7 @@ Replace the placeholders:
 
     gcloud projects add-iam-policy-binding <project-id> \
       --member serviceAccount:pulumi-esc@<project-id>.iam.gserviceaccount.com \
-      --role roles/owner
+      --role roles/editor
     ```
 
     For which roles to grant, see [Choosing roles](#choosing-roles).
@@ -165,11 +165,11 @@ The [`pulumi env setup gcp`](/docs/iac/cli/commands/pulumi_env_setup_gcp/) comma
 It authenticates with Google Application Default Credentials, so run `gcloud auth application-default login` first, then log in to Pulumi Cloud with `pulumi login` and run:
 
 ```bash
-pulumi env setup gcp --policy roles/owner
+pulumi env setup gcp --policy roles/editor
 ```
 
 `--policy` accepts any role.
-Use `roles/owner` for an environment that Pulumi programs use, and `roles/viewer` for one that only [Discovery](/docs/discovery-governance/) uses; see [Choosing roles](#choosing-roles).
+Use `roles/editor` for an environment that Pulumi programs use, `roles/owner` if those programs manage IAM, and `roles/viewer` for one that only [Discovery](/docs/discovery-governance/) uses; see [Choosing roles](#choosing-roles).
 Pass `--project-id` to choose the Google Cloud projects, and `--yes` to skip the confirmation prompts.
 
 The command binds the service account to the environment's exact subject rather than to `attribute.env`, and sets `subjectAttributes: [currentEnvironment.name]` in the environment so the subject matches.
@@ -219,12 +219,14 @@ The policy replaces any existing policy for this constraint on the project.
 
 ## Choosing roles
 
-* **For Pulumi programs**, use `roles/owner`.
-  Infrastructure as code almost always manages IAM, such as granting a role on a bucket, a service account, or a Cloud Run service, and `roles/owner` is the only basic role with the `setIamPolicy` permissions that requires.
-  `roles/editor` has none.
-  You can grant narrower predefined roles instead, but then every new resource type a program manages can need another role, and its updates fail until someone grants it.
+* **For Pulumi programs that don't manage IAM**, use `roles/editor`.
+  It can create and manage most resources, but it has no `setIamPolicy` permissions, so it can't grant roles.
+* **For Pulumi programs that manage IAM**, such as granting a role on a bucket, a service account, or a Cloud Run service, use `roles/owner`.
+  It's the only basic role with the `setIamPolicy` permissions that requires.
   Because the service account can grant itself any access, control who can open the environment as you would any other owner credential.
 * **For Discovery scans and other read-only tools**, use `roles/viewer`, in an environment of its own with a service account of its own.
+
+You can grant narrower predefined roles instead of `roles/editor` or `roles/owner`, but then every new resource type a program manages can need another role, and its updates fail until someone grants it.
 
 ## Security considerations
 
