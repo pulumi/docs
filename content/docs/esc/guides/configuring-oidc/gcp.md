@@ -356,11 +356,19 @@ status code 400: {"error":"invalid_request","error_description":"The size of map
 The subject that the attribute mapping produces is too long.
 Shorten the ESC project or environment name, or, if you set `subjectAttributes`, remove attributes such as `pulumi.user.login`.
 
+### Pool or provider not found
+
+```text
+status code 400: {"error":"invalid_target","error_description":"The target service indicated by the \"audience\" parameters is invalid. This might either be because the pool or provider is disabled or deleted or because it doesn't exist."}
+```
+
+Check that `project` is the number of the project that holds the pool, and that `workloadPoolId` and `providerId` match the pool and provider.
+
 ### Invalid audience
 
 ```text
-oauth2/google: status code 400: {"error":"invalid_request","error_description":"Invalid value for \"audience\". This value should be the full resource name of the Identity Provider."}
+status code 400: {"error":"invalid_request","error_description":"Invalid value for \"audience\". This value should be the full resource name of the Identity Provider. ..."}
 ```
 
-Check that `project`, `workloadPoolId`, and `providerId` are correct, and that `project` is the project number, not the project ID.
-If the environment sets `oidc.region`, it must be `global`; see [`gcp-login`](/docs/esc/providers/login/gcp-login/#inputs).
+The environment sets `oidc.region` to something other than `global`.
+Workload identity pools are global, so remove `oidc.region` or set it to `global`; see [`gcp-login`](/docs/esc/providers/login/gcp-login/#inputs).
