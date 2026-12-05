@@ -31,6 +31,8 @@ export const marketingWebPaths = [
     "/extend-trial*",
     "/subscribe*",
     "/agent-start*",
+    "/contact*",
+    "/request-a-demo*",
     "/onboard.md",
     // marketing-web 301s /confirmation/ to / at its own CDN, as the Hugo page's redirect_to did.
     "/confirmation*",
@@ -69,4 +71,6 @@ export const marketingWebPaths = [
     "/newsroom*",
     // marketing-web has no /awards/ page; it 301s the old URL to /about/.
     "/awards*",
+    // marketing-web 301s the old /security/pulumi-cloud-security-whitepaper/ URL at its own CDN.
+    "/security*",
 ];

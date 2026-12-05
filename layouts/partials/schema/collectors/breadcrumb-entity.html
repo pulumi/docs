@@ -261,13 +261,12 @@
      sections' index pages redirect elsewhere (/migrate/ -> /docs/iac/guides/migration/,
      /partner/ -> /registry/packages/) so a crumb pointing at them would point at
      a redirect target rather than a real page. */}}
-{{ else if in (slice "solutions" "community" "topics" "about" "security" "why-pulumi" "legal") .Section }}
+{{ else if in (slice "solutions" "community" "topics" "about" "why-pulumi" "legal") .Section }}
   {{ $sectionNames := dict
     "solutions" "Solutions"
     "community" "Community"
     "topics" "Topics"
     "about" "About"
-    "security" "Pulumi Security"
     "why-pulumi" "Why Pulumi"
     "legal" "Legal"
   }}
@@ -281,7 +280,7 @@
 {{ end }}
 
 {{/* A section's own index page (e.g. /docs/, /product/, the new
-     /events/, /security/, etc.) already gets a crumb pointing at itself from the
+     /events/, etc.) already gets a crumb pointing at itself from the
      logic above; appending a second "current page" crumb for that same page
      produces a duplicate node (e.g. "Home > Documentation > Documentation" on
      the live /docs/ index today). Detect that by checking whether the last
