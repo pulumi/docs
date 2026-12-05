@@ -390,6 +390,8 @@ This installs whatever is missing: the Terraform provider binary, and the genera
 
 Whether to check the generated SDK directory into source control is a tradeoff. See [Local SDKs](/docs/iac/guides/building-extending/packages/local-sdks/) for that decision, along with guidance on upgrading a provider and on team workflow.
 
+To share a provider across many projects or teams, you can instead generate its SDK once and publish it to your language's package registry, so other projects install it with their package manager and skip `pulumi package add`. See [Pre-publishing SDKs](/docs/iac/guides/building-extending/packages/pre-publishing-sdks/).
+
 ## Providers in the Pulumi Registry
 
 Many of the more popular providers Pulumi makes available this way are also listed in the [Pulumi Registry](/registry/), so you can search for them, read their documentation, and get installation instructions in the same place you'd look for any other Pulumi provider. When you search the Registry, these providers carry a badge identifying them as Any Terraform Provider packages. The [Honeycomb provider](/registry/packages/honeycombio/) is one example.

@@ -21,7 +21,7 @@ The key wins of the source-based model are:
 - **No pre-publishing required.** You don't have to build, version, and push per-language SDKs to npm, PyPI, NuGet, Maven, and Go module proxies — a git tag (or even a local path) is enough for consumers to use the package.
 
 {{< notes type="info" >}}
-SDKs can still be pre-published for a source-based package, and some teams do so to avoid regenerating the SDK on every consumer's machine or committing the generated SDK to source control. This is uncommon in practice — for internal packages it typically requires maintaining a **private package feed for every consumer language** (private npm registry, private PyPI index, etc.), which is a large amount of infrastructure to stand up just to avoid local SDK generation. The common path is to generate the SDK locally at `pulumi package add` time.
+SDKs can still be pre-published for a source-based package, and some teams do so to avoid regenerating the SDK on every consumer's machine or committing the generated SDK to source control. This is uncommon in practice — for internal packages it typically requires maintaining a **private package feed for every consumer language** (private npm registry, private PyPI index, etc.), which is a large amount of infrastructure to stand up just to avoid local SDK generation. The common path is to generate the SDK locally at `pulumi package add` time. If you do want to pre-publish, see [Pre-publishing SDKs](/docs/iac/guides/building-extending/packages/pre-publishing-sdks/).
 {{< /notes >}}
 
 This guide covers how to author a source-based plugin package: the minimum layout, an end-to-end walkthrough, per-language discovery rules, and per-language features.
@@ -553,7 +553,16 @@ You can import the SDK in your Python code with:
 ```
 
 {{< notes type="tip" >}}
-Pulumi supports private repos in GitHub and GitLab. Pulumi reads standard environment variables like `GITHUB_TOKEN` and `GITLAB_TOKEN` to authenticate access during `pulumi package add`.
+Pulumi supports private Git repositories.
+To authenticate when it downloads a package, the Pulumi CLI reads a token from an environment variable that matches the host:
+
+- GitHub: `GITHUB_TOKEN`
+- GitLab: `GITLAB_TOKEN`
+- Azure DevOps: `AZURE_DEV_OPS_TOKEN`
+- Bitbucket: `BITBUCKET_TOKEN`
+
+For any host, it also reads `GENERIC_VCS_TOKEN`, or `GIT_USERNAME` and `GIT_PASSWORD`.
+SSH keys work too, when your Git configuration rewrites HTTPS URLs to SSH with `url.<base>.insteadOf`.
 {{< /notes >}}
 
 ### Publishing to the Pulumi IDP Private Registry
@@ -564,35 +573,7 @@ A source-based plugin package can be published to the [IDP Private Registry](/do
 
 ### Pre-publishing language SDKs
 
-By default, each consumer generates the SDK locally at `pulumi package add` time. You can instead pre-publish SDKs to language registries (npm, PyPI, Maven, NuGet, Go module proxies) so consumers install them like any other dependency.
-
-A typical CI/CD pipeline for TypeScript looks like:
-
-```bash
-git tag v1.0.0
-git push origin v1.0.0
-
-# Publish to Pulumi IDP Private Registry (optional)
-pulumi package publish github.com/myorg/my-component@1.0.0
-
-# Generate the SDK
-pulumi package gen-sdk . --language nodejs --out sdk
-
-# Build and publish the SDK
-cd sdk/nodejs
-npm install
-npm run build
-cp package.json bin/
-npm publish bin/
-```
-
-The `gen-sdk` command outputs TypeScript source files that must be compiled before publishing. The `npm run build` step runs `tsc` to compile the SDK into the `bin/` directory. Since the `bin/` directory does not include a `package.json` by default, you must copy it in before running `npm publish`.
-
-{{< notes type="tip" >}}
-Use `npm pack --dry-run` in the `bin/` directory to inspect what will be published before running `npm publish`. For private registries (such as AWS CodeArtifact, GitHub Packages, or a private npm registry), configure your `.npmrc` with the appropriate registry URL and authentication before publishing.
-{{< /notes >}}
-
-Repeat the `pulumi package gen-sdk` and publish steps for each language you want to support. Consumers then install the SDK directly via their package manager (e.g., `npm install my-component`) without generating it themselves.
+By default, each consumer generates the SDK locally at `pulumi package add` time. You can instead pre-publish SDKs to language registries (npm, PyPI, NuGet, Maven, and Go modules) so consumers install them like any other dependency. Generate the SDKs from your repository's Git URL at a release tag, not from a local path, so each SDK records where consumers' CLIs download the component from. See [Pre-publishing SDKs](/docs/iac/guides/building-extending/packages/pre-publishing-sdks/) for the full workflow in every language.
 
 ## Troubleshooting
 
