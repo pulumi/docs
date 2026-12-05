@@ -35,6 +35,8 @@ Pulumi Deployments is purpose-built for infrastructure automation, complementing
 - Handle parallel deployments across multiple environments
 - Deploy a shared infrastructure stack followed by multiple application-specific stacks
 
+To promote a release through an ordered set of stacks with approval gates between them, use [Pulumi Delivery](#release-pipelines-with-pulumi-delivery).
+
 ### Infrastructure State Management
 
 **Traditional CI/CD:** Generally stateless, focused on building and deploying application code with state defined elsewhere (e.g., a database).
@@ -54,6 +56,12 @@ Pulumi Deployments is purpose-built for infrastructure automation, complementing
 - Trigger deployments based on time schedules
 - Coordinate deployments between dependent stacks
 - Enable user-initiated deployments through the UI
+
+## Release pipelines with Pulumi Delivery {#release-pipelines-with-pulumi-delivery}
+
+Deployments runs an operation, such as an update, preview, or refresh, against a single stack. A traditional CI/CD system typically also owns the release pipeline: the sequence of environments a change moves through and the approvals between them. [Pulumi Delivery](/docs/delivery/), currently in public preview, lets you write that pipeline as a Pulumi program instead. Pulumi Cloud runs each release through your stages in order, updating stacks, running jobs, and waiting at the gates you define, including manual approvals and AI decisions.
+
+Use Deployments when you want Pulumi Cloud to run operations on individual stacks, whether on a push, a schedule, an API call, or a dependent stack's update. Use Delivery when you want Pulumi Cloud to coordinate a release across several stacks and environments. A Delivery run does not use a target stack's [deployment settings](/docs/deployments/concepts/settings/); see [Delivery identity](/docs/delivery/concepts/identity/) for how it authenticates instead. To get started, see [Get started with Pulumi Delivery](/docs/delivery/get-started/).
 
 ## Using Deployments with Your Existing CI/CD System
 
