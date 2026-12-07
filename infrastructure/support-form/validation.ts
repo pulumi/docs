@@ -7,7 +7,8 @@
 // machinery, and so the Lambda closure it ships in stays small. The rules here
 // are the single source of truth for the payload contract; the client-side
 // validation in theme/src/ts/support-form.ts mirrors them for UX, but only
-// this module is authoritative.
+// this module is authoritative. The API docs page and the OpenAPI description
+// (static/api/openapi/support-request.json) document them too: update both.
 
 // Priority ids for the "Priority" select. The display labels live in the
 // form's front matter (content/support/new/_index.md); ids and labels must

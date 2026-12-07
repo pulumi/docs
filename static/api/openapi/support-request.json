@@ -1,0 +1,191 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "Pulumi support request API",
+        "version": "1.0.0",
+        "description": "Open a ticket with the Pulumi support team with one JSON POST. No authentication. Replies come by email to the address in the request, so give one that a person reads. Never send a leave_blank key: it is a spam trap, and a request that sets it is discarded behind a response that looks like success.",
+        "contact": {
+            "url": "https://www.pulumi.com/docs/support/support-request-api/"
+        }
+    },
+    "externalDocs": {
+        "url": "https://www.pulumi.com/docs/support/support-request-api/"
+    },
+    "servers": [
+        {
+            "url": "https://www.pulumi.com"
+        }
+    ],
+    "paths": {
+        "/api/support": {
+            "post": {
+                "operationId": "createSupportRequest",
+                "summary": "File a support request",
+                "description": "Every field is trimmed, and control characters (except tab and newline) and bidirectional text overrides are stripped before the limits apply. The body must be 256 KB or smaller. Any top-level key other than the six fields is rejected with a 422.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SupportRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The request was filed.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Success"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "The Content-Type isn't application/json (unsupported_content_type), the body is empty (empty_body), or the body isn't valid JSON (invalid_json).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The request was blocked before it reached the endpoint. The body is an HTML page, not JSON."
+                    },
+                    "405": {
+                        "description": "The method wasn't POST (method_not_allowed).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "413": {
+                        "description": "The body is larger than 256 KB (payload_too_large). A body large enough to exceed the platform's invocation limit gets this status without the JSON envelope."
+                    },
+                    "422": {
+                        "description": "One or more fields failed validation (validation_failed). fields is keyed by field name; a problem with the payload as a whole, such as an unknown key, is under _form.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "The request was rate limited. Back off rather than retrying immediately. The body may not be JSON."
+                    },
+                    "502": {
+                        "description": "The ticket couldn't be created (conversation_creation_failed). Quote the id if you contact support another way.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "SupportRequest": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["email", "name", "organization", "priority", "subject", "description"],
+                "properties": {
+                    "email": {
+                        "type": "string",
+                        "maxLength": 254,
+                        "pattern": "^[^\\s@<>\",;]+@[^\\s@<>\",;]+\\.[^\\s@<>\",;]+$",
+                        "description": "Where replies go. Use an address a person reads."
+                    },
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                    },
+                    "organization": {
+                        "type": "string",
+                        "maxLength": 40,
+                        "pattern": "^[a-zA-Z0-9][a-zA-Z0-9-_]*$",
+                        "description": "The bare Pulumi organization name from https://app.pulumi.com/<org>. A pasted console URL is reduced to the organization name."
+                    },
+                    "priority": {
+                        "type": "string",
+                        "enum": ["Normal", "Urgent"],
+                        "description": "Matched case-insensitively."
+                    },
+                    "subject": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                    },
+                    "description": {
+                        "type": "string",
+                        "minLength": 10,
+                        "maxLength": 20000,
+                        "description": "What you expected, what happened, and any relevant code or CLI output. Markdown and line breaks are kept."
+                    }
+                }
+            },
+            "Success": {
+                "type": "object",
+                "required": ["ok", "id", "conversationId"],
+                "properties": {
+                    "ok": {
+                        "const": true
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "conversationId": {
+                        "type": "string"
+                    }
+                }
+            },
+            "Error": {
+                "type": "object",
+                "required": ["ok", "error"],
+                "properties": {
+                    "ok": {
+                        "const": false
+                    },
+                    "error": {
+                        "type": "string"
+                    },
+                    "id": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ValidationError": {
+                "type": "object",
+                "required": ["ok", "error", "fields"],
+                "properties": {
+                    "ok": {
+                        "const": false
+                    },
+                    "error": {
+                        "const": "validation_failed"
+                    },
+                    "fields": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
