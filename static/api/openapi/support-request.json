@@ -16,6 +16,7 @@
             "url": "https://www.pulumi.com"
         }
     ],
+    "security": [],
     "paths": {
         "/api/support": {
             "post": {
