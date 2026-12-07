@@ -24,7 +24,7 @@ Automation in Pulumi Cloud has traditionally inherited access without being gran
 
 The restricted mode removes those implicit grants: a deployment runs as a [service principal](/docs/administration/concepts/rbac/service-principals/) or a team with exactly the access you gave it, and a team token gets its team's access and nothing more. New organizations start there. The permissive mode keeps the earlier behavior, so that existing organizations aren't interrupted and can switch when they're ready.
 
-The permission mode applies to deployments and team access tokens. It doesn't change the roles, teams, or entity access your members hold. The one effect on members is at the moment of switching to restricted, which [lowers a broad default role](#what-happens-to-the-default-role).
+The permission mode applies to deployments, team access tokens, and organization access tokens. It doesn't change the roles, teams, or entity access your members hold. The one effect on members is at the moment of switching to restricted, which [lowers a broad default role](#what-happens-to-the-default-role).
 
 ## What each mode changes
 
@@ -33,9 +33,10 @@ The permission mode applies to deployments and team access tokens. It doesn't ch
 | **Deployments** | Run as the stack's service principal or team if one is selected. Otherwise, manual runs use the permissions of whoever starts them, and automatic runs use the organization's background runner. | Every stack selects a service principal or a team, and every run uses that identity. A deployment of a stack without one is refused, including scheduled ones. |
 | **`PULUMI_ACCESS_TOKEN` in deployment settings** | Allowed, unless the stack selects a service principal or a team. | Refused. |
 | **Team access tokens** | Get the team's roles and entity access, plus the organization-wide default permissions on stacks, environments, and cloud accounts. | Get only the team's roles and entity access. |
+| **Organization access tokens** | Can be created with or without a role. | Need a role. Admin access is the `Admin` role. The same goes for OIDC policies that issue organization tokens. |
 | **Built-in default role** | `Maintainer`, unless an admin chooses another. | `Builder`, unless an admin chooses another. |
 
-Organization access tokens, creator grants, and members' own roles work the same way in both modes. For how to choose what a stack's deployments run as, see [Run as](/docs/deployments/concepts/settings/pulumi-cloud-role/); for how team tokens get their permissions, see [team access tokens](/docs/administration/concepts/access-tokens/#team-access-tokens).
+Creator grants and members' own roles work the same way in both modes. For how to choose what a stack's deployments run as, see [Run as](/docs/deployments/concepts/settings/pulumi-cloud-role/); for how team tokens get their permissions, see [team access tokens](/docs/administration/concepts/access-tokens/#team-access-tokens).
 
 In the Free edition, an organization has a single member, and deployments always run as that member. The only difference between the modes is that restricted refuses a `PULUMI_ACCESS_TOKEN` in a stack's deployment settings.
 
@@ -60,6 +61,7 @@ Switching takes effect immediately, so prepare the organization first:
 1. **Give every stack that uses Pulumi Deployments a service principal or a team.** Select it under **Run as** in the stack's [deployment settings](/docs/deployments/concepts/settings/pulumi-cloud-role/). Stacks without one stop deploying once the organization is restricted, including their scheduled deployments.
 1. **Remove `PULUMI_ACCESS_TOKEN` from deployment settings.** Deployments that set it fail until it's removed.
 1. **Check what your team tokens rely on.** A team token that reads a stack or opens an environment only because every member can by default loses that access. Give the team a [role](/docs/administration/concepts/rbac/teams/#role-assignments) or [entity access](/docs/administration/concepts/rbac/teams/#team-entity-access-grants) that covers it.
+1. **Give your organization tokens and OIDC policies a role.** Existing organization tokens keep working after the switch, but new ones need a [role](/docs/administration/concepts/rbac/roles/), and an OIDC exchange against a policy for organization tokens that has no role is refused. Give each such [policy](/docs/administration/guides/oidc-issuers/) a role before you switch, so that your pipelines keep getting tokens.
 1. **Review your default role.** See the next section. If your default role is `Member (legacy)`, [move to a built-in role](/docs/administration/concepts/rbac/default-roles/#member-legacy) and confirm your members' work still succeeds before you switch, because the switch removes `Member (legacy)`.
 
 ### What happens to the default role

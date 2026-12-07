@@ -75,7 +75,7 @@ The token type on an allow policy determines what the issued access token can do
 
 When requesting a team or personal token, the workload names the same team or user in the exchange request's scope (`team:<team-name>` or `user:<user-login>`), and Pulumi Cloud issues the token only if an allow policy grants it.
 
-Tokens issued through OIDC exchange don't receive admin privileges unless the exchange explicitly requests the admin scope. See [OIDC issued tokens](/docs/administration/concepts/access-tokens/#oidc-issued-tokens).
+An organization token issued through OIDC exchange gets the role of the policy that matched, or admin access if that policy authorizes it. A policy with neither issues a token without a role, which can't administer the organization. See [OIDC issued tokens](/docs/administration/concepts/access-tokens/#oidc-issued-tokens).
 
 ## Token lifetime
 

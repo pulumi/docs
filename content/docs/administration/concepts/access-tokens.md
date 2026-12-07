@@ -75,6 +75,10 @@ Unlike personal tokens, organization tokens are scoped to a single organization 
 
 An organization token can do anything its assigned [RBAC role](/docs/administration/concepts/rbac/roles/) permits. By assigning different roles, you can scope a token to exactly the operations your automation needs — for example, a token that can only read stack state, or one that can deploy updates to a specific set of stacks. If no role is assigned at creation time, the token gets the [permissions for tokens without a role](#organization-wide-role-settings).
 
+A token without a role can't administer the organization. It can't manage members, teams, roles, access tokens, OIDC issuers, webhooks, or policies, and it can't read audit logs. Assign a role to any token that needs one of these, and prefer a role for every token, so that the token can do only what its automation needs.
+
+Organizations on the restricted [permission mode](/docs/administration/concepts/rbac/permission-modes/) require a role for every organization token.
+
 Actions taken by organization tokens appear in audit logs attributed to the organization rather than an individual user, with the token's unique name surfaced in every event.
 
 ### Who can manage organization tokens
@@ -208,7 +212,9 @@ error: could not create stack: [403] The `acme-corp` organization enforces a max
 
 ## Legacy organization token types
 
-Before roles could be assigned to organization tokens, each token was either standard or admin. Both kinds keep working: an admin token has the `Admin` role's permissions, except creating or deleting organization tokens, and a standard token is a token without a role, so it gets the [permissions for tokens without a role](#organization-wide-role-settings).
+Before roles could be assigned to organization tokens, each token was either standard or admin. Both kinds keep working: an admin token has the `Admin` role's permissions, except creating or deleting organization tokens, and a standard token is a token without a role, so it gets the [permissions for tokens without a role](#organization-wide-role-settings) and can't administer the organization.
+
+Organizations on the restricted [permission mode](/docs/administration/concepts/rbac/permission-modes/) don't create tokens of either kind: every organization token gets a role, and admin access is the `Admin` role.
 
 {{% notes type="warning" %}}
 Admin organization tokens have elevated permissions; please use them with caution.
@@ -218,9 +224,17 @@ For new automation, assign a [role](/docs/administration/concepts/rbac/roles/), 
 
 ## OIDC issued tokens
 
-OIDC-issued access tokens generated in CI/CD workflows (such as GitHub Actions) do not receive admin privileges by default. To perform operations that require elevated access—such as creating or deleting stacks—you must explicitly request the admin scope when exchanging the OIDC token. For how OIDC token exchange works, see [OIDC issuers](/docs/administration/concepts/oidc-issuers/); to register and configure an issuer, see the [OIDC issuers guide](/docs/administration/guides/oidc-issuers/).
+The authorization policy that matches an exchange decides what an OIDC-issued organization token can do:
 
-For example:
+* A policy with a role issues a token with that role.
+* A policy that authorizes admin access issues an admin token.
+* A policy with neither issues a token without a role, which [can't administer the organization](#what-organization-tokens-can-do).
+
+An exchange can also request the admin scope explicitly. Pulumi Cloud grants it only if the matching policy authorizes admin access. In organizations on the restricted [permission mode](/docs/administration/concepts/rbac/permission-modes/), every policy for organization tokens needs a role, and an exchange against a policy without one is refused.
+
+For how OIDC token exchange works, see [OIDC issuers](/docs/administration/concepts/oidc-issuers/); to register and configure an issuer, see the [OIDC issuers guide](/docs/administration/guides/oidc-issuers/).
+
+For example, to request the admin scope:
 
 ```json
 {
