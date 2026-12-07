@@ -230,6 +230,19 @@ environment:
 
 Because credentials come from each stack's config file, each stack can get its own: `Pulumi.dev.yaml` can import the sandbox environment, `Pulumi.prod.yaml` the production one, and so on.
 
+The same works for Google Cloud with the [`gcp-login`](/docs/esc/providers/login/gcp-login/) provider:
+
+```yaml
+environment:
+  - gcp/prod
+```
+
+If the service account trusts the environment's `attribute.env`, as in [Configuring OIDC for Google Cloud](/docs/esc/guides/configuring-oidc/gcp/), every stack that imports the environment gets its credentials with no further setup.
+If the service account trusts an exact subject instead, the environment must set `subjectAttributes: [currentEnvironment.name]`.
+Without it, a stack update presents the subject `pulumi:environments:org:<org>:env:<yaml>`, which doesn't match.
+Google Cloud credentials last one hour unless you raise `tokenLifetime`, so raise it if a stage's updates run longer.
+See [Credential lifetime](/docs/esc/guides/configuring-oidc/gcp/#credential-lifetime).
+
 A `Stacks` update runs as the [pipeline's identity](/docs/delivery/concepts/identity/), which must be allowed to open the environment. If it isn't, the update fails.
 
 Delivery does not implicitly grant access to environments. Whether the pipeline runs as the service principal Delivery generates for it, a service principal you manage, or a team, give that identity Environment Open on each environment that the pipeline stack and the target stacks import, from the environment's [access settings](/docs/administration/concepts/rbac/entities/#entity-access). Your own access isn't enough.
