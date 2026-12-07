@@ -16,6 +16,7 @@ You can also pre-publish these SDKs: generate each SDK ahead of time and publish
 
 {{% notes type="info" %}}
 Pulumi YAML and Pulumi HCL programs don't use language SDKs, so there's nothing to pre-publish for them.
+They use a package directly: `pulumi package add` records it in the `packages` section of `Pulumi.yaml`, as described in [How local SDK versions are tracked](/docs/iac/guides/building-extending/packages/local-sdks/#how-local-sdk-versions-are-tracked).
 {{% /notes %}}
 
 This guide applies to every kind of package:
