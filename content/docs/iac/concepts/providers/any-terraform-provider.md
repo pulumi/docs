@@ -13,6 +13,12 @@ aliases:
   - /docs/iac/using-pulumi/pulumi-packages/terraform-provider/
 ---
 
+{{% notes type="warning" %}}
+
+**Security warning:** Users of this feature are advised to pin any HashiCorp-based Terraform provider to a version released before **Dec 5, 2026**, due to a [security incident](https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk) involving release keys. Do not unpin until HashiCorp says the issue is remediated.
+
+{{% /notes %}}
+
 You can use any [Terraform](https://registry.terraform.io) or [OpenTofu](https://search.opentofu.org) provider directly in your Pulumi programs. Between them, those ecosystems cover thousands of providers spanning clouds, SaaS platforms, on-premises systems, and internal tooling, and the Any Terraform Provider feature makes them available to Pulumi.
 
 Reach for it when:
