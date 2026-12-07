@@ -50,7 +50,7 @@
     "name": "Pulumi",
     "url": "https://www.pulumi.com/"
   },
-  "assemblyVersion": "3.121.0",
+  "assemblyVersion": "3.121.1",
   "description": "API reference for Class InputExtensions in Pulumi, the infrastructure-as-code platform's .NET SDK."
 }
 </script>
@@ -142,6 +142,74 @@
   </div>
   <h3 id="methods">Methods
 </h3>
+  <span class="small pull-right mobile-hide">
+    <a href="https://github.com/pulumi/pulumi-dotnet/blob/master/sdk/Pulumi/Core/Input.cs/#L54">View Source</a>
+  </span>
+  <a id="Pulumi_InputExtensions_Apply_" data-uid="Pulumi.InputExtensions.Apply*"></a>
+  <h4 id="Pulumi_InputExtensions_Apply__2_Pulumi_Input___0__System_Func___0___1__" data-uid="Pulumi.InputExtensions.Apply``2(Pulumi.Input{``0},System.Func{``0,``1})">Apply&lt;T, TResult&gt;(Input&lt;T&gt;?, Func&lt;T, TResult&gt;)</h4>
+  <div class="markdown level1 summary"><p><a class="xref" href="pulumi.output-1.html#Pulumi_Output_1_Apply__1_System_Func__0_Pulumi_Output___0___">Apply&lt;TResult&gt;(Func&lt;T, Output&lt;TResult&gt;?&gt;)</a> for more details.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+  <h5 class="decalaration">Declaration</h5>
+  <div class="codewrapper">
+    <pre><code class="lang- hljs">public static Output&lt;TResult&gt; Apply&lt;T, TResult&gt;(this Input&lt;T&gt;? input, Func&lt;T, TResult&gt; func)</code></pre>
+  </div>
+  <h5 class="parameters">Parameters</h5>
+  <table class="table table-bordered table-striped table-condensed">
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Name</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><a class="xref" href="pulumi.input-1.html">Input</a>&lt;T&gt;</td>
+        <td><span class="parametername">input</span></td>
+        <td></td>
+      </tr>
+      <tr>
+        <td><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.func-2">Func</a>&lt;T, TResult&gt;</td>
+        <td><span class="parametername">func</span></td>
+        <td></td>
+      </tr>
+    </tbody>
+  </table>
+  <h5 class="returns">Returns</h5>
+  <table class="table table-bordered table-striped table-condensed">
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><a class="xref" href="pulumi.output-1.html">Output</a>&lt;TResult&gt;</td>
+        <td></td>
+      </tr>
+    </tbody>
+  </table>
+  <h5 class="typeParameters">Type Parameters</h5>
+  <table class="table table-bordered table-striped table-condensed">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="parametername">T</span></td>
+        <td></td>
+      </tr>
+      <tr>
+        <td><span class="parametername">TResult</span></td>
+        <td></td>
+      </tr>
+    </tbody>
+  </table>
   <span class="small pull-right mobile-hide">
     <a href="https://github.com/pulumi/pulumi-dotnet/blob/master/sdk/Pulumi/Core/Input.cs/#L66">View Source</a>
   </span>
@@ -347,74 +415,6 @@
     </tbody>
   </table>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/pulumi/pulumi-dotnet/blob/master/sdk/Pulumi/Core/Input.cs/#L54">View Source</a>
-  </span>
-  <a id="Pulumi_InputExtensions_Apply_" data-uid="Pulumi.InputExtensions.Apply*"></a>
-  <h4 id="Pulumi_InputExtensions_Apply__2_Pulumi_Input___0__System_Func___0___1__" data-uid="Pulumi.InputExtensions.Apply``2(Pulumi.Input{``0},System.Func{``0,``1})">Apply&lt;T, TResult&gt;(Input&lt;T&gt;?, Func&lt;T, TResult&gt;)</h4>
-  <div class="markdown level1 summary"><p><a class="xref" href="pulumi.output-1.html#Pulumi_Output_1_Apply__1_System_Func__0_Pulumi_Output___0___">Apply&lt;TResult&gt;(Func&lt;T, Output&lt;TResult&gt;?&gt;)</a> for more details.</p>
-</div>
-  <div class="markdown level1 conceptual"></div>
-  <h5 class="decalaration">Declaration</h5>
-  <div class="codewrapper">
-    <pre><code class="lang- hljs">public static Output&lt;TResult&gt; Apply&lt;T, TResult&gt;(this Input&lt;T&gt;? input, Func&lt;T, TResult&gt; func)</code></pre>
-  </div>
-  <h5 class="parameters">Parameters</h5>
-  <table class="table table-bordered table-striped table-condensed">
-    <thead>
-      <tr>
-        <th>Type</th>
-        <th>Name</th>
-        <th>Description</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td><a class="xref" href="pulumi.input-1.html">Input</a>&lt;T&gt;</td>
-        <td><span class="parametername">input</span></td>
-        <td></td>
-      </tr>
-      <tr>
-        <td><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.func-2">Func</a>&lt;T, TResult&gt;</td>
-        <td><span class="parametername">func</span></td>
-        <td></td>
-      </tr>
-    </tbody>
-  </table>
-  <h5 class="returns">Returns</h5>
-  <table class="table table-bordered table-striped table-condensed">
-    <thead>
-      <tr>
-        <th>Type</th>
-        <th>Description</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td><a class="xref" href="pulumi.output-1.html">Output</a>&lt;TResult&gt;</td>
-        <td></td>
-      </tr>
-    </tbody>
-  </table>
-  <h5 class="typeParameters">Type Parameters</h5>
-  <table class="table table-bordered table-striped table-condensed">
-    <thead>
-      <tr>
-        <th>Name</th>
-        <th>Description</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td><span class="parametername">T</span></td>
-        <td></td>
-      </tr>
-      <tr>
-        <td><span class="parametername">TResult</span></td>
-        <td></td>
-      </tr>
-    </tbody>
-  </table>
-  <span class="small pull-right mobile-hide">
     <a href="https://github.com/pulumi/pulumi-dotnet/blob/master/sdk/Pulumi/Core/Input.cs/#L75">View Source</a>
   </span>
   <a id="Pulumi_InputExtensions_ToOutput_" data-uid="Pulumi.InputExtensions.ToOutput*"></a>
@@ -477,7 +477,7 @@
           </div>
           <div class="hidden-sm col-md-2" role="complementary">
             <div class="sideaffix">
-    <p class="sdk-version">Version 3.121.0</p>
+    <p class="sdk-version">Version 3.121.1</p>
               <div class="contribution">
                 <ul class="nav">
                   <li>

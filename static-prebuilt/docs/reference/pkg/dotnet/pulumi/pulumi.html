@@ -50,7 +50,7 @@
     "name": "Pulumi",
     "url": "https://www.pulumi.com/"
   },
-  "assemblyVersion": "3.121.0",
+  "assemblyVersion": "3.121.1",
   "description": "API reference for Namespace Pulumi in Pulumi, the infrastructure-as-code platform's .NET SDK."
 }
 </script>
@@ -285,6 +285,10 @@ or.zip).</p>
       <h4><a class="xref" href="pulumi.fileasset.html">FileAsset</a></h4>
       <section><p>FileAsset is a kind of asset produced from a given path to a file on the local filesystem.</p>
 </section>
+      <h4><a class="xref" href="pulumi.input-1.html">Input&lt;T&gt;</a></h4>
+      <section><p><a class="xref" href="pulumi.input-1.html">Input&lt;T&gt;</a> is a property input for a <a class="xref" href="pulumi.resource.html">Resource</a>.  It may be a promptly
+available T, or the output from a existing <a class="xref" href="pulumi.resource.html">Resource</a>.</p>
+</section>
       <h4><a class="xref" href="pulumi.inputargs.html">InputArgs</a></h4>
       <section><p>Base type for all input argument classes.</p>
 </section>
@@ -308,8 +312,6 @@ public InputList&lt;string&gt; Acls
       <h4><a class="xref" href="pulumi.inputjson.html">InputJson</a></h4>
       <section><p>Represents an <a class="xref" href="pulumi.input-1.html">Input&lt;T&gt;</a> value that wraps a <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.json.jsonelement">JsonElement</a>.</p>
 </section>
-      <h4><a class="xref" href="pulumi.inputlistextensions.html">InputListExtensions</a></h4>
-      <section></section>
       <h4><a class="xref" href="pulumi.inputlist-1.html">InputList&lt;T&gt;</a></h4>
       <section><p>A list of values that can be passed in as the arguments to a <a class="xref" href="pulumi.resource.html">Resource</a>.
 The individual values are themselves <a class="xref" href="pulumi.input-1.html">Input&lt;T&gt;</a>s.  i.e. the individual values
@@ -337,7 +339,7 @@ either of these forms:
     ListProperty = new [] { Value1, Value2, Value3 },
 });</code></pre>
 </section>
-      <h4><a class="xref" href="pulumi.inputmapextensions.html">InputMapExtensions</a></h4>
+      <h4><a class="xref" href="pulumi.inputlistextensions.html">InputListExtensions</a></h4>
       <section></section>
       <h4><a class="xref" href="pulumi.inputmap-1.html">InputMap&lt;TValue&gt;</a></h4>
       <section><p>A mapping of <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>s to values that can be passed in as the arguments to a
@@ -368,13 +370,11 @@ this form:
     },
 });</code></pre>
 </section>
+      <h4><a class="xref" href="pulumi.inputmapextensions.html">InputMapExtensions</a></h4>
+      <section></section>
       <h4><a class="xref" href="pulumi.inputunion-2.html">InputUnion&lt;T0, T1&gt;</a></h4>
       <section><p>Represents an <a class="xref" href="pulumi.input-1.html">Input&lt;T&gt;</a> value that can be one of two different types. For
 example, it might potentially be an <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a> some of the time or a <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a> in other cases.</p>
-</section>
-      <h4><a class="xref" href="pulumi.input-1.html">Input&lt;T&gt;</a></h4>
-      <section><p><a class="xref" href="pulumi.input-1.html">Input&lt;T&gt;</a> is a property input for a <a class="xref" href="pulumi.resource.html">Resource</a>.  It may be a promptly
-available T, or the output from a existing <a class="xref" href="pulumi.resource.html">Resource</a>.</p>
 </section>
       <h4><a class="xref" href="pulumi.invokeargs.html">InvokeArgs</a></h4>
       <section><p>Base type for all invoke argument classes.</p>
@@ -398,6 +398,16 @@ whatever we can to the console instead.</p>
       <h4><a class="xref" href="pulumi.output.html">Output</a></h4>
       <section><p>Useful static utility methods for both creating and working with <a class="xref" href="pulumi.output-1.html">Output&lt;T&gt;</a>s.</p>
 </section>
+      <h4><a class="xref" href="pulumi.output-1.html">Output&lt;T&gt;</a></h4>
+      <section><p><a class="xref" href="pulumi.output-1.html">Output&lt;T&gt;</a>s are a key part of how Pulumi tracks dependencies between <a class="xref" href="pulumi.resource.html">Resource</a>s. Because the values of outputs are not available until resources are
+created, these are represented using the special <a class="xref" href="pulumi.output-1.html">Output&lt;T&gt;</a>s type, which
+internally represents two things: an eventually available value of the output and
+the dependency on the source(s) of the output value.
+In fact, <a class="xref" href="pulumi.output-1.html">Output&lt;T&gt;</a>s is quite similar to <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task&lt;TResult&gt;</a>.
+Additionally, they carry along dependency information.</p>
+<p></p>
+<p>The output properties of all resource objects in Pulumi have type <a class="xref" href="pulumi.output-1.html">Output&lt;T&gt;</a>.</p>
+</section>
       <h4><a class="xref" href="pulumi.outputattribute.html">OutputAttribute</a></h4>
       <section><p>Attribute used by a mark <a class="xref" href="pulumi.resource.html">Resource</a> output properties. Use this attribute
 in your Pulumi programs to mark outputs of <a class="xref" href="pulumi.componentresource.html">ComponentResource</a> and
@@ -419,16 +429,6 @@ constructor parameters with a name override.</p>
       <section><p>Attribute used by a Pulumi Cloud Provider Package to mark complex types used for a Resource
 output property.  A complex type must have a single constructor in it marked with the
 <a class="xref" href="pulumi.outputconstructorattribute.html">OutputConstructorAttribute</a> attribute.</p>
-</section>
-      <h4><a class="xref" href="pulumi.output-1.html">Output&lt;T&gt;</a></h4>
-      <section><p><a class="xref" href="pulumi.output-1.html">Output&lt;T&gt;</a>s are a key part of how Pulumi tracks dependencies between <a class="xref" href="pulumi.resource.html">Resource</a>s. Because the values of outputs are not available until resources are
-created, these are represented using the special <a class="xref" href="pulumi.output-1.html">Output&lt;T&gt;</a>s type, which
-internally represents two things: an eventually available value of the output and
-the dependency on the source(s) of the output value.
-In fact, <a class="xref" href="pulumi.output-1.html">Output&lt;T&gt;</a>s is quite similar to <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task&lt;TResult&gt;</a>.
-Additionally, they carry along dependency information.</p>
-<p></p>
-<p>The output properties of all resource objects in Pulumi have type <a class="xref" href="pulumi.output-1.html">Output&lt;T&gt;</a>.</p>
 </section>
       <h4><a class="xref" href="pulumi.providerresource.html">ProviderResource</a></h4>
       <section><p><a class="xref" href="pulumi.providerresource.html">ProviderResource</a> is a <a class="xref" href="pulumi.resource.html">Resource</a> that implements CRUD operations
@@ -560,11 +560,11 @@ Structs
       <section></section>
       <h4><a class="xref" href="pulumi.resourcetransformargs.html">ResourceTransformArgs</a></h4>
       <section></section>
-      <h4><a class="xref" href="pulumi.resourcetransformresult.html">ResourceTransformResult</a></h4>
-      <section></section>
       <h4><a class="xref" href="pulumi.resourcetransformationargs.html">ResourceTransformationArgs</a></h4>
       <section></section>
       <h4><a class="xref" href="pulumi.resourcetransformationresult.html">ResourceTransformationResult</a></h4>
+      <section></section>
+      <h4><a class="xref" href="pulumi.resourcetransformresult.html">ResourceTransformResult</a></h4>
       <section></section>
       <h4><a class="xref" href="pulumi.union-2.html">Union&lt;T0, T1&gt;</a></h4>
       <section><p>Represents a <a href="https://en.wikipedia.org/wiki/Tagged_union">Tagged Union</a>.</p>
@@ -634,7 +634,7 @@ Migrations rewrite state only, they do not create, import, or modify physical re
           </div>
           <div class="hidden-sm col-md-2" role="complementary">
             <div class="sideaffix">
-    <p class="sdk-version">Version 3.121.0</p>
+    <p class="sdk-version">Version 3.121.1</p>
               <div class="contribution">
                 <ul class="nav">
                 </ul>
