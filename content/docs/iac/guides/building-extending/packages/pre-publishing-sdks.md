@@ -293,108 +293,28 @@ pulumi package gen-sdk ./bin/pulumi-resource-my-provider --language java --out s
 
 ### Any Terraform Provider
 
-Its default names are Pulumi's own, such as `@pulumi/dns` and a Go module path in Pulumi's repository.
-To publish it, [set package names](#set-package-names) first, then generate from the edited schema.
-
-The package source is the Terraform provider's registry address and version, passed after `--`:
-
-{{< chooser language "typescript,python,go,csharp,java" >}}
-
-{{% choosable language typescript %}}
+Its default names are Pulumi's own, such as `@pulumi/dns` and a Go module path in Pulumi's repository, so you can't publish an SDK generated straight from the provider.
+The package source is the Terraform provider's registry address and version, passed after `--`.
+Write the schema to a file:
 
 ```bash
-pulumi package gen-sdk terraform-provider --language nodejs --out sdk -- hashicorp/dns 3.4.3
+pulumi package get-schema terraform-provider -- hashicorp/dns 3.4.3 > schema.json
 ```
 
-{{% /choosable %}}
-
-{{% choosable language python %}}
-
-```bash
-pulumi package gen-sdk terraform-provider --language python --out sdk -- hashicorp/dns 3.4.3
-```
-
-{{% /choosable %}}
-
-{{% choosable language go %}}
-
-```bash
-pulumi package gen-sdk terraform-provider --language go --out sdk -- hashicorp/dns 3.4.3
-```
-
-{{% /choosable %}}
-
-{{% choosable language csharp %}}
-
-```bash
-pulumi package gen-sdk terraform-provider --language dotnet --out sdk -- hashicorp/dns 3.4.3
-```
-
-{{% /choosable %}}
-
-{{% choosable language java %}}
-
-```bash
-pulumi package gen-sdk terraform-provider --language java --out sdk -- hashicorp/dns 3.4.3
-```
-
-{{% /choosable %}}
-
-{{< /chooser >}}
-
+Then [set package names](#set-package-names) in `schema.json` and generate each SDK from the file, as shown there.
 The SDK records the parameterization, so it loads exactly this provider and version.
 
 ### Terraform module
 
-Its default names are Pulumi's own, such as `@pulumi/label-null`.
-To publish it, [set package names](#set-package-names) first, then generate from the edited schema.
-
-The package source is the module source and version, passed after `--`:
-
-{{< chooser language "typescript,python,go,csharp,java" >}}
-
-{{% choosable language typescript %}}
+Its default names are Pulumi's own, such as `@pulumi/label-null`, so you can't publish an SDK generated straight from the module.
+The package source is the module source and version, passed after `--`.
+Write the schema to a file:
 
 ```bash
-pulumi package gen-sdk hcl --language nodejs --out sdk -- module cloudposse/label/null 0.25.0
+pulumi package get-schema hcl -- module cloudposse/label/null 0.25.0 > schema.json
 ```
 
-{{% /choosable %}}
-
-{{% choosable language python %}}
-
-```bash
-pulumi package gen-sdk hcl --language python --out sdk -- module cloudposse/label/null 0.25.0
-```
-
-{{% /choosable %}}
-
-{{% choosable language go %}}
-
-```bash
-pulumi package gen-sdk hcl --language go --out sdk -- module cloudposse/label/null 0.25.0
-```
-
-{{% /choosable %}}
-
-{{% choosable language csharp %}}
-
-```bash
-pulumi package gen-sdk hcl --language dotnet --out sdk -- module cloudposse/label/null 0.25.0
-```
-
-{{% /choosable %}}
-
-{{% choosable language java %}}
-
-```bash
-pulumi package gen-sdk hcl --language java --out sdk -- module cloudposse/label/null 0.25.0
-```
-
-{{% /choosable %}}
-
-{{< /chooser >}}
-
+Then [set package names](#set-package-names) in `schema.json` and generate each SDK from the file, as shown there.
 The SDK records the parameterization, so it loads exactly this module and version.
 
 ## Build and publish
