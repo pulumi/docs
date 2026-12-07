@@ -15,7 +15,7 @@ aliases:
 
 {{% notes type="warning" %}}
 
-**Security warning:** Users of this feature are advised to pin any HashiCorp-based Terraform provider to a version released before **Dec 5, 2026**, due to a [security incident](https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk) involving release keys. Do not unpin until HashiCorp says the issue is remediated.
+**Security warning:** Users of this feature are advised to pin any HashiCorp-based Terraform provider to a version released before **Dec 5, 2026**, due to a [security incident](https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844) involving release keys. Do not unpin until HashiCorp says the issue is remediated.
 
 {{% /notes %}}
 
