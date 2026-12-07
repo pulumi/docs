@@ -50,7 +50,7 @@
     "name": "Pulumi",
     "url": "https://www.pulumi.com/"
   },
-  "assemblyVersion": "3.121.0",
+  "assemblyVersion": "3.121.1",
   "description": "Options for the pulumi deployment settings edit command."
 }
 </script>
@@ -640,16 +640,16 @@
     </tbody>
   </table>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/pulumi/pulumi-dotnet/blob/master/sdk/Pulumi.Automation/Commands/Options.cs/#L2929">View Source</a>
+    <a href="https://github.com/pulumi/pulumi-dotnet/blob/master/sdk/Pulumi.Automation/Commands/Options.cs/#L2934">View Source</a>
   </span>
-  <a id="Pulumi_Automation_Commands_PulumiDeploymentSettingsEditOptions_GitUrl_" data-uid="Pulumi.Automation.Commands.PulumiDeploymentSettingsEditOptions.GitUrl*"></a>
-  <h4 id="Pulumi_Automation_Commands_PulumiDeploymentSettingsEditOptions_GitUrl" data-uid="Pulumi.Automation.Commands.PulumiDeploymentSettingsEditOptions.GitUrl">GitUrl</h4>
-  <div class="markdown level1 summary"><p>Git source: full repository URL (mutually exclusive with --repo)</p>
+  <a id="Pulumi_Automation_Commands_PulumiDeploymentSettingsEditOptions_GithubRepo_" data-uid="Pulumi.Automation.Commands.PulumiDeploymentSettingsEditOptions.GithubRepo*"></a>
+  <h4 id="Pulumi_Automation_Commands_PulumiDeploymentSettingsEditOptions_GithubRepo" data-uid="Pulumi.Automation.Commands.PulumiDeploymentSettingsEditOptions.GithubRepo">GithubRepo</h4>
+  <div class="markdown level1 summary"><p>GitHub source: organization/repository</p>
 </div>
   <div class="markdown level1 conceptual"></div>
   <h5 class="decalaration">Declaration</h5>
   <div class="codewrapper">
-    <pre><code class="lang- hljs">public string? GitUrl { get; set; }</code></pre>
+    <pre><code class="lang- hljs">public string? GithubRepo { get; set; }</code></pre>
   </div>
   <h5 class="propertyValue">Property Value</h5>
   <table class="table table-bordered table-striped table-condensed">
@@ -667,16 +667,16 @@
     </tbody>
   </table>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/pulumi/pulumi-dotnet/blob/master/sdk/Pulumi.Automation/Commands/Options.cs/#L2934">View Source</a>
+    <a href="https://github.com/pulumi/pulumi-dotnet/blob/master/sdk/Pulumi.Automation/Commands/Options.cs/#L2929">View Source</a>
   </span>
-  <a id="Pulumi_Automation_Commands_PulumiDeploymentSettingsEditOptions_GithubRepo_" data-uid="Pulumi.Automation.Commands.PulumiDeploymentSettingsEditOptions.GithubRepo*"></a>
-  <h4 id="Pulumi_Automation_Commands_PulumiDeploymentSettingsEditOptions_GithubRepo" data-uid="Pulumi.Automation.Commands.PulumiDeploymentSettingsEditOptions.GithubRepo">GithubRepo</h4>
-  <div class="markdown level1 summary"><p>GitHub source: organization/repository</p>
+  <a id="Pulumi_Automation_Commands_PulumiDeploymentSettingsEditOptions_GitUrl_" data-uid="Pulumi.Automation.Commands.PulumiDeploymentSettingsEditOptions.GitUrl*"></a>
+  <h4 id="Pulumi_Automation_Commands_PulumiDeploymentSettingsEditOptions_GitUrl" data-uid="Pulumi.Automation.Commands.PulumiDeploymentSettingsEditOptions.GitUrl">GitUrl</h4>
+  <div class="markdown level1 summary"><p>Git source: full repository URL (mutually exclusive with --repo)</p>
 </div>
   <div class="markdown level1 conceptual"></div>
   <h5 class="decalaration">Declaration</h5>
   <div class="codewrapper">
-    <pre><code class="lang- hljs">public string? GithubRepo { get; set; }</code></pre>
+    <pre><code class="lang- hljs">public string? GitUrl { get; set; }</code></pre>
   </div>
   <h5 class="propertyValue">Property Value</h5>
   <table class="table table-bordered table-striped table-condensed">
@@ -1285,33 +1285,6 @@
     </tbody>
   </table>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/pulumi/pulumi-dotnet/blob/master/sdk/Pulumi.Automation/Commands/Options.cs/#L3040">View Source</a>
-  </span>
-  <a id="Pulumi_Automation_Commands_PulumiDeploymentSettingsEditOptions_PrTemplate_" data-uid="Pulumi.Automation.Commands.PulumiDeploymentSettingsEditOptions.PrTemplate*"></a>
-  <h4 id="Pulumi_Automation_Commands_PulumiDeploymentSettingsEditOptions_PrTemplate" data-uid="Pulumi.Automation.Commands.PulumiDeploymentSettingsEditOptions.PrTemplate">PrTemplate</h4>
-  <div class="markdown level1 summary"><p>Use this stack as a template for PR review stacks</p>
-</div>
-  <div class="markdown level1 conceptual"></div>
-  <h5 class="decalaration">Declaration</h5>
-  <div class="codewrapper">
-    <pre><code class="lang- hljs">public bool? PrTemplate { get; set; }</code></pre>
-  </div>
-  <h5 class="propertyValue">Property Value</h5>
-  <table class="table table-bordered table-striped table-condensed">
-    <thead>
-      <tr>
-        <th>Type</th>
-        <th>Description</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>?</td>
-        <td></td>
-      </tr>
-    </tbody>
-  </table>
-  <span class="small pull-right mobile-hide">
     <a href="https://github.com/pulumi/pulumi-dotnet/blob/master/sdk/Pulumi.Automation/Commands/Options.cs/#L3045">View Source</a>
   </span>
   <a id="Pulumi_Automation_Commands_PulumiDeploymentSettingsEditOptions_PreRunCommand_" data-uid="Pulumi.Automation.Commands.PulumiDeploymentSettingsEditOptions.PreRunCommand*"></a>
@@ -1388,6 +1361,33 @@
     <tbody>
       <tr>
         <td><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></td>
+        <td></td>
+      </tr>
+    </tbody>
+  </table>
+  <span class="small pull-right mobile-hide">
+    <a href="https://github.com/pulumi/pulumi-dotnet/blob/master/sdk/Pulumi.Automation/Commands/Options.cs/#L3040">View Source</a>
+  </span>
+  <a id="Pulumi_Automation_Commands_PulumiDeploymentSettingsEditOptions_PrTemplate_" data-uid="Pulumi.Automation.Commands.PulumiDeploymentSettingsEditOptions.PrTemplate*"></a>
+  <h4 id="Pulumi_Automation_Commands_PulumiDeploymentSettingsEditOptions_PrTemplate" data-uid="Pulumi.Automation.Commands.PulumiDeploymentSettingsEditOptions.PrTemplate">PrTemplate</h4>
+  <div class="markdown level1 summary"><p>Use this stack as a template for PR review stacks</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+  <h5 class="decalaration">Declaration</h5>
+  <div class="codewrapper">
+    <pre><code class="lang- hljs">public bool? PrTemplate { get; set; }</code></pre>
+  </div>
+  <h5 class="propertyValue">Property Value</h5>
+  <table class="table table-bordered table-striped table-condensed">
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>?</td>
         <td></td>
       </tr>
     </tbody>
@@ -1991,7 +1991,7 @@
           </div>
           <div class="hidden-sm col-md-2" role="complementary">
             <div class="sideaffix">
-    <p class="sdk-version">Version 3.121.0</p>
+    <p class="sdk-version">Version 3.121.1</p>
               <div class="contribution">
                 <ul class="nav">
                   <li>

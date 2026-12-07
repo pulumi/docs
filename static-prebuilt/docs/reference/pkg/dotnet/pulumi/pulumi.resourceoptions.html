@@ -50,7 +50,7 @@
     "name": "Pulumi",
     "url": "https://www.pulumi.com/"
   },
-  "assemblyVersion": "3.121.0",
+  "assemblyVersion": "3.121.1",
   "description": "ResourceOptions is a bag of optional settings that control a resource's behavior."
 }
 </script>
@@ -479,6 +479,37 @@ ComponentResourceOptions.providers).</p>
     </tbody>
   </table>
   <span class="small pull-right mobile-hide">
+    <a href="https://github.com/pulumi/pulumi-dotnet/blob/master/sdk/Pulumi/Resources/ResourceOptions.cs/#L204">View Source</a>
+  </span>
+  <a id="Pulumi_ResourceOptions_ReplacementTrigger_" data-uid="Pulumi.ResourceOptions.ReplacementTrigger*"></a>
+  <h4 id="Pulumi_ResourceOptions_ReplacementTrigger" data-uid="Pulumi.ResourceOptions.ReplacementTrigger">ReplacementTrigger</h4>
+  <div class="markdown level1 summary"><p>If set, the engine will diff this with the last recorded value, and trigger
+a replace if they are not equal. Note that if either value is null, no
+comparison is done and no replacement is triggered. This means that the
+replacement trigger only applies to two subsequent deployments with defined
+triggers.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+  <h5 class="decalaration">Declaration</h5>
+  <div class="codewrapper">
+    <pre><code class="lang- hljs">public Input&lt;object&gt;? ReplacementTrigger { get; set; }</code></pre>
+  </div>
+  <h5 class="propertyValue">Property Value</h5>
+  <table class="table table-bordered table-striped table-condensed">
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><a class="xref" href="pulumi.input-1.html">Input</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a>&gt;</td>
+        <td></td>
+      </tr>
+    </tbody>
+  </table>
+  <span class="small pull-right mobile-hide">
     <a href="https://github.com/pulumi/pulumi-dotnet/blob/master/sdk/Pulumi/Resources/ResourceOptions.cs/#L120">View Source</a>
   </span>
   <a id="Pulumi_ResourceOptions_ReplaceOnChanges_" data-uid="Pulumi.ResourceOptions.ReplaceOnChanges*"></a>
@@ -531,37 +562,6 @@ errors from previous deployments will require replacement instead of update only
     <tbody>
       <tr>
         <td><a class="xref" href="pulumi.inputlist-1.html">InputList</a>&lt;<a class="xref" href="pulumi.resource.html">Resource</a>&gt;</td>
-        <td></td>
-      </tr>
-    </tbody>
-  </table>
-  <span class="small pull-right mobile-hide">
-    <a href="https://github.com/pulumi/pulumi-dotnet/blob/master/sdk/Pulumi/Resources/ResourceOptions.cs/#L204">View Source</a>
-  </span>
-  <a id="Pulumi_ResourceOptions_ReplacementTrigger_" data-uid="Pulumi.ResourceOptions.ReplacementTrigger*"></a>
-  <h4 id="Pulumi_ResourceOptions_ReplacementTrigger" data-uid="Pulumi.ResourceOptions.ReplacementTrigger">ReplacementTrigger</h4>
-  <div class="markdown level1 summary"><p>If set, the engine will diff this with the last recorded value, and trigger
-a replace if they are not equal. Note that if either value is null, no
-comparison is done and no replacement is triggered. This means that the
-replacement trigger only applies to two subsequent deployments with defined
-triggers.</p>
-</div>
-  <div class="markdown level1 conceptual"></div>
-  <h5 class="decalaration">Declaration</h5>
-  <div class="codewrapper">
-    <pre><code class="lang- hljs">public Input&lt;object&gt;? ReplacementTrigger { get; set; }</code></pre>
-  </div>
-  <h5 class="propertyValue">Property Value</h5>
-  <table class="table table-bordered table-striped table-condensed">
-    <thead>
-      <tr>
-        <th>Type</th>
-        <th>Description</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td><a class="xref" href="pulumi.input-1.html">Input</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a>&gt;</td>
         <td></td>
       </tr>
     </tbody>
@@ -743,7 +743,7 @@ inferred from the current package and should rarely be used.</p>
           </div>
           <div class="hidden-sm col-md-2" role="complementary">
             <div class="sideaffix">
-    <p class="sdk-version">Version 3.121.0</p>
+    <p class="sdk-version">Version 3.121.1</p>
               <div class="contribution">
                 <ul class="nav">
                   <li>
