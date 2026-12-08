@@ -26,10 +26,9 @@ This guide applies to every kind of package:
 - A Terraform or OpenTofu provider used through Any Terraform Provider.
 - A Terraform module used through the Any HCL Module package.
 
-Pre-publishing a package's SDKs takes four steps, each covered below:
+Pre-publishing a package's SDKs takes three steps, each covered below:
 
-1. [Set package names](#set-package-names) in the package's schema, if the default names aren't yours to publish under.
-1. [Generate the SDK](#generate-the-sdk) for each language your consumers use, with `pulumi package gen-sdk`.
+1. [Generate the SDK](#generate-the-sdk) for each language your consumers use, with `pulumi package gen-sdk`. If the default package names aren't yours to publish under, [set package names](#set-package-names) in the package's schema first.
 1. [Build and publish](#build-and-publish) each SDK with that language's usual tools.
 1. Consumers [install the SDK](#consume-a-pre-published-sdk) with their package manager, and the Pulumi CLI downloads the package's plugin the first time they run `pulumi preview` or `pulumi up`.
 
@@ -42,7 +41,166 @@ This requires a release pipeline that builds and publishes the SDK, and, for an 
 You only need to publish the languages your consumers use.
 To compare distributing a component as a Pulumi package with distributing it as a native language package, see [Packaging components](/docs/iac/guides/building-extending/components/packaging-components/).
 
-## Set package names
+## Generate the SDK
+
+`pulumi package gen-sdk` takes the same package source as `pulumi package add`.
+Without `--language`, it generates an SDK for every supported language.
+To generate only the languages your consumers use, run it once per language with `--language`, as the examples below do.
+Each SDK is written to its own directory under `sdk/`.
+
+### Source-based plugin package
+
+The default package names come from the repository's owner, for example `@my-org/<package-name>` on npm.
+To use other names, or to publish a Go SDK, [set package names](#set-package-names) first.
+
+Generate from the package's Git repository at a release tag:
+
+{{< chooser language "typescript,python,go,csharp,java" >}}
+
+{{% choosable language typescript %}}
+
+```bash
+pulumi package gen-sdk github.com/my-org/my-components@v1.2.0 --language nodejs --out sdk
+```
+
+{{% /choosable %}}
+
+{{% choosable language python %}}
+
+```bash
+pulumi package gen-sdk github.com/my-org/my-components@v1.2.0 --language python --out sdk
+```
+
+{{% /choosable %}}
+
+{{% choosable language go %}}
+
+```bash
+pulumi package gen-sdk github.com/my-org/my-components@v1.2.0 --language go --out sdk
+```
+
+{{% /choosable %}}
+
+{{% choosable language csharp %}}
+
+```bash
+pulumi package gen-sdk github.com/my-org/my-components@v1.2.0 --language dotnet --out sdk
+```
+
+{{% /choosable %}}
+
+{{% choosable language java %}}
+
+```bash
+pulumi package gen-sdk github.com/my-org/my-components@v1.2.0 --language java --out sdk
+```
+
+{{% /choosable %}}
+
+{{< /chooser >}}
+
+The SDK records the download location `git://github.com/my-org/my-components`.
+Its version is the one the component reports, if it reports one: the `version` in `package.json` for a TypeScript component, or the `version` passed to `component_provider_host` for a Python component.
+Otherwise it comes from the tag.
+Make sure it matches the tag, or set it with `gen-sdk --version 1.2.0`.
+
+{{% notes type="warning" %}}
+A Python component that doesn't pass `version` to `component_provider_host` reports version `0.0.0`, so its SDK records `0.0.0` even when you generate from a tag.
+Consumers' CLIs treat `0.0.0` for a `git://` package as the latest commit on the default branch, so their programs run whatever is on that branch.
+Pass `version` to `component_provider_host`, or generate with `gen-sdk --version`.
+{{% /notes %}}
+
+{{% notes type="warning" %}}
+Use the Git URL even when you have the repository checked out locally.
+From a local path such as `.`, the SDK records no download location, so consumers can't download the package.
+Generating from a `schema.json` that `pulumi package get-schema` wrote from the Git URL, as in [Set package names](#set-package-names), is fine: the schema keeps the `git://` location.
+{{% /notes %}}
+
+If the package lives in a subdirectory of the repository, include the path: `github.com/my-org/my-components/path/to/package@v1.2.0`.
+Tag the repository with `v`-prefixed semantic versions; a commit hash also works, but produces a version such as `0.0.0-x1a2b3c4d5e6f`.
+
+### Executable plugin package
+
+Before you generate, make sure you set:
+
+- `pluginDownloadURL` to where you host the provider's release archives, for example `github://api.github.com/my-org`. See [`pluginDownloadURL`](/docs/iac/guides/building-extending/packages/executable-plugin/#plugindownloadurl) for the supported forms.
+- The release version, either as `version` in the schema or with `gen-sdk --version`, and `respectSchemaVersion: true` in the `language` section for each language you publish. Without `respectSchemaVersion`, the TypeScript SDK gets a `${VERSION}` placeholder and the Python SDK gets version `0.0.0`, so consumers' CLIs ask for a plugin version that doesn't exist.
+
+To publish under your own names, set them in the same `language` section, using the keys in [Set package names](#set-package-names).
+
+Then generate from your provider's schema:
+
+{{< chooser language "typescript,python,go,csharp,java" >}}
+
+{{% choosable language typescript %}}
+
+```bash
+pulumi package gen-sdk ./bin/pulumi-resource-my-provider --language nodejs --out sdk
+```
+
+{{% /choosable %}}
+
+{{% choosable language python %}}
+
+```bash
+pulumi package gen-sdk ./bin/pulumi-resource-my-provider --language python --out sdk
+```
+
+{{% /choosable %}}
+
+{{% choosable language go %}}
+
+```bash
+pulumi package gen-sdk ./bin/pulumi-resource-my-provider --language go --out sdk
+```
+
+{{% /choosable %}}
+
+{{% choosable language csharp %}}
+
+```bash
+pulumi package gen-sdk ./bin/pulumi-resource-my-provider --language dotnet --out sdk
+```
+
+{{% /choosable %}}
+
+{{% choosable language java %}}
+
+```bash
+pulumi package gen-sdk ./bin/pulumi-resource-my-provider --language java --out sdk
+```
+
+{{% /choosable %}}
+
+{{< /chooser >}}
+
+### Any Terraform Provider
+
+Its default names are Pulumi's own, such as `@pulumi/dns` and a Go module path in Pulumi's repository, so you can't publish an SDK generated straight from the provider.
+The package source is the Terraform provider's registry address and version, passed after `--`.
+Write the schema to a file:
+
+```bash
+pulumi package get-schema terraform-provider -- hashicorp/dns 3.4.3 > schema.json
+```
+
+Then [set package names](#set-package-names) in `schema.json` and generate each SDK from the file.
+The SDK records the parameterization, so it loads exactly this provider and version.
+
+### Terraform module
+
+Its default names are Pulumi's own, such as `@pulumi/label-null`, so you can't publish an SDK generated straight from the module.
+The package source is the module source and version, passed after `--`.
+Write the schema to a file:
+
+```bash
+pulumi package get-schema hcl -- module cloudposse/label/null 0.25.0 > schema.json
+```
+
+Then [set package names](#set-package-names) in `schema.json` and generate each SDK from the file.
+The SDK records the parameterization, so it loads exactly this module and version.
+
+### Set package names
 
 You can't publish under a generated SDK's default names in these cases:
 
@@ -50,7 +208,7 @@ You can't publish under a generated SDK's default names in these cases:
 - A Go SDK's default module path rarely matches the repository you publish it from; for a Terraform module, it's a placeholder under `example.com`.
 
 For an executable plugin package, set the names in the schema your provider returns.
-For any other package, first write the schema to a file, using the package source shown for its type in [Generate the SDK](#generate-the-sdk):
+For any other package, first write the schema to a file, using the package source shown for its type above:
 
 ```bash
 pulumi package get-schema terraform-provider -- hashicorp/dns 3.4.3 > schema.json
@@ -166,158 +324,6 @@ For Go, a major version of 2 or higher must be the last element of the module pa
 Java takes its version from the `PACKAGE_VERSION` environment variable at build time.
 See the [schema reference](/docs/iac/guides/building-extending/packages/schema/) for the other language settings.
 
-## Generate the SDK
-
-`pulumi package gen-sdk` takes the same package source as `pulumi package add`.
-Without `--language`, it generates an SDK for every supported language.
-To generate only the languages your consumers use, run it once per language with `--language`, as the examples below do.
-Each SDK is written to its own directory under `sdk/`.
-
-### Source-based plugin package
-
-The default package names come from the repository's owner, for example `@my-org/<package-name>` on npm.
-To use other names, or to publish a Go SDK, [set package names](#set-package-names) first.
-
-Generate from the package's Git repository at a release tag:
-
-{{< chooser language "typescript,python,go,csharp,java" >}}
-
-{{% choosable language typescript %}}
-
-```bash
-pulumi package gen-sdk github.com/my-org/my-components@v1.2.0 --language nodejs --out sdk
-```
-
-{{% /choosable %}}
-
-{{% choosable language python %}}
-
-```bash
-pulumi package gen-sdk github.com/my-org/my-components@v1.2.0 --language python --out sdk
-```
-
-{{% /choosable %}}
-
-{{% choosable language go %}}
-
-```bash
-pulumi package gen-sdk github.com/my-org/my-components@v1.2.0 --language go --out sdk
-```
-
-{{% /choosable %}}
-
-{{% choosable language csharp %}}
-
-```bash
-pulumi package gen-sdk github.com/my-org/my-components@v1.2.0 --language dotnet --out sdk
-```
-
-{{% /choosable %}}
-
-{{% choosable language java %}}
-
-```bash
-pulumi package gen-sdk github.com/my-org/my-components@v1.2.0 --language java --out sdk
-```
-
-{{% /choosable %}}
-
-{{< /chooser >}}
-
-The SDK records the download location `git://github.com/my-org/my-components`.
-Its version is the one the component reports, if it reports one: the `version` in `package.json` for a TypeScript component, or the `version` passed to `component_provider_host` for a Python component, which defaults to `0.0.0`.
-Otherwise it comes from the tag.
-Make sure it matches the tag, or set it with `gen-sdk --version 1.2.0`.
-
-{{% notes type="warning" %}}
-Use the Git URL even when you have the repository checked out locally.
-From a local path such as `.`, the SDK records no download location, so consumers can't download the package.
-{{% /notes %}}
-
-If the package lives in a subdirectory of the repository, include the path: `github.com/my-org/my-components/path/to/package@v1.2.0`.
-Tag the repository with `v`-prefixed semantic versions; a commit hash also works, but produces a version such as `0.0.0-x1a2b3c4d5e6f`.
-
-### Executable plugin package
-
-Before you generate, make sure you set:
-
-- `pluginDownloadURL` to where you host the provider's release archives, for example `github://api.github.com/my-org`. See [`pluginDownloadURL`](/docs/iac/guides/building-extending/packages/executable-plugin/#plugindownloadurl) for the supported forms.
-- The release version, either as `version` in the schema or with `gen-sdk --version`, and `respectSchemaVersion: true` in the `language` section for each language you publish. Without `respectSchemaVersion`, the TypeScript SDK gets a `${VERSION}` placeholder and the Python SDK gets version `0.0.0`, so consumers' CLIs ask for a plugin version that doesn't exist.
-
-To publish under your own names, set them in the same `language` section, using the keys in [Set package names](#set-package-names).
-
-Then generate from your provider's schema:
-
-{{< chooser language "typescript,python,go,csharp,java" >}}
-
-{{% choosable language typescript %}}
-
-```bash
-pulumi package gen-sdk ./bin/pulumi-resource-my-provider --language nodejs --out sdk
-```
-
-{{% /choosable %}}
-
-{{% choosable language python %}}
-
-```bash
-pulumi package gen-sdk ./bin/pulumi-resource-my-provider --language python --out sdk
-```
-
-{{% /choosable %}}
-
-{{% choosable language go %}}
-
-```bash
-pulumi package gen-sdk ./bin/pulumi-resource-my-provider --language go --out sdk
-```
-
-{{% /choosable %}}
-
-{{% choosable language csharp %}}
-
-```bash
-pulumi package gen-sdk ./bin/pulumi-resource-my-provider --language dotnet --out sdk
-```
-
-{{% /choosable %}}
-
-{{% choosable language java %}}
-
-```bash
-pulumi package gen-sdk ./bin/pulumi-resource-my-provider --language java --out sdk
-```
-
-{{% /choosable %}}
-
-{{< /chooser >}}
-
-### Any Terraform Provider
-
-Its default names are Pulumi's own, such as `@pulumi/dns` and a Go module path in Pulumi's repository, so you can't publish an SDK generated straight from the provider.
-The package source is the Terraform provider's registry address and version, passed after `--`.
-Write the schema to a file:
-
-```bash
-pulumi package get-schema terraform-provider -- hashicorp/dns 3.4.3 > schema.json
-```
-
-Then [set package names](#set-package-names) in `schema.json` and generate each SDK from the file, as shown there.
-The SDK records the parameterization, so it loads exactly this provider and version.
-
-### Terraform module
-
-Its default names are Pulumi's own, such as `@pulumi/label-null`, so you can't publish an SDK generated straight from the module.
-The package source is the module source and version, passed after `--`.
-Write the schema to a file:
-
-```bash
-pulumi package get-schema hcl -- module cloudposse/label/null 0.25.0 > schema.json
-```
-
-Then [set package names](#set-package-names) in `schema.json` and generate each SDK from the file, as shown there.
-The SDK records the parameterization, so it loads exactly this module and version.
-
 ## Build and publish
 
 Build the SDK and publish it with that language's usual tools.
@@ -362,7 +368,7 @@ For a private index, pass `--repository-url` to `twine upload`.
 A Go SDK is published by committing it to the Git repository at its module path and pushing a tag.
 Before you commit, check the generated module:
 
-1. Make sure `go.mod` exists and declares the module path from your `importBasePath` (the path without its last element). If `gen-sdk` didn't write one, create it:
+1. Make sure `go.mod` declares the module path from your `importBasePath` (the path without its last element). `gen-sdk` writes `go.mod` only for Any Terraform Provider and Terraform module SDKs. For a source-based or executable plugin package, create it:
 
     ```bash
     cd sdk/go
@@ -402,8 +408,34 @@ dotnet nuget push out/*.nupkg --source <feed-url> --api-key <key>
 
 {{% choosable language java %}}
 
-The generated Gradle build publishes to Maven Central.
-Set the version and credentials in environment variables, then publish:
+By default, the generated Gradle build publishes to Maven Central through Sonatype's staging repository, which most other Maven repositories don't have.
+To publish to a private repository, such as GitHub Packages, AWS CodeArtifact, or an internal feed, set `buildFiles` to `gradle` in the `java` section of the schema before you generate:
+
+```json
+{
+  "language": {
+    "java": {
+      "basePackage": "com.myorg",
+      "buildFiles": "gradle"
+    }
+  }
+}
+```
+
+That build publishes to the repository in `PUBLISH_REPO_URL`:
+
+```bash
+cd sdk/java
+export PACKAGE_VERSION=3.4.3
+export PUBLISH_REPO_URL=https://maven.pkg.github.com/my-org/pulumi-dns
+export PUBLISH_REPO_USERNAME=<username> PUBLISH_REPO_PASSWORD=<token>
+gradle publish
+```
+
+For GitHub Packages, the password is a token with the `write:packages` scope.
+To sign the artifacts, also set `SIGNING_KEY` and `SIGNING_PASSWORD`.
+
+To publish to Maven Central, keep the default build, and set your Sonatype credentials and signing key:
 
 ```bash
 cd sdk/java
@@ -413,8 +445,7 @@ export SIGNING_KEY=<armored-gpg-key> SIGNING_PASSWORD=<passphrase>
 gradle publishToSonatype closeAndReleaseSonatypeStagingRepository
 ```
 
-`PACKAGE_VERSION` sets both the artifact version and the plugin version the SDK asks for, so set it to your package's release version.
-To publish to a different Maven repository, set `PUBLISH_REPO_URL` and `PUBLISH_STAGING_URL`, or edit the `publishing` block in `build.gradle`.
+In both cases, `PACKAGE_VERSION` sets the artifact version and the plugin version the SDK asks for, so set it to your package's release version.
 
 {{% /choosable %}}
 
@@ -469,6 +500,8 @@ Add the dependency to `build.gradle`:
 implementation "com.myorg:dns:3.4.3"
 ```
 
+For a private repository, also add it to `repositories` in `build.gradle`, with credentials if it needs them.
+
 {{% /choosable %}}
 
 {{< /chooser >}}
@@ -497,7 +530,7 @@ Consumers don't need to install plugins themselves and don't list the package in
 Two settings in this metadata decide whether consumers get the right plugin:
 
 - **The download location.** Without it, the CLI can't find a source-based package or a third-party provider's executable.
-- **The version.** If it's missing, consumers' CLIs ask for version `0.0.0` and the download fails.
+- **The version.** If it's missing, consumers' CLIs ask for version `0.0.0`. For an executable plugin package, the download fails. For a source-based plugin package, the download succeeds but takes the latest commit on the default branch, so consumers run whatever is there instead of the release they installed.
 
 [Generate the SDK](#generate-the-sdk) covers setting both for each package type.
 
@@ -518,7 +551,7 @@ Source-based plugin packages download from `git://` locations, and executable pl
 | `git://` | Any | `GENERIC_VCS_TOKEN`, or `GIT_USERNAME` and `GIT_PASSWORD` |
 | `github://` | GitHub | `GITHUB_TOKEN` |
 | `gitlab://` | GitLab | `GITLAB_TOKEN` |
-| `https://` | Any | None |
+| `https://` | Any | Only credentials embedded in the URL |
 
 For `git://`, SSH keys also work when your Git configuration rewrites HTTPS URLs to SSH with `url.<base>.insteadOf`.
 
