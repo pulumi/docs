@@ -15,7 +15,7 @@ schema_type: auto
 
 social:
     twitter: |
-        On Dec 7, HashiCorp published a security bulletin (HCSEC-2026-64) about malicious activity in its CI systems. Pulumi providers aren't affected.
+        On Dec 7, HashiCorp published a security bulletin (HCSEC-2026-64) about malicious activity in its CI systems. Pulumi-maintained providers aren't affected.
 
         Using Any Terraform Provider or Pulumi HCL? Pin to versions published before Dec 5. Details:
     linkedin: |
@@ -23,12 +23,12 @@ social:
 
         Here's what it means for Pulumi users:
 
-        - If you use Pulumi providers like aws, azure-native, azure, and gcp, you're not affected, and there's nothing you need to do.
+        - If you use official Pulumi providers like aws, azure, gcp, and cloudflare, you're not affected, so there's nothing you need to do.
         - If you use Any Terraform Provider or Pulumi HCL, pin your Terraform providers to versions published before December 5, and hold off on automated upgrades until HashiCorp gives the all-clear.
 
         Read the full post for details and guidance, including examples of how to pin:
     bluesky: |
-        On Dec 7, HashiCorp published a security bulletin (HCSEC-2026-64) about malicious activity in its CI systems. Pulumi providers aren't affected.
+        On Dec 7, HashiCorp published a security bulletin (HCSEC-2026-64) about malicious activity in its CI systems. Pulumi-maintained providers aren't affected.
 
         Using Any Terraform Provider or Pulumi HCL? Pin to versions published before Dec 5. Details and guidance:
 ---
@@ -41,7 +41,7 @@ Since many people use Pulumi alongside Terraform or have recently migrated from 
 
 ## Summary
 
-- If you use Pulumi providers from the Pulumi Registry, like [`aws`](/registry/packages/aws/) and [`gcp`](/registry/packages/gcp/), including those bridged from Terraform providers, you're unaffected, so there's nothing you need to do.
+- If you use official Pulumi providers like [`aws`](/registry/packages/aws/) and [`gcp`](/registry/packages/gcp/), including those bridged from Terraform providers, you're unaffected, so there's nothing you need to do.
 - If you use the [Any Terraform Provider](/docs/iac/concepts/providers/any-terraform-provider/) to generate local packages that use Terraform provider binaries, you're advised to follow HashiCorp's guidance and [pin your provider versions](/docs/iac/concepts/providers/any-terraform-provider/#specifying-a-version).
 - If you use [Pulumi HCL](/docs/iac/languages-sdks/hcl/), you should follow the same guidance and [pin your Terraform providers](/docs/iac/languages-sdks/hcl/hcl-language-reference/#required-providers) to their exact versions.
 
@@ -49,9 +49,9 @@ Otherwise, you're unaffected. Read on for details.
 
 ## Bridged Terraform providers are unaffected
 
-Pulumi's [_bridged_ Terraform providers](/docs/iac/concepts/providers/#types-of-providers) — i.e., those built on the upstream Terraform provider's source code, like `aws`, `gcp`, and `cloudflare` — are compiled and published by us, through our own release pipelines, without the use of HashiCorp release binaries or signing keys. These providers are unaffected, so users of these providers need not take any action. As an added precaution, we're also holding off on pulling in any new upstream changes for these providers until HashiCorp issues an update on this incident.
+Pulumi's [_bridged_ Terraform providers](/docs/iac/concepts/providers/#types-of-providers) — i.e., those built on the upstream Terraform provider's source code, like `aws`, `gcp`, and `cloudflare` — are compiled and published by us, through our own release pipelines, without the use of HashiCorp release workflows, binaries, or signing keys. These providers are unaffected, so users of these providers need not take any action. As an added precaution, we're also holding off on pulling in any new upstream changes for these providers until HashiCorp issues an update on this incident.
 
-To check whether a provider is bridged from Terraform, view it in the Pulumi Registry, where bridged providers (e.g., [here for `aws`](/registry/packages/aws/api-docs/s3/bucket/#package-details)) contain a note that identifies and links to the Terraform provider they're based on:
+To check whether a provider is bridged from Terraform, view it in the Pulumi Registry. Bridged providers (e.g., [here for `aws`](/registry/packages/aws/api-docs/s3/bucket/#package-details)) contain a note that identifies and links to the Terraform provider they're based on:
 
 > **Note**: This Pulumi package is based on the [`aws` Terraform Provider](https://github.com/hashicorp/terraform-provider-aws).
 
@@ -59,7 +59,7 @@ Users of the Pulumi ESC [Vault secrets provider](/docs/esc/providers/secrets/vau
 
 ## If you use the Any Terraform Provider package
 
-To support the many Terraform providers that don't yet have bridged Pulumi providers of their own, we also support wrapping Terraform providers using the [Any Terraform Provider](/docs/iac/concepts/providers/any-terraform-provider/) package.
+To support the many Terraform providers that don't yet have bridged Pulumi providers of their own, Pulumi can also wrap Terraform providers using the [Any Terraform Provider](/docs/iac/concepts/providers/any-terraform-provider/) package.
 
 Because this package downloads and runs Terraform provider binaries (from the OpenTofu registry by default), packages built with it are potentially exposed to this incident. Pulumi does validate the SHA checksum and GPG signature of every such provider it downloads, but since HashiCorp's investigation includes the credentials it uses to sign its releases, you should pin the version of the Terraform provider you're targeting.
 
@@ -67,18 +67,18 @@ To do this, use the `packages` section of `Pulumi.yaml` to set the Terraform pro
 
 ```yaml
 packages:
-  aws:
+  dns:
     source: terraform-provider
-    version: 1.4.0
+    version: 1.5.1
     parameters:
-      - hashicorp/aws
-      - 6.75.0  # pin to the version you're running today
+      - hashicorp/dns
+      - 3.6.2
 ```
 
 You can also pass the target version when you add the provider with `pulumi package add`:
 
 ```bash
-pulumi package add terraform-provider hashicorp/aws 6.75.0
+pulumi package add terraform-provider hashicorp/dns 3.6.2
 ```
 
 See the [Any Terraform Provider](/docs/iac/concepts/providers/any-terraform-provider/) documentation for details.
