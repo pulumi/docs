@@ -160,6 +160,7 @@ _vendor/
 /.pr-review-judgments.json
 /.pr-review-plan.json
 /.pr-review-plan.executed.json
+/.pr-review-plan.*.json
 /.pr-review-preview.txt
 /.pr-review-last-run.txt
 /.pr-review-board.html
