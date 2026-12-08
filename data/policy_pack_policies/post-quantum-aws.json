@@ -1,0 +1,984 @@
+{
+  "applied": true,
+  "displayName": "",
+  "name": "post-quantum-aws",
+  "policies": [
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptCertificates (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedKeyAlgorithms": {
+            "default": [
+              "RSA_3072",
+              "RSA_4096",
+              "EC_secp384r1",
+              "EC_secp521r1"
+            ],
+            "description": "Key algorithms a certificate may use, in ACM's naming (RSA_3072, EC_secp384r1)",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptCertificates": {
+            "default": [],
+            "description": "Certificates (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "ACM certificates must use a P-384, P-521 or RSA-3072-or-larger key.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-3 Quantum-resistant signatures and key sizes",
+        "specification": "Signing keys and certificate authorities use ML-DSA (FIPS 204) where the relying parties support it. Where a classical key remains, it is P-384, P-521 or RSA-3072 or larger, and no asymmetric key is used for encryption or key agreement without a post-quantum replacement plan.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "acm-certificate-strong-key-algorithm",
+      "remediationSteps": "## Fix: Issue the certificate with a stronger key\n\nACM issues RSA-2048 certificates unless `keyAlgorithm` says otherwise. RSA-2048 and P-256 sit\nbelow the 128-bit security floor and are the first sizes a cryptanalytic advance would reach.\nACM can issue P-384 (`EC_secp384r1`); larger RSA keys must be imported. P-384 works on\nCloudFront, ALB, NLB and private API Gateway domains. CloudFront rejects P-521, NLB rejects\nRSA-4096, and regional and edge API Gateway domains accept RSA keys no larger than 2048 bits.\n\n```typescript\nconst cert = new aws.acm.Certificate(\"cert\", {\n    domainName: \"example.com\",\n    validationMethod: \"DNS\",\n    keyAlgorithm: \"EC_secp384r1\",\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptCertificateAuthorities (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedKeyAlgorithms": {
+            "default": [
+              "ML_DSA_44",
+              "ML_DSA_65",
+              "ML_DSA_87",
+              "EC_secp384r1",
+              "EC_secp521r1",
+              "RSA_3072",
+              "RSA_4096"
+            ],
+            "description": "Key algorithms a CA may use; set to the ML_DSA_* values to require post-quantum signatures",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptCertificateAuthorities": {
+            "default": [],
+            "description": "CAs (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Private CAs must use an ML-DSA, P-384, P-521 or RSA-3072-or-larger key.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-3 Quantum-resistant signatures and key sizes",
+        "specification": "Signing keys and certificate authorities use ML-DSA (FIPS 204) where the relying parties support it. Where a classical key remains, it is P-384, P-521 or RSA-3072 or larger, and no asymmetric key is used for encryption or key agreement without a post-quantum replacement plan.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "acmpca-certificate-authority-strong-key-algorithm",
+      "remediationSteps": "## Fix: Create the CA with a post-quantum or larger key\n\nA CA's key cannot be changed, and every certificate it issues inherits its strength, so a weak root\nor intermediate is the costliest key to replace later. Where the relying parties can verify it,\nuse an ML-DSA key (FIPS 204); otherwise use P-384 or RSA-3072+.\n\n```typescript\nconst ca = new aws.acmpca.CertificateAuthority(\"internal\", {\n    certificateAuthorityConfiguration: {\n        keyAlgorithm: \"ML_DSA_65\",\n        signingAlgorithm: \"ML_DSA_65\",\n        subject: { commonName: \"internal.example.com\" },\n    },\n});\n```",
+      "severity": "high"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptDomainNames (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedSecurityPolicies": {
+            "default": [
+              "SecurityPolicy_TLS13_1_2_PQ_2025_09",
+              "SecurityPolicy_TLS13_1_2_PFS_PQ_2025_09",
+              "SecurityPolicy_TLS13_1_2_FIPS_PQ_2025_09",
+              "SecurityPolicy_TLS13_1_2_FIPS_PFS_PQ_2025_09",
+              "SecurityPolicy_TLS13_1_2_Ext2_PQ_2025_09",
+              "SecurityPolicy_TLS13_1_2_Ext2_FIPS_PQ_2025_09",
+              "SecurityPolicy_TLS13_2025_EDGE",
+              "SecurityPolicy_TLS12_PFS_2025_EDGE"
+            ],
+            "description": "Security policies a custom domain may use",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptDomainNames": {
+            "default": [],
+            "description": "Custom domains (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "API Gateway REST custom domain names must use a security policy with hybrid post-quantum key exchange.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-1 Post-quantum key exchange on TLS endpoints",
+        "specification": "Endpoints that terminate TLS negotiate hybrid ML-KEM key exchange (FIPS 203) with TLS 1.3 clients and refuse TLS 1.0 and 1.1, so recorded traffic cannot be decrypted later by a quantum computer.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "apigateway-domain-name-post-quantum-tls",
+      "remediationSteps": "## Fix: Select a post-quantum security policy\n\nThe legacy `TLS_1_0` and `TLS_1_2` policies have no post-quantum key exchange. Enhanced\npolicies with `PQ` in their name do, and require `endpointAccessMode` to be set (provider\n7.x releases from late 2025 onward). HTTP and WebSocket APIs cannot be mapped to a domain with an\nenhanced policy, and mutual TLS is not available on one.\n\n```typescript\nconst domain = new aws.apigateway.DomainName(\"api\", {\n    domainName: \"api.example.com\",\n    regionalCertificateArn: cert.arn,\n    endpointConfiguration: { types: \"REGIONAL\" },\n    securityPolicy: \"SecurityPolicy_TLS13_1_2_PQ_2025_09\",\n    endpointAccessMode: \"STRICT\",\n});\n```",
+      "severity": "high"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptDomainNames (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptDomainNames": {
+            "default": [],
+            "description": "Domain names (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Reports API Gateway HTTP and WebSocket API custom domains, which AWS limits to the TLS_1_2 security policy with no post-quantum key exchange.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-5 Platform-limited cryptography (watch list)",
+        "specification": "Resources where the provider offers no setting that reaches post-quantum key exchange, or no key or certificate stronger than P-256 or RSA-2048, are tracked so they can be reconfigured or migrated once the provider adds support.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "apigatewayv2-domain-name-no-post-quantum-option",
+      "remediationSteps": "## Watch list: nothing to configure today\n\nHTTP and WebSocket API custom domains accept only the `TLS_1_2` security policy, which offers\nno post-quantum key exchange. The post-quantum `SecurityPolicy_*` policies apply only to REST API\ncustom domains, and an HTTP API cannot be mapped to a domain that uses one. An API that needs\npost-quantum key exchange today has to be served as a REST API.\n\nSee https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-custom-domain-tls-version.html\nand https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-ciphers.html.\n\n```typescript\nconst domain = new aws.apigateway.DomainName(\"api\", {\n    domainName: \"api.example.com\",\n    regionalCertificateArn: cert.arn,\n    endpointConfiguration: { types: \"REGIONAL\" },\n    securityPolicy: \"SecurityPolicy_TLS13_1_2_PQ_2025_09\",\n    endpointAccessMode: \"STRICT\",\n});\n```",
+      "severity": "low"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptDistributions (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptDistributions": {
+            "default": [],
+            "description": "Distributions (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Reports CloudFront distributions with custom origins reached over TLS, since CloudFront does not yet offer post-quantum key exchange on origin connections.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-5 Platform-limited cryptography (watch list)",
+        "specification": "Resources where the provider offers no setting that reaches post-quantum key exchange, or no key or certificate stronger than P-256 or RSA-2048, are tracked so they can be reconfigured or migrated once the provider adds support.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "cloudfront-distribution-origin-no-post-quantum-option",
+      "remediationSteps": "## Watch list: nothing to configure today\n\nCloudFront prefers hybrid ML-KEM key exchange between viewers and the edge, but AWS lists\npost-quantum support for connections to origin servers as coming soon, with no setting to turn\nit on. Restricting `originSslProtocols` to `TLSv1.2` at least removes the legacy protocol\nversions from the origin leg.\n\nSee https://aws.amazon.com/security/post-quantum-cryptography/aws-pq-readiness-confidentiality/.\n\n```typescript\nconst cdn = new aws.cloudfront.Distribution(\"cdn\", {\n    origins: [{\n        originId: \"app\",\n        domainName: \"app.example.com\",\n        customOriginConfig: {\n            httpPort: 80,\n            httpsPort: 443,\n            originProtocolPolicy: \"https-only\",\n            originSslProtocols: [\"TLSv1.2\"],\n        },\n    }],\n    // ...\n});\n```",
+      "severity": "low"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptDistributions (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedMinimumProtocolVersions": {
+            "default": [
+              "TLSv1.2_2021",
+              "TLSv1.2_2025",
+              "TLSv1.3_2025"
+            ],
+            "description": "Viewer security policies a distribution may use; set to ['TLSv1.3_2025'] to require post-quantum key exchange on every connection",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptDistributions": {
+            "default": [],
+            "description": "Distributions (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "CloudFront distributions must use a custom certificate with a TLS 1.2+ security policy, so viewers that support TLS 1.3 negotiate post-quantum key exchange.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-1 Post-quantum key exchange on TLS endpoints",
+        "specification": "Endpoints that terminate TLS negotiate hybrid ML-KEM key exchange (FIPS 203) with TLS 1.3 clients and refuse TLS 1.0 and 1.1, so recorded traffic cannot be decrypted later by a quantum computer.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "cloudfront-distribution-post-quantum-viewer-tls",
+      "remediationSteps": "## Fix: Attach a custom certificate and raise the minimum protocol version\n\nCloudFront negotiates hybrid ML-KEM key exchange with any viewer on TLS 1.3. The default\n`*.cloudfront.net` certificate pins the security policy to `TLSv1`, and an unset\n`minimumProtocolVersion` also means `TLSv1`. `TLSv1.3_2025` makes every connection\npost-quantum, at the cost of refusing TLS 1.2 clients.\n\n```typescript\nconst cdn = new aws.cloudfront.Distribution(\"cdn\", {\n    // ...\n    viewerCertificate: {\n        acmCertificateArn: cert.arn,\n        sslSupportMethod: \"sni-only\",\n        minimumProtocolVersion: \"TLSv1.2_2025\",\n    },\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptLoadBalancers (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptLoadBalancers": {
+            "default": [],
+            "description": "Load balancers (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Classic Load Balancers must not terminate TLS; AWS has no plan to add post-quantum key exchange to them.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-1 Post-quantum key exchange on TLS endpoints",
+        "specification": "Endpoints that terminate TLS negotiate hybrid ML-KEM key exchange (FIPS 203) with TLS 1.3 clients and refuse TLS 1.0 and 1.1, so recorded traffic cannot be decrypted later by a quantum computer.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "elb-classic-load-balancer-tls-listener",
+      "remediationSteps": "## Fix: Move TLS termination to an Application or Network Load Balancer\n\nAWS's post-quantum readiness guidance lists no post-quantum support for Classic Load Balancers and\nrecommends migrating. Replace the HTTPS or SSL listener with an ALB or NLB listener on a\npost-quantum security policy.\n\n```typescript\nconst lb = new aws.lb.LoadBalancer(\"web\", { loadBalancerType: \"application\", subnets });\nconst listener = new aws.lb.Listener(\"https\", {\n    loadBalancerArn: lb.arn,\n    port: 443,\n    protocol: \"HTTPS\",\n    certificateArn: cert.arn,\n    sslPolicy: \"ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09\",\n    defaultActions: [{ type: \"forward\", targetGroupArn: tg.arn }],\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptCertificates (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedKeyAlgorithms": {
+            "default": [
+              "RSA_3072",
+              "RSA_4096",
+              "EC_secp384r1",
+              "EC_secp521r1"
+            ],
+            "description": "Key algorithms a certificate may use, in ACM's naming (RSA_3072, EC_secp384r1)",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptCertificates": {
+            "default": [],
+            "description": "Certificates (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "IAM server certificates must use a P-384, P-521 or RSA-3072-or-larger key.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-3 Quantum-resistant signatures and key sizes",
+        "specification": "Signing keys and certificate authorities use ML-DSA (FIPS 204) where the relying parties support it. Where a classical key remains, it is P-384, P-521 or RSA-3072 or larger, and no asymmetric key is used for encryption or key agreement without a post-quantum replacement plan.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "iam-server-certificate-strong-key-algorithm",
+      "remediationSteps": "## Fix: Replace the certificate with one using a stronger key\n\nRSA-2048 and P-256 sit below the 128-bit security floor and are the first sizes a cryptanalytic\nadvance would reach. Reissue the certificate with a P-384 or RSA-3072+ key, and prefer moving it\nto ACM, which renews it for you.\n\n```typescript\nconst cert = new aws.acm.Certificate(\"cert\", {\n    domainName: \"example.com\",\n    validationMethod: \"DNS\",\n    keyAlgorithm: \"EC_secp384r1\",\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptDomainConfigurations (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedSecurityPolicies": {
+            "default": [
+              "IoTSecurityPolicy_TLS13_1_3_2022_10",
+              "IoTSecurityPolicy_TLS13_1_2_2022_10",
+              "IoTSecurityPolicy_TLS12_1_2_2022_10",
+              "IoTSecurityPolicy_TLS13_1_2_2022_01"
+            ],
+            "description": "Security policies a domain configuration may use",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptDomainConfigurations": {
+            "default": [],
+            "description": "Domain configurations (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "IoT Core domain configurations must not use a security policy that accepts TLS 1.0 or 1.1.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-4 No legacy or weak cipher configuration",
+        "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "iot-domain-configuration-no-legacy-tls",
+      "remediationSteps": "## Fix: Select a TLS 1.2+ security policy\n\nThe `IoTSecurityPolicy_TLS12_1_0_*` policies accept TLS 1.0 and 1.1. IoT Core has no\npost-quantum policy yet; a TLS 1.3 policy is the one that will be able to carry it.\n\n```typescript\nconst domain = new aws.iot.DomainConfiguration(\"devices\", {\n    tlsConfig: { securityPolicy: \"IoTSecurityPolicy_TLS13_1_2_2022_10\" },\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptDomainConfigurations (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptDomainConfigurations": {
+            "default": [],
+            "description": "Domain configurations (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Reports IoT Core domain configurations, whose TLS security policies offer no post-quantum key exchange.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-5 Platform-limited cryptography (watch list)",
+        "specification": "Resources where the provider offers no setting that reaches post-quantum key exchange, or no key or certificate stronger than P-256 or RSA-2048, are tracked so they can be reconfigured or migrated once the provider adds support.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "iot-domain-configuration-no-post-quantum-option",
+      "remediationSteps": "## Watch list: nothing to configure today\n\nIoT Core offers only its predefined security policies, none of which includes post-quantum key\nexchange, and does not support custom policies. Selecting a TLS 1.3 policy keeps devices on the\nprotocol version that will carry post-quantum key exchange once AWS adds it.\n\nSee https://docs.aws.amazon.com/iot/latest/developerguide/transport-security.html.\n\n```typescript\nconst domain = new aws.iot.DomainConfiguration(\"devices\", {\n    tlsConfig: { securityPolicy: \"IoTSecurityPolicy_TLS13_1_3_2022_10\" },\n});\n```",
+      "severity": "low"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptKeys (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptKeys": {
+            "default": [],
+            "description": "KMS keys (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "KMS keys must not use RSA or elliptic-curve key specs, which a quantum computer can break.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-3 Quantum-resistant signatures and key sizes",
+        "specification": "Signing keys and certificate authorities use ML-DSA (FIPS 204) where the relying parties support it. Where a classical key remains, it is P-384, P-521 or RSA-3072 or larger, and no asymmetric key is used for encryption or key agreement without a post-quantum replacement plan.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "kms-key-quantum-vulnerable-key-spec",
+      "remediationSteps": "## Fix: Use a post-quantum or symmetric KMS key spec\n\nFor signing, use an ML-DSA key spec (FIPS 204). For key agreement, use an ML-KEM key spec\n(FIPS 203). For encryption, use a symmetric key. A key spec cannot be changed in place, so create\na new key and move callers to it.\n\n```typescript\nconst signing = new aws.kms.Key(\"signing\", {\n    customerMasterKeySpec: \"ML_DSA_65\",\n    keyUsage: \"SIGN_VERIFY\",\n});\n\nconst encryption = new aws.kms.Key(\"encryption\", {\n    customerMasterKeySpec: \"SYMMETRIC_DEFAULT\",\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptListeners (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedSslPolicies": {
+            "default": [
+              "ELBSecurityPolicy-TLS13-1-3-PQ-2025-09",
+              "ELBSecurityPolicy-TLS13-1-2-PQ-2025-09",
+              "ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09",
+              "ELBSecurityPolicy-TLS13-1-2-Ext2-PQ-2025-09",
+              "ELBSecurityPolicy-TLS13-1-2-Ext1-PQ-2025-09",
+              "ELBSecurityPolicy-TLS13-1-3-FIPS-PQ-2025-09",
+              "ELBSecurityPolicy-TLS13-1-2-FIPS-PQ-2025-09",
+              "ELBSecurityPolicy-TLS13-1-2-Res-FIPS-PQ-2025-09",
+              "ELBSecurityPolicy-TLS13-1-2-Ext2-FIPS-PQ-2025-09",
+              "ELBSecurityPolicy-TLS13-1-2-Ext1-FIPS-PQ-2025-09",
+              "ELBSecurityPolicy-TLS13-1-2-Ext0-FIPS-PQ-2025-09",
+              "ELBSecurityPolicy-TLS13-1-3-CNSA2-INTEROP1-FIPS-PQ-2026-07",
+              "ELBSecurityPolicy-TLS13-1-2-CNSA2-INTEROP2-FIPS-PQ-2026-07"
+            ],
+            "description": "Security policies a listener may use",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptListeners": {
+            "default": [],
+            "description": "Listeners (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "ALB HTTPS and NLB TLS listeners must use a security policy with hybrid post-quantum key exchange.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-1 Post-quantum key exchange on TLS endpoints",
+        "specification": "Endpoints that terminate TLS negotiate hybrid ML-KEM key exchange (FIPS 203) with TLS 1.3 clients and refuse TLS 1.0 and 1.1, so recorded traffic cannot be decrypted later by a quantum computer.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "lb-listener-post-quantum-tls",
+      "remediationSteps": "## Fix: Select a post-quantum security policy\n\nSecurity policies with `PQ` in their name negotiate hybrid ML-KEM key exchange\n(X25519MLKEM768, SecP256r1MLKEM768, SecP384r1MLKEM1024) with TLS 1.3 clients. A listener without\n`sslPolicy` gets `ELBSecurityPolicy-2016-08`, which also still accepts TLS 1.0 and 1.1.\nChanging the policy does not interrupt existing connections.\n\n```typescript\nconst listener = new aws.lb.Listener(\"https\", {\n    loadBalancerArn: lb.arn,\n    port: 443,\n    protocol: \"HTTPS\",\n    certificateArn: cert.arn,\n    sslPolicy: \"ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09\",\n    defaultActions: [{ type: \"forward\", targetGroupArn: tg.arn }],\n});\n```",
+      "severity": "high"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptDomains (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedTlsSecurityPolicies": {
+            "default": [
+              "Policy-Min-TLS-1-2-FIPS-PQ-2026-10"
+            ],
+            "description": "TLS security policies a domain may use",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptDomains": {
+            "default": [],
+            "description": "Domains (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "OpenSearch domains must use a TLS security policy with post-quantum key exchange.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-1 Post-quantum key exchange on TLS endpoints",
+        "specification": "Endpoints that terminate TLS negotiate hybrid ML-KEM key exchange (FIPS 203) with TLS 1.3 clients and refuse TLS 1.0 and 1.1, so recorded traffic cannot be decrypted later by a quantum computer.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "opensearch-domain-post-quantum-tls",
+      "remediationSteps": "## Fix: Select the post-quantum TLS security policy\n\n`Policy-Min-TLS-1-2-FIPS-PQ-2026-10` is the OpenSearch policy with post-quantum cipher suites.\nA domain without `domainEndpointOptions` gets `Policy-Min-TLS-1-0-2019-07`.\n\nSetting this value requires `@pulumi/aws` 7.52.0 or later; earlier releases reject it as\nan invalid `tlsSecurityPolicy` before the request reaches AWS.\n\n```typescript\nconst domain = new aws.opensearch.Domain(\"search\", {\n    domainEndpointOptions: {\n        enforceHttps: true,\n        tlsSecurityPolicy: \"Policy-Min-TLS-1-2-FIPS-PQ-2026-10\",\n    },\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptConnectors (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptConnectors": {
+            "default": [],
+            "description": "Connectors (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Reports Transfer Family SFTP connectors, whose security policies offer no post-quantum key exchange.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-5 Platform-limited cryptography (watch list)",
+        "specification": "Resources where the provider offers no setting that reaches post-quantum key exchange, or no key or certificate stronger than P-256 or RSA-2048, are tracked so they can be reconfigured or migrated once the provider adds support.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "transfer-connector-no-post-quantum-option",
+      "remediationSteps": "## Watch list: nothing to configure today\n\nNo SFTP connector security policy includes an ML-KEM key exchange, unlike the\n`TransferSecurityPolicy-2025-03` policies for Transfer Family servers. The strongest classical\noption is `TransferSFTPConnectorSecurityPolicy-2024-03` (the default), which drops the SHA-1\nkey exchange that `TransferSFTPConnectorSecurityPolicy-2023-07` still offers.\n\nSee https://docs.aws.amazon.com/transfer/latest/userguide/security-policies-connectors.html.\n\n```typescript\nconst connector = new aws.transfer.Connector(\"partner\", {\n    url: \"sftp://sftp.example.com\",\n    accessRole: role.arn,\n    securityPolicyName: \"TransferSFTPConnectorSecurityPolicy-2024-03\",\n    sftpConfig: { userSecretId: secret.id, trustedHostKeys: [hostKey] },\n});\n```",
+      "severity": "low"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptServers (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedSecurityPolicies": {
+            "default": [
+              "TransferSecurityPolicy-2025-03",
+              "TransferSecurityPolicy-FIPS-2025-03",
+              "TransferSecurityPolicy-AS2Restricted-2025-07"
+            ],
+            "description": "Security policies a server may use",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptServers": {
+            "default": [],
+            "description": "Servers (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Transfer Family servers must use a security policy with post-quantum SSH key exchange.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-2 Post-quantum key exchange on SSH endpoints",
+        "specification": "Managed SSH and SFTP endpoints offer ML-KEM hybrid key exchange.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "transfer-server-post-quantum-ssh",
+      "remediationSteps": "## Fix: Select a 2025 security policy\n\nOnly the 2025 Transfer Family security policies offer ML-KEM hybrid SSH key exchange. A server\nwithout `securityPolicyName` gets an older policy that has none. Clients that do not support\nML-KEM fall back to the classical algorithms the policy also lists.\n\n```typescript\nconst server = new aws.transfer.Server(\"sftp\", {\n    protocols: [\"SFTP\"],\n    securityPolicyName: \"TransferSecurityPolicy-2025-03\",\n});\n```",
+      "severity": "high"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptVpnConnections (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedEncryptionAlgorithms": {
+            "default": [
+              "AES256",
+              "AES256-GCM-16"
+            ],
+            "description": "Encryption algorithms a tunnel may permit",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptVpnConnections": {
+            "default": [],
+            "description": "VPN connections (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Site-to-Site VPN tunnels must permit only 256-bit AES encryption.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-4 No legacy or weak cipher configuration",
+        "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "vpn-connection-tunnel-aes-256",
+      "remediationSteps": "## Fix: Pin the tunnel encryption algorithms\n\nGrover's algorithm halves a symmetric key's effective strength against a quantum attacker, so AES-128 drops to 64 bits. Leaving a list unset lets AWS negotiate any value it supports, weak ones included, so\nset it on both tunnels.\n\n```typescript\nconst vpn = new aws.ec2.VpnConnection(\"vpn\", {\n    customerGatewayId: cgw.id,\n    transitGatewayId: tgw.id,\n    type: \"ipsec.1\",\n    tunnel1Phase1EncryptionAlgorithms: [\"AES256-GCM-16\"],\n    tunnel1Phase2EncryptionAlgorithms: [\"AES256-GCM-16\"],\n    tunnel2Phase1EncryptionAlgorithms: [\"AES256-GCM-16\"],\n    tunnel2Phase2EncryptionAlgorithms: [\"AES256-GCM-16\"],\n});\n```",
+      "severity": "low"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptVpnConnections (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedIkeVersions": {
+            "default": [
+              "ikev2"
+            ],
+            "description": "IKE versions a tunnel may permit",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptVpnConnections": {
+            "default": [],
+            "description": "VPN connections (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Site-to-Site VPN tunnels must permit only IKEv2.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-4 No legacy or weak cipher configuration",
+        "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "vpn-connection-tunnel-ikev2-only",
+      "remediationSteps": "## Fix: Pin the tunnel IKE versions\n\nIKEv1 has no path to post-quantum key exchange; IKEv2 does (RFC 9370). Leaving a list unset lets AWS negotiate any value it supports, weak ones included, so\nset it on both tunnels.\n\n```typescript\nconst vpn = new aws.ec2.VpnConnection(\"vpn\", {\n    customerGatewayId: cgw.id,\n    transitGatewayId: tgw.id,\n    type: \"ipsec.1\",\n    tunnel1IkeVersions: [\"ikev2\"],\n    tunnel2IkeVersions: [\"ikev2\"],\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptVpnConnections (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedDhGroups": {
+            "default": [
+              15,
+              16,
+              17,
+              18,
+              20,
+              21,
+              36,
+              37
+            ],
+            "description": "Diffie-Hellman groups a tunnel may permit",
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptVpnConnections": {
+            "default": [],
+            "description": "VPN connections (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Site-to-Site VPN tunnels must permit only key exchange groups of at least 3072-bit MODP, P-384 or ML-KEM-768.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-4 No legacy or weak cipher configuration",
+        "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "vpn-connection-tunnel-strong-dh-groups",
+      "remediationSteps": "## Fix: Pin the tunnel Diffie-Hellman groups\n\nThe default allows 3072-bit-or-larger MODP groups and P-384/P-521, the CNSA 1.0 classical floor, plus ML-KEM-768 and ML-KEM-1024 (36, 37). Groups 2, 5, 14, 22, 23 and 24 are below 128-bit strength; 19 (P-256) is left out as NSA guidance advises, so add it to the allowlist to accept it. Leaving a list unset lets AWS negotiate any value it supports, weak ones included, so\nset it on both tunnels.\n\n```typescript\nconst vpn = new aws.ec2.VpnConnection(\"vpn\", {\n    customerGatewayId: cgw.id,\n    transitGatewayId: tgw.id,\n    type: \"ipsec.1\",\n    tunnel1Phase1DhGroupNumbers: [20, 21],\n    tunnel1Phase2DhGroupNumbers: [20, 21],\n    tunnel2Phase1DhGroupNumbers: [20, 21],\n    tunnel2Phase2DhGroupNumbers: [20, 21],\n});\n```",
+      "severity": "high"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptVpnConnections (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedIntegrityAlgorithms": {
+            "default": [
+              "SHA2-384",
+              "SHA2-512"
+            ],
+            "description": "Integrity algorithms a tunnel may permit",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptVpnConnections": {
+            "default": [],
+            "description": "VPN connections (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Site-to-Site VPN tunnels must permit only SHA-384 or SHA-512 integrity algorithms.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-4 No legacy or weak cipher configuration",
+        "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "vpn-connection-tunnel-strong-integrity-algorithms",
+      "remediationSteps": "## Fix: Pin the tunnel integrity algorithms\n\nSHA-1 is deprecated; the default follows the CNSA suite's SHA-384 floor. Add SHA2-256 to the allowlist to accept it. Leaving a list unset lets AWS negotiate any value it supports, weak ones included, so\nset it on both tunnels.\n\n```typescript\nconst vpn = new aws.ec2.VpnConnection(\"vpn\", {\n    customerGatewayId: cgw.id,\n    transitGatewayId: tgw.id,\n    type: \"ipsec.1\",\n    tunnel1Phase1IntegrityAlgorithms: [\"SHA2-384\"],\n    tunnel1Phase2IntegrityAlgorithms: [\"SHA2-384\"],\n    tunnel2Phase1IntegrityAlgorithms: [\"SHA2-384\"],\n    tunnel2Phase2IntegrityAlgorithms: [\"SHA2-384\"],\n});\n```",
+      "severity": "medium"
+    }
+  ],
+  "version": 1,
+  "versionTag": "1.0.0"
+}

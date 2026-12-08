@@ -26,6 +26,12 @@
     "pci-dss-aws": "2026-12-02",
     "pci-dss-azure": "2026-12-02",
     "pci-dss-google-cloud": "2026-12-02",
+    "post-quantum-aws": "2026-12-08",
+    "post-quantum-azure": "2026-12-08",
+    "post-quantum-cloudflare": "2026-12-08",
+    "post-quantum-google-cloud": "2026-12-08",
+    "post-quantum-kubernetes": "2026-12-08",
+    "post-quantum-oci": "2026-12-08",
     "pulumi-best-practices-aws": "2026-12-01",
     "pulumi-best-practices-azure": "2026-12-01",
     "pulumi-best-practices-google-cloud": "2026-12-01"
