@@ -755,7 +755,7 @@
       }
     },
     "gcp-login": {
-      "description": "The [`gcp-login` provider](https://www.pulumi.com/docs/esc/integrations/dynamic-login-credentials/gcp-login/) logs in to GCP using OpenID Connect or static credentials.",
+      "description": "The [`gcp-login` provider](https://www.pulumi.com/docs/esc/providers/login/gcp-login/) logs in to GCP using OpenID Connect or static credentials.",
       "inputs": {
         "examples": [
           {
@@ -764,19 +764,19 @@
         ],
         "properties": {
           "accessToken": {
-            "description": "Options for access token login.",
+            "description": "Options for logging in with an existing access token.",
             "properties": {
               "accessToken": {
-                "description": "The token used to authenticate with Google Cloud.",
+                "description": "A Google Cloud OAuth 2.0 access token, such as the output of `gcloud auth print-access-token`.",
                 "type": "string"
               },
               "serviceAccount": {
-                "description": "The service account to impersonate, if any.",
+                "description": "The email address of a service account to impersonate with the access token, if any.",
                 "type": "string"
               },
               "tokenLifetime": {
                 "default": "1h",
-                "description": "The lifetime of the temporary credentials when impersonating a service account.",
+                "description": "How long the access token is valid, as a duration such as `30m`, `1h`, or `2h30m`. Google Cloud allows up to `1h` unless the `constraints/iam.allowServiceAccountCredentialLifetimeExtension` org policy lists the service account, which allows up to `12h`. Applies only when `serviceAccount` is set.",
                 "pattern": "^([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
                 "type": "string"
               }
@@ -787,18 +787,19 @@
             "type": "object"
           },
           "oidc": {
-            "description": "Options for OIDC login.",
+            "description": "Options for logging in with OIDC and workload identity federation.",
             "properties": {
               "providerId": {
-                "description": "The ID of the identity provider associated with the workload pool.",
+                "description": "The ID of the workload identity pool provider that trusts `https://api.pulumi.com/oidc`.",
                 "type": "string"
               },
               "region": {
-                "description": "The region of the GCP project.",
+                "deprecated": true,
+                "description": "Deprecated: leave this out. Workload identity pools exist only in the `global` location, so any other value fails the login. It never set where resources are created.",
                 "type": "string"
               },
               "serviceAccount": {
-                "description": "The email address of the service account to use.",
+                "description": "The email address of the service account to impersonate. It must grant `roles/iam.workloadIdentityUser` to the federated identity that this environment's token maps to.",
                 "type": "string"
               },
               "subjectAttributes": {
@@ -818,12 +819,12 @@
               },
               "tokenLifetime": {
                 "default": "1h",
-                "description": "The lifetime of the temporary credentials.",
+                "description": "How long the access token is valid, as a duration such as `30m`, `1h`, or `2h30m`. Google Cloud allows up to `1h` unless the `constraints/iam.allowServiceAccountCredentialLifetimeExtension` org policy lists the service account, which allows up to `12h`.",
                 "pattern": "^([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
                 "type": "string"
               },
               "workloadPoolId": {
-                "description": "The ID of the workload pool to use.",
+                "description": "The ID of the workload identity pool, such as `pulumi-esc`, not its full resource name.",
                 "type": "string"
               }
             },
@@ -835,7 +836,7 @@
             "type": "object"
           },
           "project": {
-            "description": "The GCP project number. This can be fetched using the `gcloud` CLI: `gcloud projects describe [project ID] --format=\"get(projectNumber)\"`",
+            "description": "The number of the Google Cloud project, such as `123456789012`, not its project ID. With OIDC, this is the project that holds the workload identity pool. Find it with `gcloud projects describe <project-id> --format=\"value(projectNumber)\"`.",
             "type": "number"
           }
         },
@@ -848,19 +849,19 @@
       "outputs": {
         "properties": {
           "accessToken": {
-            "description": "The access token used to authenticate with Google Cloud.",
+            "description": "The OAuth 2.0 access token for Google Cloud.",
             "type": "string"
           },
           "expiry": {
-            "description": "The access token's expiry time.",
+            "description": "When the access token expires, in RFC 3339 format.",
             "type": "string"
           },
           "project": {
-            "description": "The GCP project number.",
+            "description": "The Google Cloud project number, copied from the `project` input. Use the project ID, not this number, for `gcp:project` and `GOOGLE_CLOUD_PROJECT`.",
             "type": "number"
           },
           "tokenType": {
-            "description": "The type of the access token.",
+            "description": "The type of the access token, `Bearer`.",
             "type": "string"
           }
         },
