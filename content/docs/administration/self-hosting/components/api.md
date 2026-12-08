@@ -501,6 +501,18 @@ scrape_configs:
       - targets: ["api.pulumi.com"]
 ```
 
+## Pulumi Delivery
+
+[Pulumi Delivery](/docs/delivery/) needs a self-hosted release from November 18, 2026 or later.
+To turn it on, set the following environment variable on the API service:
+
+| Variable Name          | Description |
+|------------------------|-------------|
+| PULUMI_ENABLE_DELIVERY | Set to `true` to turn on Pulumi Delivery. Defaults to `false`. |
+
+Delivery runs a pipeline's stack updates and jobs on the [customer-managed agents](/docs/administration/concepts/customer-managed-runners/) in your agent pool, so set up [Pulumi Deployments](#pulumi-deployments) first.
+Before you start, [contact us](/contact/) to set up time with a Pulumi engineer, who can help you configure your agents so runs start promptly.
+
 ## Pulumi Deployments
 
 To enable [Pulumi Deployments](/docs/deployments/concepts/), the following must be configured:

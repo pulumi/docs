@@ -49,6 +49,7 @@ Status follows how the service evaluates a feature on self-hosted:
 1. The license toggle, falling back to `SelfHosted.Default`. Available but off by default is `Y (has toggle)`; on by default is `Y`.
 1. Dependencies, from `featureDependencies` in `features.go` plus `depends_on` in `self-hosted-parity.json`. A feature whose dependency is unavailable is left out, because the dependency's own row covers it. A dependency that needs a license toggle makes the feature `Y (has toggle)`.
 1. Direct LaunchDarkly checks. LaunchDarkly flags attached to `features.go` entries only matter on Pulumi Cloud, but code can also check a flag directly. Self-hosted can't reach LaunchDarkly, so those checks return the default written at the call site. A `false` default turns the behavior off whatever the license says, so the feature is `N`.
+1. Environment variables that turn a feature on. `selfHostedPreferences` in `features.go` can make a feature available and on when an environment variable is set, and `forcedOnFlags` in `pkg/featureflags/launch_darkly.go` can force flags on under the same variable; today `PULUMI_ENABLE_DELIVERY` does both for Delivery. A feature that's available only with such a variable is `Y (needs config)`, and its published `public_notes` must name the variable, or `--publish` fails. The generator maps each setting to its variable through `cmd/service/config/env.go`, and fails if either function changes shape, so a new switch can't be missed.
 
 Anything no flag controls runs the same code on self-hosted as on Pulumi Cloud, so it isn't listed. The public page shows only the rows chosen in `feature-publish-config.json` and says it isn't a complete list. Some of those features still need installation configuration; list them as hand-maintained rows (see below) when that's worth calling out.
 
@@ -111,4 +112,4 @@ The public page shows these statuses:
 | `Y (needs config)` | Requires configuration |
 | `N` | Not available |
 
-The page's front matter, intro, and status key are written by `generatePublicContent` in `scripts/update-feature-parity.go`. Edit them there, not in the generated page.
+The page is overwritten on every run, so don't edit it by hand: change the row's entry here instead. The page's front matter, intro, and status key are written by `generatePublicContent` in `scripts/update-feature-parity.go`. Edit them there, not in the generated page.
