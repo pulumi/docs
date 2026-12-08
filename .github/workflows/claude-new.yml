@@ -109,6 +109,7 @@ jobs:
           # test_workflow_sanity.py fails when the four lists drift.
           if [[ "$AUTHOR" == "github-copilot[bot]" || "$AUTHOR" == "app/github-copilot" \
              || "$AUTHOR" == "eon-pulumi-agent[bot]" || "$AUTHOR" == "app/eon-pulumi-agent" \
+             || "$AUTHOR" == "eon-pulumi[bot]" || "$AUTHOR" == "app/eon-pulumi" \
              || "$AUTHOR" == "workprentice[bot]" || "$AUTHOR" == "app/workprentice" ]]; then
             echo "has_write_access=true" >> $GITHUB_OUTPUT
             echo "✓ Bot $AUTHOR is whitelisted for review regeneration"

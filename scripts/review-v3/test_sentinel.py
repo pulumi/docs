@@ -44,7 +44,8 @@ RAW_CONFIG = {
     },
     # Mirrors the live config: every bot that opens PRs on this repo.
     "bots": ["pulumi-bot", "workprentice[bot]", "github-copilot[bot]",
-             "eon-pulumi-agent[bot]", "dependabot[bot]"],
+             "eon-pulumi-agent[bot]", "eon-pulumi[bot]",
+             "dependabot[bot]"],
     "matrix": {
         "docs": {"mechanical": "docs-guild", "substantive": "docs-guild"},
         "blog": {"mechanical": "marketing", "substantive": "marketing"},

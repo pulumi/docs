@@ -532,7 +532,7 @@ One optional config block still shapes what the Sentinel governs:
   so they satisfy the repo's required-review rule for real. pulumi-bot's
   content-review, glow-up, and broken-link PRs carry no such label and are
   governed, routed, and need a human — as are `workprentice[bot]`'s,
-  `github-copilot[bot]`'s, and `eon-pulumi-agent[bot]`'s.
+  `github-copilot[bot]`'s, `eon-pulumi-agent[bot]`'s, and `eon-pulumi[bot]`'s.
 
 `review:prose-flagged` (triage's Haiku + Vale pass on a short-circuited PR)
 demotes a mechanical PR to substantive inside the Sentinel — the bar is pure
