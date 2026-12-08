@@ -18,7 +18,7 @@ social:
     twitter: |
         re:Invent 2026 was about agents in production: AWS Ops Agent, IAM identities for agents and workloads, and an Agent Registry fleet view.
 
-        Our recap of what platform teams should take back, with links to each AWS announcement and a short note on what to do in code.
+        Our recap of what platform teams should take back, with links to each AWS announcement.
     linkedin: |
         AWS re:Invent 2026 (November 30 to December 4) put agents in production at the center. AWS DevOps Agent became AWS Ops Agent, IAM gained verifiable identities for agents and workloads in preview, and Agent Registry added a fleet view for governance.
 
