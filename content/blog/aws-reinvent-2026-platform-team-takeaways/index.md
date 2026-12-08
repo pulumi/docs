@@ -37,11 +37,11 @@ This recap covers the announcements that change how platform teams build on AWS,
 
 <!--more-->
 
-AWS did not publish a single list of top announcements, so the sources here are the keynote recap posts ([agents](https://aws.amazon.com/blogs/aws/aws-builds-for-more-ambitious-agents/), [security](https://aws.amazon.com/blogs/aws/aws-is-making-a-higher-standard-of-security-possible/), and [developers](https://aws.amazon.com/blogs/aws/aws-builds-new-paths-from-idea-to-app-for-developers/)) and the individual What's New posts linked in each section. Many of the new services are in preview, so check the status before you plan around one.
+The sources here are the keynote recap posts ([agents](https://aws.amazon.com/blogs/aws/aws-builds-for-more-ambitious-agents/), [security](https://aws.amazon.com/blogs/aws/aws-is-making-a-higher-standard-of-security-possible/), and [developers](https://aws.amazon.com/blogs/aws/aws-builds-new-paths-from-idea-to-app-for-developers/)) and the individual What's New posts linked in each section. Many of the new services are in preview, so check the status before you plan around one.
 
 ## What does AWS Ops Agent change for teams that ship infrastructure?
 
-AWS Ops Agent is the new name for AWS DevOps Agent. In the announcement, AWS wrote that it is "evolving AWS DevOps Agent into AWS Ops Agent, your command center for agent-driven operations" ([AWS Cloud Operations blog](https://aws.amazon.com/blogs/mt/aws-ops-agent-evolution-of-aws-devops-agent/)). Two pieces matter most to teams that change infrastructure for a living.
+AWS Ops Agent is AWS's evolution of AWS DevOps Agent. In the announcement, AWS wrote that it is "evolving AWS DevOps Agent into AWS Ops Agent, your command center for agent-driven operations" ([AWS Cloud Operations blog](https://aws.amazon.com/blogs/mt/aws-ops-agent-evolution-of-aws-devops-agent/)). Two pieces matter most to teams that change infrastructure for a living.
 
 The first is [code change risk analysis](https://aws.amazon.com/about-aws/whats-new/2026/12/ops-agent-code-change-analysis/), which is generally available. It reviews a change before deployment and checks whether it "will break your observability metrics and alarms" and whether IAM or resource policies in production "will stop the code change from working as expected." You can set review depth per branch, so a coding agent's pull request gets a quick static pass while a merge to main gets deeper verification testing. It is free through February 2, 2027, then billed as separate line items.
 
