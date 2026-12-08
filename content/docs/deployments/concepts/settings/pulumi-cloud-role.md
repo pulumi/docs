@@ -36,6 +36,7 @@ The identity you select needs:
 - **Stack Write on this stack.** If it doesn't have it, the console offers to assign it when you save. That requires permission to change the stack's access; otherwise, ask a stack admin to assign it on the stack's **Access** settings.
 - **Environment Open on the environment the stack's runs open**, if the stack is linked to one. The console offers to assign this too.
 - **Whatever else the program reads**: Stack Read on stacks it references, and Environment Open on environments it imports. Grant these as [entity access](/docs/administration/concepts/rbac/entities/#entity-access) or through a role.
+- **Read access to your organization's templates**, for a [no-code stack](/docs/idp/concepts/no-code-stacks/) whose template is in your organization's [private registry](/docs/idp/concepts/private-registry/). Each run downloads the template as this identity, so give it a role that reads templates, such as `Reader`. Without one, the deployment fails when it fetches the template.
 
 Once a service principal or a team is selected:
 
@@ -48,6 +49,15 @@ Once a service principal or a team is selected:
 You can only select a service principal or a team whose permissions you hold yourself, so the setting can't be used to gain access you don't have.
 
 [Review stacks](/docs/deployments/concepts/review-stacks/) copy their template stack's settings, including the service principal, which is assigned Stack Write on each review stack automatically.
+
+## Choosing it in the New Project Wizard
+
+When you create a project or add a stack that uses Pulumi Deployments in the [New Project Wizard](/docs/idp/concepts/new-project-wizard/), the wizard's **Permissions** panel offers the same **Service principal** and **Team** choices, including **Create new service principal**. The panel isn't shown for a stack you deploy with the CLI, or in the Free edition.
+
+- **Restricted permission mode:** you must select one. If there's none to select and you can't create one, ask an organization admin to create one, or deploy the stack with the CLI.
+- **Permissive permission mode:** you select one whenever there's one to select or you can create one. Otherwise the panel is hidden, and the stack's deployments run as described in [Permissions](/docs/deployments/operations/permissions/).
+
+When it creates the stack, the wizard assigns the identity Stack Write on the new stack, and Environment Open on the stack's environment if it has one, without asking again. If it can't, it opens the stack's **Settings** → **Deploy** page so you can finish the settings there. The wizard doesn't offer deployment roles.
 
 ## Deployment roles
 
