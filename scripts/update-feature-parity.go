@@ -102,6 +102,18 @@ func loadFeatureConfig() *FeatureConfig {
 		os.Exit(1)
 	}
 
+	// Entries and flag lists may still use the legacy LDKey... names
+	canonical := make(map[string]FeatureMetadata, len(config.Features))
+	for name, metadata := range config.Features {
+		for _, keys := range [][]string{metadata.FeatureKeys, metadata.DependsOn} {
+			for i := range keys {
+				keys[i] = canonicalFlag(keys[i])
+			}
+		}
+		canonical[canonicalFlag(name)] = metadata
+	}
+	config.Features = canonical
+
 	return &config
 }
 
@@ -462,10 +474,10 @@ func generateRawContent(features map[string]*FeatureInfo) string {
 		}
 	}
 	sort.Slice(checked, func(i, j int) bool {
-		return strings.TrimPrefix(checked[i].FeatureFlagKey, "featureflag.") < strings.TrimPrefix(checked[j].FeatureFlagKey, "featureflag.")
+		return flagName(checked[i].FeatureFlagKey) < flagName(checked[j].FeatureFlagKey)
 	})
 	for _, f := range checked {
-		key := strings.TrimPrefix(f.FeatureFlagKey, "featureflag.")
+		key := flagName(f.FeatureFlagKey)
 		var defaults, locations []string
 		seen := make(map[string]bool)
 		for _, c := range f.LaunchDarklyChecks {
@@ -518,7 +530,69 @@ func generateRawContent(features map[string]*FeatureInfo) string {
 	return sb.String()
 }
 
-var ldKeyDefinition = regexp.MustCompile(`(?m)^\s*(LDKey[A-Za-z0-9]+)\s+LDKey\s*=\s*"([^"]+)"`)
+// Flag constants are named PulumiFeatureGate... and live in pkg/apitype. Before that they were
+// LDKey... in pkg/featureflags/flags.go. The generator reads either layout and canonicalizes the old
+// names to the new ones, so self-hosted-parity.json can be keyed by either until it's migrated.
+const (
+	flagPrefix       = "PulumiFeatureGate"
+	legacyFlagPrefix = "LDKey"
+)
+
+var flagDefinition = regexp.MustCompile(`(?m)^\s*((?:LDKey|PulumiFeatureGate)[A-Za-z0-9]+)(?:\s+(?:LDKey|PulumiFeatureGate))?\s*=\s*"([^"]+)"`)
+
+func isFlagConst(name string) bool {
+	return strings.HasPrefix(name, flagPrefix) || strings.HasPrefix(name, legacyFlagPrefix)
+}
+
+// canonicalFlag renames a legacy LDKey... constant to its PulumiFeatureGate... name.
+func canonicalFlag(name string) string {
+	if rest, ok := strings.CutPrefix(name, legacyFlagPrefix); ok {
+		return flagPrefix + rest
+	}
+	return name
+}
+
+// flagName turns a flag as features.go writes it (featureflag.LDKeyX, apitype.PulumiFeatureGateX,
+// or a bare string) into its canonical name.
+func flagName(ref string) string {
+	ref = strings.TrimPrefix(ref, "featureflag.")
+	ref = strings.TrimPrefix(ref, "apitype.")
+	return canonicalFlag(ref)
+}
+
+// flagConstName returns the canonical name of a flag constant that expr references, or "".
+func flagConstName(expr ast.Expr) string {
+	switch v := expr.(type) {
+	case *ast.SelectorExpr:
+		if isFlagConst(v.Sel.Name) {
+			return canonicalFlag(v.Sel.Name)
+		}
+	case *ast.Ident:
+		if isFlagConst(v.Name) {
+			return canonicalFlag(v.Name)
+		}
+	}
+	return ""
+}
+
+// readFlagDefinitions returns the source that declares the flag constants: pkg/apitype's generated
+// pulumi_feature_gate files, or the older pkg/featureflags/flags.go.
+func readFlagDefinitions(servicePath string) string {
+	paths, _ := filepath.Glob(filepath.Join(servicePath, "pkg/apitype/pulumi_feature_gate*.go"))
+	paths = append(paths, filepath.Join(servicePath, "pkg/featureflags/flags.go"))
+	var sb strings.Builder
+	for _, path := range paths {
+		if data, err := os.ReadFile(path); err == nil {
+			sb.Write(data)
+			sb.WriteString("\n")
+		}
+	}
+	if sb.Len() == 0 {
+		fmt.Fprintf(os.Stderr, "Error reading LaunchDarkly keys: found neither pkg/apitype/pulumi_feature_gate*.go nor pkg/featureflags/flags.go in %s\n", servicePath)
+		os.Exit(1)
+	}
+	return sb.String()
+}
 
 // ldCheckMethods are the methods that read a flag: the LaunchDarkly client's, and the wrappers on
 // organizations and elsewhere that pass the flag through to it. The value says whether the method
@@ -564,16 +638,12 @@ type ldCheck struct {
 // already uses mark that entry as off.
 func addLaunchDarklyOnlyFeatures(servicePath string, features map[string]*FeatureInfo) {
 	flagDir := filepath.Join(servicePath, "pkg/featureflags")
-	data, err := os.ReadFile(filepath.Join(flagDir, "flags.go"))
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error reading LaunchDarkly keys: %v\n", err)
-		os.Exit(1)
-	}
-	flagValues := make(map[string]string) // LDKey constant -> flag name
+	flagValues := make(map[string]string) // Flag constant -> flag name
 	keysByValue := make(map[string]string)
-	for _, m := range ldKeyDefinition.FindAllStringSubmatch(string(data), -1) {
-		flagValues[m[1]] = m[2]
-		keysByValue[m[2]] = m[1]
+	for _, m := range flagDefinition.FindAllStringSubmatch(readFlagDefinitions(servicePath), -1) {
+		key := canonicalFlag(m[1])
+		flagValues[key] = m[2]
+		keysByValue[m[2]] = key
 	}
 
 	// Service-wide helpers such as SkipGitHubAppCheck() wrap getBool(key, context, default, subject)
@@ -585,15 +655,10 @@ func addLaunchDarklyOnlyFeatures(servicePath string, features map[string]*Featur
 	}
 
 	flagKey := func(expr ast.Expr) string {
+		if key := flagConstName(expr); key != "" {
+			return key
+		}
 		switch v := expr.(type) {
-		case *ast.SelectorExpr:
-			if strings.HasPrefix(v.Sel.Name, "LDKey") {
-				return v.Sel.Name
-			}
-		case *ast.Ident:
-			if strings.HasPrefix(v.Name, "LDKey") {
-				return v.Name
-			}
 		case *ast.BasicLit:
 			value := strings.Trim(v.Value, `"`)
 			if key, ok := keysByValue[value]; ok {
@@ -690,8 +755,8 @@ func addLaunchDarklyOnlyFeatures(servicePath string, features map[string]*Featur
 	featureByFlag := make(map[string]*FeatureInfo)
 	for _, f := range features {
 		if f.FeatureFlagKey != "" {
-			// features.go names the flag either by its LDKey constant or by its string value
-			key := strings.TrimPrefix(f.FeatureFlagKey, "featureflag.")
+			// features.go names the flag either by its constant or by its string value
+			key := flagName(f.FeatureFlagKey)
 			if constant, ok := keysByValue[key]; ok {
 				key = constant
 			}
@@ -795,8 +860,8 @@ func parseLaunchDarklyHelpers(path string) map[string]ldHelper {
 				return true
 			}
 			if sel, ok := call.Fun.(*ast.SelectorExpr); ok && strings.HasPrefix(sel.Sel.Name, "get") && len(call.Args) >= 3 {
-				if key, ok := call.Args[0].(*ast.Ident); ok && strings.HasPrefix(key.Name, "LDKey") {
-					helpers[name] = ldHelper{key: key.Name, defaultValue: exprSource(call.Args[2]), numArgs: numArgs}
+				if key := flagConstName(call.Args[0]); key != "" {
+					helpers[name] = ldHelper{key: key, defaultValue: exprSource(call.Args[2]), numArgs: numArgs}
 				}
 			}
 			return true
@@ -1232,11 +1297,14 @@ func getFeatureHistory(servicePath, featureKey string) string {
 	// --reverse shows commits in chronological order (oldest first)
 	// -S searches for commits that add or remove the search string
 	// LaunchDarkly-only gates are defined with the other flag keys rather than in features.go
-	sourceFile := "cmd/service/api/features/features.go"
-	if strings.HasPrefix(featureKey, "LDKey") {
-		sourceFile = "cmd/service/services/featureflag/launch_darkly.go"
+	sourceFiles := []string{"cmd/service/api/features/features.go"}
+	search := featureKey
+	if strings.HasPrefix(featureKey, flagPrefix) {
+		sourceFiles = []string{"cmd/service/services/featureflag/launch_darkly.go", "pkg/featureflags/flags.go", "pkg/apitype/pulumi_feature_gate*.go"}
+		// The constant was LDKey... before it was PulumiFeatureGate...
+		search = "(" + legacyFlagPrefix + "|" + flagPrefix + ")" + strings.TrimPrefix(featureKey, flagPrefix) + `\b`
 	}
-	cmd := exec.Command("git", "log", "-S", featureKey, "--reverse", "--all", "--pretty=format:%H", "--", sourceFile)
+	cmd := exec.Command("git", append([]string{"log", "-G", search, "--reverse", "--all", "--pretty=format:%H", "--"}, sourceFiles...)...)
 	cmd.Dir = servicePath
 	output, err := cmd.Output()
 	if err != nil {
