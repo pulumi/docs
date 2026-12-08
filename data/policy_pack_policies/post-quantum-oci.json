@@ -1,0 +1,852 @@
+{
+  "applied": false,
+  "displayName": "",
+  "name": "post-quantum-oci",
+  "policies": [
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptCertificates (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedKeyAlgorithms": {
+            "default": [
+              "RSA_3072",
+              "RSA_4096",
+              "EC_secp384r1",
+              "EC_secp521r1"
+            ],
+            "description": "Key algorithms a certificate may use (RSA_<bits> or EC_<curve>)",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptCertificates": {
+            "default": [],
+            "description": "Certificates (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "API Gateway certificates must use a P-384, P-521 or RSA-3072-or-larger key.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-3 Quantum-resistant signatures and key sizes",
+        "specification": "Signing keys and certificate authorities use ML-DSA (FIPS 204) where the relying parties support it. Where a classical key remains, it is P-384, P-521 or RSA-3072 or larger, and no asymmetric key is used for encryption or key agreement without a post-quantum replacement plan.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "apigateway-certificate-strong-key-algorithm",
+      "remediationSteps": "## Fix: Replace the certificate with one using a stronger key\n\nRSA-2048 and P-256 sit below the 128-bit security floor and are the first sizes a cryptanalytic\nadvance would reach. Reissue the certificate with a P-384 or RSA-3072+ key, or issue it from the\nOCI Certificates service and reference it with the gateway's `certificateId`.\n\n```typescript\nconst cert = new oci.apigateway.Certificate(\"site\", {\n    compartmentId: compartment.id,\n    certificate: p384CertPem,\n    privateKey: p384KeyPem,\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptCertificates (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedKeyAlgorithms": {
+            "default": [
+              "RSA3072",
+              "RSA4096",
+              "ECDSA_P384",
+              "ECDSA_P521"
+            ],
+            "description": "Key algorithms a certificate may use, in OCI's naming (RSA4096, ECDSA_P384)",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptCertificates": {
+            "default": [],
+            "description": "Certificates (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Certificates in the OCI Certificates service must use a P-384, P-521 or RSA-3072-or-larger key.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-3 Quantum-resistant signatures and key sizes",
+        "specification": "Signing keys and certificate authorities use ML-DSA (FIPS 204) where the relying parties support it. Where a classical key remains, it is P-384, P-521 or RSA-3072 or larger, and no asymmetric key is used for encryption or key agreement without a post-quantum replacement plan.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "certificatesmanagement-certificate-strong-key-algorithm",
+      "remediationSteps": "## Fix: Issue the certificate with a P-384 or RSA-4096 key\n\nRSA-2048 and P-256 sit below the 128-bit security floor and are the first sizes a cryptanalytic\nadvance would reach. Set `keyAlgorithm` on certificates issued by an internal CA, or import a\ncertificate with a stronger key. The Certificates service offers no ML-DSA keys.\n\n```typescript\nconst cert = new oci.certificatesmanagement.Certificate(\"site\", {\n    compartmentId: compartment.id,\n    name: \"site\",\n    certificateConfig: {\n        configType: \"ISSUED_BY_INTERNAL_CA\",\n        issuerCertificateAuthorityId: ca.id,\n        certificateProfileType: \"TLS_SERVER\",\n        keyAlgorithm: \"ECDSA_P384\",\n        signatureAlgorithm: \"SHA384_WITH_ECDSA\",\n        subject: { commonName: \"example.internal\" },\n    },\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptConnections (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptConnections": {
+            "default": [],
+            "description": "IPSec connections (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Site-to-Site VPN connections cannot negotiate post-quantum key exchange; OCI offers no ML-KEM group for IKE or PFS.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-5 Platform-limited cryptography (watch list)",
+        "specification": "Resources where the vendor offers no post-quantum option for key exchange or keys. Severity is medium where nothing stronger than P-256 or RSA-2048 is available either, and low where a P-384-class setting exists. Listed for migration planning; nothing can be configured to clear them today.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "ipsec-connection-no-post-quantum-option",
+      "remediationSteps": "## Nothing to configure today\n\nOCI Site-to-Site VPN offers only Diffie-Hellman groups 2, 5, 14, 19, 20 and 24 for phase one and\nPFS, and no ML-KEM or RFC 9370 additional key exchange. Traffic recorded today can be decrypted once\nthose groups fall.\n\nPartial mitigation: pin phase one and PFS to GROUP20 (P-384), which\n`ipsec-tunnel-strong-dh-groups` checks, and run post-quantum TLS inside the tunnel for sensitive\ntraffic.\n\nSupported parameters: https://docs.oracle.com/en-us/iaas/Content/Network/Reference/supportedIPsecparams.htm\nAPI values: https://docs.oracle.com/en-us/iaas/tools/python/latest/api/core/models/oci.core.models.PhaseOneConfigDetails.html",
+      "severity": "low"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptTunnels (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedEncryptionAlgorithms": {
+            "default": [
+              "AES_256_GCM",
+              "AES_256_CBC"
+            ],
+            "description": "Encryption algorithms a tunnel may propose in either phase",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptTunnels": {
+            "default": [],
+            "description": "Tunnels (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Site-to-Site VPN tunnels must pin phase one and phase two to 256-bit AES.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-4 No legacy or weak cipher configuration",
+        "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "ipsec-tunnel-aes-256",
+      "remediationSteps": "## Fix: Pin custom phase one and phase two encryption\n\nWithout a custom proposal OCI offers every algorithm it supports, AES-128 included, and the CPE\npicks. Enable custom configuration on both phases and pin AES-256 (GCM for phase two). Configure\nthe CPE to propose the same values, or the tunnel will not come up.\n\n```typescript\nconst tunnel = new oci.core.IpsecConnectionTunnelManagement(\"tunnel1\", {\n    ipsecId: ipsec.id,\n    tunnelId: tunnel1Id,\n    routing: \"BGP\",\n    ikeVersion: \"V2\",\n    phaseOneDetails: {\n        isCustomPhaseOneConfig: true,\n        customEncryptionAlgorithm: \"AES_256_CBC\",\n        customAuthenticationAlgorithm: \"SHA2_384\",\n        customDhGroup: \"GROUP20\",\n    },\n    phaseTwoDetails: {\n        isCustomPhaseTwoConfig: true,\n        customEncryptionAlgorithm: \"AES_256_GCM\",\n        isPfsEnabled: true,\n        dhGroup: \"GROUP20\",\n    },\n});\n```",
+      "severity": "high"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptTunnels (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedIkeVersions": {
+            "default": [
+              "V2"
+            ],
+            "description": "IKE versions a tunnel may use",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptTunnels": {
+            "default": [],
+            "description": "Tunnels (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Site-to-Site VPN tunnels must use IKEv2.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-4 No legacy or weak cipher configuration",
+        "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "ipsec-tunnel-ikev2-only",
+      "remediationSteps": "## Fix: Move the tunnel to IKEv2\n\nIKEv1 is the version the OCI VPN quickstart configures, and the one post-quantum IKE extensions\n(RFC 9370) will never reach. OCI documents no default for `ikeVersion`, so set `\"V2\"` explicitly.\nMove one tunnel at a time and switch the CPE to IKEv2 with it.\n\n```typescript\nconst tunnel = new oci.core.IpsecConnectionTunnelManagement(\"tunnel1\", {\n    ipsecId: ipsec.id,\n    tunnelId: tunnel1Id,\n    routing: \"BGP\",\n    ikeVersion: \"V2\",\n    phaseOneDetails: {\n        isCustomPhaseOneConfig: true,\n        customEncryptionAlgorithm: \"AES_256_CBC\",\n        customAuthenticationAlgorithm: \"SHA2_384\",\n        customDhGroup: \"GROUP20\",\n    },\n    phaseTwoDetails: {\n        isCustomPhaseTwoConfig: true,\n        customEncryptionAlgorithm: \"AES_256_GCM\",\n        isPfsEnabled: true,\n        dhGroup: \"GROUP20\",\n    },\n});\n```",
+      "severity": "high"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptTunnels (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedDhGroups": {
+            "default": [
+              "GROUP20"
+            ],
+            "description": "Diffie-Hellman groups a tunnel may use for phase one and PFS",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptTunnels": {
+            "default": [],
+            "description": "Tunnels (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Site-to-Site VPN tunnels must pin phase one and PFS to a P-384 Diffie-Hellman group.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-4 No legacy or weak cipher configuration",
+        "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "ipsec-tunnel-strong-dh-groups",
+      "remediationSteps": "## Fix: Pin the phase one group and enable PFS with a strong group\n\nWithout a custom phase one proposal OCI offers every group it supports, 1024-bit MODP group 2\nincluded. Phase two PFS defaults to group 5 (1536-bit MODP). OCI offers no ML-KEM group for IKE,\nso pin GROUP20 (P-384) in both places and configure the CPE to match.\n\n```typescript\nconst tunnel = new oci.core.IpsecConnectionTunnelManagement(\"tunnel1\", {\n    ipsecId: ipsec.id,\n    tunnelId: tunnel1Id,\n    routing: \"BGP\",\n    ikeVersion: \"V2\",\n    phaseOneDetails: {\n        isCustomPhaseOneConfig: true,\n        customEncryptionAlgorithm: \"AES_256_CBC\",\n        customAuthenticationAlgorithm: \"SHA2_384\",\n        customDhGroup: \"GROUP20\",\n    },\n    phaseTwoDetails: {\n        isCustomPhaseTwoConfig: true,\n        customEncryptionAlgorithm: \"AES_256_GCM\",\n        isPfsEnabled: true,\n        dhGroup: \"GROUP20\",\n    },\n});\n```",
+      "severity": "high"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptTunnels (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedIntegrityAlgorithms": {
+            "default": [
+              "SHA2_384",
+              "HMAC_SHA2_256_128"
+            ],
+            "description": "Integrity algorithms a tunnel may propose in either phase",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptTunnels": {
+            "default": [],
+            "description": "Tunnels (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Site-to-Site VPN tunnels must pin phase one to SHA-384 and phase two to AES-GCM or HMAC-SHA-256.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-4 No legacy or weak cipher configuration",
+        "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "ipsec-tunnel-strong-integrity-algorithms",
+      "remediationSteps": "## Fix: Pin custom phase one and phase two integrity\n\nWithout a custom proposal OCI offers every algorithm it supports, SHA-1 included, and the CPE\npicks. Enable custom configuration on both phases, pin `SHA2_384` for phase one, and use\n`AES_256_GCM` for phase two, which needs no separate authentication algorithm (otherwise pin\n`HMAC_SHA2_256_128`). Configure the CPE to propose the same values.\n\n```typescript\nconst tunnel = new oci.core.IpsecConnectionTunnelManagement(\"tunnel1\", {\n    ipsecId: ipsec.id,\n    tunnelId: tunnel1Id,\n    routing: \"BGP\",\n    ikeVersion: \"V2\",\n    phaseOneDetails: {\n        isCustomPhaseOneConfig: true,\n        customEncryptionAlgorithm: \"AES_256_CBC\",\n        customAuthenticationAlgorithm: \"SHA2_384\",\n        customDhGroup: \"GROUP20\",\n    },\n    phaseTwoDetails: {\n        isCustomPhaseTwoConfig: true,\n        customEncryptionAlgorithm: \"AES_256_GCM\",\n        isPfsEnabled: true,\n        dhGroup: \"GROUP20\",\n    },\n});\n```",
+      "severity": "high"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptKeys (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptKeys": {
+            "default": [],
+            "description": "Vault keys (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Vault AES keys must be 256-bit.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-4 No legacy or weak cipher configuration",
+        "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "kms-key-aes-256",
+      "remediationSteps": "## Fix: Create AES keys with a 32-byte length\n\nVault accepts AES keys of 16, 24 or 32 bytes. Only the 32-byte (AES-256) key keeps a 128-bit margin\nagainst Grover's algorithm. A key's length cannot be changed, so create a new key and re-encrypt\nunder it.\n\n```typescript\nconst key = new oci.kms.Key(\"data\", {\n    compartmentId: compartment.id,\n    displayName: \"data\",\n    managementEndpoint: vault.managementEndpoint,\n    keyShape: { algorithm: \"AES\", length: 32 },\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptKeys (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptKeys": {
+            "default": [],
+            "description": "Vault keys (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Vault asymmetric keys cannot be post-quantum; OCI Vault offers only RSA and ECDSA key pairs.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-5 Platform-limited cryptography (watch list)",
+        "specification": "Resources where the vendor offers no post-quantum option for key exchange or keys. Severity is medium where nothing stronger than P-256 or RSA-2048 is available either, and low where a P-384-class setting exists. Listed for migration planning; nothing can be configured to clear them today.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "kms-key-no-post-quantum-option",
+      "remediationSteps": "## Nothing to configure today\n\nOCI Vault creates AES, RSA and ECDSA keys only, with no ML-DSA or ML-KEM shape, so every RSA or\nECDSA key, and every certificate authority signing with one, will need replacing once a\npost-quantum shape exists.\n\nPartial mitigation: use the largest classical shape (RSA-4096, or ECDSA on NIST_P384 or NIST_P521),\nwhich `kms-key-strong-asymmetric-key-shape` checks, and keep an inventory of what each key signs or\nencrypts.\n\nKey shapes: https://docs.oracle.com/en-us/iaas/tools/python/latest/api/key_management/models/oci.key_management.models.KeyShape.html\nVault overview: https://docs.oracle.com/en-us/iaas/Content/KeyManagement/Concepts/keyoverview.htm",
+      "severity": "low"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptKeys (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedKeyShapes": {
+            "default": [
+              "RSA_3072",
+              "RSA_4096",
+              "ECDSA_NIST_P384",
+              "ECDSA_NIST_P521"
+            ],
+            "description": "Asymmetric key shapes a key may use, as RSA_<bits> or ECDSA_<curveId>",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptKeys": {
+            "default": [],
+            "description": "Vault keys (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Vault RSA and ECDSA keys must be RSA-3072 or larger, P-384 or P-521.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-3 Quantum-resistant signatures and key sizes",
+        "specification": "Signing keys and certificate authorities use ML-DSA (FIPS 204) where the relying parties support it. Where a classical key remains, it is P-384, P-521 or RSA-3072 or larger, and no asymmetric key is used for encryption or key agreement without a post-quantum replacement plan.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "kms-key-strong-asymmetric-key-shape",
+      "remediationSteps": "## Fix: Create the key with a larger RSA modulus or a P-384 curve\n\nOCI Vault offers no ML-DSA or ML-KEM keys, so the strongest option is the largest classical shape.\nRSA-2048 (`length: 256`) and P-256 sit below the 128-bit security floor. A key's shape cannot be\nchanged, so create a new key and move callers, including certificate authorities that sign with it.\n`length` is in bytes.\n\n```typescript\nconst signing = new oci.kms.Key(\"signing\", {\n    compartmentId: compartment.id,\n    displayName: \"signing\",\n    managementEndpoint: vault.managementEndpoint,\n    protectionMode: \"HSM\",\n    keyShape: { algorithm: \"ECDSA\", length: 48, curveId: \"NIST_P384\" },\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptBackendSets (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedCipherSuites": {
+            "default": [
+              "oci-tls-13-ssl-cipher-suite-v3",
+              "oci-fips-tls-13-ssl-cipher-suite-v3",
+              "oci-tls-12-13-ssl-cipher-suite-v3",
+              "oci-fips-tls-12-13-ssl-cipher-suite-v3",
+              "oci-tls-12-ssl-cipher-suite-v3",
+              "oci-fips-tls-12-ssl-cipher-suite-v3",
+              "oci-tls-13-recommended-ssl-cipher-suite-v1",
+              "oci-default-http2-tls-13-ssl-cipher-suite-v1"
+            ],
+            "description": "Cipher suite names a backend set may use, predefined or custom",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptBackendSets": {
+            "default": [],
+            "description": "Backend sets (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Load balancer backend sets that use TLS to backends must use a cipher suite of forward-secret AEAD ciphers only.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-4 No legacy or weak cipher configuration",
+        "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "loadbalancer-backend-set-strong-cipher-suite",
+      "remediationSteps": "## Fix: Select a v3 or TLS 1.3 cipher suite for backend connections\n\nA backend set without `cipherSuiteName` gets `oci-default-ssl-cipher-suite-v1`, which includes\nAES-CBC and finite-field DHE ciphers. The `-v3` predefined suites,\n`oci-tls-13-recommended-ssl-cipher-suite-v1` and `oci-default-http2-tls-13-ssl-cipher-suite-v1` hold\nonly ECDHE or TLS 1.3 AEAD ciphers. Pick one the backends support. A custom suite can be allowed by\nadding its name to `allowedCipherSuites`.\n\n```typescript\nconst backendSet = new oci.loadbalancer.BackendSet(\"web\", {\n    loadBalancerId: lb.id,\n    policy: \"ROUND_ROBIN\",\n    healthChecker: { protocol: \"HTTP\", urlPath: \"/health\" },\n    sslConfiguration: {\n        trustedCertificateAuthorityIds: [caBundle.id],\n        cipherSuiteName: \"oci-tls-12-13-ssl-cipher-suite-v3\",\n        protocols: [\"TLSv1.2\", \"TLSv1.3\"],\n    },\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptBackendSets (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedProtocols": {
+            "default": [
+              "TLSv1.2",
+              "TLSv1.3"
+            ],
+            "description": "TLS protocol versions a backend set may accept",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptBackendSets": {
+            "default": [],
+            "description": "Backend sets (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Load balancer backend sets that use TLS to backends must not offer TLS 1.0 or 1.1.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-4 No legacy or weak cipher configuration",
+        "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "loadbalancer-backend-set-tls-protocols",
+      "remediationSteps": "## Fix: Drop TLS 1.0 and 1.1 from the backend set\n\nOCI applies TLSv1.2 when `protocols` is unset. Listing `TLSv1` or `TLSv1.1` re-enables protocol\nversions that cannot carry modern key exchange. Keep TLSv1.3 in the list where the backends support it.\n\n```typescript\nconst backendSet = new oci.loadbalancer.BackendSet(\"web\", {\n    loadBalancerId: lb.id,\n    policy: \"ROUND_ROBIN\",\n    healthChecker: { protocol: \"HTTP\", urlPath: \"/health\" },\n    sslConfiguration: {\n        trustedCertificateAuthorityIds: [caBundle.id],\n        cipherSuiteName: \"oci-tls-12-13-ssl-cipher-suite-v3\",\n        protocols: [\"TLSv1.2\", \"TLSv1.3\"],\n    },\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptCertificates (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedKeyAlgorithms": {
+            "default": [
+              "RSA_3072",
+              "RSA_4096",
+              "EC_secp384r1",
+              "EC_secp521r1"
+            ],
+            "description": "Key algorithms a certificate may use (RSA_<bits> or EC_<curve>)",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptCertificates": {
+            "default": [],
+            "description": "Certificates (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Certificates uploaded to a load balancer must use a P-384, P-521 or RSA-3072-or-larger key.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-3 Quantum-resistant signatures and key sizes",
+        "specification": "Signing keys and certificate authorities use ML-DSA (FIPS 204) where the relying parties support it. Where a classical key remains, it is P-384, P-521 or RSA-3072 or larger, and no asymmetric key is used for encryption or key agreement without a post-quantum replacement plan.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "loadbalancer-certificate-strong-key-algorithm",
+      "remediationSteps": "## Fix: Replace the certificate with one using a stronger key\n\nRSA-2048 and P-256 sit below the 128-bit security floor and are the first sizes a cryptanalytic\nadvance would reach. Reissue the certificate with a P-384 or RSA-3072+ key, or issue it from the\nOCI Certificates service and reference it with `sslConfiguration.certificateIds`.\n\n```typescript\nconst cert = new oci.loadbalancer.Certificate(\"site\", {\n    loadBalancerId: lb.id,\n    certificateName: \"site-p384\",\n    publicCertificate: p384CertPem,\n    privateKey: p384KeyPem,\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptListeners (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedCipherSuites": {
+            "default": [
+              "oci-tls-13-ssl-cipher-suite-v3",
+              "oci-fips-tls-13-ssl-cipher-suite-v3",
+              "oci-tls-12-13-ssl-cipher-suite-v3",
+              "oci-fips-tls-12-13-ssl-cipher-suite-v3",
+              "oci-tls-12-ssl-cipher-suite-v3",
+              "oci-fips-tls-12-ssl-cipher-suite-v3",
+              "oci-tls-13-recommended-ssl-cipher-suite-v1",
+              "oci-default-http2-tls-13-ssl-cipher-suite-v1"
+            ],
+            "description": "Cipher suite names a listener may use, predefined or custom",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptListeners": {
+            "default": [],
+            "description": "Listeners (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Load balancer listeners that terminate TLS must use a cipher suite of forward-secret AEAD ciphers only.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-4 No legacy or weak cipher configuration",
+        "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "loadbalancer-listener-strong-cipher-suite",
+      "remediationSteps": "## Fix: Select a v3 or TLS 1.3 cipher suite\n\nA listener without `cipherSuiteName` gets `oci-default-ssl-cipher-suite-v1`, which includes AES-CBC\nand finite-field DHE ciphers. The `-v3` predefined suites, `oci-tls-13-recommended-ssl-cipher-suite-v1`\nand `oci-default-http2-tls-13-ssl-cipher-suite-v1` hold only ECDHE or TLS 1.3 AEAD ciphers. A custom\nsuite can be allowed by adding its name to `allowedCipherSuites`.\n\n```typescript\nconst listener = new oci.loadbalancer.Listener(\"https\", {\n    loadBalancerId: lb.id,\n    defaultBackendSetName: backendSet.name,\n    port: 443,\n    protocol: \"HTTP\",\n    sslConfiguration: {\n        certificateIds: [cert.id],\n        cipherSuiteName: \"oci-tls-12-13-ssl-cipher-suite-v3\",\n        protocols: [\"TLSv1.2\", \"TLSv1.3\"],\n    },\n});\n```",
+      "severity": "high"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptListeners (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedProtocols": {
+            "default": [
+              "TLSv1.2",
+              "TLSv1.3"
+            ],
+            "description": "TLS protocol versions a listener may accept",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptListeners": {
+            "default": [],
+            "description": "Listeners (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Load balancer listeners that terminate TLS must not accept TLS 1.0 or 1.1.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-4 No legacy or weak cipher configuration",
+        "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "loadbalancer-listener-tls-protocols",
+      "remediationSteps": "## Fix: Drop TLS 1.0 and 1.1 from the listener\n\nOCI applies TLSv1.2 when `protocols` is unset. Listing `TLSv1` or `TLSv1.1` re-enables protocol\nversions that cannot carry modern key exchange. Keep TLSv1.3 in the list so clients can use it.\n\n```typescript\nconst listener = new oci.loadbalancer.Listener(\"https\", {\n    loadBalancerId: lb.id,\n    defaultBackendSetName: backendSet.name,\n    port: 443,\n    protocol: \"HTTP\",\n    sslConfiguration: {\n        certificateIds: [cert.id],\n        cipherSuiteName: \"oci-tls-12-13-ssl-cipher-suite-v3\",\n        protocols: [\"TLSv1.2\", \"TLSv1.3\"],\n    },\n});\n```",
+      "severity": "high"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptCipherSuites (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedCiphers": {
+            "default": [
+              "TLS_AES_256_GCM_SHA384",
+              "TLS_CHACHA20_POLY1305_SHA256",
+              "TLS_AES_128_GCM_SHA256",
+              "TLS_AES_128_CCM_SHA256",
+              "ECDHE-ECDSA-AES256-GCM-SHA384",
+              "ECDHE-RSA-AES256-GCM-SHA384",
+              "ECDHE-ECDSA-CHACHA20-POLY1305",
+              "ECDHE-RSA-CHACHA20-POLY1305",
+              "ECDHE-ECDSA-AES256-CCM",
+              "ECDHE-ECDSA-AES128-GCM-SHA256",
+              "ECDHE-RSA-AES128-GCM-SHA256",
+              "ECDHE-ECDSA-AES128-CCM"
+            ],
+            "description": "Cipher names a custom cipher suite may contain",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptCipherSuites": {
+            "default": [],
+            "description": "Cipher suites (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Custom load balancer cipher suites must contain only forward-secret AEAD ciphers.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-4 No legacy or weak cipher configuration",
+        "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "loadbalancer-ssl-cipher-suite-strong-ciphers",
+      "remediationSteps": "## Fix: Remove CBC, static-RSA and DHE ciphers from the suite\n\nCiphers without ECDHE (`AES256-GCM-SHA384`, `DHE-RSA-...`) give up forward secrecy or rely on\nfinite-field groups, and `-SHA`/`-SHA256`/`-SHA384` ciphers without GCM, CCM or POLY1305 use CBC mode.\nKeep the TLS 1.3 ciphers and the ECDHE AEAD ciphers.\n\n```typescript\nconst suite = new oci.loadbalancer.SslCipherSuite(\"strict\", {\n    loadBalancerId: lb.id,\n    name: \"strict-aead\",\n    ciphers: [\n        \"TLS_AES_256_GCM_SHA384\",\n        \"TLS_CHACHA20_POLY1305_SHA256\",\n        \"ECDHE-ECDSA-AES256-GCM-SHA384\",\n        \"ECDHE-RSA-AES256-GCM-SHA384\",\n    ],\n});\n```",
+      "severity": "medium"
+    }
+  ],
+  "version": 1,
+  "versionTag": "1.0.0"
+}

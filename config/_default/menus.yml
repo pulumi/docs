@@ -326,6 +326,10 @@ reference:
     parent: reference-pre-built-policy-packs
     identifier: reference-pre-built-policy-packs-pulumi-best-practices
     weight: 8
+  - name: Post-Quantum Cryptography Readiness
+    parent: reference-pre-built-policy-packs
+    identifier: reference-pre-built-policy-packs-post-quantum
+    weight: 9
 
 # -------------------------------------
 # Discovery & governance

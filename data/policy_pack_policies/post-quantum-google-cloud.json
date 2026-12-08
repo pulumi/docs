@@ -1,0 +1,1251 @@
+{
+  "applied": true,
+  "displayName": "",
+  "name": "post-quantum-google-cloud",
+  "policies": [
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptCertificates (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedKeyAlgorithms": {
+            "default": [
+              "RSA_3072",
+              "RSA_4096",
+              "EC_secp384r1",
+              "EC_secp521r1"
+            ],
+            "description": "Key algorithms a certificate may use (RSA_3072, EC_secp384r1, ...)",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptCertificates": {
+            "default": [],
+            "description": "Certificates (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Self-managed Certificate Manager certificates must use a P-384, P-521 or RSA-3072-or-larger key.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-3 Quantum-resistant signatures and key sizes",
+        "specification": "Signing keys and certificate authorities use ML-DSA (FIPS 204) where the relying parties support it. Where a classical key remains, it is P-384, P-521 or RSA-3072 or larger, and no asymmetric key is used for encryption or key agreement without a post-quantum replacement plan.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "certificate-manager-certificate-strong-key-algorithm",
+      "remediationSteps": "## Fix: Reissue the certificate with a stronger key\n\nRSA-2048 and P-256 sit below the 128-bit security floor and are the first sizes a cryptanalytic\nadvance would reach. Self-managed Certificate Manager certificates accept ECDSA P-384 and RSA-3072\nand RSA-4096 keys. Google-managed certificates are not checked: their key type is not configurable.\n\n```typescript\nconst cert = new gcp.certificatemanager.Certificate(\"cert\", {\n    selfManaged: {\n        pemCertificate: p384CertPem,\n        pemPrivateKey: p384KeyPem,\n    },\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptIssuanceConfigs (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptIssuanceConfigs": {
+            "default": [],
+            "description": "Issuance configs (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Certificate Manager issuance configs can generate only RSA-2048 or ECDSA P-256 keys.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-5 Platform-limited cryptography (watch list)",
+        "specification": "Resources whose provider offers no post-quantum option, so no configuration change can meet PQC-1 to PQC-3. Where the provider also offers nothing stronger than P-256 or RSA-2048 the finding is medium severity; where P-384-class settings are available it is low, and the matching PQC-1 to PQC-4 policy checks them.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "certificate-manager-issuance-config-key-size-platform-limited",
+      "remediationSteps": "## Watch: Issuance config key algorithms are limited\n\nThere is nothing to configure today. `keyAlgorithm` accepts only `RSA_2048` and `ECDSA_P256`; no\nP-384, RSA-3072+ or ML-DSA option exists\n(https://docs.cloud.google.com/certificate-manager/docs/reference/certificate-manager/rest/v1/projects.locations.certificateIssuanceConfigs).\n\nPartial mitigation: prefer `ECDSA_P256` over `RSA_2048`, or issue certificates from Certificate\nAuthority Service with a P-384 key yourself and load them as self-managed certificates.",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptCertificates (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptCertificates": {
+            "default": [],
+            "description": "Certificates (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Google-managed Certificate Manager certificates are issued only with RSA-2048 or ECDSA P-256 keys.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-5 Platform-limited cryptography (watch list)",
+        "specification": "Resources whose provider offers no post-quantum option, so no configuration change can meet PQC-1 to PQC-3. Where the provider also offers nothing stronger than P-256 or RSA-2048 the finding is medium severity; where P-384-class settings are available it is low, and the matching PQC-1 to PQC-4 policy checks them.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "certificate-manager-managed-certificate-key-size-platform-limited",
+      "remediationSteps": "## Watch: Google-managed certificate key type is limited\n\nThere is nothing to configure today. Publicly trusted Google-managed certificates use RSA-2048 keys,\nand privately trusted ones (issued through a certificate issuance config) use RSA-2048 or ECDSA P-256.\nNo P-384, RSA-3072+ or ML-DSA option exists\n(https://docs.cloud.google.com/load-balancing/docs/ssl-certificates#key-types).\n\nPartial mitigation: where a stronger key matters more than automatic renewal, issue your own\nP-384 certificate and load it through `selfManaged` instead of `managed`.",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptCertificates (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptCertificates": {
+            "default": [],
+            "description": "Managed certificates (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Google-managed Compute Engine SSL certificates are issued only with RSA-2048 keys.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-5 Platform-limited cryptography (watch list)",
+        "specification": "Resources whose provider offers no post-quantum option, so no configuration change can meet PQC-1 to PQC-3. Where the provider also offers nothing stronger than P-256 or RSA-2048 the finding is medium severity; where P-384-class settings are available it is low, and the matching PQC-1 to PQC-4 policy checks them.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "compute-managed-ssl-certificate-key-size-platform-limited",
+      "remediationSteps": "## Watch: Google-managed certificate key type is fixed\n\nThere is nothing to configure today. Google issues Compute Engine Google-managed certificates with\nRSA-2048 keys only; no ECDSA P-384, RSA-3072+ or ML-DSA option exists\n(https://docs.cloud.google.com/load-balancing/docs/ssl-certificates#key-types).\n\nPartial mitigation: where a stronger key matters more than automatic renewal, issue your own\nP-384 certificate and load it as a self-managed Certificate Manager certificate.",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptCertificates (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedKeyAlgorithms": {
+            "default": [
+              "RSA_3072",
+              "RSA_4096",
+              "EC_secp384r1",
+              "EC_secp521r1"
+            ],
+            "description": "Key algorithms a certificate may use (RSA_3072, EC_secp384r1, ...)",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptCertificates": {
+            "default": [],
+            "description": "Certificates (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Regional Compute Engine SSL certificates must use a P-384, P-521 or RSA-3072-or-larger key.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-3 Quantum-resistant signatures and key sizes",
+        "specification": "Signing keys and certificate authorities use ML-DSA (FIPS 204) where the relying parties support it. Where a classical key remains, it is P-384, P-521 or RSA-3072 or larger, and no asymmetric key is used for encryption or key agreement without a post-quantum replacement plan.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "compute-region-ssl-certificate-strong-key-algorithm",
+      "remediationSteps": "## Fix: Reissue the certificate with a stronger key\n\nRSA-2048 and P-256 sit below the 128-bit security floor and are the first sizes a cryptanalytic\nadvance would reach. Regional SSL certificates accept ECDSA P-384 and RSA-3072 and RSA-4096 keys.\n\n```typescript\nconst cert = new gcp.compute.RegionSslCertificate(\"cert\", {\n    region: \"us-central1\",\n    certificate: p384CertPem,\n    privateKey: p384KeyPem,\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptSslPolicies (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedMinTlsVersions": {
+            "default": [
+              "TLS_1_2",
+              "TLS_1_3"
+            ],
+            "description": "minTlsVersion values a regional SSL policy may use",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptSslPolicies": {
+            "default": [],
+            "description": "Regional SSL policies (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Regional SSL policies must set a minimum TLS version of 1.2 or higher.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-1 Post-quantum key exchange on TLS endpoints",
+        "specification": "Endpoints that terminate TLS negotiate hybrid ML-KEM key exchange (FIPS 203) with TLS 1.3 clients and refuse TLS 1.0 and 1.1, so recorded traffic cannot be decrypted later by a quantum computer.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "compute-region-ssl-policy-min-tls-version",
+      "remediationSteps": "## Fix: Raise the minimum TLS version\n\nA regional SSL policy without `minTlsVersion` accepts TLS 1.0. Post-quantum key exchange is only\nnegotiated over TLS 1.3, so clients held on 1.0 or 1.1 never get it. Set `TLS_1_2`, or\n`TLS_1_3` with the `RESTRICTED` profile.\n\n```typescript\nconst policy = new gcp.compute.RegionSslPolicy(\"tls\", {\n    region: \"us-central1\",\n    profile: \"RESTRICTED\",\n    minTlsVersion: \"TLS_1_2\",\n});\n```",
+      "severity": "high"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptSslPolicies (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedPostQuantumKeyExchangeModes": {
+            "default": [
+              "DEFAULT",
+              "ENABLED"
+            ],
+            "description": "postQuantumKeyExchange values a regional SSL policy may use (unset counts as DEFAULT)",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptSslPolicies": {
+            "default": [],
+            "description": "Regional SSL policies (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Regional SSL policies must not defer hybrid post-quantum (X25519MLKEM768) key exchange.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-1 Post-quantum key exchange on TLS endpoints",
+        "specification": "Endpoints that terminate TLS negotiate hybrid ML-KEM key exchange (FIPS 203) with TLS 1.3 clients and refuse TLS 1.0 and 1.1, so recorded traffic cannot be decrypted later by a quantum computer.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "compute-region-ssl-policy-post-quantum-key-exchange",
+      "remediationSteps": "## Fix: Re-enable post-quantum key exchange\n\nRegional load balancers negotiate X25519MLKEM768 with TLS 1.3 clients that offer it unless the\nattached SSL policy sets `postQuantumKeyExchange` to `DEFERRED`. Remove the setting or set it to\n`ENABLED`.\n\n```typescript\nconst policy = new gcp.compute.RegionSslPolicy(\"tls\", {\n    region: \"us-central1\",\n    profile: \"RESTRICTED\",\n    minTlsVersion: \"TLS_1_2\",\n    postQuantumKeyExchange: \"ENABLED\",\n});\n```",
+      "severity": "high"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptSslPolicies (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedCustomFeatures": {
+            "default": [
+              "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256",
+              "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256",
+              "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256",
+              "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256",
+              "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384",
+              "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+            ],
+            "description": "Cipher suites a CUSTOM profile may enable",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "allowedProfiles": {
+            "default": [
+              "RESTRICTED",
+              "FIPS_202205"
+            ],
+            "description": "Predefined profiles a regional SSL policy may use",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptSslPolicies": {
+            "default": [],
+            "description": "Regional SSL policies (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Regional SSL policies must use a profile that offers only ECDHE key exchange with AEAD ciphers.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-4 No legacy or weak cipher configuration",
+        "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "compute-region-ssl-policy-strong-cipher-profile",
+      "remediationSteps": "## Fix: Use the RESTRICTED or FIPS_202205 profile\n\nWithout `profile`, Google applies `COMPATIBLE`, which offers static-RSA key exchange, 3DES and\nCBC suites with SHA-1 MACs to TLS 1.2 clients. `MODERN` still offers the CBC suites. `RESTRICTED`\nand `FIPS_202205` offer only ECDHE with AES-GCM or ChaCha20-Poly1305. A `CUSTOM` profile passes\nwhen every feature is in `allowedCustomFeatures`.\n\n```typescript\nconst policy = new gcp.compute.RegionSslPolicy(\"tls\", {\n    region: \"us-central1\",\n    profile: \"RESTRICTED\",\n    minTlsVersion: \"TLS_1_2\",\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptProxies (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptProxies": {
+            "default": [],
+            "description": "Regional target HTTPS proxies (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Regional target HTTPS proxies must attach an SSL policy rather than accept Google's TLS 1.0 default.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-1 Post-quantum key exchange on TLS endpoints",
+        "specification": "Endpoints that terminate TLS negotiate hybrid ML-KEM key exchange (FIPS 203) with TLS 1.3 clients and refuse TLS 1.0 and 1.1, so recorded traffic cannot be decrypted later by a quantum computer.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "compute-region-target-https-proxy-ssl-policy-attached",
+      "remediationSteps": "## Fix: Attach a regional SSL policy\n\nA regional target HTTPS proxy with no `sslPolicy` behaves as if it had the `COMPATIBLE` profile\nand a TLS 1.0 minimum. Post-quantum key exchange is on by default, but only TLS 1.3 clients get it,\nand the proxy still accepts TLS 1.0 and 1.1 with legacy cipher suites.\n\n```typescript\nconst tls = new gcp.compute.RegionSslPolicy(\"tls\", {\n    region: \"us-central1\",\n    profile: \"RESTRICTED\",\n    minTlsVersion: \"TLS_1_2\",\n});\n\nconst proxy = new gcp.compute.RegionTargetHttpsProxy(\"https\", {\n    region: \"us-central1\",\n    urlMap: urlMap.id,\n    sslCertificates: [cert.id],\n    sslPolicy: tls.id,\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptCertificates (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedKeyAlgorithms": {
+            "default": [
+              "RSA_3072",
+              "RSA_4096",
+              "EC_secp384r1",
+              "EC_secp521r1"
+            ],
+            "description": "Key algorithms a certificate may use (RSA_3072, EC_secp384r1, ...)",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptCertificates": {
+            "default": [],
+            "description": "Certificates (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Global Compute Engine SSL certificates must use a P-384, P-521 or RSA-3072-or-larger key.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-3 Quantum-resistant signatures and key sizes",
+        "specification": "Signing keys and certificate authorities use ML-DSA (FIPS 204) where the relying parties support it. Where a classical key remains, it is P-384, P-521 or RSA-3072 or larger, and no asymmetric key is used for encryption or key agreement without a post-quantum replacement plan.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "compute-ssl-certificate-strong-key-algorithm",
+      "remediationSteps": "## Fix: Move the certificate to Certificate Manager with a stronger key\n\nRSA-2048 and P-256 sit below the 128-bit security floor and are the first sizes a cryptanalytic\nadvance would reach. Global Compute Engine SSL certificates accept only RSA-2048 and ECDSA P-256\nkeys, so reissue the certificate with a P-384 or RSA-3072+ key as a Certificate Manager\ncertificate and attach it to the proxy through a certificate map.\n\n```typescript\nconst cert = new gcp.certificatemanager.Certificate(\"cert\", {\n    scope: \"DEFAULT\",\n    selfManaged: {\n        pemCertificate: p384CertPem,\n        pemPrivateKey: p384KeyPem,\n    },\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptSslPolicies (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedMinTlsVersions": {
+            "default": [
+              "TLS_1_2",
+              "TLS_1_3"
+            ],
+            "description": "minTlsVersion values an SSL policy may use",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptSslPolicies": {
+            "default": [],
+            "description": "SSL policies (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Global SSL policies must set a minimum TLS version of 1.2 or higher.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-1 Post-quantum key exchange on TLS endpoints",
+        "specification": "Endpoints that terminate TLS negotiate hybrid ML-KEM key exchange (FIPS 203) with TLS 1.3 clients and refuse TLS 1.0 and 1.1, so recorded traffic cannot be decrypted later by a quantum computer.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "compute-ssl-policy-min-tls-version",
+      "remediationSteps": "## Fix: Raise the minimum TLS version\n\nAn SSL policy without `minTlsVersion` accepts TLS 1.0. Post-quantum key exchange is only\nnegotiated over TLS 1.3, so clients held on 1.0 or 1.1 never get it. Set `TLS_1_2`, or\n`TLS_1_3` with the `RESTRICTED` profile.\n\n```typescript\nconst policy = new gcp.compute.SSLPolicy(\"tls\", {\n    profile: \"RESTRICTED\",\n    minTlsVersion: \"TLS_1_2\",\n});\n```",
+      "severity": "high"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptSslPolicies (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedPostQuantumKeyExchangeModes": {
+            "default": [
+              "DEFAULT",
+              "ENABLED"
+            ],
+            "description": "postQuantumKeyExchange values an SSL policy may use (unset counts as DEFAULT)",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptSslPolicies": {
+            "default": [],
+            "description": "SSL policies (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Global SSL policies must not defer hybrid post-quantum (X25519MLKEM768) key exchange.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-1 Post-quantum key exchange on TLS endpoints",
+        "specification": "Endpoints that terminate TLS negotiate hybrid ML-KEM key exchange (FIPS 203) with TLS 1.3 clients and refuse TLS 1.0 and 1.1, so recorded traffic cannot be decrypted later by a quantum computer.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "compute-ssl-policy-post-quantum-key-exchange",
+      "remediationSteps": "## Fix: Re-enable post-quantum key exchange\n\nLoad balancers negotiate X25519MLKEM768 with TLS 1.3 clients that offer it unless the attached SSL\npolicy sets `postQuantumKeyExchange` to `DEFERRED`. Remove the setting or set it to `ENABLED`.\n\n```typescript\nconst policy = new gcp.compute.SSLPolicy(\"tls\", {\n    profile: \"RESTRICTED\",\n    minTlsVersion: \"TLS_1_2\",\n    postQuantumKeyExchange: \"ENABLED\",\n});\n```",
+      "severity": "high"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptSslPolicies (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedCustomFeatures": {
+            "default": [
+              "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256",
+              "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256",
+              "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256",
+              "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256",
+              "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384",
+              "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+            ],
+            "description": "Cipher suites a CUSTOM profile may enable",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "allowedProfiles": {
+            "default": [
+              "RESTRICTED",
+              "FIPS_202205"
+            ],
+            "description": "Predefined profiles an SSL policy may use",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptSslPolicies": {
+            "default": [],
+            "description": "SSL policies (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Global SSL policies must use a profile that offers only ECDHE key exchange with AEAD ciphers.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-4 No legacy or weak cipher configuration",
+        "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "compute-ssl-policy-strong-cipher-profile",
+      "remediationSteps": "## Fix: Use the RESTRICTED or FIPS_202205 profile\n\nWithout `profile`, Google applies `COMPATIBLE`, which offers static-RSA key exchange, 3DES and\nCBC suites with SHA-1 MACs to TLS 1.2 clients. `MODERN` still offers the CBC suites. `RESTRICTED`\nand `FIPS_202205` offer only ECDHE with AES-GCM or ChaCha20-Poly1305. A `CUSTOM` profile passes\nwhen every feature is in `allowedCustomFeatures`.\n\n```typescript\nconst policy = new gcp.compute.SSLPolicy(\"tls\", {\n    profile: \"RESTRICTED\",\n    minTlsVersion: \"TLS_1_2\",\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptProxies (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptProxies": {
+            "default": [],
+            "description": "Target HTTPS proxies (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Target HTTPS proxies must attach an SSL policy rather than accept Google's TLS 1.0 default.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-1 Post-quantum key exchange on TLS endpoints",
+        "specification": "Endpoints that terminate TLS negotiate hybrid ML-KEM key exchange (FIPS 203) with TLS 1.3 clients and refuse TLS 1.0 and 1.1, so recorded traffic cannot be decrypted later by a quantum computer.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "compute-target-https-proxy-ssl-policy-attached",
+      "remediationSteps": "## Fix: Attach an SSL policy\n\nA target HTTPS proxy with no `sslPolicy` behaves as if it had the `COMPATIBLE` profile and a\nTLS 1.0 minimum. Post-quantum key exchange is on by default, but only TLS 1.3 clients get it, and\nthe proxy still accepts TLS 1.0 and 1.1 with legacy cipher suites.\n\n```typescript\nconst tls = new gcp.compute.SSLPolicy(\"tls\", {\n    profile: \"RESTRICTED\",\n    minTlsVersion: \"TLS_1_2\",\n});\n\nconst proxy = new gcp.compute.TargetHttpsProxy(\"https\", {\n    urlMap: urlMap.id,\n    sslCertificates: [cert.id],\n    sslPolicy: tls.id,\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptProxies (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptProxies": {
+            "default": [],
+            "description": "Target SSL proxies (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Target SSL proxies must attach an SSL policy rather than accept Google's TLS 1.0 default.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-1 Post-quantum key exchange on TLS endpoints",
+        "specification": "Endpoints that terminate TLS negotiate hybrid ML-KEM key exchange (FIPS 203) with TLS 1.3 clients and refuse TLS 1.0 and 1.1, so recorded traffic cannot be decrypted later by a quantum computer.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "compute-target-ssl-proxy-ssl-policy-attached",
+      "remediationSteps": "## Fix: Attach an SSL policy\n\nA target SSL proxy with no `sslPolicy` behaves as if it had the `COMPATIBLE` profile and a TLS 1.0\nminimum. Post-quantum key exchange is on by default, but only TLS 1.3 clients get it, and the proxy\nstill accepts TLS 1.0 and 1.1 with legacy cipher suites.\n\n```typescript\nconst tls = new gcp.compute.SSLPolicy(\"tls\", {\n    profile: \"RESTRICTED\",\n    minTlsVersion: \"TLS_1_2\",\n});\n\nconst proxy = new gcp.compute.TargetSSLProxy(\"tls-proxy\", {\n    backendService: backend.id,\n    sslCertificates: [cert.id],\n    sslPolicy: tls.id,\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptVpnTunnels (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedEncryptionAlgorithms": {
+            "default": [
+              "AES-GCM-16-256",
+              "AES-CBC-256"
+            ],
+            "description": "Encryption algorithms a tunnel may permit, as Cloud VPN configuration values",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptVpnTunnels": {
+            "default": [],
+            "description": "VPN tunnels (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Cloud VPN tunnels must permit only AES-256 encryption in both IKE phases.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-4 No legacy or weak cipher configuration",
+        "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "compute-vpn-tunnel-aes-256",
+      "remediationSteps": "## Fix: Pin the tunnel to AES-256\n\nGrover's algorithm halves the effective strength of a symmetric key, so AES-128 drops to 64-bit\nsecurity against a quantum attacker while AES-256 keeps 128. A tunnel without `cipherSuite`\nproposes and accepts AES-128, AES-192 and, in phase 1, 3DES-CBC.\n\n```typescript\nconst tunnel = new gcp.compute.VPNTunnel(\"tunnel\", {\n    region: \"us-central1\",\n    vpnGateway: gateway.id,\n    peerExternalGateway: peer.id,\n    sharedSecret: secret,\n    cipherSuite: {\n        phase1: { encryptions: [\"AES-GCM-16-256\"], prves: [\"PRF-HMAC-SHA2-384\"], dhs: [\"Group-20\"] },\n        phase2: { encryptions: [\"AES-GCM-16-256\"], pfs: [\"Group-20\"] },\n    },\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptVpnTunnels (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptVpnTunnels": {
+            "default": [],
+            "description": "VPN tunnels (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Cloud VPN tunnels must use IKEv2.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-4 No legacy or weak cipher configuration",
+        "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "compute-vpn-tunnel-ikev2-only",
+      "remediationSteps": "## Fix: Use IKEv2\n\nCloud VPN's only IKEv1 suite is AES-CBC-128 with HMAC-SHA1-96 and Diffie-Hellman Group 2\n(1024-bit MODP), and IKEv1 tunnels cannot choose anything stronger. Remove `ikeVersion` (the\ndefault is 2) or set it to 2, and configure the peer for IKEv2.\n\n```typescript\nconst tunnel = new gcp.compute.VPNTunnel(\"tunnel\", {\n    region: \"us-central1\",\n    vpnGateway: gateway.id,\n    peerExternalGateway: peer.id,\n    sharedSecret: secret,\n    ikeVersion: 2,\n});\n```",
+      "severity": "high"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptVpnTunnels (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptVpnTunnels": {
+            "default": [],
+            "description": "VPN tunnels (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Cloud VPN tunnels cannot negotiate post-quantum (ML-KEM) key exchange.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-5 Platform-limited cryptography (watch list)",
+        "specification": "Resources whose provider offers no post-quantum option, so no configuration change can meet PQC-1 to PQC-3. Where the provider also offers nothing stronger than P-256 or RSA-2048 the finding is medium severity; where P-384-class settings are available it is low, and the matching PQC-1 to PQC-4 policy checks them.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "compute-vpn-tunnel-no-post-quantum-option",
+      "remediationSteps": "## Watch: Cloud VPN has no post-quantum key exchange\n\nThere is nothing to configure today. Cloud VPN's supported IKE key exchange groups are classical\nMODP and elliptic-curve groups only, with no ML-KEM or hybrid option\n(https://docs.cloud.google.com/network-connectivity/docs/vpn/concepts/supported-ike-ciphers).\n\nPartial mitigation: pin the tunnel to P-384 or larger groups (`Group-20`, `Group-21`, or 3072-bit+\nMODP) in `cipherSuite`, which `compute-vpn-tunnel-strong-dh-groups` checks.",
+      "severity": "low"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptVpnTunnels (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedDhGroups": {
+            "default": [
+              "Group-15",
+              "Group-16",
+              "Group-18",
+              "Group-20",
+              "Group-21"
+            ],
+            "description": "Diffie-Hellman and PFS groups a tunnel may permit, as Cloud VPN configuration values",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptVpnTunnels": {
+            "default": [],
+            "description": "VPN tunnels (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Cloud VPN tunnels must permit only Diffie-Hellman groups of at least 3072-bit MODP or P-384.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-4 No legacy or weak cipher configuration",
+        "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "compute-vpn-tunnel-strong-dh-groups",
+      "remediationSteps": "## Fix: Pin the tunnel Diffie-Hellman groups\n\nCloud VPN offers no post-quantum key exchange. The default allows 3072-bit-or-larger MODP groups and\nP-384/P-521 (Group-15, 16, 18, 20, 21), the strongest classical groups it supports. Group-2, Group-5,\nGroup-14 and the 1024/2048-bit subgroup variants are below 128-bit strength; Group-19 (P-256) and\nGroup-31 (Curve25519) are left out as NSA guidance advises, so add them to accept them. A tunnel\nwithout `cipherSuite` proposes and accepts every group Cloud VPN supports, weak ones included.\n\n```typescript\nconst tunnel = new gcp.compute.VPNTunnel(\"tunnel\", {\n    region: \"us-central1\",\n    vpnGateway: gateway.id,\n    peerExternalGateway: peer.id,\n    sharedSecret: secret,\n    cipherSuite: {\n        phase1: { encryptions: [\"AES-GCM-16-256\"], prves: [\"PRF-HMAC-SHA2-384\"], dhs: [\"Group-20\"] },\n        phase2: { encryptions: [\"AES-GCM-16-256\"], pfs: [\"Group-20\"] },\n    },\n});\n```",
+      "severity": "high"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptVpnTunnels (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedIntegrityAlgorithms": {
+            "default": [
+              "HMAC-SHA2-256-128",
+              "HMAC-SHA2-384-192",
+              "HMAC-SHA2-512-256"
+            ],
+            "description": "Integrity algorithms a tunnel may permit, as Cloud VPN configuration values",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "allowedPrfs": {
+            "default": [
+              "PRF-HMAC-SHA2-256",
+              "PRF-HMAC-SHA2-384",
+              "PRF-HMAC-SHA2-512"
+            ],
+            "description": "Phase 1 pseudo-random functions a tunnel may permit, as Cloud VPN configuration values",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptVpnTunnels": {
+            "default": [],
+            "description": "VPN tunnels (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Cloud VPN tunnels must permit only SHA-2 integrity algorithms and pseudo-random functions.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-4 No legacy or weak cipher configuration",
+        "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "compute-vpn-tunnel-strong-integrity-algorithms",
+      "remediationSteps": "## Fix: Pin the tunnel to SHA-2 integrity and PRF\n\nA tunnel without `cipherSuite` proposes and accepts HMAC-MD5, HMAC-SHA1 and AES-XCBC/CMAC for\nintegrity and the matching PRFs. Set SHA-2 algorithms for each. A phase whose encryption list holds\nonly AES-GCM ciphers needs no integrity algorithm; phase 1 always needs a PRF.\n\n```typescript\nconst tunnel = new gcp.compute.VPNTunnel(\"tunnel\", {\n    region: \"us-central1\",\n    vpnGateway: gateway.id,\n    peerExternalGateway: peer.id,\n    sharedSecret: secret,\n    cipherSuite: {\n        phase1: { encryptions: [\"AES-GCM-16-256\"], prves: [\"PRF-HMAC-SHA2-384\"], dhs: [\"Group-20\"] },\n        phase2: { encryptions: [\"AES-GCM-16-256\"], pfs: [\"Group-20\"] },\n    },\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptKeys (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptKeys": {
+            "default": [],
+            "description": "Crypto keys (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Cloud KMS keys must not use RSA or elliptic-curve algorithms, which a quantum computer can break.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-3 Quantum-resistant signatures and key sizes",
+        "specification": "Signing keys and certificate authorities use ML-DSA (FIPS 204) where the relying parties support it. Where a classical key remains, it is P-384, P-521 or RSA-3072 or larger, and no asymmetric key is used for encryption or key agreement without a post-quantum replacement plan.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "kms-crypto-key-quantum-vulnerable-algorithm",
+      "remediationSteps": "## Fix: Use a post-quantum or symmetric Cloud KMS algorithm\n\nFor signing, use an ML-DSA or SLH-DSA algorithm (`PQ_SIGN_ML_DSA_65`, `PQ_SIGN_SLH_DSA_SHA2_128S`).\nFor key encapsulation, use `ML_KEM_768`, `ML_KEM_1024` or the `KEM_XWING` hybrid. For encryption,\nuse a symmetric key. A key's purpose and algorithm family cannot be changed in place, so create a new\nkey and move callers to it.\n\n```typescript\nconst signing = new gcp.kms.CryptoKey(\"signing\", {\n    keyRing: ring.id,\n    purpose: \"ASYMMETRIC_SIGN\",\n    versionTemplate: { algorithm: \"PQ_SIGN_ML_DSA_65\" },\n});\n\nconst kem = new gcp.kms.CryptoKey(\"kem\", {\n    keyRing: ring.id,\n    purpose: \"KEY_ENCAPSULATION\",\n    versionTemplate: { algorithm: \"ML_KEM_768\" },\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptCertificateAuthorities (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedKeyAlgorithms": {
+            "default": [
+              "RSA_PSS_3072_SHA256",
+              "RSA_PSS_4096_SHA256",
+              "RSA_PKCS1_3072_SHA256",
+              "RSA_PKCS1_4096_SHA256",
+              "EC_P384_SHA384"
+            ],
+            "description": "keySpec.algorithm values a CA may use",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptCertificateAuthorities": {
+            "default": [],
+            "description": "Certificate authorities (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Certificate Authority Service CAs must use a P-384 or RSA-3072-or-larger signing key.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-3 Quantum-resistant signatures and key sizes",
+        "specification": "Signing keys and certificate authorities use ML-DSA (FIPS 204) where the relying parties support it. Where a classical key remains, it is P-384, P-521 or RSA-3072 or larger, and no asymmetric key is used for encryption or key agreement without a post-quantum replacement plan.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "privateca-certificate-authority-strong-key-algorithm",
+      "remediationSteps": "## Fix: Create the CA with a stronger key\n\nA CA's key outlives the certificates it signs, so it should not sit below the 128-bit security floor.\nCertificate Authority Service offers no post-quantum CA keys; use `EC_P384_SHA384` or an RSA-3072+\nalgorithm. The key algorithm cannot be changed, so create a new CA in the pool and retire the old one.\n\n```typescript\nconst ca = new gcp.certificateauthority.Authority(\"root\", {\n    pool: pool.name,\n    certificateAuthorityId: \"root-p384\",\n    location: \"us-central1\",\n    type: \"SELF_SIGNED\",\n    keySpec: { algorithm: \"EC_P384_SHA384\" },\n    config: caConfig,\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptTlsInspectionPolicies (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedMinTlsVersions": {
+            "default": [
+              "TLS_1_2",
+              "TLS_1_3"
+            ],
+            "description": "minTlsVersion values a TLS inspection policy may use",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptTlsInspectionPolicies": {
+            "default": [],
+            "description": "TLS inspection policies (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "TLS inspection policies must set a minimum TLS version of 1.2 or higher.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-4 No legacy or weak cipher configuration",
+        "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "tls-inspection-policy-min-tls-version",
+      "remediationSteps": "## Fix: Raise the minimum TLS version\n\nA TLS inspection policy without `minTlsVersion` lets Cloud NGFW negotiate TLS 1.0 with both\nclients and servers. Secure Web Proxy does not yet honor this field.\n\n```typescript\nconst inspection = new gcp.networksecurity.TlsInspectionPolicy(\"inspect\", {\n    location: \"us-central1\",\n    caPool: pool.id,\n    minTlsVersion: \"TLS_1_2\",\n    tlsFeatureProfile: \"PROFILE_RESTRICTED\",\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptTlsInspectionPolicies (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedCustomFeatures": {
+            "default": [
+              "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256",
+              "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256",
+              "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256",
+              "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256",
+              "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384",
+              "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+            ],
+            "description": "Cipher suites a PROFILE_CUSTOM policy may enable",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "allowedProfiles": {
+            "default": [
+              "PROFILE_RESTRICTED"
+            ],
+            "description": "Predefined profiles a TLS inspection policy may use",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptTlsInspectionPolicies": {
+            "default": [],
+            "description": "TLS inspection policies (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "TLS inspection policies must use a profile that offers only ECDHE key exchange with AEAD ciphers.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-4 No legacy or weak cipher configuration",
+        "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
+        "version": "2026"
+      },
+      "message": "",
+      "name": "tls-inspection-policy-strong-cipher-profile",
+      "remediationSteps": "## Fix: Use the restricted profile\n\nA TLS inspection policy without `tlsFeatureProfile` gets `PROFILE_COMPATIBLE`, which offers\nstatic-RSA key exchange, 3DES and CBC suites with SHA-1 MACs. The profiles match the load balancer\nSSL policy profiles; `PROFILE_RESTRICTED` offers only ECDHE with AES-GCM or ChaCha20-Poly1305.\nSecure Web Proxy does not yet honor this field.\n\n```typescript\nconst inspection = new gcp.networksecurity.TlsInspectionPolicy(\"inspect\", {\n    location: \"us-central1\",\n    caPool: pool.id,\n    minTlsVersion: \"TLS_1_2\",\n    tlsFeatureProfile: \"PROFILE_RESTRICTED\",\n});\n```",
+      "severity": "medium"
+    }
+  ],
+  "version": 1,
+  "versionTag": "1.0.0"
+}
