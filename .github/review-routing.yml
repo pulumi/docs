@@ -400,6 +400,7 @@ bots: # machine accounts that open PRs here
   - workprentice[bot]     # Docs Groundskeeper (Joe Duffy's docs-automation identity)
   - github-copilot[bot]
   - eon-pulumi-agent[bot]
+  - eon-pulumi[bot]
   - dependabot[bot]
 
 matrix: # subject x change type -> role (never 'none'; see above)

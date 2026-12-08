@@ -241,7 +241,8 @@ def test_load_config_real_file_is_valid():
             assert cell[change_type] in cfg.teams, (subject, change_type)
     # Every bot that opens PRs on this repo is on the denylist.
     assert {"pulumi-bot", "workprentice[bot]", "github-copilot[bot]",
-            "eon-pulumi-agent[bot]", "dependabot[bot]"} <= set(cfg.bots)
+            "eon-pulumi-agent[bot]", "eon-pulumi[bot]",
+            "dependabot[bot]"} <= set(cfg.bots)
     assert not hasattr(cfg, "auto_approve")
 
 

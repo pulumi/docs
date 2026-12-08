@@ -792,6 +792,7 @@ jobs:
           # claude-triage.yml and claude-update.yml.
           if [[ "$AUTHOR" == "github-copilot[bot]" || "$AUTHOR" == "app/github-copilot" \
              || "$AUTHOR" == "eon-pulumi-agent[bot]" || "$AUTHOR" == "app/eon-pulumi-agent" \
+             || "$AUTHOR" == "eon-pulumi[bot]" || "$AUTHOR" == "app/eon-pulumi" \
              || "$AUTHOR" == "app/workprentice" || "$AUTHOR" == "workprentice[bot]" ]]; then
             echo "has_write_access=true" >> $GITHUB_OUTPUT
             echo "✓ Bot $AUTHOR is whitelisted for Claude reviews"
