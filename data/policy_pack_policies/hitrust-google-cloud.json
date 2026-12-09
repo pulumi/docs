@@ -1,5 +1,5 @@
 {
-  "applied": true,
+  "applied": false,
   "displayName": "",
   "name": "hitrust-google-cloud",
   "policies": [
@@ -2800,6 +2800,6 @@
       "severity": "low"
     }
   ],
-  "version": 11,
-  "versionTag": "2.3.2"
+  "version": 12,
+  "versionTag": "2.3.3"
 }

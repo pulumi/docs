@@ -1,5 +1,5 @@
 {
-  "applied": true,
+  "applied": false,
   "displayName": "",
   "name": "pci-dss-google-cloud",
   "policies": [
@@ -4000,6 +4000,6 @@
       "severity": "high"
     }
   ],
-  "version": 5,
-  "versionTag": "1.2.2"
+  "version": 6,
+  "versionTag": "1.2.3"
 }

@@ -1,5 +1,5 @@
 {
-  "applied": true,
+  "applied": false,
   "displayName": "",
   "name": "nist-google-cloud",
   "policies": [
@@ -4898,6 +4898,6 @@
       "severity": "high"
     }
   ],
-  "version": 6,
-  "versionTag": "1.2.2"
+  "version": 7,
+  "versionTag": "1.2.3"
 }
