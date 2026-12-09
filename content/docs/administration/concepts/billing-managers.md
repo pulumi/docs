@@ -19,7 +19,7 @@ The billing manager role gives customers the ability to have someone in their Pu
 
 Any organization admin can view, invite, and remove billing managers from their organization.
 
-Billing managers are available in the Pro and Enterprise editions, with no limit on how many. Organizations still on the legacy Team Pro plan are limited to one billing manager at a time. The Free and Essentials editions don't have billing managers.
+Billing managers are available in the Pro and Enterprise editions, with no limit on how many. The Free and Essentials editions, and the legacy Team plans, don't have billing managers.
 
 ## Inviting a billing manager to an organization
 
