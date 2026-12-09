@@ -51,7 +51,7 @@ and `quick` write:
              live slash command)? Prints `reply=<bool>` and `command=<name>`,
              and writes the redirect reply to `--out`.
   quick    — the two `/update-review` shapes the update lane answers without
-             a model (claude-update.yml, after its write-access check):
+             a model (claude-update.yml, after the gate job's write-access check):
                `/update-review accept F<n>[ F<n>…]` as the comment's first
                line records each named open finding as `accepted` by the
                commenter, through the lane's normal publish chain (it writes
