@@ -1,5 +1,5 @@
 {
-  "applied": true,
+  "applied": false,
   "displayName": "",
   "name": "iso-27001-aws",
   "policies": [
@@ -9669,6 +9669,6 @@
       "severity": "medium"
     }
   ],
-  "version": 7,
-  "versionTag": "2.1.3"
+  "version": 8,
+  "versionTag": "2.1.4"
 }

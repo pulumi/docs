@@ -1,5 +1,5 @@
 {
-  "applied": true,
+  "applied": false,
   "displayName": "",
   "name": "cis-google-cloud",
   "policies": [
@@ -3107,6 +3107,6 @@
       "severity": "high"
     }
   ],
-  "version": 8,
-  "versionTag": "1.2.2"
+  "version": 9,
+  "versionTag": "1.2.3"
 }

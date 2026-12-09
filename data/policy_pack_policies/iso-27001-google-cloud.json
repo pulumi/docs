@@ -1,5 +1,5 @@
 {
-  "applied": true,
+  "applied": false,
   "displayName": "",
   "name": "iso-27001-google-cloud",
   "policies": [
@@ -5275,6 +5275,6 @@
       "severity": "high"
     }
   ],
-  "version": 6,
-  "versionTag": "1.2.2"
+  "version": 7,
+  "versionTag": "1.2.3"
 }
