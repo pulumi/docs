@@ -52,12 +52,12 @@ You can only select a service principal or a team whose permissions you hold you
 
 ## Choosing it in the New Project Wizard
 
-When you create a project or add a stack that uses Pulumi Deployments in the [New Project Wizard](/docs/idp/concepts/new-project-wizard/), the wizard's **Permissions** panel offers the same **Service principal** and **Team** choices, including **Create new service principal**. The panel isn't shown for a stack you deploy with the CLI, or in the Free edition.
+When you create a project or add a stack that uses Pulumi Deployments in the [New Project Wizard](/docs/idp/concepts/new-project-wizard/), the wizard's **Permissions** panel offers the same **Service principal** and **Team** choices, and **Create new service principal** if you can create service principals. The panel isn't shown for a stack you deploy with the CLI, or in the Free edition.
 
 - **Restricted permission mode:** you must select one. If there's none to select and you can't create one, ask an organization admin to create one, or deploy the stack with the CLI.
 - **Permissive permission mode:** you select one whenever there's one to select or you can create one. Otherwise the panel is hidden, and the stack's deployments run as described in [Permissions](/docs/deployments/operations/permissions/).
 
-When it creates the stack, the wizard assigns the identity Stack Write on the new stack, and Environment Open on the stack's environment if it has one, without asking again. If it can't, it opens the stack's **Settings** → **Deploy** page so you can finish the settings there. The wizard doesn't offer deployment roles.
+When it creates the stack, the wizard assigns the identity Stack Write on the new stack, and Environment Open on the stack's environment if it has one, unless the identity already has them. It doesn't ask again first. If the assignment or the deployment settings fail, the wizard shows the error and opens the stack's **Settings** → **Deploy** page so you can finish the settings there. The wizard doesn't offer deployment roles.
 
 ## Deployment roles
 
