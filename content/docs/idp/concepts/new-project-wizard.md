@@ -35,6 +35,7 @@ Within the New Project Wizard, you can configure:
   - Import [ESC environments](/docs/esc/concepts/environments/) to provide configuration and secrets
   - Set individual configuration values using a form-based interface (see note below)
 - **Deployment settings**: Configure [Pulumi Deployments](/docs/deployments/concepts/) for the new stack, including [drift detection and remediation](/docs/deployments/concepts/drift/)
+- **Permissions**: Select the service principal or team the stack's deployments [run as](/docs/deployments/concepts/settings/pulumi-cloud-role/#choosing-it-in-the-new-project-wizard). The wizard gives it the access it needs on the new stack.
 - **Service assignment**: Assign the new stack to a Pulumi IDP [Service](/docs/idp/concepts/services/)
 
 {{% notes type="info" %}}
