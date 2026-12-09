@@ -663,6 +663,7 @@ Sharma
 Shilkov
 shortcodes
 Shoutouts
+Sigstore
 signup
 Signup
 siloed

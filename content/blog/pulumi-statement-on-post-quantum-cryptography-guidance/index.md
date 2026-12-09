@@ -67,7 +67,7 @@ We rolled out post-quantum KEM support for Pulumi services in 2025, and our syst
 
 - **CLI and providers:** Upgrades to [Go 1.24](https://go.dev/doc/go1.24) across 2025 cover both the Pulumi CLI and our providers. Because cloud vendors may update their APIs to support newer cipher suites before the underlying SDKs expose them, we'll update [LTS providers](/docs/support/provider-support-policy/) on our regular cadence and ship proactive courtesy updates for other providers over the coming months.
 - **Secrets and logs:** Stack secrets and encrypted, shareable logs use AES-256-GCM, which is unaffected by quantum key-exchange threats. Teams using [Azure Key Vault as a secrets provider](/docs/iac/concepts/secrets/#azure-key-vault) should verify whether their service tier relies on RSA keys.
-- **Code signing:** CLI releases are signed with [Sigstore](https://www.sigstore.dev/), and Windows binaries are also signed with [Microsoft Azure Artifact Signing](https://learn.microsoft.com/en-us/azure/artifact-signing/overview). Both rely on classical signatures with short-lived keys and don't yet offer PQC options. (Sigstore has PQC support in development, and Microsoft's timeline falls under its 2029–2033 roadmap.)
+- **Code signing:** CLI releases are signed with [Sigstore](https://www.sigstore.dev/), and Windows binaries are also signed with [Microsoft Azure Artifact Signing](https://learn.microsoft.com/en-us/azure/artifact-signing/overview). Both rely on classical signatures with short-lived keys and don't yet offer PQC options. (Sigstore has PQC support in development, and Microsoft's timeline targets 2029.)
 
 ### Pulumi ESC
 
@@ -77,7 +77,7 @@ We rolled out post-quantum KEM support for Pulumi services in 2025, and our syst
 ### Self-hosted Pulumi Cloud
 
 - **Upgrade availability:** Organizations running versions of [self-hosted Pulumi Cloud](/docs/administration/self-hosting/) released before February 2025 don't have PQC cipher support and should [upgrade](/docs/administration/self-hosting/operations/upgrades/) promptly.
-- **Reference architectures:** We've updated our self-hosted reference architectures with current [recommended cipher settings](/docs/administration/self-hosting/operations/security-hardening/#encryption-in-transit), and we're proactively reaching out to self-hosted teams that haven't yet upgraded.
+- **Reference architectures:** We've updated our self-hosted reference architectures with current recommended cipher settings, and we're proactively reaching out to self-hosted teams that haven't yet upgraded.
 
 ### Pulumi Policies
 
