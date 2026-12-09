@@ -46,7 +46,7 @@ Pulumi Cloud assigns each pending job to exactly one runner using an exclusive c
 - **Discovery scans and policy evaluations** are lease-based: if a runner crashes or loses connectivity mid-job, the lease eventually expires and another runner in the pool picks up the job.
 - **Deployments** are not redelivered. If a runner stops heartbeating for 10 minutes mid-deployment, the deployment is marked failed rather than handed to another runner.
 
-Deployment concurrency limits apply per organization, across all pools and both Pulumi-managed and customer-managed runners. The Pro edition's default limit is 25 concurrent deployments. Adding pools or runners does not raise your organization's configured deployment concurrency limit. Additional runners can serve other workflow types, such as Discovery scans and policy evaluations, in parallel.
+Per-organization concurrency limits are enforced server-side: even with many runners available, deployments for a given organization will not exceed that organization's configured concurrency limit. Increasing the number of runners beyond that limit lets the pool absorb bursts and serve other workflow types (Discovery scans, policy evaluations) in parallel, but it does not raise the deployment cap for a single organization.
 
 Patterns for scaling:
 
