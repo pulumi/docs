@@ -164,6 +164,23 @@ def test_trusted_bot_allowlist_is_identical_in_every_access_check():
         assert bots == reference, f"{name} trusts {sorted(bots)}, claude-update.yml trusts {sorted(reference)}"
 
 
+
+def test_update_worker_runs_only_after_the_gate_clears_access_and_fork():
+    """The update worker opens secrets and runs the PR's code, so the gate
+    job decides who may reach it. Dropping either condition from the
+    worker's `if:` would let a non-writer's comment, or a fork's code, run
+    next to the repo's secrets."""
+    jobs = yaml.safe_load((_WF_DIR / "claude-update.yml").read_text())["jobs"]
+    condition = jobs["claude-update"]["if"]
+    for output in ("fire", "has_write_access", "same_repo"):
+        assert f"needs.gate.outputs.{output} == 'true'" in condition, f"worker must require gate output {output}"
+    outputs = jobs["gate"]["outputs"]
+    assert outputs["has_write_access"] == "${{ steps.check-access.outputs.has_write_access }}"
+    assert outputs["author"] == "${{ steps.check-access.outputs.author }}"
+    assert outputs["same_repo"] == "${{ steps.fork.outputs.allowed }}"
+    worker_runs = "\n".join(str(s.get("run", "")) for s in jobs["claude-update"]["steps"])
+    assert "/collaborators/" not in worker_runs, "the permission lookup belongs in the gate job"
+
 def _job_run_text(wf_name: str, job: str) -> str:
     data = yaml.safe_load((_WF_DIR / wf_name).read_text())
     return "\n".join(str(s.get("run", "")) for s in data["jobs"][job].get("steps") or [])

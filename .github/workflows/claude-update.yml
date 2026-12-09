@@ -144,13 +144,10 @@ jobs:
         id: check-access
         if: steps.command-gate.outputs.fire == 'true'
         run: |
-          # workflow_dispatch runs skip the collaborator-permission lookup:
-          # triggering a dispatch already requires write access (humans via
-          # the Actions UI) or comes from the auto-refresh gate in
-          # claude-code-review.yml, which only fires for same-repo branches
-          # (pushable only with write access). There is no mention author;
-          # auto-gated runs attribute to "auto-refresh", manual dispatches
-          # to the dispatching actor.
+          # A dispatch needs no lookup: GitHub only lets people with write
+          # access dispatch a workflow, and the auto-refresh job in
+          # claude-code-review.yml dispatches only for PRs from a branch in
+          # this repo. AUTHOR is who the review credits for the run.
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             if [ "${{ github.event.inputs.auto }}" = "true" ]; then
               AUTHOR="auto-refresh"
@@ -163,13 +160,13 @@ jobs:
             exit 0
           fi
 
-          # Use the actual repository the workflow is running in, not a hardcoded
-          # upstream name. The GITHUB_TOKEN is only scoped to this repo, so a
-          # hardcoded owner/repo would always return "none" in fork-based testing
-          # and in repo transfers.
+          # Ask about the repo this run belongs to rather than a hardcoded
+          # pulumi/docs. GITHUB_TOKEN can only see this repo, so a hardcoded
+          # name would deny everyone when the workflow runs from a copy of the
+          # repo (a test fork or a transferred repo).
           REPO_FULL="${{ github.repository }}"
 
-          # Determine the author based on event type
+          # The person who typed the command (for `issues`, who opened the issue).
           if [ "${{ github.event_name }}" = "issue_comment" ]; then
             AUTHOR="${{ github.event.comment.user.login }}"
           elif [ "${{ github.event_name }}" = "pull_request_review_comment" ]; then
@@ -182,20 +179,19 @@ jobs:
             AUTHOR="unknown"
           fi
 
-          # GitHub App bots are not collaborators, so the permission API
-          # below returns "none" for them. Trusted bots that drive review
-          # refreshes on this repo are whitelisted by name instead.
-          # `workprentice` is Joe Duffy's docs-automation identity (the Docs
-          # Groundskeeper agent) and is trusted like an internal author: it
-          # opens PRs, addresses the pinned-review findings, and then comments
-          # `/update-review` to re-verify them — which is exactly what
-          # this workflow does. Without this, that comment hits the
-          # collaborator lookup, resolves to "none", and the refresh silently
-          # no-ops. The author string differs by source: this workflow reads
-          # the comment/review/issue `user.login` (`workprentice[bot]`) while
-          # claude-code-review.yml reads `gh pr view` (`app/workprentice`), so
-          # both forms are listed. Keep this list in sync with the matching
-          # checks in claude-code-review.yml and claude-triage.yml.
+          # Bots trusted to run /update-review. Passing this check lets the
+          # worker job open the repo's secrets and push commits to the PR
+          # branch as pulumi-bot. GitHub reports a bot as having no access to
+          # the repo, so trusted bots are listed by name:
+          #   - github-copilot: GitHub's Copilot coding agent, which opens PRs here.
+          #   - eon-pulumi-agent, eon-pulumi: Pulumi's Eon agent (old and new
+          #     app names), which opens PRs here.
+          #   - workprentice: Joe Duffy's docs automation agent, which opens
+          #     PRs and asks for a refresh after it fixes review findings.
+          # Each bot appears twice because a comment names it `name[bot]` and
+          # `gh pr view` names it `app/name`. test_workflow_sanity.py fails if
+          # this list differs from the one in claude-new.yml,
+          # claude-code-review.yml or claude-triage.yml.
           if [[ "$AUTHOR" == "github-copilot[bot]" || "$AUTHOR" == "app/github-copilot" \
              || "$AUTHOR" == "eon-pulumi-agent[bot]" || "$AUTHOR" == "app/eon-pulumi-agent" \
              || "$AUTHOR" == "eon-pulumi[bot]" || "$AUTHOR" == "app/eon-pulumi" \
@@ -206,14 +202,13 @@ jobs:
             exit 0
           fi
 
-          # Get user's permission level (admin, write, read, or none)
+          # Everyone else needs write or admin access to the repo.
           PERMISSION=$(curl -s \
             -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
             -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/$REPO_FULL/collaborators/$AUTHOR/permission" \
             | jq -r '.permission // "none"')
 
-          # Allow admin or write access
           if [[ "$PERMISSION" == "admin" || "$PERMISSION" == "write" ]]; then
             echo "has_write_access=true" >> $GITHUB_OUTPUT
             echo "author=$AUTHOR" >> $GITHUB_OUTPUT
@@ -221,11 +216,13 @@ jobs:
           else
             echo "has_write_access=false" >> $GITHUB_OUTPUT
             echo "author=$AUTHOR" >> $GITHUB_OUTPUT
-            echo "✗ User $AUTHOR has $PERMISSION access to $REPO_FULL (insufficient permissions)"
+            echo "::notice::/update-review ignored: $AUTHOR has $PERMISSION access to $REPO_FULL, and the review refresh needs write access."
           fi
 
-      # The worker checks out the PR head and runs its tooling next to
-      # secrets, so a fork's head never reaches it, whoever asks.
+      # Prevent PRs from forks from reaching the worker job, so that code
+      # from outside this repo never runs alongside its secrets. The worker
+      # runs the PR's code, so this holds even when a maintainer is the one
+      # asking.
       - name: Refuse fork heads
         id: fork
         if: steps.check-access.outputs.has_write_access == 'true'
@@ -242,13 +239,14 @@ jobs:
             echo "allowed=true" >> "$GITHUB_OUTPUT"
           else
             echo "allowed=false" >> "$GITHUB_OUTPUT"
-            echo "✗ PR #$PR comes from a fork; /update-review runs only on same-repo branches"
+            echo "::notice::/update-review ignored: PR #$PR comes from a fork. The review refresh runs only on PRs from a branch in this repo."
           fi
 
   claude-update:
     needs: gate
-    # Only a writer's request (or a dispatch) on a same-repo branch reaches
-    # this job: it opens secrets and checks out the PR head.
+    # This job opens the repo's secrets and runs the PR's code, so it runs
+    # only when the gate found that the person asking has write access to the
+    # repo and that the PR comes from a branch in this repo, not a fork.
     if: |
       needs.gate.outputs.fire == 'true' &&
       needs.gate.outputs.has_write_access == 'true' &&
@@ -377,11 +375,9 @@ jobs:
         with:
           cache: true
 
-      # The write-access decision is made in the gate job, before any
-      # secret is fetched or PR code is checked out; a non-writer's request
-      # never reaches this job. Re-emitted under the old step id so every
-      # later step's `steps.check-access.outputs.*` still resolves.
-      - name: Check repository write access
+      # The access check itself is in the gate job. This step copies its
+      # result so later steps can keep reading steps.check-access.outputs.
+      - name: Copy the gate's access result
         id: check-access
         if: steps.head.outputs.superseded != 'true'
         env:
@@ -801,8 +797,8 @@ jobs:
           # workprentice is also listed so that its own `/update-review`
           # comments (issue_comment events whose actor is the
           # bot) reach the action. Without it, those comments clear this
-          # workflow's own check-access whitelist (the workprentice[bot]
-          # branch above) and then get bounced by claude-code-action's
+          # workflow's trusted-bot list (the gate job's check-access step)
+          # and then get bounced by claude-code-action's
           # independent bot guard. The trust decision is already made for the
           # sibling review workflows — see the matching allowed_bots in
           # claude-code-review.yml and claude-social-review.yml. Both the bare
