@@ -18,7 +18,7 @@ menu:
 Role-Based Access Control (RBAC) in Pulumi Cloud controls who can access which resources in your organization and what actions they can take. You compose access from reusable building blocks — scopes, permission sets, and roles — and assign it to users, teams, service principals, and machine tokens.
 
 {{% notes type="info" %}}
-Choosing roles is available in the Pro and Enterprise editions: admins pick the organization's [default role](/docs/administration/concepts/rbac/default-roles/), give each member any built-in or custom role, and use custom permission sets, teams, and tag-based (ABAC) rules. In the Essentials edition, each member is either an admin or uses the default role, `Builder`, and the console describes access as **Admin**, **Write**, or **Read** instead of naming roles. [Access on individual stacks, environments, and cloud accounts](/docs/administration/concepts/rbac/entities/#entity-access), the [Everyone team](/docs/administration/concepts/rbac/teams/#the-everyone-team), and [service principals](/docs/administration/concepts/rbac/service-principals/) are available in the Essentials, Pro, and Enterprise editions. The Free edition has a single member, who is the organization's admin. To learn more, see the [pricing page](/pricing/).
+Choosing roles is available in the Pro and Enterprise editions: admins pick the organization's [default role](/docs/administration/concepts/rbac/default-roles/), give each member any built-in or custom role, and use custom permission sets, teams, and tag-based (ABAC) rules. The Essentials edition has no roles: each member is either an admin or not, and you manage access with [entity access](/docs/administration/concepts/rbac/entities/#entity-access); see [Access in the Essentials edition](#essentials). [Access on individual stacks, environments, and cloud accounts](/docs/administration/concepts/rbac/entities/#entity-access), the [Everyone team](/docs/administration/concepts/rbac/teams/#the-everyone-team), and [service principals](/docs/administration/concepts/rbac/service-principals/) are available in the Essentials, Pro, and Enterprise editions. The Free edition has a single member, who is the organization's admin. To learn more, see the [pricing page](/pricing/).
 {{% /notes %}}
 
 This model lets you:
@@ -28,15 +28,25 @@ This model lets you:
 - Choose a [default role](/docs/administration/concepts/rbac/default-roles/) that every member gets unless you give them another one.
 - Enforce least-privilege access across the organization.
 
+## Access in the Essentials edition {#essentials}
+
+The Essentials edition doesn't use roles. Instead:
+
+- **Members** are either admins or not. Admins can manage everything, including members and settings. Other members can see the organization's stacks, environments, and cloud accounts, create their own, and manage what they create.
+- **[Entity access](/docs/administration/concepts/rbac/entities/#entity-access)** gives a member, the [Everyone team](/docs/administration/concepts/rbac/teams/#the-everyone-team), or a service principal more access to a single stack, environment, or cloud account.
+- **[Organization access tokens](/docs/administration/concepts/access-tokens/#creating-an-organization-access-token), [service principals](/docs/administration/concepts/rbac/service-principals/), and [deployments](/docs/deployments/concepts/settings/pulumi-cloud-role/)** get one organization-wide permission: **Admin**, **Write**, or **Read**. Read can view the organization's stacks, environments, and cloud accounts, Write can also create and change them, and Admin can manage everything.
+
+The rest of this section's pages describe roles, which are part of the Pro and Enterprise editions.
+
 ## Where roles apply
 
 Roles apply to these kinds of principals in Pulumi Cloud:
 
-- **Users**: Each organization member has exactly one organization role: the organization's default role, another built-in role, or a custom role. In the Essentials edition, a member is either an admin or uses the default role. A member can also be [given a permission set directly](/docs/administration/concepts/rbac/entities/#entity-access) on specific stacks, environments, and cloud accounts.
+- **Users**: Each organization member has exactly one organization role: the organization's default role, another built-in role, or a custom role. A member can also be [given a permission set directly](/docs/administration/concepts/rbac/entities/#entity-access) on specific stacks, environments, and cloud accounts.
 - **[Teams](/docs/administration/concepts/rbac/teams/)**: A team can be granted access two ways — through **roles** and through **entity access** granted directly on specific stacks, environments, and cloud accounts (outside of any role). Members of a team receive the union of the team's roles, its direct entity access grants, and their own user role.
 - **[Service principals](/docs/administration/concepts/rbac/service-principals/)**: Non-human identities for automation, such as a stack's deployments. A service principal holds its own roles and entity access and never follows the default role, so without a role it can reach only what it was explicitly granted.
 - **[Team tokens](/docs/administration/concepts/access-tokens/#team-access-tokens)**: Machine tokens that act on behalf of a team, authenticating as the team's [service principal](/docs/administration/concepts/access-tokens/#how-team-tokens-are-identified). A team token's permissions are the union of the roles and entity access assigned to its team. In organizations on the permissive [permission mode](/docs/administration/concepts/rbac/permission-modes/), it also gets the organization-wide default permissions.
-- **[Organization access tokens](/docs/administration/concepts/access-tokens/#creating-an-organization-access-token)**: Machine tokens that are assigned exactly one role defining the token's permissions across the organization. In the Essentials edition, you choose **Admin**, **Write**, or **Read**, which are the `Admin`, `Maintainer`, and `Reader` roles.
+- **[Organization access tokens](/docs/administration/concepts/access-tokens/#creating-an-organization-access-token)**: Machine tokens that are assigned exactly one role defining the token's permissions across the organization.
 
 ## How permissions accumulate for users
 
@@ -59,7 +69,7 @@ flowchart LR
 
 ### User role
 
-Every member of a Pulumi organization has a user role: a built-in role such as Builder, Admin, or Billing Manager, or a custom role. Members follow the organization's [default role](/docs/administration/concepts/rbac/default-roles/) unless an admin assigns them another one. In the Essentials edition, the only other role an admin can assign is `Admin`.
+Every member of a Pulumi organization has a user role: a built-in role such as Builder, Admin, or Billing Manager, or a custom role. Members follow the organization's [default role](/docs/administration/concepts/rbac/default-roles/) unless an admin assigns them another one.
 
 ### Entity access
 

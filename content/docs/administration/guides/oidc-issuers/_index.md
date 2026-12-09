@@ -71,7 +71,7 @@ Navigate to **Settings → Access Management → OIDC Issuers** and select **Reg
 
 Pulumi Cloud denies any token exchange that no allow policy matches, and a new OIDC issuer starts with no allow policies. You must add explicit **allow** policies before tokens can be exchanged.
 
-Each policy states the **Token type** it applies to (Organization, Team, Personal, or Deployment Runner) and, for team, personal, and deployment runner tokens, the team, user, or runner the token acts as. An allow policy issues that token. For organization tokens, the policy also names the **Role** the issued token gets. The token types available depend on your edition; see [Token types](/docs/administration/concepts/oidc-issuers/#token-types).
+Each policy states the **Token type** it applies to (Organization, Team, Personal, or Deployment Runner) and, for team, personal, and deployment runner tokens, the team, user, or runner the token acts as. An allow policy issues that token. For organization tokens, the policy also names what the issued token can do: a **Role**, or in the Essentials edition, an organization-wide permission. The token types available depend on your edition; see [Token types](/docs/administration/concepts/oidc-issuers/#token-types).
 
 We recommend verifying the token's audience and subject claims against the provider's security guidance. For example, a GitHub Actions policy commonly checks `aud` against `urn:pulumi:org:<org-name>` and `sub` against the repository's [subject claim prefix](/docs/administration/guides/oidc-issuers/github/#find-your-subject-claim-prefix) followed by `:*`.
 

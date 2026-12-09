@@ -69,14 +69,14 @@ Organization tokens authenticate as the organization itself rather than any indi
 * **Policy enforcement**: running compliance checks or applying policy packs programmatically.
 * **Org-level reporting**: querying stack state or resource data for dashboards and auditing.
 
-Unlike personal tokens, organization tokens are scoped to a single organization and are not affected when team members join or leave. By assigning a role with only the permissions your automation needs, such as `Reader` for reporting or a [custom role](/docs/administration/concepts/rbac/roles/#custom-roles) in the Pro and Enterprise editions, you can follow the principle of least privilege and limit the blast radius of any single token.
+Unlike personal tokens, organization tokens are scoped to a single organization and are not affected when team members join or leave. By giving a token only the access your automation needs, such as **Read** for reporting or a [custom role](/docs/administration/concepts/rbac/roles/#custom-roles) in the Pro and Enterprise editions, you can follow the principle of least privilege and limit the blast radius of any single token.
 
 ### What organization tokens can do
 
-An organization token can do anything its [RBAC role](/docs/administration/concepts/rbac/roles/) permits, and every organization token has one:
+What an organization token can do is decided when you create it:
 
-* In the Pro and Enterprise editions, choose any built-in or custom role. By assigning different roles, you can scope a token to exactly the operations your automation needs — for example, a token that can only read stack state, or one that can deploy updates to a specific set of stacks.
-* In the Essentials edition, choose **Admin**, **Write**, or **Read**, which are the `Admin`, `Maintainer`, and `Reader` roles. **Read** is selected by default.
+* In the Pro and Enterprise editions, choose a built-in or custom [role](/docs/administration/concepts/rbac/roles/). By assigning different roles, you can scope a token to exactly the operations your automation needs — for example, a token that can only read stack state, or one that can deploy updates to a specific set of stacks.
+* In the Essentials edition, choose the token's organization-wide permission: **Admin**, **Write**, or **Read**. **Read** is selected by default.
 
 Organizations on the permissive [permission mode](/docs/administration/concepts/rbac/permission-modes/) may still have tokens without a role; see [Organization tokens without a role](#legacy-organization-token-types).
 
@@ -226,7 +226,7 @@ For new automation, assign a [role](/docs/administration/concepts/rbac/roles/) t
 
 ## OIDC issued tokens
 
-CI/CD workflows, such as GitHub Actions, can exchange their own OIDC tokens for Pulumi access tokens. An organization token issued this way gets exactly the role that the matching [authorization policy](/docs/administration/concepts/oidc-issuers/#authorization-policies) names. For how OIDC token exchange works, see [OIDC issuers](/docs/administration/concepts/oidc-issuers/); to register and configure an issuer, see the [OIDC issuers guide](/docs/administration/guides/oidc-issuers/).
+CI/CD workflows, such as GitHub Actions, can exchange their own OIDC tokens for Pulumi access tokens. An organization token issued this way gets exactly the role, or in the Essentials edition the permission, that the matching [authorization policy](/docs/administration/concepts/oidc-issuers/#authorization-policies) names. For how OIDC token exchange works, see [OIDC issuers](/docs/administration/concepts/oidc-issuers/); to register and configure an issuer, see the [OIDC issuers guide](/docs/administration/guides/oidc-issuers/).
 
 In organizations on the permissive [permission mode](/docs/administration/concepts/rbac/permission-modes/), a policy for organization tokens can have no role. The exchange then issues a [token without a role](#legacy-organization-token-types), or an admin token if the policy allows it and the exchange requests the `admin` scope:
 
