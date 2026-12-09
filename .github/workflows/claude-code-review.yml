@@ -420,12 +420,21 @@ jobs:
           case "$PR" in
             ''|*[!0-9]*) echo "::error::pr_number is not numeric"; exit 1 ;;
           esac
-          CROSS=$(gh pr view "$PR" --repo "$REPO" --json isCrossRepository --jq .isCrossRepository)
+          CROSS=unknown
+          for delay in 0 5 15 30; do
+            sleep "$delay"
+            CROSS=$(gh pr view "$PR" --repo "$REPO" --json isCrossRepository --jq .isCrossRepository) && break
+            CROSS=unknown
+          done
           if [ "$CROSS" = "false" ]; then
             echo "same_repo=true" >> "$GITHUB_OUTPUT"
-          else
+          elif [ "$CROSS" = "true" ]; then
             echo "same_repo=false" >> "$GITHUB_OUTPUT"
             echo "::notice::Review skipped: PR #$PR comes from a fork. Reviews run only on PRs from a branch in this repo."
+          else
+            echo "same_repo=false" >> "$GITHUB_OUTPUT"
+            echo "::error::Review skipped: couldn't tell whether PR #$PR comes from a fork."
+            exit 1
           fi
 
   claude-review:

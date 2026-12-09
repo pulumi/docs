@@ -201,13 +201,20 @@ def test_chat_lane_checks_access_before_opening_secrets():
     assert steps[checkout]["with"]["ref"] == "${{ github.event.repository.default_branch }}"
 
 
-def test_chat_lane_tools_cannot_reach_arbitrary_urls():
-    """The chat agent runs in a job that can mint an OIDC token. It gets no
-    general HTTP client and no unrestricted git (git can send any header)."""
+def test_chat_lane_drops_known_escape_hatches():
+    """The chat agent runs in a job that can mint an OIDC token. Keep out the
+    rules that hand it an HTTP client or a way to run any program: curl and
+    wget; git with any subcommand (`-c`, `--upload-pack`, `rebase --exec`);
+    and the utilities that run commands (`command`, `find -exec`, awk's
+    `system()`, sed's `e`, `rg --pre`, `sort --compress-program`). This is a
+    floor, not a sandbox."""
     steps = yaml.safe_load((_WF_DIR / "claude.yml").read_text())["jobs"]["claude"]["steps"]
     args = next(s for s in steps if s.get("name") == "Run Claude Code")["with"]["claude_args"]
-    for rule in ("Bash(curl:*)", "Bash(wget:*)", "Bash(git:*)"):
-        assert rule not in args, f"claude.yml must not allow {rule}"
+    for tool in ("curl", "wget", "git", "command", "find", "awk", "sed", "rg", "sort", "tee",
+                 "bash", "sh", "python3"):
+        assert f"Bash({tool}:*)" not in args, f"claude.yml must not allow Bash({tool}:*)"
+    for prefix in ("Bash(git fetch", "Bash(git rebase", "Bash(git -c", "Bash(git config", "Bash(git push"):
+        assert prefix not in args, f"claude.yml must not allow {prefix} ...)"
 
 
 def test_new_review_dispatcher_opens_no_secrets_and_refuses_forks():

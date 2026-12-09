@@ -32,11 +32,10 @@ jobs:
     # The `issues` event is intentionally excluded — /new-review only
     # makes sense on a PR (there's no pinned review on an issue).
     if: |
-      ((github.event_name == 'issue_comment' && contains(github.event.comment.body, '/new-review') && github.event.comment.user.login != 'claude[bot]') ||
+      ((github.event_name == 'issue_comment' && github.event.issue.pull_request && contains(github.event.comment.body, '/new-review') && github.event.comment.user.login != 'claude[bot]') ||
        (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '/new-review') && github.event.comment.user.login != 'claude[bot]') ||
        (github.event_name == 'pull_request_review' && contains(github.event.review.body, '/new-review') && github.event.review.user.login != 'claude[bot]'))
     runs-on: ubuntu-latest
-    environment: production
     permissions:
       contents: read
       pull-requests: write
@@ -121,7 +120,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR: ${{ github.event.issue.number || github.event.pull_request.number }}
         run: |
-          CROSS=$(gh pr view "$PR" --repo "${{ github.repository }}" --json isCrossRepository --jq .isCrossRepository || echo unknown)
+          CROSS=unknown
+          for delay in 0 5 15; do
+            sleep "$delay"
+            CROSS=$(gh pr view "$PR" --repo "${{ github.repository }}" --json isCrossRepository --jq .isCrossRepository) && break
+            CROSS=unknown
+          done
           echo "cross=$CROSS" >> "$GITHUB_OUTPUT"
           if [ "$CROSS" = "false" ]; then
             echo "allowed=true" >> "$GITHUB_OUTPUT"
@@ -170,8 +174,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # `issues` events were filtered out at the workflow level;
-          # only PR-bearing events reach this step.
+          # `issues` events and comments on plain issues were filtered out
+          # at the workflow level; only PR-bearing events reach this step.
           case "${{ github.event_name }}" in
             issue_comment)
               PR_NUMBER="${{ github.event.issue.number }}"

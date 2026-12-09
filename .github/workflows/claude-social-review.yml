@@ -82,7 +82,12 @@ jobs:
           PR: ${{ github.event.issue.number }}
           REPO: ${{ github.repository }}
         run: |
-          CROSS=$(gh pr view "$PR" --repo "$REPO" --json isCrossRepository --jq .isCrossRepository)
+          CROSS=unknown
+          for delay in 0 5 15; do
+            sleep "$delay"
+            CROSS=$(gh pr view "$PR" --repo "$REPO" --json isCrossRepository --jq .isCrossRepository) && break
+            CROSS=unknown
+          done
           if [ "$CROSS" = "false" ]; then
             echo "same_repo=true" >> "$GITHUB_OUTPUT"
           else
