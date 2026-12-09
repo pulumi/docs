@@ -13,10 +13,10 @@ sections:
       Pulumi Cloud manages your Terraform state, turns your modules into components any language can consume, and runs HCL as a first-class Pulumi language. Bring the infrastructure you already have.
     badge_text: "New in the August 2026 release"
     badge_link: /releases/terraform-state-backend-modules-hcl/
-    cta_primary_text: Get started
-    cta_primary_link: /docs/integrations/terraform/state-backend/
-    cta_secondary_text: Compare Pulumi and Terraform
-    cta_secondary_link: /docs/iac/comparisons/terraform/
+    cta_primary_text: Try Pulumi Cloud
+    cta_primary_link: https://app.pulumi.com/signup
+    cta_secondary_text: Learn more about Pulumi & Terraform
+    cta_secondary_link: /docs/integrations/terraform/
     image: /images/migrate/terraform/release-hero-right-light.svg
     image_alt: HCL, Terraform state, and Terraform modules converging on the Pulumi mark
     image_max_width: 640px
@@ -187,7 +187,9 @@ sections:
       - title: Put your state in Pulumi Cloud
         description: |
           Add a backend block, run `terraform init`, and keep going. Encrypted state, locking, history, and RBAC come with it.
-        cta_text: Get started
+        cta_primary_text: Try Pulumi Cloud
+        cta_primary_link: https://app.pulumi.com/signup
+        cta_text: Set up the backend
         cta_link: /docs/integrations/terraform/state-backend/
       - title: Talk to us about your estate
         description: |
