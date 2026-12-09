@@ -30,7 +30,7 @@ Choose Essentials when a team needs a shared organization with multiple users. E
 
 ### Pro
 
-Choose Pro when your organization needs stronger access controls, automation, and policy enforcement. Pro adds SAML SSO, advanced role-based access control, audit logs, organization-managed policy enforcement, preventative policies, custom policy packs, drift remediation, scheduled Deployments, scheduled Neo tasks, and GitHub Enterprise Cloud with data residency support.
+Choose Pro when your organization needs stronger access controls, automation, and policy enforcement. Pro adds SAML SSO, advanced role-based access control, audit logs, organization-managed policy enforcement, preventative policies, custom policy packs, [customer-managed runners](/docs/administration/concepts/customer-managed-runners/), drift remediation, scheduled Deployments, scheduled Neo tasks, and GitHub Enterprise Cloud with data residency support.
 
 ### Enterprise
 
