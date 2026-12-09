@@ -582,7 +582,7 @@ If the stage's preview is larger than Jev's context window, the gate rejects the
 
 An _HTTP gate_ holds a stage until an HTTP endpoint answers the way the pipeline expects. Use it with a health endpoint, a change-freeze calendar, an incident tool, or a feature-flag service. HTTP gates are available in every edition.
 
-This gate holds `prod` until the health endpoint returns status 200 with `"ok"` in the body. Pulumi Cloud checks every five minutes for up to two hours, and the `Authorization` header comes from a secret in the pipeline's config:
+This gate holds `prod` until the health endpoint returns status 200 with `"ok"` in the body. Pulumi Cloud checks every five minutes for up to two hours, and the `Authorization` header comes from a secret in the pipeline stack's config:
 
 {{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
 
