@@ -13,7 +13,7 @@ menu:
 
 Every Pulumi Cloud organization has a default role. Members follow it unless an admin assigns them another role, and so do new members who accept an invite that doesn't name a role. When an admin changes the default role, every member who follows it moves to the new role at once, and members with an assigned role keep theirs.
 
-On the **Members** tab, **Default role (Builder)** means the member uses the organization's default role, currently Builder. Changing the organization's default role also changes this member's role. **Builder** alone means the member was explicitly assigned Builder and keeps that role even if the organization's default changes. Pending invitations use the same labels.
+In the Pro and Enterprise editions, **Default role (Builder)** on the **Members** tab means the member uses the organization's default role, currently Builder. Changing the organization's default role also changes this member's role. **Builder** alone means the member was explicitly assigned Builder and keeps that role even if the organization's default changes. Pending invitations use the same labels.
 
 ## Built-in roles for the default role {#built-in-roles}
 
@@ -29,15 +29,17 @@ Every organization also has `Admin` and `Billing Manager`, which admins assign t
 
 ## Choosing a default role
 
-New organizations start with `Builder` as the default role, and admins can change it.
+New organizations start with `Builder` as the default role.
 
 In editions with [custom roles](/docs/administration/concepts/rbac/roles/#custom-roles) ({{< pulumi-cloud-editions "custom-roles" >}}), admins choose the default role and can assign individual members a different role. For most of these organizations, we recommend `Builder`: members create and manage their own infrastructure, and get permissions on everyone else's through [teams](/docs/administration/concepts/rbac/teams) or [grants on individual entities](/docs/administration/concepts/rbac/entities/#entity-access), so permissions on shared resources are something you grant on purpose. Choose `Reader` if most members only need to look, and `Maintainer` if every member should be able to change everything. A custom role can also be the default.
 
-In other editions, members use the default role or are admins, and the console doesn't offer a choice of default role. You can still set a built-in role as the default through the REST API or the Pulumi Service provider's [`OrganizationDefaultRole`](/registry/packages/pulumiservice/api-docs/organizationdefaultrole/) resource.
+In the Essentials edition, the default role is `Builder` and can't be changed. Each member is either an admin or uses the default role, and the console doesn't name the role. The Free edition has a single member, who is the admin.
+
+Essentials organizations that still have [`Member (legacy)`](#member-legacy) are the exception: until they move off it, they can choose `Member (legacy)`, `Reader`, `Builder`, or `Maintainer` as the default role.
 
 ## Changing the default role
 
-You must be an organization admin, in an edition with custom roles, to change the default role, except to move off `Member (legacy)`, which any edition can do.
+You must be an organization admin in the Pro or Enterprise edition to change the default role. In the Essentials edition, only organizations that still have `Member (legacy)` can change it.
 
 1. Navigate to **Settings** > **Access management** and select the **Roles** tab.
 1. In **Default organization role**, choose the role you want as the default.
@@ -75,4 +77,4 @@ If something stops working, switch the default role back to `Member (legacy)` wh
 
 ### Pulumi Service provider {#pulumi-service-provider}
 
-If you manage members with the Pulumi Service provider, use [version 1.7.0](https://github.com/pulumi/pulumi-pulumiservice/releases/tag/v1.7.0) or later. In versions 1.2 to 1.5, an `OrganizationMember` with `role: member` fails once your organization has moved off the `Member` role. Version 1.7.0 also accepts `reader`, `builder`, and `maintainer` as roles, and adds [`OrganizationDefaultRole`](/registry/packages/pulumiservice/api-docs/organizationdefaultrole/) to set the default role. An `OrganizationMember` with `role: member` follows the organization's default role.
+If you manage members with the Pulumi Service provider, use [version 1.7.0](https://github.com/pulumi/pulumi-pulumiservice/releases/tag/v1.7.0) or later. In versions 1.2 to 1.5, an `OrganizationMember` with `role: member` fails once your organization has moved off the `Member` role. Version 1.7.0 also accepts `reader`, `builder`, and `maintainer` as roles, and adds [`OrganizationDefaultRole`](/registry/packages/pulumiservice/api-docs/organizationdefaultrole/) to set the default role; both work in the editions where the console offers the same choice. An `OrganizationMember` with `role: member` follows the organization's default role. In the Essentials edition, use `role: admin` or `role: member`.

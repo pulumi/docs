@@ -75,8 +75,8 @@ This helps identify which infrastructure is under IaC management and which could
 Resource search is available to all organization members, but users can only see and query resources they have [permission](/docs/administration/concepts/rbac/permission-sets/#stack-permission-sets) to access:
 
 - Organization admins have access to all resources
-- If an organization has a default permission of read or write, all users can query all resources
-- If an organization has no default permission, users can only query resources they have access to via Stack or Team permissions
+- If the organization's [default role](/docs/administration/concepts/rbac/default-roles/) is `Reader`, `Builder`, or `Maintainer`, which can read every stack, all members can query all resources
+- Otherwise, members can only query resources in stacks they can read through their role, their teams, or entity access
 
 ## Next steps
 

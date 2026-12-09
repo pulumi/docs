@@ -48,15 +48,15 @@ Pulumi Cloud provides several roles that you can use to quickly get started:
 | `Admin` | Full access to all organization resources and settings. Can manage members, roles, and organization-wide configurations. |
 | `Billing Manager` | Access to view and manage billing information. Cannot modify other organization settings or resources. |
 
-Reader, Builder, and Maintainer are designed to be the organization's [default role](/docs/administration/concepts/rbac/default-roles/), which members follow unless an admin assigns them another one. Some organizations also have a `Member (legacy)` role that can't be edited; see [Member (legacy)](/docs/administration/concepts/rbac/default-roles/#member-legacy).
+Reader, Builder, and Maintainer are designed to be the organization's [default role](/docs/administration/concepts/rbac/default-roles/), which members follow unless an admin assigns them another one.
+
+In the Essentials edition, members are admins or use the default role, `Builder`, and Billing Manager isn't available. Where the console lets you choose access, for organization tokens, service principals, and deployments, it shows `Admin`, `Maintainer`, and `Reader` as **Admin**, **Write**, and **Read**. Some organizations also have a `Member (legacy)` role that can't be edited; see [Member (legacy)](/docs/administration/concepts/rbac/default-roles/#member-legacy).
 
 ## Custom roles
 
 {{< pulumi-cloud "custom-roles" />}}
 
 {{% notes type="info" %}}
-The Pro edition allows up to 25 custom roles; the Enterprise edition allows unlimited custom roles.
-
 Members who don't have a role picked for them get the organization's [default role](/docs/administration/concepts/rbac/default-roles/).
 {{% /notes %}}
 

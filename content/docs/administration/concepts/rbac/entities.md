@@ -9,7 +9,6 @@ menu:
     parent: administration-concepts-rbac
     weight: 3
     identifier: administration-concepts-rbac-entities
-pulumi_cloud_feature: rbac
 aliases:
   - /docs/administration/access-identity/rbac/entities/
 ---
@@ -36,7 +35,7 @@ You can give a member, a team, or a [service principal](/docs/administration/con
 
 1. Open the entity's access settings. For a stack or an environment, select **Settings** > **Access**. For a cloud account, select the **Access** tab.
 1. Choose **Add Principal**.
-1. Choose **User**, **Team**, or **Service Principal**, then the member, team, or service principal.
+1. Choose **User**, **Team**, or **Service Principal**, then the member, team, or service principal. In the Essentials edition, the only team is [Everyone](/docs/administration/concepts/rbac/teams/#the-everyone-team).
 1. Choose a permission set and confirm.
 
 Each principal holds one permission set on an entity, so granting another one replaces it. To change a grant, pick a different permission set in the principal's row. To remove it, select **Remove**.
