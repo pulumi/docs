@@ -757,13 +757,13 @@ resource "delivery_stage" "prod" {
 
 An HTTP rule takes these arguments:
 
-- `url` (required): The address to call. It must use `https` and can't contain credentials. Pulumi Cloud calls only public addresses, so private, loopback, link-local, and cloud-metadata addresses are refused. Redirects aren't followed.
+- `url` (required): The address to call. It must use `https`, can't contain credentials, and can be up to 2,048 bytes. Pulumi Cloud calls only public addresses, so private, loopback, link-local, and cloud-metadata addresses are refused. Redirects aren't followed, so a `3xx` response is the answer that the expression sees.
 - `successExpression` (required): A [CEL](https://cel.dev) expression that returns a boolean. The gate passes when it's true. See [The success expression](#the-success-expression).
 - `method`: `GET` (the default), `POST`, `PUT`, `PATCH`, or `HEAD`.
-- `headers`: Request headers, up to 50. Values can be secret, which suits an `Authorization` header. You can't set headers that the HTTP client sets itself, such as `Host` and `Content-Length`.
+- `headers`: Request headers, up to 50 and 8 KiB in total. Each name can appear once. Values can be secret, which suits an `Authorization` header. You can't set headers that the HTTP client sets itself, such as `Host` and `Content-Length`.
 - `body`: The request body, up to 16 KiB. It can be secret.
-- `interval`: The time between checks, in whole seconds from `60s` to `1h`. The default is `1m`.
-- `requestTimeout`: The time allowed for one request, in whole seconds from `1s` to `20s`. The default is `10s`.
+- `interval`: The time between checks, in whole seconds from `10s` to `1h`. The default is `30s`. Checks are at least one interval apart and can come later when Pulumi Cloud is busy.
+- `requestTimeout`: The time allowed for one request, in whole seconds from `1s` to `20s`, and at most `interval`. The default is `10s`.
 - `timeout`: How long the gate may wait in total, counted from when the gate opens for a run, in whole seconds from `1m` to `7d` (write it as `168h` where a Go duration is needed). The default is `24h`, and it must be at least `interval`. When the timeout passes without a check passing, the run fails.
 - `name` and `description`: Text for the console, as for other rules.
 
@@ -790,7 +790,7 @@ An expression can be up to 1,024 bytes. Some examples:
 
 Expressions support field and index access (`body.items[0]`, `headers["content-type"]`), `has()`, the `all` and `exists` macros, `&&`, `||`, `!`, the conditional `a ? b : c`, comparisons, `in` with a list of constants, `size()`, `contains()`, `startsWith()`, `endsWith()`, the conversions `int()`, `uint()`, `double()`, `bool()`, and `string()`, and arithmetic on numbers.
 
-Expressions don't support `map`, `filter`, `exists_one`, `matches` (regular expressions), string or list concatenation, timestamps, or durations. A comparison needs a plain value on at least one side, so `body.status == "ok"` works but `body.a == body.b` doesn't. Arithmetic needs numbers, so convert response fields first, as in the error-rate example.
+Expressions don't support `map`, `filter`, `exists_one`, `matches` (regular expressions), string or list concatenation, timestamps, durations, or `dyn()`. A comparison needs a plain value on at least one side, so `body.status == "ok"` works but `body.a == body.b` doesn't. Arithmetic needs numbers, so convert response fields first, as in the error-rate example.
 
 A field that's missing from the response makes the evaluation fail, and the gate keeps waiting. Guard optional fields with `has()`, as in `has(body.status) && body.status == "ok"`.
 
