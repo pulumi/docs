@@ -441,7 +441,7 @@ Resource Search is available to all members of an organization, but as a user yo
 More specifically:
 
 - Organization admins have access to all resources.
-- If the organization's [default role](/docs/administration/concepts/rbac/default-roles/) is `Reader`, `Builder`, or `Maintainer`, which can read every stack, then all members can query all resources.
+- Members who can read every stack can query all resources. That includes every member in the Essentials edition, and in the Pro and Enterprise editions, every member whose [default role](/docs/administration/concepts/rbac/default-roles/) is `Reader`, `Builder`, or `Maintainer`.
 - Otherwise, members can only query resources in stacks they can read through their role, their [teams](/docs/administration/concepts/rbac/teams/), or [entity access](/docs/administration/concepts/rbac/entities/#entity-access).
 
 [types]: /docs/iac/concepts/resources/names/#types

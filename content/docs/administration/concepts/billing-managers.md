@@ -13,7 +13,6 @@ aliases:
 - /docs/intro/pulumi-service/billing-managers/
 - /docs/intro/pulumi-cloud/billing-managers/
 - /docs/administration/organizations-teams/billing-managers/
-pulumi_cloud_feature: billing-managers
 ---
 
 The billing manager role gives customers the ability to have someone in their Pulumi organization manage billing operations without granting them any additional permissions to view or modify your stacks, policies, or other organizational settings.
@@ -43,7 +42,7 @@ Billing managers are not included in an organization's member count. For example
 
 ## Viewing billing managers
 
-Billing managers and pending billing manager invitations are listed with the organization's members, on the **Members** tab under **Settings** > **Access management**, with the `Billing Manager` role.
+Billing managers are listed with the organization's members, on the **Members** tab under **Settings** > **Access management**, with the `Billing Manager` role. Pending invitations are listed in the **Invite members** panel.
 
 Pending invites and billing manager emails and invite status are only viewable by organization admins. Billing managers will be able to see other billing managers, but only their names.
 

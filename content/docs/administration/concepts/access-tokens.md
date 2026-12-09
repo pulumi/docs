@@ -121,7 +121,7 @@ When a team token creates a stack, two grants are added:
 * The team's service principal receives the stack's [creator grant](/docs/administration/concepts/rbac/#creator-grants).
 * The team receives the Stack Admin permission set on the stack, so the team's members can manage it.
 
-No other team gets access to the stack unless its own roles or entity access grant it.
+No other team gets access to the stack unless its own roles or entity access grant it, or, in organizations on the permissive [permission mode](/docs/administration/concepts/rbac/permission-modes/), the [organization-wide settings for tokens](#organization-wide-role-settings).
 
 {{% notes type="warning" %}}
 Every team's service principal also shares the organization's creator grants.
@@ -146,7 +146,7 @@ Deleting a token immediately revokes its access. The token name is permanently r
 
 ## Organization-wide settings for tokens {#organization-wide-role-settings}
 
-These settings date from before every organization token had a role. In an organization on the restricted [permission mode](/docs/administration/concepts/rbac/permission-modes/), which includes every new organization, the two settings for stack admins are the ones that matter, and they apply to everyone who administers a stack. In organizations on the permissive mode, team tokens also get the other permissions below, on top of their team's own access.
+These settings date from before every organization token had a role. In organizations on the permissive [permission mode](/docs/administration/concepts/rbac/permission-modes/), team tokens get the permissions below on top of their team's own access. In an organization on the restricted mode, which includes every new organization, team tokens don't get them. The two settings for stack admins apply in both modes, to everyone who administers a stack.
 
 | Setting | What it controls |
 |---------|------------------|
