@@ -59,6 +59,8 @@ Some organizations also have a `Member (legacy)` role that can't be edited; see 
 {{< pulumi-cloud "custom-roles" />}}
 
 {{% notes type="info" %}}
+The Pro edition allows up to 25 custom roles; the Enterprise edition allows unlimited custom roles.
+
 Members who don't have a role picked for them get the organization's [default role](/docs/administration/concepts/rbac/default-roles/).
 {{% /notes %}}
 
