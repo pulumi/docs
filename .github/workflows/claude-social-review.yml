@@ -90,9 +90,12 @@ jobs:
           done
           if [ "$CROSS" = "false" ]; then
             echo "same_repo=true" >> "$GITHUB_OUTPUT"
-          else
+          elif [ "$CROSS" = "true" ]; then
             echo "same_repo=false" >> "$GITHUB_OUTPUT"
             echo "::notice::/social-review ignored: PR #$PR comes from a fork. The social review runs only on PRs from a branch in this repo."
+          else
+            echo "same_repo=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::/social-review ignored: couldn't tell whether PR #$PR comes from a fork. Comment again to retry."
           fi
 
   social-review:

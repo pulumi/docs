@@ -39,7 +39,7 @@ You drive the review with slash commands. Put the command at the start of a line
 | `/deploy-staging` | A PR comment | Starts a pulumi-test.io staging deploy of the PR's current head, the evidence the Sentinel's `staging` gate needs when a PR changes the deploy itself. It reacts 👀 within seconds, then 🚀 when the deploy starts (the `Sentinel / staging` status links the run), or 😕 with a one-line reply saying why nothing ran: already deployed or running at this head, a fork PR, no write access, a closed PR, or staging deploys turned off. It only ever deploys staging. |
 | `/oversized-ack` | Your **Approve** review's comment, on a `review:oversized` PR | Records that you reviewed the PR by hand (the Sentinel's `oversized` gate). |
 
-The commands need write access to the repository (`/social-review`: an org member or collaborator). A command runs when its comment is posted, so editing an old comment into one does nothing; post a new one. `/oversized-ack` is the exception: the Sentinel rereads your approval, so editing it in works.
+The commands need write access to the repository. A command runs when its comment is posted, so editing an old comment into one does nothing; post a new one. `/oversized-ack` is the exception: the Sentinel rereads your approval, so editing it in works.
 
 `/update-review approve` doesn't approve the PR: approval is a GitHub review from someone other than the author, and the bot replies saying so with the `accept` form for any open findings.
 
