@@ -15,10 +15,8 @@ sections:
     badge_link: /releases/terraform-state-backend-modules-hcl/
     cta_primary_text: Try Pulumi Cloud
     cta_primary_link: https://app.pulumi.com/signup
-    cta_secondary_text: Host your state
-    cta_secondary_link: /docs/integrations/terraform/state-backend/
-    cta_tertiary_text: Compare Pulumi and Terraform
-    cta_tertiary_link: /docs/iac/comparisons/terraform/
+    cta_secondary_text: Learn more about Pulumi and Terraform
+    cta_secondary_link: /docs/integrations/terraform/
     image: /images/migrate/terraform/release-hero-right-light.svg
     image_alt: HCL, Terraform state, and Terraform modules converging on the Pulumi mark
     image_max_width: 640px
