@@ -181,6 +181,73 @@ def test_update_worker_runs_only_after_the_gate_clears_access_and_fork():
     worker_runs = "\n".join(str(s.get("run", "")) for s in jobs["claude-update"]["steps"])
     assert "/collaborators/" not in worker_runs, "the permission lookup belongs in the gate job"
 
+def _step_index(steps, **match):
+    for i, step in enumerate(steps):
+        if all(str(step.get(k, "")).startswith(v) for k, v in match.items()):
+            return i
+    raise AssertionError(f"no step matching {match}")
+
+
+def test_chat_lane_checks_access_before_opening_secrets():
+    """claude.yml opens ESC for the bot token. The permission check must run
+    first, and ESC and the checkout must wait for it."""
+    steps = yaml.safe_load((_WF_DIR / "claude.yml").read_text())["jobs"]["claude"]["steps"]
+    check = _step_index(steps, id="check-access")
+    esc = _step_index(steps, uses="pulumi/esc-action@")
+    checkout = _step_index(steps, uses="actions/checkout@")
+    assert check < esc < checkout, "the access check must come before ESC and the checkout"
+    for i in (esc, checkout):
+        assert "steps.check-access.outputs.has_write_access == 'true'" in steps[i]["if"]
+    assert steps[checkout]["with"]["ref"] == "${{ github.event.repository.default_branch }}"
+
+
+def test_chat_lane_tools_cannot_reach_arbitrary_urls():
+    """The chat agent runs in a job that can mint an OIDC token. It gets no
+    general HTTP client and no unrestricted git (git can send any header)."""
+    steps = yaml.safe_load((_WF_DIR / "claude.yml").read_text())["jobs"]["claude"]["steps"]
+    args = next(s for s in steps if s.get("name") == "Run Claude Code")["with"]["claude_args"]
+    for rule in ("Bash(curl:*)", "Bash(wget:*)", "Bash(git:*)"):
+        assert rule not in args, f"claude.yml must not allow {rule}"
+
+
+def test_new_review_dispatcher_opens_no_secrets_and_refuses_forks():
+    """claude-new.yml only clears the card and dispatches the review, so it
+    needs no ESC and no OIDC token. It refuses fork heads before it clears
+    anything, because the dispatched review runs the PR's code."""
+    job = yaml.safe_load((_WF_DIR / "claude-new.yml").read_text())["jobs"]["claude-new"]
+    assert "id-token" not in job["permissions"]
+    steps = job["steps"]
+    assert not any(str(s.get("uses", "")).startswith("pulumi/esc-action@") for s in steps)
+    check = _step_index(steps, id="check-access")
+    fork = _step_index(steps, id="fork")
+    checkout = _step_index(steps, name="Checkout repository")
+    assert check < fork < checkout
+    assert steps[checkout]["with"]["ref"] == "${{ github.event.repository.default_branch }}"
+    for name in ("Clear existing pinned review comments", "Dispatch claude-code-review.yml"):
+        assert "steps.fork.outputs.allowed == 'true'" in steps[_step_index(steps, name=name)]["if"]
+
+
+def test_review_job_never_runs_a_fork_head():
+    """The review job checks out the PR head and runs its scripts with an
+    OIDC token in reach. A dispatch must pass head-gate's fork check."""
+    jobs = yaml.safe_load((_WF_DIR / "claude-code-review.yml").read_text())["jobs"]
+    review = jobs["claude-review"]
+    assert "head-gate" in review["needs"]
+    assert "needs.head-gate.outputs.same_repo == 'true'" in review["if"]
+    assert "workflow_run.head_repository.full_name == github.repository" in review["if"]
+    assert jobs["head-gate"]["outputs"]["same_repo"] == "${{ steps.fork.outputs.same_repo }}"
+
+
+def test_social_review_command_checks_real_write_access():
+    """author_association is not a permission (MEMBER is any org member).
+    The comment path needs write access and a same-repo PR."""
+    jobs = yaml.safe_load((_WF_DIR / "claude-social-review.yml").read_text())["jobs"]
+    assert "author_association" not in jobs["command"]["if"]
+    assert "/collaborators/" in _job_run_text("claude-social-review.yml", "command")
+    for output in ("fire", "has_write_access", "same_repo"):
+        assert f"needs.command.outputs.{output} == 'true'" in jobs["social-review"]["if"]
+
+
 def _job_run_text(wf_name: str, job: str) -> str:
     data = yaml.safe_load((_WF_DIR / wf_name).read_text())
     return "\n".join(str(s.get("run", "")) for s in data["jobs"][job].get("steps") or [])
