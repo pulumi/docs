@@ -189,16 +189,53 @@ def _step_index(steps, **match):
 
 
 def test_chat_lane_checks_access_before_opening_secrets():
-    """claude.yml opens ESC for the bot token. The permission check must run
-    first, and ESC and the checkout must wait for it."""
+    """claude.yml opens ESC for the bot token. The permission check and the
+    fork check must run first, and ESC, the checkout and the action must wait
+    for both."""
     steps = yaml.safe_load((_WF_DIR / "claude.yml").read_text())["jobs"]["claude"]["steps"]
     check = _step_index(steps, id="check-access")
+    fork = _step_index(steps, id="fork")
     esc = _step_index(steps, uses="pulumi/esc-action@")
     checkout = _step_index(steps, uses="actions/checkout@")
-    assert check < esc < checkout, "the access check must come before ESC and the checkout"
-    for i in (esc, checkout):
-        assert "steps.check-access.outputs.has_write_access == 'true'" in steps[i]["if"]
+    action = _step_index(steps, uses="anthropics/claude-code-action@")
+    assert check < fork < esc < checkout < action, \
+        "the access and fork checks must come before ESC and the checkout"
+    assert "steps.check-access.outputs.has_write_access == 'true'" in steps[fork]["if"]
+    assert "isCrossRepository" in steps[fork]["run"]
+    is_pr = steps[fork]["env"]["IS_PR"]
+    assert "github.event.issue.pull_request" in is_pr and "github.event.pull_request" in is_pr
+    route = _step_index(steps, id="route")
+    for i in (esc, checkout, route, action):
+        assert "steps.fork.outputs.allowed == 'true'" in steps[i]["if"]
     assert steps[checkout]["with"]["ref"] == "${{ github.event.repository.default_branch }}"
+
+
+def _run_fork_step(is_pr: str, gh_out: str, gh_status: int) -> str:
+    """Runs claude.yml's fork step with a stub `gh` and returns its outputs."""
+    import os
+    import subprocess
+    import tempfile
+    steps = yaml.safe_load((_WF_DIR / "claude.yml").read_text())["jobs"]["claude"]["steps"]
+    script = steps[_step_index(steps, id="fork")]["run"].replace('sleep "$delay"', ":")
+    with tempfile.TemporaryDirectory() as tmp:
+        gh = os.path.join(tmp, "gh")
+        with open(gh, "w") as fh:
+            fh.write(f"#!/bin/sh\necho {gh_out}\nexit {gh_status}\n")
+        os.chmod(gh, 0o755)
+        out = os.path.join(tmp, "out")
+        env = {"PATH": f"{tmp}:{os.environ['PATH']}", "GITHUB_OUTPUT": out,
+               "IS_PR": is_pr, "PR": "1", "REPO": "o/r", "GH_TOKEN": "x"}
+        subprocess.run(["bash", "-e", "-c", script], env=env, check=True, capture_output=True)
+        return open(out).read()
+
+
+def test_chat_lane_fork_step_allows_only_same_repo_prs_and_issues():
+    """Only an issue or a PR that `gh` reports as not cross-repository gets
+    `allowed=true`; a fork, a lookup failure or odd output is refused."""
+    assert "allowed=true" in _run_fork_step("false", "", 1)
+    assert "allowed=true" in _run_fork_step("true", "false", 0)
+    for gh_out, status in (("true", 0), ("", 1), ("null", 0)):
+        assert "allowed=false" in _run_fork_step("true", gh_out, status)
 
 
 def test_chat_lane_drops_known_escape_hatches():

@@ -91,7 +91,7 @@ jobs:
     outputs:
       is_holiday: ${{ steps.check.outputs.is_holiday }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: check
         env:
           ICS_URL: ${{ vars.BAMBOOHR_HOLIDAY_ICS_URL }}
@@ -130,9 +130,9 @@ jobs:
     steps:
       - name: Fetch secrets from ESC
         id: esc-secrets
-        uses: pulumi/esc-action@v3
+        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Selection reads git history (staleness clock: newest non-bot
           # edit per post), so a shallow clone won't do.
@@ -143,13 +143,13 @@ jobs:
       - name: Configure AWS credentials
         id: aws-creds
         continue-on-error: true
-        uses: aws-actions/configure-aws-credentials@v6
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: arn:aws:iam::388588623842:role/ContinuousDelivery
           role-session-name: blog-review-index
           aws-region: us-west-2
       - name: Install Pulumi CLI
-        uses: pulumi/actions@v7
+        uses: pulumi/actions@0ce33695f880624d4f27bd6db25e680c7df4d551 # v7.2.0
 
       # The blog-review state shares the content-review ledger bucket under
       # its own blog-review/ prefix — resolved from the stack output, never
@@ -262,7 +262,7 @@ jobs:
       # contain secret"). Hand it off as an artifact instead; the secret-free
       # queue job below re-emits it as outputs the matrix can consume.
       - name: Upload queue artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: blog-review-queue
           include-hidden-files: true
@@ -286,7 +286,7 @@ jobs:
       meta: ${{ steps.emit.outputs.meta }}
     steps:
       - name: Download queue artifact
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: blog-review-queue
       - name: Emit queue outputs
@@ -319,7 +319,7 @@ jobs:
         post: ${{ fromJSON(needs.queue.outputs.posts) }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The claim pipeline diffs against history and the skill reads
           # sibling docs; keep the full clone, keep the token out of
@@ -341,7 +341,7 @@ jobs:
       # Vale (and other mise-pinned tools) for the whole-file prose-lint
       # pre-step.
       - name: Install mise-managed tools
-        uses: jdx/mise-action@v4
+        uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
         with:
           cache: true
       - name: Install Python deps
@@ -421,7 +421,7 @@ jobs:
 
       - name: Run Claude Code
         id: claude
-        uses: anthropics/claude-code-action@v1
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           # Scheduled runs surface a Bot actor, which claude-code-action@v1
@@ -497,7 +497,7 @@ jobs:
           fi
       - name: Upload findings artifact
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: blog-review-findings-${{ matrix.post.slug }}
           include-hidden-files: true
@@ -528,15 +528,15 @@ jobs:
     steps:
       - name: Fetch secrets from ESC
         id: esc-secrets
-        uses: pulumi/esc-action@v3
+        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install Python deps
         run: python3 -m pip install --quiet pyyaml
 
       - name: Download findings artifacts
         continue-on-error: true
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: blog-review-findings-*
           path: .findings-artifacts
@@ -558,13 +558,13 @@ jobs:
 
       - name: Configure AWS credentials
         continue-on-error: true
-        uses: aws-actions/configure-aws-credentials@v6
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: arn:aws:iam::388588623842:role/ContinuousDelivery
           role-session-name: blog-review-record
           aws-region: us-west-2
       - name: Install Pulumi CLI
-        uses: pulumi/actions@v7
+        uses: pulumi/actions@0ce33695f880624d4f27bd6db25e680c7df4d551 # v7.2.0
       - name: Resolve state bucket
         id: state-bucket
         continue-on-error: true

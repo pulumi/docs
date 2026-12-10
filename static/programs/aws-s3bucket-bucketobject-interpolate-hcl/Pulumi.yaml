@@ -1,0 +1,3 @@
+name: aws-s3bucket-bucketobject-interpolate-hcl
+runtime: hcl
+description: An example that creates an S3 bucket and bucket object

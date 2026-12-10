@@ -52,7 +52,7 @@ jobs:
     steps:
       - name: Fetch secrets from ESC
         id: esc-secrets
-        uses: pulumi/esc-action@v3
+        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
       # Branches only: checking out a SHA or tag detaches HEAD, and git then
       # logs the private commit's subject line.
       - name: Check the pulumi-service branch
@@ -66,14 +66,14 @@ jobs:
             exit 1
           fi
       - name: Check out the docs repo
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: docs
           token: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
       # The generator walks cmd/ and pkg/ for LaunchDarkly checks. Fails the job
       # if pulumi-bot loses access to the repo, rather than keeping a stale page.
       - name: Check out pulumi-service
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: pulumi/pulumi-service
           # production is what pulumi/service:latest and the dated Docker Hub
@@ -88,7 +88,7 @@ jobs:
             pkg
       # The generator parses pulumi-service's Go, so it needs a toolchain at
       # least as new as the one pulumi-service uses.
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: pulumi-service/go.mod
           cache: false
@@ -146,12 +146,12 @@ jobs:
     steps:
       - name: Fetch secrets from ESC
         id: esc-secrets
-        uses: pulumi/esc-action@v3
+        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
       - name: Check out the repo
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Open pull request
         id: create-pr
-        uses: repo-sync/pull-request@v2
+        uses: repo-sync/pull-request@7e79a9f5dc3ad0ce53138f01df2fad14a04831c5 # v2.12.1
         with:
           source_branch: "self-hosted-feature-parity/${{ github.run_id }}-${{ github.run_number }}"
           destination_branch: "master"
@@ -181,9 +181,9 @@ jobs:
     steps:
       - name: Fetch secrets from ESC
         id: esc-secrets
-        uses: pulumi/esc-action@v3
+        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
       - name: Slack Notification
-        uses: docker://sholung/action-slack-notify:v2.3.0
+        uses: docker://sholung/action-slack-notify@sha256:9a2504d760da48e43e20b584245f362d19ae41158373e1e26e96e244ba99ee3b # v2.3.0
         env:
           SLACK_CHANNEL: docs-ops
           SLACK_COLOR: "#F54242"

@@ -86,7 +86,39 @@ jobs:
             echo "✗ User $AUTHOR has $PERMISSION access to $REPO_FULL (insufficient permissions)"
           fi
 
-      # ESC opens only for a requester with write access, and before the
+      # A PR from a fork gets no run here, even when a maintainer asks. The
+      # action checks out the PR's own branch, and fork content shouldn't
+      # reach a job that holds the bot token. Issues aren't PRs and pass.
+      - name: Refuse fork heads
+        id: fork
+        if: steps.check-access.outputs.has_write_access == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          IS_PR: ${{ github.event.issue.pull_request != null || github.event.pull_request != null }}
+          PR: ${{ github.event.issue.number || github.event.pull_request.number }}
+        run: |
+          if [ "$IS_PR" != "true" ]; then
+            echo "allowed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          CROSS=unknown
+          for delay in 0 5 15; do
+            sleep "$delay"
+            CROSS=$(gh pr view "$PR" --repo "$REPO" --json isCrossRepository --jq .isCrossRepository) && break
+            CROSS=unknown
+          done
+          if [ "$CROSS" = "false" ]; then
+            echo "allowed=true" >> "$GITHUB_OUTPUT"
+          elif [ "$CROSS" = "true" ]; then
+            echo "allowed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::@claude ignored: PR #$PR comes from a fork. @claude runs only on PRs from a branch in this repo."
+          else
+            echo "allowed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::@claude ignored: couldn't tell whether PR #$PR comes from a fork."
+          fi
+
+      # ESC opens only after both checks above pass, and before the
       # checkout so the bot token can authenticate it — pushes made by
       # claude-code-action later in the workflow
       # then go out as pulumi-bot rather than github-actions[bot],
@@ -94,15 +126,15 @@ jobs:
       # review, etc.) fire on those commits.
       - name: Fetch secrets from ESC
         id: esc-secrets
-        if: steps.check-access.outputs.has_write_access == 'true'
-        uses: pulumi/esc-action@v3
+        if: steps.fork.outputs.allowed == 'true'
+        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
 
       # Always the default branch, whatever the event: the route step below
       # runs a script from this checkout. claude-code-action checks out the
       # PR's own branch itself when the mention is on a PR.
       - name: Checkout repository
-        if: steps.check-access.outputs.has_write_access == 'true'
-        uses: actions/checkout@v7
+        if: steps.fork.outputs.allowed == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.repository.default_branch }}
           token: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
@@ -113,7 +145,7 @@ jobs:
       # the default-branch checkout above.
       - name: Leave review commands to their lanes
         id: route
-        if: steps.check-access.outputs.has_write_access == 'true'
+        if: steps.fork.outputs.allowed == 'true'
         env:
           BODY: ${{ github.event.comment.body || github.event.review.body || github.event.issue.body }}
         run: |
@@ -137,9 +169,9 @@ jobs:
           echo "skip=false" >> "$GITHUB_OUTPUT"
 
       - name: Run Claude Code
-        if: steps.check-access.outputs.has_write_access == 'true' && steps.route.outputs.skip != 'true'
+        if: steps.fork.outputs.allowed == 'true' && steps.route.outputs.skip != 'true'
         id: claude
-        uses: anthropics/claude-code-action@v1
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           # Use bot token so pushes trigger downstream workflows (e.g., social review)

@@ -428,7 +428,7 @@ jobs:
     steps:
       - name: Fetch secrets from ESC
         id: esc-secrets
-        uses: pulumi/esc-action@v3
+        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
 
       # The commit message and failure list are passed through env rather
       # than interpolated into the script, so their contents can't run as shell.
@@ -464,7 +464,7 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Send Slack notification
-        uses: docker://sholung/action-slack-notify:v2.3.0
+        uses: docker://sholung/action-slack-notify@sha256:9a2504d760da48e43e20b584245f362d19ae41158373e1e26e96e244ba99ee3b # v2.3.0
         env:
           SLACK_CHANNEL: ${{ needs.health-check.outputs.slack_channel || 'docs-ops' }}
           SLACK_COLOR: "#F54242"
