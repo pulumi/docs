@@ -14,7 +14,7 @@ aliases:
 - /docs/iac/adopting-pulumi/migrating-to-pulumi/from-terraform/
 ---
 
-If your infrastructure was provisioned with Terraform or the CDK for Terraform (CDKTF), there are a number of options that will help you adopt Pulumi. Not all of them involve converting code: you can put your Terraform state under Pulumi Cloud's management, or run your existing HCL on the Pulumi engine as a [Pulumi HCL](/docs/iac/languages-sdks/hcl/) program, without rewriting anything.
+If your infrastructure was provisioned with Terraform or the CDK for Terraform (CDKTF), there are several options that will help you adopt Pulumi. Not every option involves converting code: you can put your Terraform state under Pulumi Cloud's management, or run your existing HCL on the Pulumi engine as a [Pulumi HCL](/docs/iac/languages-sdks/hcl/) program, without rewriting anything.
 
 **Keep your Terraform code:**
 
