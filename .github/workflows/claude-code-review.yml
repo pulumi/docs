@@ -1414,6 +1414,8 @@ jobs:
           # explicitly against '1' everywhere — vars.UNSET != '0' is TRUE,
           # so a negated compare on an unset variable silently flips a gate.
           REVIEW_V3: ${{ steps.pr-context.outputs.v3 == 'true' && '1' || '' }}
+          HEAD_REPO: ${{ steps.pr-context.outputs.head_repo }}
+          HEAD_BRANCH: ${{ steps.pr-context.outputs.head_branch }}
         run: |
           # v3 surface: the composer emits the author card, the reviewer
           # brief, and the machine-owned evidence base instead of the v2
@@ -1477,8 +1479,8 @@ jobs:
               --hugo-build .hugo-build.json \
               --fetched-urls .fetched-urls.json \
               --readthrough .readthrough-findings.json \
-              --head-repo "${{ steps.pr-context.outputs.head_repo }}" \
-              --head-branch "${{ steps.pr-context.outputs.head_branch }}" \
+              --head-repo "$HEAD_REPO" \
+              --head-branch "$HEAD_BRANCH" \
               --routed-team "${{ steps.routing.outputs.team_display }}" \
             || {
               printf '%s\n' \
