@@ -40,6 +40,7 @@
         "specification": "Endpoints that terminate TLS negotiate hybrid ML-KEM key exchange (FIPS 203) with TLS 1.3 clients and refuse TLS 1.0 and 1.1, so recorded traffic cannot be decrypted later by a quantum computer.",
         "version": "2026"
       },
+      "id": "azurenative-api-management-no-legacy-tls",
       "message": "",
       "name": "api-management-no-legacy-tls",
       "remediationSteps": "## Fix: Remove or disable the legacy protocol settings\n\nServices created after April 1, 2018 have these protocols disabled unless a custom property sets\nthem to `\"true\"`. Remove that property or set it to `\"false\"`.\n\n```typescript\nconst apim = new azurenative.apimanagement.ApiManagementService(\"apim\", {\n    resourceGroupName: rg.name,\n    publisherEmail: \"api@example.com\",\n    publisherName: \"Example\",\n    sku: { name: \"Standard\", capacity: 1 },\n    customProperties: {\n        \"Microsoft.WindowsAzure.ApiManagement.Gateway.Security.Protocols.Tls10\": \"false\",\n        \"Microsoft.WindowsAzure.ApiManagement.Gateway.Security.Protocols.Tls11\": \"false\",\n    },\n});\n```",
@@ -90,6 +91,7 @@
         "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
         "version": "2026"
       },
+      "id": "azurenative-api-management-no-weak-ciphers",
       "message": "",
       "name": "api-management-no-weak-ciphers",
       "remediationSteps": "## Fix: Disable the weak ciphers in customProperties\n\nAPI Management keeps each optional cipher enabled unless its custom property is `\"false\"`.\nDisabling them leaves the TLS 1.3 and ECDHE AES-GCM suites, which can't be turned off.\n\n```typescript\nconst cipher = \"Microsoft.WindowsAzure.ApiManagement.Gateway.Security.Ciphers.\";\nconst apim = new azurenative.apimanagement.ApiManagementService(\"apim\", {\n    resourceGroupName: rg.name,\n    publisherEmail: \"api@example.com\",\n    publisherName: \"Example\",\n    sku: { name: \"Standard\", capacity: 1 },\n    customProperties: {\n        [cipher + \"TripleDes168\"]: \"false\",\n        [cipher + \"TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA\"]: \"false\",\n        [cipher + \"TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA\"]: \"false\",\n        [cipher + \"TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA\"]: \"false\",\n        [cipher + \"TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA\"]: \"false\",\n        [cipher + \"TLS_RSA_WITH_AES_128_GCM_SHA256\"]: \"false\",\n        [cipher + \"TLS_RSA_WITH_AES_256_CBC_SHA256\"]: \"false\",\n        [cipher + \"TLS_RSA_WITH_AES_128_CBC_SHA256\"]: \"false\",\n        [cipher + \"TLS_RSA_WITH_AES_256_CBC_SHA\"]: \"false\",\n        [cipher + \"TLS_RSA_WITH_AES_128_CBC_SHA\"]: \"false\",\n    },\n});\n```",
@@ -143,6 +145,7 @@
         "specification": "Endpoints that terminate TLS negotiate hybrid ML-KEM key exchange (FIPS 203) with TLS 1.3 clients and refuse TLS 1.0 and 1.1, so recorded traffic cannot be decrypted later by a quantum computer.",
         "version": "2026"
       },
+      "id": "azurenative-app-service-no-legacy-tls",
       "message": "",
       "name": "app-service-no-legacy-tls",
       "remediationSteps": "## Fix: Raise the minimum TLS version\n\nApp Service negotiates hybrid ML-KEM key exchange (X25519MLKEM768) with TLS 1.3 clients\nautomatically; there is no setting for it. What the app controls is the TLS floor. New apps\ndefault to 1.2 for both endpoints, so remove an explicit 1.0 or 1.1, or set 1.2 or 1.3.\n\n```typescript\nconst app = new azurenative.web.WebApp(\"app\", {\n    resourceGroupName: rg.name,\n    serverFarmId: plan.id,\n    siteConfig: {\n        minTlsVersion: \"1.2\",\n        scmMinTlsVersion: \"1.2\",\n    },\n});\n```",
@@ -210,6 +213,7 @@
         "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
         "version": "2026"
       },
+      "id": "azurenative-application-gateway-tls13-aead-only",
       "message": "",
       "name": "application-gateway-tls13-aead-only",
       "remediationSteps": "## Fix: Use AppGwSslPolicy20220101S or a CustomV2 policy\n\nApplication Gateway offers no post-quantum key exchange. TLS 1.3 is where post-quantum key\nexchange is carried, and only the 2022 predefined policies and CustomV2 enable it (v2 SKUs only).\nWithout `sslPolicy`, gateways created with API version 2023-02-01 or later get\n`AppGwSslPolicy20220101`, which still offers CBC suites on TLS 1.2. The same applies to each\nSSL profile's `sslPolicy`.\n\n```typescript\nconst gateway = new azurenative.network.ApplicationGateway(\"appgw\", {\n    resourceGroupName: rg.name,\n    sku: { name: \"WAF_v2\", tier: \"WAF_v2\", capacity: 2 },\n    sslPolicy: {\n        policyType: \"Predefined\",\n        policyName: \"AppGwSslPolicy20220101S\",\n    },\n    // ...\n});\n```",
@@ -263,6 +267,7 @@
         "specification": "Endpoints that terminate TLS negotiate hybrid ML-KEM key exchange (FIPS 203) with TLS 1.3 clients and refuse TLS 1.0 and 1.1, so recorded traffic cannot be decrypted later by a quantum computer.",
         "version": "2026"
       },
+      "id": "azurenative-event-hubs-namespace-no-legacy-tls",
       "message": "",
       "name": "event-hubs-namespace-no-legacy-tls",
       "remediationSteps": "## Fix: Raise the namespace's minimum TLS version\n\nA namespace created through this provider defaults to a 1.2 minimum, so remove an explicit 1.0 or\n1.1, or set 1.2 or 1.3.\n\n```typescript\nconst namespace = new azurenative.eventhub.Namespace(\"events\", {\n    resourceGroupName: rg.name,\n    sku: { name: \"Standard\" },\n    minimumTlsVersion: \"1.2\",\n});\n```",
@@ -327,6 +332,7 @@
         "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
         "version": "2026"
       },
+      "id": "azurenative-front-door-custom-domain-aead-cipher-suites",
       "message": "",
       "name": "front-door-custom-domain-aead-cipher-suites",
       "remediationSteps": "## Fix: Use the TLS12_2023 cipher suite set or a custom AEAD-only set\n\nFront Door negotiates hybrid ML-KEM key exchange with TLS 1.3 clients under its default\n(`Standard`) key exchange policy, and TLS 1.3 is always enabled. This check covers the TLS 1.2\nfallback: `TLS12_2022` and custom sets can still offer CBC suites. Leaving\n`cipherSuiteSetType` unset selects `TLS12_2023` (TLSv1.2_2023), which passes.\n\n```typescript\nconst domain = new azurenative.cdn.AFDCustomDomain(\"www\", {\n    resourceGroupName: rg.name,\n    profileName: profile.name,\n    hostName: \"www.example.com\",\n    tlsSettings: {\n        certificateType: \"ManagedCertificate\",\n        cipherSuiteSetType: \"TLS12_2023\",\n    },\n});\n```",
@@ -390,6 +396,7 @@
         "specification": "Signing keys and certificate authorities use ML-DSA (FIPS 204) where the relying parties support it. Where a classical key remains, it is P-384, P-521 or RSA-3072 or larger, and no asymmetric key is used for encryption or key agreement without a post-quantum replacement plan.",
         "version": "2026"
       },
+      "id": "azurenative-key-vault-key-strong-key-size",
       "message": "",
       "name": "key-vault-key-strong-key-size",
       "remediationSteps": "## Fix: Create the key at a post-quantum-transition size\n\nKey Vault and Managed HSM offer no ML-DSA or ML-KEM key types, so the strongest classical sizes\nare the floor: RSA-3072 or RSA-4096, P-384 or P-521, and 256-bit oct-HSM keys. An RSA key without\n`keySize` gets 2048 bits and an EC key without `curveName` gets P-256. A key's size can't be\nchanged, so create a new key and move callers to it.\n\n```typescript\nconst key = new azurenative.keyvault.Key(\"signing\", {\n    resourceGroupName: rg.name,\n    vaultName: vault.name,\n    properties: {\n        kty: \"EC-HSM\",\n        curveName: \"P-384\",\n    },\n});\n```",
@@ -436,6 +443,7 @@
         "specification": "Endpoints that terminate TLS negotiate hybrid ML-KEM key exchange (FIPS 203) with TLS 1.3 clients and refuse TLS 1.0 and 1.1, so recorded traffic cannot be decrypted later by a quantum computer.",
         "version": "2026"
       },
+      "id": "azurenative-mysql-ssl-enforcement",
       "message": "",
       "name": "mysql-ssl-enforcement",
       "remediationSteps": "## Fix: Enable MySQL SSL Enforcement\n\n```typescript\nconst requireSecureTransport = new azurenative.dbformysql.Configuration(\"require-secure-transport\", {\n    serverName: mysqlServer.name,\n    configurationName: \"require_secure_transport\",\n    value: \"ON\",  // Require SSL/TLS for all connections\n    // ... other config\n});\n```",
@@ -482,6 +490,7 @@
         "specification": "Endpoints that terminate TLS negotiate hybrid ML-KEM key exchange (FIPS 203) with TLS 1.3 clients and refuse TLS 1.0 and 1.1, so recorded traffic cannot be decrypted later by a quantum computer.",
         "version": "2026"
       },
+      "id": "azurenative-postgresql-ssl-enforcement",
       "message": "",
       "name": "postgresql-ssl-enforcement",
       "remediationSteps": "## Fix: Enable SSL Enforcement for PostgreSQL\n\n```typescript\nconst requireSecureTransport = new azurenative.dbforpostgresql.Configuration(\"require-secure-transport\", {\n    serverName: server.name,\n    configurationName: \"require_secure_transport\",\n    value: \"ON\",  // Require SSL/TLS for all connections\n    // ... other config\n});\n```",
@@ -535,6 +544,7 @@
         "specification": "Endpoints that terminate TLS negotiate hybrid ML-KEM key exchange (FIPS 203) with TLS 1.3 clients and refuse TLS 1.0 and 1.1, so recorded traffic cannot be decrypted later by a quantum computer.",
         "version": "2026"
       },
+      "id": "azurenative-service-bus-namespace-no-legacy-tls",
       "message": "",
       "name": "service-bus-namespace-no-legacy-tls",
       "remediationSteps": "## Fix: Raise the namespace's minimum TLS version\n\nA namespace created through this provider defaults to a 1.2 minimum, so remove an explicit 1.0 or\n1.1, or set 1.2 or 1.3.\n\n```typescript\nconst namespace = new azurenative.servicebus.Namespace(\"bus\", {\n    resourceGroupName: rg.name,\n    sku: { name: \"Standard\" },\n    minimumTlsVersion: \"1.2\",\n});\n```",
@@ -592,6 +602,7 @@
         "specification": "Endpoints that terminate TLS negotiate hybrid ML-KEM key exchange (FIPS 203) with TLS 1.3 clients and refuse TLS 1.0 and 1.1, so recorded traffic cannot be decrypted later by a quantum computer.",
         "version": "2026"
       },
+      "id": "azurenative-storage-account-minimum-tls",
       "message": "",
       "name": "storage-account-minimum-tls",
       "remediationSteps": "## Fix: Enforce Minimum TLS Version\n\n```typescript\nconst storageAccount = new azurenative.storage.StorageAccount(\"mystorageaccount\", {\n    sku: { name: \"Standard_LRS\" },\n    kind: \"StorageV2\",\n    minimumTlsVersion: \"TLS1_2\",  // Require TLS 1.2 or higher\n    // ... other config\n});\n```",
@@ -645,6 +656,7 @@
         "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
         "version": "2026"
       },
+      "id": "azurenative-virtual-network-gateway-connection-aes-256",
       "message": "",
       "name": "virtual-network-gateway-connection-aes-256",
       "remediationSteps": "## Fix: Set a custom IPsec/IKE policy with 256-bit AES\n\nWithout `ipsecPolicies`, Azure VPN Gateway offers its default proposals, whose IKE main mode\nincludes AES128 and 3DES. A quantum search halves a symmetric key's effective strength, so use\n`GCMAES256` or `AES256` for both IKE and IPsec encryption. A custom policy must set every\nfield, and the on-premises device must match it.\n\n```typescript\nconst connection = new azurenative.network.VirtualNetworkGatewayConnection(\"s2s\", {\n    resourceGroupName: rg.name,\n    connectionType: \"IPsec\",\n    virtualNetworkGateway1: { id: gateway.id },\n    localNetworkGateway2: { id: localGateway.id },\n    ipsecPolicies: [{\n        ikeEncryption: \"GCMAES256\",\n        ikeIntegrity: \"SHA384\",\n        dhGroup: \"ECP384\",\n        ipsecEncryption: \"GCMAES256\",\n        ipsecIntegrity: \"GCMAES256\",\n        pfsGroup: \"ECP384\",\n        saLifeTimeSeconds: 27000,\n        saDataSizeKilobytes: 102400000,\n    }],\n});\n```",
@@ -687,6 +699,7 @@
         "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
         "version": "2026"
       },
+      "id": "azurenative-virtual-network-gateway-connection-ikev2-only",
       "message": "",
       "name": "virtual-network-gateway-connection-ikev2-only",
       "remediationSteps": "## Fix: Recreate the connection with IKEv2\n\nIKEv1 has no path to post-quantum key exchange (RFC 9370 extends IKEv2 only), and Azure gateways\ncan't rekey IKEv1 main mode in place. The protocol can't be changed on an existing connection, so\ncreate a new one. Leaving `connectionProtocol` unset selects IKEv2.\n\n```typescript\nconst connection = new azurenative.network.VirtualNetworkGatewayConnection(\"s2s\", {\n    resourceGroupName: rg.name,\n    connectionType: \"IPsec\",\n    connectionProtocol: \"IKEv2\",\n    virtualNetworkGateway1: { id: gateway.id },\n    localNetworkGateway2: { id: localGateway.id },\n});\n```",
@@ -729,6 +742,7 @@
         "specification": "Resources where the vendor offers no post-quantum option the customer can select or that is enabled automatically, or forces keys of RSA-2048, P-256 or weaker. Findings are informational: there is nothing to configure until the vendor adds support.",
         "version": "2026"
       },
+      "id": "azurenative-virtual-network-gateway-connection-no-post-quantum-option",
       "message": "",
       "name": "virtual-network-gateway-connection-no-post-quantum-option",
       "remediationSteps": "## Nothing to configure today\n\nThe custom IPsec/IKE policy supports DHGroup1, DHGroup2, DHGroup14/DHGroup2048, DHGroup24, ECP256\nand ECP384 for IKE and the matching PFS groups for IPsec; none is ML-KEM or a hybrid group. Traffic\non these tunnels is exposed to harvest-now, decrypt-later until Azure adds one.\n\nPartial mitigation: pin `dhGroup` and `pfsGroup` to `ECP384`, which\n`virtual-network-gateway-connection-strong-dh-groups` checks, and use `GCMAES256`, which\n`virtual-network-gateway-connection-aes-256` checks. Where the data allows, layer TLS 1.3 with hybrid\nML-KEM key exchange inside the tunnel.\n\nSource: https://learn.microsoft.com/en-us/azure/vpn-gateway/vpn-gateway-about-compliance-crypto",
@@ -781,6 +795,7 @@
         "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
         "version": "2026"
       },
+      "id": "azurenative-virtual-network-gateway-connection-strong-dh-groups",
       "message": "",
       "name": "virtual-network-gateway-connection-strong-dh-groups",
       "remediationSteps": "## Fix: Set a custom IPsec/IKE policy with ECP384\n\nWithout `ipsecPolicies`, Azure VPN Gateway offers its default proposals, whose IKE main mode\nuses only DH group 2 (1024-bit). The strongest groups Azure supports are `ECP384` (DH) and\n`ECP384` (PFS); it has no post-quantum key exchange. A custom policy must set every field, and\nthe on-premises device must match it.\n\n```typescript\nconst connection = new azurenative.network.VirtualNetworkGatewayConnection(\"s2s\", {\n    resourceGroupName: rg.name,\n    connectionType: \"IPsec\",\n    virtualNetworkGateway1: { id: gateway.id },\n    localNetworkGateway2: { id: localGateway.id },\n    ipsecPolicies: [{\n        ikeEncryption: \"GCMAES256\",\n        ikeIntegrity: \"SHA384\",\n        dhGroup: \"ECP384\",\n        ipsecEncryption: \"GCMAES256\",\n        ipsecIntegrity: \"GCMAES256\",\n        pfsGroup: \"ECP384\",\n        saLifeTimeSeconds: 27000,\n        saDataSizeKilobytes: 102400000,\n    }],\n});\n```",
@@ -834,6 +849,7 @@
         "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
         "version": "2026"
       },
+      "id": "azurenative-virtual-network-gateway-connection-strong-integrity-algorithms",
       "message": "",
       "name": "virtual-network-gateway-connection-strong-integrity-algorithms",
       "remediationSteps": "## Fix: Set a custom IPsec/IKE policy with SHA384 or GCMAES256 integrity\n\nWithout `ipsecPolicies`, Azure VPN Gateway offers its default proposals, whose IKE main mode\nincludes SHA1. Use `SHA384` for IKE integrity and `GCMAES256` for IPsec integrity (which\nrequires `GCMAES256` IPsec encryption). A custom policy must set every field, and the\non-premises device must match it.\n\n```typescript\nconst connection = new azurenative.network.VirtualNetworkGatewayConnection(\"s2s\", {\n    resourceGroupName: rg.name,\n    connectionType: \"IPsec\",\n    virtualNetworkGateway1: { id: gateway.id },\n    localNetworkGateway2: { id: localGateway.id },\n    ipsecPolicies: [{\n        ikeEncryption: \"GCMAES256\",\n        ikeIntegrity: \"SHA384\",\n        dhGroup: \"ECP384\",\n        ipsecEncryption: \"GCMAES256\",\n        ipsecIntegrity: \"GCMAES256\",\n        pfsGroup: \"ECP384\",\n        saLifeTimeSeconds: 27000,\n        saDataSizeKilobytes: 102400000,\n    }],\n});\n```",
@@ -887,6 +903,7 @@
         "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
         "version": "2026"
       },
+      "id": "azurenative-vwan-vpn-connection-aes-256",
       "message": "",
       "name": "vwan-vpn-connection-aes-256",
       "remediationSteps": "## Fix: Set a custom IPsec/IKE policy with 256-bit AES\n\nWithout `ipsecPolicies`, the Virtual WAN VPN gateway offers its default proposals, whose IKE main mode\nincludes AES128. A quantum search halves a symmetric key's effective strength, so use\n`GCMAES256` or `AES256` for both IKE and IPsec encryption. A custom policy must set every\nfield, and the on-premises device must match it.\n\n```typescript\nconst connection = new azurenative.network.VpnConnection(\"branch\", {\n    resourceGroupName: rg.name,\n    gatewayName: vpnGateway.name,\n    remoteVpnSite: { id: site.id },\n    ipsecPolicies: [{\n        ikeEncryption: \"GCMAES256\",\n        ikeIntegrity: \"SHA384\",\n        dhGroup: \"ECP384\",\n        ipsecEncryption: \"GCMAES256\",\n        ipsecIntegrity: \"GCMAES256\",\n        pfsGroup: \"ECP384\",\n        saLifeTimeSeconds: 27000,\n        saDataSizeKilobytes: 102400000,\n    }],\n});\n```",
@@ -929,6 +946,7 @@
         "specification": "Resources where the vendor offers no post-quantum option the customer can select or that is enabled automatically, or forces keys of RSA-2048, P-256 or weaker. Findings are informational: there is nothing to configure until the vendor adds support.",
         "version": "2026"
       },
+      "id": "azurenative-vwan-vpn-connection-no-post-quantum-option",
       "message": "",
       "name": "vwan-vpn-connection-no-post-quantum-option",
       "remediationSteps": "## Nothing to configure today\n\nVirtual WAN custom IPsec policies support DH groups ECP384, ECP256, DHGroup24 and DHGroup14 and PFS\ngroups ECP384, ECP256, PFS24, PFS14 and None; none is ML-KEM or a hybrid group. Traffic on these\ntunnels is exposed to harvest-now, decrypt-later until Azure adds one.\n\nPartial mitigation: pin `dhGroup` and `pfsGroup` to `ECP384`, which\n`vwan-vpn-connection-strong-dh-groups` checks, and use `GCMAES256`, which\n`vwan-vpn-connection-aes-256` checks. Where the data allows, layer TLS 1.3 with hybrid\nML-KEM key exchange inside the tunnel.\n\nSource: https://learn.microsoft.com/en-us/azure/virtual-wan/virtual-wan-ipsec",
@@ -981,6 +999,7 @@
         "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
         "version": "2026"
       },
+      "id": "azurenative-vwan-vpn-connection-strong-dh-groups",
       "message": "",
       "name": "vwan-vpn-connection-strong-dh-groups",
       "remediationSteps": "## Fix: Set a custom IPsec/IKE policy with ECP384\n\nWithout `ipsecPolicies`, the Virtual WAN VPN gateway offers its default proposals, whose IKE main mode\nuses DH group 2 (1024-bit) and no PFS. The strongest groups Azure supports are `ECP384` (DH) and\n`ECP384` (PFS); it has no post-quantum key exchange. Set the policy on the connection or on each site link. A custom policy must set every field, and\nthe on-premises device must match it.\n\n```typescript\nconst connection = new azurenative.network.VpnConnection(\"branch\", {\n    resourceGroupName: rg.name,\n    gatewayName: vpnGateway.name,\n    remoteVpnSite: { id: site.id },\n    ipsecPolicies: [{\n        ikeEncryption: \"GCMAES256\",\n        ikeIntegrity: \"SHA384\",\n        dhGroup: \"ECP384\",\n        ipsecEncryption: \"GCMAES256\",\n        ipsecIntegrity: \"GCMAES256\",\n        pfsGroup: \"ECP384\",\n        saLifeTimeSeconds: 27000,\n        saDataSizeKilobytes: 102400000,\n    }],\n});\n```",
@@ -1034,12 +1053,13 @@
         "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
         "version": "2026"
       },
+      "id": "azurenative-vwan-vpn-connection-strong-integrity-algorithms",
       "message": "",
       "name": "vwan-vpn-connection-strong-integrity-algorithms",
       "remediationSteps": "## Fix: Set a custom IPsec/IKE policy with SHA384 or GCMAES256 integrity\n\nWithout `ipsecPolicies`, the Virtual WAN VPN gateway offers its default proposals, whose IKE main mode\nincludes SHA1. Use `SHA384` for IKE integrity and `GCMAES256` for IPsec integrity (which\nrequires `GCMAES256` IPsec encryption). Set the policy on the connection or on each site link. A custom policy must set every field, and the\non-premises device must match it.\n\n```typescript\nconst connection = new azurenative.network.VpnConnection(\"branch\", {\n    resourceGroupName: rg.name,\n    gatewayName: vpnGateway.name,\n    remoteVpnSite: { id: site.id },\n    ipsecPolicies: [{\n        ikeEncryption: \"GCMAES256\",\n        ikeIntegrity: \"SHA384\",\n        dhGroup: \"ECP384\",\n        ipsecEncryption: \"GCMAES256\",\n        ipsecIntegrity: \"GCMAES256\",\n        pfsGroup: \"ECP384\",\n        saLifeTimeSeconds: 27000,\n        saDataSizeKilobytes: 102400000,\n    }],\n});\n```",
       "severity": "high"
     }
   ],
-  "version": 1,
-  "versionTag": "1.0.0"
+  "version": 2,
+  "versionTag": "1.0.1"
 }

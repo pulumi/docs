@@ -1,5 +1,5 @@
 {
-  "applied": true,
+  "applied": false,
   "displayName": "",
   "name": "cis-kubernetes-aws",
   "policies": [
@@ -34,6 +34,7 @@
         "specification": "Restrict administrator privileges to dedicated administrator accounts on enterprise assets. Implement proper RBAC controls.",
         "version": "8.1.2"
       },
+      "id": "kubernetes-eks-cluster-access-manager-enabled",
       "message": "",
       "name": "eks-cluster-access-manager-enabled",
       "remediationSteps": "## Fix: Enable Cluster Access Manager for EKS Cluster\n\n```typescript\nconst cluster = new aws.eks.Cluster(\"cluster\", {\n    accessConfig: {\n        authenticationMode: \"API_AND_CONFIG_MAP\",  // Or \"API\" for full EKS Access API\n        bootstrapClusterCreatorAdminPermissions: false,\n    },\n    // ... other config\n});\n```",
@@ -70,6 +71,7 @@
         "specification": "Enable audit logs for EKS clusters to track all API server requests and administrative actions.",
         "version": "8.1.2"
       },
+      "id": "kubernetes-eks-cluster-audit-logging-enabled",
       "message": "",
       "name": "eks-cluster-audit-logging-enabled",
       "remediationSteps": "## Fix: Enable Audit Logging for EKS Cluster\n\n```typescript\nconst cluster = new aws.eks.Cluster(\"cluster\", {\n    enabledClusterLogTypes: [\n        \"api\",\n        \"audit\",\n        \"authenticator\",\n        \"controllerManager\",\n        \"scheduler\"\n    ],\n    // ... other config\n});\n```",
@@ -106,6 +108,7 @@
         "specification": "Enable audit logs for EKS clusters to track all API server requests and administrative actions.",
         "version": "8.1.2"
       },
+      "id": "kubernetes-eks-cluster-cloudwatch-logs-enabled",
       "message": "",
       "name": "eks-cluster-cloudwatch-logs-enabled",
       "remediationSteps": "## Fix: Enable All CloudWatch Log Types for EKS Cluster\n\n```typescript\nconst cluster = new aws.eks.Cluster(\"cluster\", {\n    enabledClusterLogTypes: [\n        \"api\",\n        \"audit\",\n        \"authenticator\",\n        \"controllerManager\",\n        \"scheduler\"\n    ],\n    // ... other config\n});\n```",
@@ -147,6 +150,7 @@
         "specification": "Restrict Access to the Control Plane Endpoint. Ensure Network Policy is Enabled and set as appropriate. Encrypt traffic to HTTPS load balancers with TLS certificates.",
         "version": "8.1.2"
       },
+      "id": "kubernetes-eks-cluster-endpoint-restrict-public-access",
       "message": "",
       "name": "eks-cluster-endpoint-restrict-public-access",
       "remediationSteps": "## Fix: Restrict Public Access to EKS Cluster Endpoint\n\n```typescript\nconst cluster = new aws.eks.Cluster(\"cluster\", {\n    vpcConfig: {\n        endpointPublicAccess: false,  // Disable public access\n        endpointPrivateAccess: true,  // Enable private access\n        // ... other config\n    },\n});\n```",
@@ -183,6 +187,7 @@
         "specification": "Ensure Image Vulnerability Scanning using Amazon ECR image scanning. Minimize user access to Amazon ECR.",
         "version": "8.1.2"
       },
+      "id": "kubernetes-eks-ecr-image-scanning-enabled",
       "message": "",
       "name": "eks-ecr-image-scanning-enabled",
       "remediationSteps": "## Fix: Enable Image Scanning for ECR Repository\n\n```typescript\nconst repository = new aws.ecr.Repository(\"repository\", {\n    imageScanningConfiguration: {\n        scanOnPush: true,\n    },\n    // ... other config\n});\n```",
@@ -219,6 +224,7 @@
         "specification": "Ensure Image Vulnerability Scanning using Amazon ECR image scanning. Minimize user access to Amazon ECR.",
         "version": "8.1.2"
       },
+      "id": "kubernetes-eks-ecr-private-repository",
       "message": "",
       "name": "eks-ecr-private-repository",
       "remediationSteps": "## Fix: Minimize Access to ECR Repository\n\nReview and restrict ECR repository policies to grant access only to necessary principals:\n\n```typescript\nconst repositoryPolicy = new aws.ecr.RepositoryPolicy(\"policy\", {\n    repository: repository.name,\n    policy: JSON.stringify({\n        Version: \"2012-10-17\",\n        Statement: [{\n            Sid: \"AllowPullFromSpecificRole\",\n            Effect: \"Allow\",\n            Principal: {\n                AWS: specificRoleArn,  // Only specific role, not \"*\"\n            },\n            Action: [\n                \"ecr:GetDownloadUrlForLayer\",\n                \"ecr:BatchGetImage\",\n                \"ecr:BatchCheckLayerAvailability\",\n            ],\n        }],\n    }),\n});\n```",
@@ -255,6 +261,7 @@
         "specification": "Restrict administrator privileges to dedicated administrator accounts on enterprise assets. Implement proper RBAC controls.",
         "version": "8.1.2"
       },
+      "id": "kubernetes-eks-iam-authenticator-enabled",
       "message": "",
       "name": "eks-iam-authenticator-enabled",
       "remediationSteps": "## Fix: Use IAM Authentication for EKS\n\nAWS EKS uses IAM authentication by default. Ensure proper IAM role mappings are configured:\n\n```typescript\n// Create access entry for IAM principal\nconst accessEntry = new aws.eks.AccessEntry(\"userAccess\", {\n    clusterName: cluster.name,\n    principalArn: userRoleArn,\n    type: \"STANDARD\",\n});\n\n// Associate with access policy\nconst policyAssociation = new aws.eks.AccessPolicyAssociation(\"userPolicy\", {\n    clusterName: cluster.name,\n    principalArn: userRoleArn,\n    policyArn: \"arn:aws:eks::aws:cluster-access-policy/AmazonEKSViewPolicy\",\n    accessScope: {\n        type: \"cluster\",\n    },\n});\n```",
@@ -319,6 +326,7 @@
         "specification": "Ensure kubelet configuration follows security best practices including proper authentication, authorization, and file permissions.",
         "version": "8.1.2"
       },
+      "id": "kubernetes-eks-launch-template-kubelet-config",
       "message": "",
       "name": "eks-launch-template-kubelet-config",
       "remediationSteps": "## Fix: Remove Insecure Kubelet Configurations\n\nThis policy detects EXPLICITLY insecure configurations. Remove or fix any detected issues:\n\n**Insecure flags to avoid:**\n- `--anonymous-auth=true` (remove or set to false)\n- `--authorization-mode=AlwaysAllow` (use Webhook instead)\n- `--read-only-port=<non-zero>` (set to 0)\n- `--streaming-connection-idle-timeout=0` (set to 5m or appropriate value)\n- `--make-iptables-util-chains=false` (remove or set to true)\n- `--rotate-certificates=false` (remove or set to true)\n\n**Insecure kubelet config file (KubeletConfiguration) settings to avoid:**\n- `authentication.anonymous.enabled: true` (set to false)\n- `authorization.mode: AlwaysAllow` (use Webhook instead)\n- `readOnlyPort: <non-zero>` (set to 0)\n- `streamingConnectionIdleTimeout: 0` (set to 5m or appropriate value)\n- `makeIPTablesUtilChains: false` (remove or set to true)\n- `rotateCertificates: false` (remove or set to true)\n- Feature gate `RotateKubeletServerCertificate=false` (set to true)\n\n**Insecure file permissions to avoid:**\n- `chmod 777`, `chmod 755`, etc. on kubeconfig files (use 644 or more restrictive)\n- `chown <non-root>:<non-root>` on kubeconfig files (use root:root)\n\n**Example secure configuration:**\n\n```typescript\nconst launchTemplate = new aws.ec2.LaunchTemplate(\"nodeTemplate\", {\n    userData: pulumi.all([cluster.name]).apply(([clusterName]) => {\n        const script = `#!/bin/bash\nset -o xtrace\n/etc/eks/bootstrap.sh ${clusterName} \\\\\n  --kubelet-extra-args '--read-only-port=0 \\\\\n    --anonymous-auth=false \\\\\n    --authorization-mode=Webhook \\\\\n    --streaming-connection-idle-timeout=5m \\\\\n    --rotate-certificates=true'\n\n# Set secure file permissions\nchmod 644 /var/lib/kubelet/kubeconfig\nchown root:root /var/lib/kubelet/kubeconfig`;\n        return Buffer.from(script).toString('base64');\n    }),\n});\n```\n\nNote: This policy does NOT fail on missing secure configurations - it only fails on EXPLICITLY insecure ones.",
@@ -348,6 +356,7 @@
         "specification": "Restrict Access to the Control Plane Endpoint. Ensure Network Policy is Enabled and set as appropriate. Encrypt traffic to HTTPS load balancers with TLS certificates.",
         "version": "8.1.2"
       },
+      "id": "kubernetes-eks-load-balancer-tls-encryption",
       "message": "",
       "name": "eks-load-balancer-tls-encryption",
       "remediationSteps": "## Fix: Configure TLS for Load Balancer\n\nFor Application Load Balancers:\n```typescript\nconst listener = new aws.lb.Listener(\"httpsListener\", {\n    loadBalancerArn: lb.arn,\n    port: 443,\n    protocol: \"HTTPS\",\n    sslPolicy: \"ELBSecurityPolicy-TLS-1-2-2017-01\",\n    certificateArn: certificateArn,\n    defaultActions: [{\n        type: \"forward\",\n        targetGroupArn: targetGroup.arn,\n    }],\n});\n```\n\nFor Classic Load Balancers:\n```typescript\nconst listener = new aws.elb.LoadBalancer(\"lb\", {\n    listeners: [{\n        instancePort: 80,\n        instanceProtocol: \"http\",\n        lbPort: 443,\n        lbProtocol: \"https\",\n        sslCertificateId: certificateArn,\n    }],\n});\n```\n\nNote: This policy only applies to internet-facing load balancers. Internal load balancers are exempt from TLS requirements.",
@@ -377,6 +386,7 @@
         "specification": "Restrict Access to the Control Plane Endpoint. Ensure Network Policy is Enabled and set as appropriate. Encrypt traffic to HTTPS load balancers with TLS certificates.",
         "version": "8.1.2"
       },
+      "id": "kubernetes-eks-network-policy-enabled",
       "message": "",
       "name": "eks-network-policy-enabled",
       "remediationSteps": "## Fix: Enable Network Policy for EKS Cluster\n\nInstall a CNI plugin that supports network policies, such as AWS VPC CNI with Network Policy support or Calico:\n\n```typescript\n// Option 1: Enable VPC CNI Network Policy support\nconst addon = new aws.eks.Addon(\"vpc-cni\", {\n    clusterName: cluster.name,\n    addonName: \"vpc-cni\",\n    configurationValues: JSON.stringify({\n        enableNetworkPolicy: \"true\",\n    }),\n});\n\n// Option 2: Install Calico\nconst calico = new aws.eks.Addon(\"calico\", {\n    clusterName: cluster.name,\n    addonName: \"calico\",\n});\n```",
@@ -406,6 +416,7 @@
         "specification": "Prefer using dedicated EKS Service Accounts. Ensure Kubernetes Secrets are encrypted using Customer Master Keys (CMKs) managed in AWS KMS.",
         "version": "8.1.2"
       },
+      "id": "kubernetes-eks-node-group-iam-role-minimal-policy",
       "message": "",
       "name": "eks-node-group-iam-role-minimal-policy",
       "remediationSteps": "## Fix: Use Read-Only ECR Access for Node Groups\n\nAttach only the AmazonEC2ContainerRegistryReadOnly policy for ECR access:\n\n```typescript\nconst nodeRole = new aws.iam.Role(\"nodeRole\", {\n    assumeRolePolicy: JSON.stringify({\n        Version: \"2012-10-17\",\n        Statement: [{\n            Effect: \"Allow\",\n            Principal: { Service: \"ec2.amazonaws.com\" },\n            Action: \"sts:AssumeRole\",\n        }],\n    }),\n});\n\n// Attach read-only ECR policy\nnew aws.iam.RolePolicyAttachment(\"nodeRoleEcrReadOnly\", {\n    role: nodeRole.name,\n    policyArn: \"arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly\",\n});\n```",
@@ -442,6 +453,7 @@
         "specification": "Ensure kubelet configuration follows security best practices including proper authentication, authorization, and file permissions.",
         "version": "8.1.2"
       },
+      "id": "kubernetes-eks-node-group-launch-template-required",
       "message": "",
       "name": "eks-node-group-launch-template-required",
       "remediationSteps": "## Fix: Use Launch Template for Node Group\n\nCreate a launch template with proper kubelet configuration:\n\n```typescript\nconst launchTemplate = new aws.ec2.LaunchTemplate(\"nodeTemplate\", {\n    userData: pulumi.interpolate`#!/bin/bash\nset -o xtrace\n/etc/eks/bootstrap.sh ${cluster.name} \\\n  --kubelet-extra-args '--read-only-port=0 --anonymous-auth=false --authorization-mode=Webhook'\n`,\n});\n\nconst nodeGroup = new aws.eks.NodeGroup(\"nodes\", {\n    clusterName: cluster.name,\n    launchTemplate: {\n        id: launchTemplate.id,\n        version: pulumi.interpolate`${launchTemplate.latestVersion}`,\n    },\n    // ... other config\n});\n```\n\nKubelet settings to enforce through the launch template: `--read-only-port=0`, `--anonymous-auth=false`, `--authorization-mode=Webhook`, `--client-ca-file`, `--streaming-connection-idle-timeout` and `--rotate-certificates`.",
@@ -478,6 +490,7 @@
         "specification": "Prefer using dedicated EKS Service Accounts. Ensure Kubernetes Secrets are encrypted using Customer Master Keys (CMKs) managed in AWS KMS.",
         "version": "8.1.2"
       },
+      "id": "kubernetes-eks-secrets-encryption-kms-enabled",
       "message": "",
       "name": "eks-secrets-encryption-kms-enabled",
       "remediationSteps": "## Fix: Enable KMS Encryption for EKS Secrets\n\n```typescript\nconst kmsKey = new aws.kms.Key(\"eksKmsKey\", {\n    description: \"EKS Secret Encryption Key\",\n});\n\nconst cluster = new aws.eks.Cluster(\"cluster\", {\n    encryptionConfig: {\n        provider: {\n            keyArn: kmsKey.arn,\n        },\n        resources: [\"secrets\"],\n    },\n    // ... other config\n});\n```",
@@ -507,6 +520,7 @@
         "specification": "Prefer using dedicated EKS Service Accounts. Ensure Kubernetes Secrets are encrypted using Customer Master Keys (CMKs) managed in AWS KMS.",
         "version": "8.1.2"
       },
+      "id": "kubernetes-eks-service-accounts-iam-role-binding",
       "message": "",
       "name": "eks-service-accounts-iam-role-binding",
       "remediationSteps": "## Reminder: Create OIDC Provider for IRSA\n\n```typescript\nconst oidcProvider = new aws.iam.OpenIdConnectProvider(\"eksOidc\", {\n    clientIdLists: [\"sts.amazonaws.com\"],\n    thumbprintLists: [thumbprint],\n    url: cluster.identity.oidcs[0].issuer,\n});\n```\n\n**Note**: This policy only checks if OIDC providers exist, not if they're correctly configured.",
@@ -543,6 +557,7 @@
         "specification": "Restrict administrator privileges to dedicated administrator accounts on enterprise assets. Implement proper RBAC controls.",
         "version": "8.1.2"
       },
+      "id": "kubernetes-k8s-cluster-admin-role-binding-minimized",
       "message": "",
       "name": "k8s-cluster-admin-role-binding-minimized",
       "remediationSteps": "## Fix: Minimize cluster-admin Role Bindings\n\nUse more specific roles instead of cluster-admin:\n\n```typescript\n// Instead of binding cluster-admin, create specific roles\nconst role = new k8s.rbac.v1.Role(\"specificRole\", {\n    metadata: { namespace: \"default\" },\n    rules: [{\n        apiGroups: [\"\"],\n        resources: [\"pods\"],\n        verbs: [\"get\", \"list\", \"watch\"],\n    }],\n});\n\nconst roleBinding = new k8s.rbac.v1.RoleBinding(\"specificBinding\", {\n    metadata: { namespace: \"default\" },\n    roleRef: {\n        apiGroup: \"rbac.authorization.k8s.io\",\n        kind: \"Role\",\n        name: role.metadata.name,\n    },\n    subjects: [{\n        kind: \"User\",\n        name: \"specific-user\",\n    }],\n});\n```",
@@ -591,6 +606,7 @@
         "specification": "Prefer using secrets as files over secrets as environment variables. Ensure default namespace is not used for workloads.",
         "version": "8.1.2"
       },
+      "id": "kubernetes-k8s-default-namespace-not-used",
       "message": "",
       "name": "k8s-default-namespace-not-used",
       "remediationSteps": "## Fix: Use Dedicated Namespaces\n\nCreate and use dedicated namespaces:\n\n```typescript\nconst namespace = new k8s.core.v1.Namespace(\"app-namespace\", {\n    metadata: {\n        name: \"my-app\",\n    },\n});\n\nconst deployment = new k8s.apps.v1.Deployment(\"app\", {\n    metadata: {\n        namespace: namespace.metadata.name,\n    },\n    // ... rest of deployment spec\n});\n```",
@@ -641,6 +657,7 @@
         "specification": "Restrict administrator privileges to dedicated administrator accounts on enterprise assets. Implement proper RBAC controls.",
         "version": "8.1.2"
       },
+      "id": "kubernetes-k8s-default-service-accounts-not-used",
       "message": "",
       "name": "k8s-default-service-accounts-not-used",
       "remediationSteps": "## Fix: Use Dedicated Service Accounts\n\nCreate and use dedicated service accounts for workloads:\n\n```typescript\nconst serviceAccount = new k8s.core.v1.ServiceAccount(\"appServiceAccount\", {\n    metadata: {\n        namespace: \"default\",\n        name: \"my-app-sa\",\n    },\n});\n\nconst deployment = new k8s.apps.v1.Deployment(\"app\", {\n    spec: {\n        template: {\n            spec: {\n                serviceAccountName: serviceAccount.metadata.name,\n                // ... rest of pod spec\n            },\n        },\n    },\n});\n```",
@@ -691,6 +708,7 @@
         "specification": "Implement and manage a firewall on servers. Minimize the admission of privileged containers and containers with dangerous capabilities.",
         "version": "8.1.2"
       },
+      "id": "kubernetes-k8s-pod-security-allow-privilege-escalation-minimized",
       "message": "",
       "name": "k8s-pod-security-allow-privilege-escalation-minimized",
       "remediationSteps": "## Fix: Disable Privilege Escalation\n\nSet allowPrivilegeEscalation to false in container security context:\n\n```typescript\nconst pod = new k8s.core.v1.Pod(\"pod\", {\n    spec: {\n        containers: [{\n            name: \"app\",\n            image: \"nginx\",\n            securityContext: {\n                allowPrivilegeEscalation: false,\n                runAsNonRoot: true,\n                capabilities: {\n                    drop: [\"ALL\"],\n                },\n            },\n        }],\n    },\n});\n```",
@@ -741,6 +759,7 @@
         "specification": "Implement and manage a firewall on servers. Minimize the admission of privileged containers and containers with dangerous capabilities.",
         "version": "8.1.2"
       },
+      "id": "kubernetes-k8s-pod-security-host-ipc-minimized",
       "message": "",
       "name": "k8s-pod-security-host-ipc-minimized",
       "remediationSteps": "## Fix: Disable Host IPC Sharing\n\nRemove hostIPC from pod spec:\n\n```typescript\nconst pod = new k8s.core.v1.Pod(\"pod\", {\n    spec: {\n        hostIPC: false,  // Explicitly set to false or remove\n        containers: [{\n            name: \"app\",\n            image: \"nginx\",\n        }],\n    },\n});\n```",
@@ -791,6 +810,7 @@
         "specification": "Implement and manage a firewall on servers. Minimize the admission of privileged containers and containers with dangerous capabilities.",
         "version": "8.1.2"
       },
+      "id": "kubernetes-k8s-pod-security-host-network-minimized",
       "message": "",
       "name": "k8s-pod-security-host-network-minimized",
       "remediationSteps": "## Fix: Disable Host Network Sharing\n\nRemove hostNetwork from pod spec:\n\n```typescript\nconst pod = new k8s.core.v1.Pod(\"pod\", {\n    spec: {\n        hostNetwork: false,  // Explicitly set to false or remove\n        containers: [{\n            name: \"app\",\n            image: \"nginx\",\n        }],\n    },\n});\n```",
@@ -841,6 +861,7 @@
         "specification": "Implement and manage a firewall on servers. Minimize the admission of privileged containers and containers with dangerous capabilities.",
         "version": "8.1.2"
       },
+      "id": "kubernetes-k8s-pod-security-host-pid-minimized",
       "message": "",
       "name": "k8s-pod-security-host-pid-minimized",
       "remediationSteps": "## Fix: Disable Host PID Sharing\n\nRemove hostPID from pod spec:\n\n```typescript\nconst pod = new k8s.core.v1.Pod(\"pod\", {\n    spec: {\n        hostPID: false,  // Explicitly set to false or remove\n        containers: [{\n            name: \"app\",\n            image: \"nginx\",\n        }],\n    },\n});\n```",
@@ -891,6 +912,7 @@
         "specification": "Implement and manage a firewall on servers. Minimize the admission of privileged containers and containers with dangerous capabilities.",
         "version": "8.1.2"
       },
+      "id": "kubernetes-k8s-pod-security-privileged-containers-minimized",
       "message": "",
       "name": "k8s-pod-security-privileged-containers-minimized",
       "remediationSteps": "## Fix: Disable Privileged Mode\n\nRemove privileged flag from container security context:\n\n```typescript\nconst pod = new k8s.core.v1.Pod(\"pod\", {\n    spec: {\n        containers: [{\n            name: \"app\",\n            image: \"nginx\",\n            securityContext: {\n                privileged: false,  // Explicitly set to false or remove\n                runAsNonRoot: true,\n                capabilities: {\n                    drop: [\"ALL\"],\n                },\n            },\n        }],\n    },\n});\n```",
@@ -941,6 +963,7 @@
         "specification": "Restrict administrator privileges to dedicated administrator accounts on enterprise assets. Implement proper RBAC controls.",
         "version": "8.1.2"
       },
+      "id": "kubernetes-k8s-rbac-bind-impersonate-escalate-minimized",
       "message": "",
       "name": "k8s-rbac-bind-impersonate-escalate-minimized",
       "remediationSteps": "## Fix: Remove Dangerous RBAC Permissions\n\nAvoid granting bind, impersonate, and escalate permissions:\n\n```typescript\n// Bad: DON'T grant these dangerous permissions\nconst dangerousRole = new k8s.rbac.v1.ClusterRole(\"dangerous\", {\n    rules: [{\n        apiGroups: [\"rbac.authorization.k8s.io\"],\n        resources: [\"clusterroles\", \"roles\"],\n        verbs: [\"bind\", \"escalate\"],  // DON'T DO THIS\n    }, {\n        apiGroups: [\"\"],\n        resources: [\"users\", \"groups\", \"serviceaccounts\"],\n        verbs: [\"impersonate\"],  // DON'T DO THIS\n    }],\n});\n\n// Good: Grant only necessary read permissions\nconst safeRole = new k8s.rbac.v1.ClusterRole(\"safe\", {\n    rules: [{\n        apiGroups: [\"rbac.authorization.k8s.io\"],\n        resources: [\"clusterroles\", \"roles\"],\n        verbs: [\"get\", \"list\", \"watch\"],  // Read-only\n    }],\n});\n```\n\n**Why these are dangerous:**\n- `bind`: Allows binding roles with more permissions than the user has\n- `impersonate`: Allows acting as another user/service account\n- `escalate`: Allows creating roles with more permissions than the user has",
@@ -984,6 +1007,7 @@
         "specification": "Restrict administrator privileges to dedicated administrator accounts on enterprise assets. Implement proper RBAC controls.",
         "version": "8.1.2"
       },
+      "id": "kubernetes-k8s-rbac-create-pods-minimized",
       "message": "",
       "name": "k8s-rbac-create-pods-minimized",
       "remediationSteps": "## Fix: Minimize Pod Creation Permissions\n\nAvoid granting create permissions on pods and pod-creating resources:\n\n```typescript\n// Good: Read-only access to pods\nconst podReader = new k8s.rbac.v1.Role(\"podReader\", {\n    metadata: { namespace: \"default\" },\n    rules: [{\n        apiGroups: [\"\"],\n        resources: [\"pods\"],\n        verbs: [\"get\", \"list\", \"watch\"],  // Read-only\n    }],\n});\n\n// Bad: Avoid granting pod creation abilities\nconst podCreator = new k8s.rbac.v1.Role(\"podCreator\", {\n    rules: [{\n        apiGroups: [\"\"],\n        resources: [\"pods\", \"pods/exec\", \"pods/attach\"],\n        verbs: [\"create\", \"*\"],  // DON'T DO THIS unless absolutely necessary\n    }],\n});\n```\n\nResources that can create pods and should be restricted:\n- pods, pods/exec, pods/attach, pods/portforward\n- deployments, replicasets, statefulsets, daemonsets, jobs, cronjobs\n- replicationcontrollers",
@@ -1034,6 +1058,7 @@
         "specification": "Restrict administrator privileges to dedicated administrator accounts on enterprise assets. Implement proper RBAC controls.",
         "version": "8.1.2"
       },
+      "id": "kubernetes-k8s-rbac-secret-access-minimized",
       "message": "",
       "name": "k8s-rbac-secret-access-minimized",
       "remediationSteps": "## Fix: Minimize Secret Access Permissions\n\nLimit secret access to read-only (get, list, watch) unless write access is explicitly required:\n\n```typescript\n// Good: Read-only secret access\nconst readOnlyRole = new k8s.rbac.v1.Role(\"secretReader\", {\n    metadata: { namespace: \"default\" },\n    rules: [{\n        apiGroups: [\"\"],\n        resources: [\"secrets\"],\n        verbs: [\"get\", \"list\", \"watch\"],  // Read-only access\n    }],\n});\n\n// Bad: Avoid granting write access to secrets\nconst writeRole = new k8s.rbac.v1.Role(\"secretWriter\", {\n    rules: [{\n        apiGroups: [\"\"],\n        resources: [\"secrets\"],\n        verbs: [\"*\"],  // DON'T DO THIS\n    }],\n});\n```\n\nOnly grant create/update/delete/patch permissions when absolutely necessary and document the justification.",
@@ -1098,6 +1123,7 @@
         "specification": "Restrict administrator privileges to dedicated administrator accounts on enterprise assets. Implement proper RBAC controls.",
         "version": "8.1.2"
       },
+      "id": "kubernetes-k8s-rbac-wildcard-use-minimized",
       "message": "",
       "name": "k8s-rbac-wildcard-use-minimized",
       "remediationSteps": "## Fix: Remove Wildcards from RBAC Rules\n\nBe specific about resources, verbs, and API groups:\n\n```typescript\nconst role = new k8s.rbac.v1.Role(\"specificRole\", {\n    metadata: { namespace: \"default\" },\n    rules: [{\n        apiGroups: [\"\"],  // Specific API group, not \"*\"\n        resources: [\"pods\", \"services\"],  // Specific resources, not \"*\"\n        verbs: [\"get\", \"list\", \"watch\"],  // Specific verbs, not \"*\"\n    }],\n});\n```",
@@ -1155,6 +1181,7 @@
         "specification": "Prefer using secrets as files over secrets as environment variables. Ensure default namespace is not used for workloads.",
         "version": "8.1.2"
       },
+      "id": "kubernetes-k8s-secrets-as-files-not-env-vars",
       "message": "",
       "name": "k8s-secrets-as-files-not-env-vars",
       "remediationSteps": "## Fix: Mount Secrets as Files\n\nUse volume mounts instead of environment variables for secrets:\n\n```typescript\n// Bad: Using secrets as environment variables\nconst badPod = new k8s.core.v1.Pod(\"bad-pod\", {\n    spec: {\n        containers: [{\n            name: \"app\",\n            image: \"myapp:latest\",\n            env: [{\n                name: \"DB_PASSWORD\",\n                valueFrom: {\n                    secretKeyRef: {\n                        name: \"db-secret\",\n                        key: \"password\",\n                    },\n                },\n            }],\n        }],\n    },\n});\n\n// Good: Mount secrets as files\nconst goodPod = new k8s.core.v1.Pod(\"good-pod\", {\n    spec: {\n        containers: [{\n            name: \"app\",\n            image: \"myapp:latest\",\n            volumeMounts: [{\n                name: \"secret-volume\",\n                mountPath: \"/etc/secrets\",\n                readOnly: true,\n            }],\n        }],\n        volumes: [{\n            name: \"secret-volume\",\n            secret: {\n                secretName: \"db-secret\",\n            },\n        }],\n    },\n});\n// Access secret via: cat /etc/secrets/password\n```\n\n**Benefits of file-based secrets:**\n- Not visible in process listings\n- Not logged by default\n- Can be rotated without container restart (with proper file watching)",
@@ -1210,12 +1237,13 @@
         "specification": "Restrict administrator privileges to dedicated administrator accounts on enterprise assets. Implement proper RBAC controls.",
         "version": "8.1.2"
       },
+      "id": "kubernetes-k8s-service-account-token-mounted-minimized",
       "message": "",
       "name": "k8s-service-account-token-mounted-minimized",
       "remediationSteps": "## Fix: Disable Service Account Token Auto-Mounting\n\nSet `automountServiceAccountToken: false` unless the pod needs Kubernetes API access:\n\n```typescript\n// Good: Disable auto-mounting when not needed\nconst pod = new k8s.core.v1.Pod(\"myPod\", {\n    metadata: { name: \"my-pod\" },\n    spec: {\n        automountServiceAccountToken: false,  // Explicitly disable\n        containers: [{\n            name: \"app\",\n            image: \"nginx:latest\",\n        }],\n    },\n});\n\n// Also disable at ServiceAccount level\nconst sa = new k8s.core.v1.ServiceAccount(\"myServiceAccount\", {\n    metadata: { name: \"my-sa\" },\n    automountServiceAccountToken: false,  // Disable by default\n});\n```\n\nOnly enable when the pod explicitly requires Kubernetes API access.",
       "severity": "medium"
     }
   ],
-  "version": 5,
-  "versionTag": "1.0.4"
+  "version": 6,
+  "versionTag": "1.0.5"
 }
