@@ -110,7 +110,7 @@ jobs:
       - name: Fetch secrets from ESC
         if: steps.gate.outputs.programs != 'false'
         id: esc-secrets
-        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
+        uses: pulumi/esc-action@eec71a90d9989af7ff14bd700b83fc72fae36119 # v4.0.0
 
       - name: Check out the code
         if: steps.gate.outputs.programs != 'false'
@@ -150,7 +150,7 @@ jobs:
 
       - name: Install Java
         if: steps.gate.outputs.programs != 'false'
-        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: ${{ matrix.java-version }}
@@ -192,7 +192,7 @@ jobs:
       - name: Kubernetes KinD Cluster
         if: steps.gate.outputs.programs != 'false'
         id: kind
-        uses: helm/kind-action@ef37e7f390d99f746eb8b610417061a60e82a6cc # v1.14.0
+        uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
 
       - name: Run the tests
         if: steps.gate.outputs.programs != 'false'
@@ -209,7 +209,7 @@ jobs:
     steps:
       - name: Fetch secrets from ESC
         id: esc-secrets
-        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
+        uses: pulumi/esc-action@eec71a90d9989af7ff14bd700b83fc72fae36119 # v4.0.0
       - name: Slack Notification
         uses: docker://sholung/action-slack-notify@sha256:9a2504d760da48e43e20b584245f362d19ae41158373e1e26e96e244ba99ee3b # v2.3.0
         env:

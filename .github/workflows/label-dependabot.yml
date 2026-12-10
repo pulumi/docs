@@ -403,7 +403,7 @@ jobs:
         id: esc-secrets
         if: github.event_name == 'pull_request'
         continue-on-error: true
-        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
+        uses: pulumi/esc-action@eec71a90d9989af7ff14bd700b83fc72fae36119 # v4.0.0
 
       - name: Report ESC token availability
         if: github.event_name == 'pull_request'

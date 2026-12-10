@@ -539,7 +539,7 @@ jobs:
       # step below has the pinned vale binary on PATH. Cache speeds up
       # subsequent runs.
       - name: Install mise-managed tools
-        uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
           cache: true
 
@@ -1164,7 +1164,7 @@ jobs:
           steps.pr-context.outputs.head_repo == github.repository
         id: impl-read
         continue-on-error: true
-        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
+        uses: pulumi/esc-action@eec71a90d9989af7ff14bd700b83fc72fae36119 # v4.0.0
         with:
           keys: PULUMI_SERVICE_READ_TOKEN
         env:
@@ -2647,7 +2647,7 @@ jobs:
         if: steps.current.outputs.superseded == 'false'
         id: esc-secrets
         continue-on-error: true
-        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
+        uses: pulumi/esc-action@eec71a90d9989af7ff14bd700b83fc72fae36119 # v4.0.0
 
       - name: Configure AWS Credentials
         if: steps.current.outputs.superseded == 'false'
