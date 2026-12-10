@@ -299,10 +299,10 @@ const listener = new aws.lb.Listener("listener", {
     protocol: "HTTPS",
     sslPolicy: "ELBSecurityPolicy-2016-08",
     certificateArn: cert.arn,
-    defaultAction: {
+    defaultActions: [{
         targetGroupArn: targetGroupArn,
         type: "forward",
-    },
+    }],
 });
 ```
 
@@ -329,10 +329,10 @@ listener = aws.lb.Listener("listener",
     protocol="HTTPS",
     ssl_policy="ELBSecurityPolicy-2016-08",
     certificate_arn=cert.arn,
-    default_action={
+    default_actions=[{
         "target_group_arn": target_group_arn,
         "type": "forward",
-    })
+    }])
 ```
 
 {{% /choosable %}}
@@ -390,17 +390,20 @@ var cert = new Aws.Acm.Certificate("cert", new Aws.Acm.CertificateArgs
 }, new CustomResourceOptions { Provider = useast1 });
 
 // Create an ALB listener in the default region that references the ACM certificate created above.
-var listener = new Aws.Lb.Listener("listener", new Aws.Lb.ListenerArgs
+var listener = new Aws.LB.Listener("listener", new Aws.LB.ListenerArgs
 {
     LoadBalancerArn = loadBalancerArn,
     Port = 443,
     Protocol = "HTTPS",
     SslPolicy = "ELBSecurityPolicy-2016-08",
     CertificateArn = cert.Arn,
-    DefaultAction = new Aws.Lb.ListenerDefaultAction
+    DefaultActions =
     {
-        TargetGroupArn = targetGroupArn,
-        Type = "forward",
+        new Aws.LB.Inputs.ListenerDefaultActionArgs
+        {
+            TargetGroupArn = targetGroupArn,
+            Type = "forward",
+        },
     },
 });
 ```
@@ -554,6 +557,7 @@ const myResource = new MyResource("myResource", { providers: { aws: useast1, kub
 ```python
 class MyResource(pulumi.ComponentResource):
     def __init__(self, name, opts):
+        super().__init__("example:index:MyResource", name, None, opts)
         instance = aws.ec2.Instance("instance", ..., opts=pulumi.ResourceOptions(parent=self))
         pod = kubernetes.core.v1.Pod("pod", ..., opts=pulumi.ResourceOptions(parent=self))
 
@@ -562,7 +566,7 @@ myk8s = kubernetes.Provider("myk8s", context="test-ci")
 my_resource = MyResource("myResource", pulumi.ResourceOptions(providers={
     "aws": useast1,
     "kubernetes": myk8s,
-})
+}))
 ```
 
 {{% /choosable %}}
@@ -601,10 +605,10 @@ using Kubernetes = Pulumi.Kubernetes;
 class MyResource : ComponentResource
 {
     public MyResource(string name, ComponentResourceOptions opts)
-        : base(name, opts)
+        : base("example:index:MyResource", name, opts)
     {
         var instance = new Aws.Ec2.Instance("instance", new Aws.Ec2.InstanceArgs { ... }, new CustomResourceOptions { Parent = this });
-        var pod = new Kubernetes.Core.V1.Pod("pod", new Kubernetes.Core.V1.PodArgs { ... }, new CustomResourceOptions { Parent = this });
+        var pod = new Kubernetes.Core.V1.Pod("pod", new Kubernetes.Types.Inputs.Core.V1.PodArgs { ... }, new CustomResourceOptions { Parent = this });
     }
 }
 
