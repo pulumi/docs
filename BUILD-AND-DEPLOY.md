@@ -1814,7 +1814,7 @@ Delivery: CloudWatch Logs infrastructure v2
 | /js/*.js | S3 Main | 1 year | Versioned assets |
 | /registry/* | Registry | 30 minutes | Dynamic content, origin-proxied |
 | /guides/* | Guides | 30 minutes | Dynamic content, origin-proxied |
-| Paths in `infrastructure/marketingWebPaths.ts` (/, /index.html, /index.md, /dev*, /assets*, /community, /pricing*, /up, /topics*, /customers*, /pulumi-for-startups, /extend-trial, /confirmation*, /gads/infrastructure-as-code, the /try/ Google Ads pages, /subscribe, /agent-start, /onboard.md, /love, /enterprise, /releases*, /product*, /whitepapers*, /state-of-agentic-infrastructure*, /professional-services, /about*, /careers*, /newsroom*, /contact*, /request-a-demo*, /security*, /aws*, /azure*, /solutions*, /gcp*, /partners*, /kubernetes*, /terraform*, /automation*) | pulumi/marketing-web | 30 minutes | Origin-proxied; cache key includes Accept for the origin's markdown negotiation |
+| Paths in `infrastructure/marketingWebPaths.ts` (every path listed there) | pulumi/marketing-web | 30 minutes | Origin-proxied; cache key includes Accept for the origin's markdown negotiation |
 | /neo-force* | pulumi/marketing-web's NEO FORCE stack (`neoForceStack`) | 30 minutes | Origin-proxied straight to the game's distribution, not through www-site |
 | /docs/* | S3 Main | 10 min | Content negotiation for Accept: text/markdown |
 | /docs/reference/pkg/dotnet/* | S3 Main | 10 min | CloudFront Function lowercases URI (viewer-request); Lambda@Edge handles redirects (origin-request) |
