@@ -1,0 +1,3 @@
+name: aws-providers-combine-hcl
+runtime: hcl
+description: An example that uses the AWS, AWSx, and AWS Cloud Control providers together.
