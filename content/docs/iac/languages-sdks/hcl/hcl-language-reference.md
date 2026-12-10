@@ -141,7 +141,7 @@ resource "aws_instance" "web" {
 A provider bridged from the OpenTofu registry, such as an unqualified `aws`, uses its Terraform resource names as-is: `aws_instance`, `aws_vpc`. A provider declared with a [`pulumi/` source](#pulumi-only-packages) uses names derived from the Pulumi resource token instead, and block and attribute shapes follow the Pulumi schema:
 
 1. Join the token's package, module, and type with `_`.
-1. Drop the module when it is `index`.
+1. Drop the module when it's `index`.
 1. Write the module and type in snake_case, replacing `/` in the module with `_`.
 
 | Pulumi token | HCL type |
@@ -153,7 +153,7 @@ A provider bridged from the OpenTofu registry, such as an unqualified `aws`, use
 | `azure-native:storage:StorageAccount` | `azure-native_storage_storage_account` |
 | `pulumiservice:index:Webhook` | `pulumiservice_webhook` |
 
-Property names follow the same rule: a schema's camelCase `cidrBlock` is `cidr_block` in HCL. Because the two forms of a provider name their resources differently, check which source a configuration declares before copying a resource block between programs.
+Property names follow the same rule: the camelCase schema property `cidrBlock` is `cidr_block` in HCL. Because the two forms of a provider name their resources differently, check which source a configuration declares before copying a resource block between programs.
 
 ### Meta-arguments
 
