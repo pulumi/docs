@@ -82,6 +82,7 @@ for (const [file, stack] of [
     test(`${file} publishes in a queued job of its own`, () => {
         assert.ok(source.includes("\n  publish:\n"), "no publish job");
         assert.match(publish, /\n    needs: buildSite\n/);
+        assert.match(publish, /\n    if: \$\{\{ !cancelled\(\) && needs\.buildSite\.result == 'success' \}\}\n/);
         assert.match(publish, new RegExp(`\\n      group: publish-${stack}\\n`));
         assert.match(publish, /\n      cancel-in-progress: false\n/);
         assert.match(publish, /\n      queue: max\n/);

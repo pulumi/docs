@@ -250,6 +250,10 @@ jobs:
   # but the newest. Builds still run in parallel; only publishes take turns.
   publish:
     needs: buildSite
+    # Explicit, because a job is skipped when anything up its `needs` chain was
+    # skipped, and dispatched testing runs skip `hold`. Without this a staging
+    # deploy builds, skips the publish, and still reports success.
+    if: ${{ !cancelled() && needs.buildSite.result == 'success' }}
     name: Publish to www-production
     runs-on: ubuntu-latest
     environment: production
