@@ -67,16 +67,28 @@ When you're logged out, the basic form of `login` uses Pulumi Cloud by default. 
 $ pulumi login <backend-url>
 ```
 
+Each backend has its own URL format:
+
+| Backend | URL format |
+|---------|------------|
+| Pulumi Cloud | `https://api.pulumi.com`. This is the default when you run `pulumi login` with no argument. |
+| Self-hosted Pulumi Cloud | The API URL of your instance, such as `https://api.pulumi.acmecorp.com`. |
+| Local filesystem | `file://~`, or `file://<path>` for another directory. `pulumi login --local` is a shortcut for `pulumi login file://~`. |
+| AWS S3 or an S3-compatible server | `s3://<bucket-name>` |
+| Azure Blob Storage | `azblob://<container-path>` |
+| Google Cloud Storage | `gs://<bucket-path>` |
+| PostgreSQL | `postgres://<username>:<password>@<hostname>:<port>/<database>` |
+
 Two other options save you from typing it every time:
 
 1. Set the `PULUMI_BACKEND_URL` environment variable.
 1. Set the `backend` property in the project's `Pulumi.yaml` config file:
 
 ```yaml
-....
+name: my-project
+runtime: nodejs
 backend:
   url: <backend-url>
-....
 ```
 
 For details on the various backend URL formats and options, see [Pulumi Cloud backend](#pulumi-cloud-backend) and [Using a DIY backend](/docs/iac/operations/stack-management/using-a-diy-backend/).
@@ -92,6 +104,30 @@ $ pulumi whoami -v
 User: <your-username>
 Backend URL: https://app.pulumi.com/<your-username>
 ```
+
+### Logging in without a prompt
+
+In a terminal, `pulumi login` prompts for an access token when it logs in to Pulumi Cloud. A CI/CD job, a script, or a coding agent cannot answer that prompt, and in a non-interactive session the login fails when no token is available. To use a backend without a prompt, set environment variables before you run Pulumi commands:
+
+- **Pulumi Cloud**: Set `PULUMI_ACCESS_TOKEN` to an [access token](/docs/administration/concepts/access-tokens/). The CLI uses the token and does not show the access token prompt. The token does not select the backend. If the current backend is a DIY backend, or the project sets `backend.url` in `Pulumi.yaml`, the CLI stays on that backend. To select Pulumi Cloud, pass its URL to `pulumi login` or set `PULUMI_BACKEND_URL`.
+- **DIY backend**: Set `PULUMI_BACKEND_URL` to the backend URL, and supply the credentials for the storage service the way that service expects them. If the stack uses the default `passphrase` secrets provider, also set `PULUMI_CONFIG_PASSPHRASE` or `PULUMI_CONFIG_PASSPHRASE_FILE`. Without one of these variables, the CLI prompts for the passphrase, or fails when it cannot prompt.
+
+For example, to use Pulumi Cloud:
+
+```sh
+$ export PULUMI_ACCESS_TOKEN=<access-token>
+$ pulumi login https://api.pulumi.com
+```
+
+To use a DIY backend in AWS S3:
+
+```sh
+$ export PULUMI_BACKEND_URL=s3://<bucket-name>
+$ export PULUMI_CONFIG_PASSPHRASE_FILE=<path-to-passphrase-file>
+$ pulumi preview
+```
+
+For descriptions of these variables, see [Environment variables](/docs/iac/cli/environment-variables/). For complete pipeline setups, see [Continuous delivery](/docs/iac/operations/continuous-delivery/).
 
 ## Pulumi Cloud backend
 
@@ -119,12 +155,14 @@ To view your access tokens, or create a new one manually, view the [Access Token
 To log into a self-hosted instance of Pulumi Cloud, pass its API URL to the `login` command:
 
 ```sh
-$ pulumi login https://pulumi.acmecorp.com
+$ pulumi login https://api.pulumi.acmecorp.com
 ```
 
 Everything works the same as with the standard Pulumi Cloud, except that Pulumi targets your private instance instead of the shared one hosted at `app.pulumi.com`.
 
 To learn how the Pulumi Cloud backend is designed—including why it never needs your cloud credentials—see [Pulumi Cloud architecture](/docs/iac/guides/basics/how-pulumi-works/#pulumi-cloud-architecture). If you are interested in hosting your own instance, see [Self-hosted Pulumi Cloud](/docs/administration/self-hosting/).
+
+Pulumi Cloud can also store Terraform and OpenTofu state. See [Store Terraform state in Pulumi Cloud](/docs/integrations/terraform/state-backend/).
 
 ## Using a DIY backend
 
@@ -206,7 +244,7 @@ $ pulumi preview --refresh
 
 {{< pulumi-cloud "drift-detection" />}}
 
-For teams that want to detect and remediate [out-of-band changes](/topics/infrastructure-as-code/what-is-infrastructure-drift/) on a schedule, Pulumi Cloud provides built-in [drift detection and remediation](/docs/deployments/concepts/drift/). With drift detection configured, Pulumi Cloud periodically runs `pulumi refresh` against your stacks and alerts you (or optionally remediates automatically) when the actual state of your infrastructure diverges from Pulumi's recorded state.
+For teams that want to detect and remediate out-of-band changes on a schedule, Pulumi Cloud provides built-in [drift detection and remediation](/docs/deployments/concepts/drift/). With drift detection configured, Pulumi Cloud periodically runs a preview-only refresh (`pulumi refresh --preview-only`) against your stacks and alerts you (or optionally remediates automatically) when the actual state of your infrastructure diverges from Pulumi's recorded state.
 
 To learn more, see [Drift detection](/docs/deployments/concepts/drift/) for the Pulumi Cloud feature, and [Detecting and reconciling drift](/docs/iac/operations/stack-management/drift/) for the CLI-side workflow (remediation vs. adoption, GitOps continuous reconciliation, and false-positive reduction).
 
@@ -228,7 +266,7 @@ The Pulumi Cloud backend records every checkpoint through a transactional API, m
 
 ### State encryption
 
-State is stored in your target backend in the form of checkpoints. With the Pulumi Cloud backend, all remote communication is done over TLS and data is encrypted at rest.
+State is stored in your target backend in the form of checkpoints. With the Pulumi Cloud backend, all remote communication is done over TLS and data is encrypted at rest. With a DIY backend, encryption in transit and at rest depends on the configuration of the storage service that you manage. With both backends, Pulumi encrypts the [secrets](#secrets) in the state with the stack's encryption provider.
 
 ### Secrets
 
@@ -240,10 +278,45 @@ To learn more about available encryption providers and how to customize your sta
 
 ### Exporting and importing state
 
-The `pulumi stack export` and `pulumi stack import` commands can be used to export the latest or a specific version of a stack's state. This can be used to inspect or even manually edit the contents for advanced use cases. For usage details, see the [`pulumi stack` command reference](/docs/iac/cli/commands/pulumi_stack/).
+The `pulumi stack export` and `pulumi stack import` commands can be used to export the latest or a specific version of a stack's state. This can be used to inspect or even manually edit the contents for advanced use cases. For example, to write the latest state to a file and then import the file again:
+
+```sh
+$ pulumi stack export --file state.json
+$ pulumi stack import --file state.json
+```
+
+Secret values stay encrypted in the exported file unless you pass `--show-secrets`. `pulumi stack import` removes pending operations from the state that it imports, so confirm the result of any interrupted operation in your cloud provider first. For usage details, see the [`pulumi stack export`](/docs/iac/cli/commands/pulumi_stack_export/) and [`pulumi stack import`](/docs/iac/cli/commands/pulumi_stack_import/) command references.
 
 ### Editing state manually
 
 Although Pulumi was designed to shield you from manually needing to manage state, there are some circumstances where you will want or need to. This includes certain catastrophic failure scenarios, adding, deleting, renaming resources, and other advanced scenarios.
 
-The Pulumi state file uses a human-readable JSON format. The precise JSON format these state files use is not documented, but is defined in the [APIType source code](https://github.com/pulumi/pulumi/tree/master/sdk/go/common/apitype/). The [`state` command](/docs/iac/cli/commands/pulumi_state/) also includes some helpful commands to edit your state.
+The Pulumi state file uses a human-readable JSON format. The precise JSON format these state files use is not documented, but is defined in the [`apitype` source code](https://github.com/pulumi/pulumi/tree/master/sdk/go/common/apitype/). The [`state` command](/docs/iac/cli/commands/pulumi_state/) includes commands for the most common edits, so you rarely need to edit the JSON yourself:
+
+| Command | Purpose |
+|---------|---------|
+| [`pulumi state remove`](/docs/iac/cli/commands/pulumi_state_remove/) | Removes a resource from the state. Pulumi stops managing the resource but does not delete it from the cloud provider. |
+| [`pulumi state rename`](/docs/iac/cli/commands/pulumi_state_rename/) | Renames a resource in the state. |
+| [`pulumi state move`](/docs/iac/cli/commands/pulumi_state_move/) | Moves resources from one stack to another. |
+| [`pulumi state unprotect`](/docs/iac/cli/commands/pulumi_state_unprotect/) | Clears the `protect` flag on a resource so that Pulumi can delete it. |
+| [`pulumi state repair`](/docs/iac/cli/commands/pulumi_state_repair/) | Repairs an invalid state. It sorts resources that are out of order and removes references to resources that are no longer in the state. |
+
+Except for `pulumi state repair`, these commands identify a resource by its URN. To list the URNs in a stack, run `pulumi stack --show-urns`.
+
+## Troubleshooting state
+
+The following table lists common state errors and the first action to take for each one:
+
+| Symptom | Action |
+|---------|--------|
+| `error: [409] Conflict: Another update is currently in progress.` with Pulumi Cloud. | Confirm that no other update is running, then run `pulumi cancel`. If another update is running, `pulumi cancel` makes it fail. See [Update conflicts](/docs/iac/operations/troubleshooting/update-conflicts/). |
+| `the stack is currently locked by <n> lock(s)` with a DIY backend. | The error lists the process that holds each lock. Wait for those processes to end. If none of them is still running, run `pulumi cancel`, which deletes every lock file for the stack. |
+| `warning: Attempting to deploy or update resources with <n> pending operations from previous deployment.` | Check in your cloud provider whether each operation completed, then run `pulumi refresh`. In a non-interactive session, `pulumi refresh` does not clear pending creates unless you pass `--clear-pending-creates` or `--import-pending-creates`. See [Interrupted updates](/docs/iac/operations/troubleshooting/interrupted-updates/). |
+| `error: read ".pulumi/meta.yaml"` with a DIY backend. | Check the storage credentials and permissions. See [DIY backend troubleshooting](/docs/iac/operations/stack-management/using-a-diy-backend/#troubleshooting). |
+| A snapshot integrity error, which means that the state is invalid. | Save a copy of the state with `pulumi stack export --file backup.json`, then run `pulumi state repair`. |
+
+{{% notes type="warning" %}}
+In a non-interactive session, `pulumi cancel` and `pulumi state repair` do not ask for confirmation before they change the stack. `pulumi cancel` can leave the stack in an inconsistent state if a resource operation is in progress.
+{{% /notes %}}
+
+For other errors, see [Troubleshooting](/docs/iac/operations/troubleshooting/).
