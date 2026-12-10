@@ -17,7 +17,7 @@ Source-based packages most commonly contain components, and the rest of this gui
 
 The key wins of the source-based model are:
 
-- **Author in your language of choice, consume in any Pulumi language.** You write the package once in TypeScript, Python, Go, .NET, Java, or HCL; consumers can use it from any supported Pulumi language, including YAML. This guide covers the general-purpose languages; for HCL, see the [Pulumi HCL component reference](/docs/iac/languages-sdks/hcl/hcl-component-reference/).
+- **Author in your language of choice, consume in any Pulumi language.** You write the package once in TypeScript, Python, Go, .NET, Java, or HCL; consumers can use it from any supported Pulumi language, including YAML. This guide covers the general-purpose languages; for HCL, see the [HCL component reference](/docs/iac/languages-sdks/hcl/hcl-component-reference/).
 - **No pre-publishing required.** You don't have to build, version, and push per-language SDKs to npm, PyPI, NuGet, Maven, and Go module proxies — a git tag (or even a local path) is enough for consumers to use the package.
 
 {{< notes type="info" >}}
