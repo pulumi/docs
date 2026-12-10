@@ -390,7 +390,8 @@ make new-example-program
 
 | Target | Description | Used By |
 |--------|-------------|---------|
-| `ci_push` | Production deployment workflow | build-and-deploy.yml |
+| `ci_push` | Build and sync the site (and publish it, unless `CI_PUBLISH_IN_SEPARATE_JOB=true`) | build-and-deploy.yml, testing-build-and-deploy.yml |
+| `ci_publish` | Publish a synced build: `run-pulumi.sh update` | the `publish` job in both deploy workflows |
 | `ci_pull_request` | PR validation and preview | pull-request.yml |
 | `ci_pull_request_closed` | Cleanup PR resources | pr-closed.yml |
 | `ci_bucket_cleanup` | Remove old S3 buckets | bucket-cleanup.yml |
@@ -521,12 +522,12 @@ Complete production deployment pipeline.
 **Steps:**
 
 1. Build site: `./scripts/build-site.sh`
-2. Sync to S3: `./scripts/sync-and-test-bucket.sh update`
-3. Generate search index
-4. Stop here when `CI_PUBLISH_IN_SEPARATE_JOB=true`, which both deploy workflows set: their `publish` job runs `make ci_publish` (`scripts/ci-publish.sh`) instead of steps 5 and 6.
-5. Wait for in-progress operations: `node await-in-progress.js` (records the time spent waiting in `.build-queue-wait-seconds`, which `scripts/ci-build-duration-alert.sh` subtracts so a queued run isn't reported as a slow build). Only older branches' copies of the workflows and laptop runs still get here.
-6. Pulumi infrastructure update: `./scripts/run-pulumi.sh`
-6. Generate S3 redirects: `./scripts/make-s3-redirects.sh`
+1. Sync to S3: `./scripts/sync-and-test-bucket.sh update`
+1. Generate S3 redirects: `./scripts/make-s3-redirects.sh`
+1. Generate search index: `./scripts/generate-search-index.sh`
+1. Stop here when `CI_PUBLISH_IN_SEPARATE_JOB=true`, which both deploy workflows set. Their `publish` job runs `make ci_publish` (`scripts/ci-publish.sh`) for the last step instead, and skips the wait.
+1. Wait for in-progress operations: `node await-in-progress.js` (records the time spent waiting in `.build-queue-wait-seconds`, which `scripts/ci-build-duration-alert.sh` subtracts so a queued run isn't reported as a slow build). Only older branches' copies of the workflows still get here.
+1. Pulumi infrastructure update: `./scripts/run-pulumi.sh update`
 
 **Usage:**
 
@@ -535,6 +536,10 @@ make ci_push
 # or
 ./scripts/ci-push.sh
 ```
+
+#### ci-publish.sh - Publish job
+
+Run by `make ci_publish` in the deploy workflows' `publish` job. It logs in with `scripts/ci-login.sh` and runs `./scripts/run-pulumi.sh update`, which checks publish ordering, runs `pulumi up` to point CloudFront at the new bucket, and invalidates the CDN cache.
 
 #### ci-pull-request.sh - PR Preview Deployment
 
@@ -1155,7 +1160,7 @@ Key points:
 
 - the `publish` job's concurrency queue never sees it, because a run with no jobs can't hold or wait in a concurrency group, and `await-in-progress.js`, which older branches still use, stops waiting on it once it's an hour old,
 - `staging-deploy.sh` checks that the run it dispatched has jobs, and reports a ghost on the PR (exit 4) so the author can dispatch again,
-- `deploy-ghost-watch.yml` names it in `#docs-ops` the hour it appears and in a daily digest at 15:00 UTC until it's gone. It also reports either deploy workflow being disabled or re-enabled.
+- `deploy-ghost-watch.yml` names it in `#docs-ops` in the hourly run after it appears, and in a daily digest at 15:41 UTC until it's gone. If it can't read a deploy workflow from the GitHub API, it posts that instead of staying quiet. It also reports either deploy workflow being disabled or re-enabled.
 
 Nobody can cancel or delete a ghost, so open a GitHub Support ticket with its run id.
 
@@ -1721,10 +1726,7 @@ Consumers:
 
 **Publish-ordering guard:**
 
-Because `pulumi up` publishes whatever the local metadata file names, and because
-`scripts/await-in-progress.js` serializes deploys only probabilistically (it waits on
-runs with a lower run id, and gives up after 45 minutes), an older run can reach
-`pulumi up` after a newer run has already published and flip the live origin backwards.
+Because `pulumi up` publishes whatever the local metadata file names, and the `publish` queue orders runs by when they finished building rather than by run id, an older run can reach `pulumi up` after a newer run has already published and flip the live origin backwards. Older branches and laptop deploys, which still wait with `scripts/await-in-progress.js`, can do the same.
 Nothing about that is visible: the run reports green, and
 `post-deployment-health-check.yml` checks that the site is up, never which commit it is
 serving.
@@ -1738,7 +1740,7 @@ comparison needs no clock and no git history.
 
 | Stack | Behavior |
 | --- | --- |
-| `www-production` | Aborts the deploy (exit 1) |
+| `www-production` | Exits 3. `run-pulumi.sh` turns that into a passing publish with a `::notice::` for push and schedule runs (`PUBLISH_SUPERSEDED_OK=true`), and fails a dispatched run |
 | `www-testing` | Logs a `::warning::` and continues |
 | Dev stacks, `staging`, PR previews | Skipped |
 

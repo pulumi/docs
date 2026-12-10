@@ -7,7 +7,8 @@
 // It sits in `queued` with no jobs forever, and cancel, force-cancel and delete all
 // refuse it. await-in-progress.js stops waiting on one after ghostMinAgeMs, but only
 // GitHub Support can clear it, and they need the run id. So this names each ghost
-// once, the hour it becomes one, and again in the daily digest until it's gone.
+// once, in the hourly run after it becomes one, and again in the daily digest until
+// it's gone.
 //
 // Toggling a deploy workflow is what makes ghosts, so a deploy workflow that is
 // disabled, or whose state changed in the last hour, is reported the same way.
@@ -23,24 +24,44 @@ const deployWorkflows = ["build-and-deploy.yml", "testing-build-and-deploy.yml"]
 
 const hourMs = 60 * 60 * 1000;
 
-// The hourly run reports what turned up in the last interval. A bit over an hour so a
-// late cron run doesn't miss something between two runs. Repeats are what the daily
-// digest is for.
-const freshWindowMs = 70 * 60 * 1000;
+// The minute past each hour that deploy-ghost-watch.yml's cron fires.
+const cronMinute = 41;
 
 // The UTC hour whose run is the daily digest: everything still wrong, new or not.
 const digestHourUtc = 15;
 
+// The hour an hourly run reports on: from the scheduled time of the previous run to
+// the scheduled time of this one. Windows are pinned to the schedule rather than to
+// when a run happened to start, so a late run neither repeats nor skips anything.
+function reportWindow(nowMs) {
+    const end = new Date(nowMs);
+    end.setUTCMinutes(cronMinute, 0, 0);
+    if (end.getTime() > nowMs) {
+        end.setTime(end.getTime() - hourMs);
+    }
+    return { startMs: end.getTime() - hourMs, endMs: end.getTime() };
+}
+
+function inWindow(ms, { startMs, endMs }) {
+    return ms > startMs && ms <= endMs;
+}
+
 // Builds the report from facts already gathered. Returns "" when there is nothing to
 // say. Exported for tests.
 //
-// `workflows` is a list of { file, url, state, updatedAt, ghosts }, where each ghost
-// is a run object (id, html_url, created_at) already confirmed to have no jobs.
+// `workflows` is a list of { file, url, state, updatedAt, ghosts, error }, where each
+// ghost is a run object (id, html_url, created_at) already confirmed to have no jobs,
+// and `error` says why the workflow couldn't be checked.
 function buildReport(workflows, nowMs, digest) {
+    const window = reportWindow(nowMs);
     const lines = [];
     for (const wf of workflows) {
+        if (wf.error) {
+            lines.push(`• Couldn't check ${wf.file} for ghost runs: ${wf.error}`);
+            continue;
+        }
         const changedAt = Date.parse(wf.updatedAt);
-        const changedRecently = !Number.isNaN(changedAt) && nowMs - changedAt <= freshWindowMs;
+        const changedRecently = !Number.isNaN(changedAt) && inWindow(changedAt, window);
         if (wf.state !== "active") {
             if (digest || changedRecently) {
                 lines.push(`• <${wf.url}|${wf.file}> is \`${wf.state}\`. Deploys of it ` +
@@ -55,7 +76,8 @@ function buildReport(workflows, nowMs, digest) {
         }
         for (const run of wf.ghosts) {
             const ageMs = nowMs - Date.parse(run.created_at);
-            if (!digest && ageMs > ghostMinAgeMs + freshWindowMs) {
+            const becameGhostAt = Date.parse(run.created_at) + ghostMinAgeMs;
+            if (!digest && !inWindow(becameGhostAt, window)) {
                 continue;
             }
             lines.push(`• <${run.html_url}|Run ${run.id}> of ${wf.file} has been queued ` +
@@ -90,13 +112,13 @@ async function api(path) {
 }
 
 // A run whose jobs can't be listed is left out: this only reports a proven 0.
-async function findGhosts(repo, file, nowMs) {
-    const { workflow_runs: runs } = await api(
+async function findGhosts(get, repo, file, nowMs) {
+    const { workflow_runs: runs } = await get(
         `repos/${repo}/actions/workflows/${file}/runs?status=queued&per_page=100`);
     const ghosts = [];
     for (const run of ghostCandidates(runs, nowMs)) {
         try {
-            const { total_count: jobs } = await api(`repos/${repo}/actions/runs/${run.id}/jobs?per_page=1`);
+            const { total_count: jobs } = await get(`repos/${repo}/actions/runs/${run.id}/jobs?per_page=1`);
             if (jobs === 0) {
                 ghosts.push(run);
             }
@@ -107,27 +129,35 @@ async function findGhosts(repo, file, nowMs) {
     return ghosts;
 }
 
-async function main() {
-    const repo = process.env.GITHUB_REPOSITORY;
-    const out = process.env.DEPLOY_GHOST_WATCH_REPORT || "deploy-ghost-watch.txt";
-    const nowMs = Date.now();
-    const digest = process.env.DEPLOY_GHOST_WATCH_DIGEST === "true" || isDigestRun(nowMs);
-
+// A workflow that can't be read is reported rather than thrown, so the watcher still
+// posts when the API is the problem.
+async function checkWorkflows(get, repo, nowMs) {
     const workflows = [];
     for (const file of deployWorkflows) {
-        const wf = await api(`repos/${repo}/actions/workflows/${file}`);
-        workflows.push({
-            file,
-            url: wf.html_url,
-            state: wf.state,
-            updatedAt: wf.updated_at,
-            ghosts: await findGhosts(repo, file, nowMs),
-        });
+        try {
+            const wf = await get(`repos/${repo}/actions/workflows/${file}`);
+            workflows.push({
+                file,
+                url: wf.html_url,
+                state: wf.state,
+                updatedAt: wf.updated_at,
+                ghosts: await findGhosts(get, repo, file, nowMs),
+            });
+        } catch (error) {
+            workflows.push({ file, error: error.message });
+        }
     }
+    return workflows;
+}
 
+async function main(env = process.env, get = api, nowMs = Date.now()) {
+    const out = env.DEPLOY_GHOST_WATCH_REPORT || "deploy-ghost-watch.txt";
+    const digest = env.DEPLOY_GHOST_WATCH_DIGEST === "true" || isDigestRun(nowMs);
+    const workflows = await checkWorkflows(get, env.GITHUB_REPOSITORY, nowMs);
     const report = buildReport(workflows, nowMs, digest);
     fs.writeFileSync(out, report);
     console.log(report || `Nothing to report (${digest ? "digest" : "hourly"} run).`);
+    return report;
 }
 
 if (require.main === module) {
@@ -137,4 +167,14 @@ if (require.main === module) {
     });
 }
 
-module.exports = { buildReport, isDigestRun, deployWorkflows, freshWindowMs, digestHourUtc };
+module.exports = {
+    buildReport,
+    checkWorkflows,
+    cronMinute,
+    deployWorkflows,
+    digestHourUtc,
+    findGhosts,
+    isDigestRun,
+    main,
+    reportWindow,
+};

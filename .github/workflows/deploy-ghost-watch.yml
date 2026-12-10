@@ -3,7 +3,8 @@ name: Deploy ghost watch
 # Hourly check of the two deploy workflows for ghost runs (queued with no jobs,
 # which only GitHub Support can clear) and for being disabled or toggled, which
 # is what makes ghosts. Posts to #docs-ops only when it finds something: each
-# problem the hour it appears, then once a day at 15:00 UTC until it's fixed.
+# problem in the hourly run after it appears, then in the 15:41 UTC run each day
+# until it's fixed.
 # The checks and the wording live in scripts/deploy-ghost-watch.js.
 
 on:
@@ -42,12 +43,12 @@ jobs:
       actions: read
       id-token: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: scripts
           sparse-checkout-cone-mode: true
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.x'
 
@@ -71,11 +72,11 @@ jobs:
       - name: Fetch secrets from ESC
         if: steps.check.outputs.text != ''
         id: esc-secrets
-        uses: pulumi/esc-action@v3
+        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
 
       - name: Post to #docs-ops
         if: steps.check.outputs.text != ''
-        uses: docker://sholung/action-slack-notify:v2.3.0
+        uses: docker://sholung/action-slack-notify@sha256:9a2504d760da48e43e20b584245f362d19ae41158373e1e26e96e244ba99ee3b # v2.3.0
         env:
           SLACK_CHANNEL: docs-ops
           SLACK_COLOR: "#D0021B"

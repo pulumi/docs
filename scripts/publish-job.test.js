@@ -23,7 +23,7 @@ function runUpdate({ ordering = 0, up = 0, supersededOk = "" } = {}) {
         fs.chmodSync(file, 0o755);
     };
     stub("node", `exit ${ordering}`);
-    stub("pulumi", `[ "$3" = "up" ] && exit ${up}; exit 0`);
+    stub("pulumi", `[ "$3" = "up" ] && exit ${up}; [ "$3" = "stack" ] && echo E2EXAMPLE; exit 0`);
     stub("aws", "exit 0");
     const result = spawnSync("bash", [RUN_PULUMI_SH, "update"], {
         encoding: "utf8",
@@ -46,18 +46,20 @@ test("publishes when the ordering check allows it", () => {
     const { status, calls } = runUpdate();
     assert.equal(status, 0);
     assert.match(calls, /pulumi -C infrastructure up --yes/);
+    assert.match(calls, /aws cloudfront create-invalidation --distribution-id E2EXAMPLE/);
 });
 
 test("a superseded automatic deploy succeeds without publishing", () => {
-    const { status, output, calls } = runUpdate({ ordering: 1, supersededOk: "true" });
+    const { status, output, calls } = runUpdate({ ordering: 3, supersededOk: "true" });
     assert.equal(status, 0, output);
     assert.doesNotMatch(calls, /pulumi -C infrastructure up/);
+    assert.doesNotMatch(calls, /create-invalidation/);
     assert.match(output, /newer run already published/);
 });
 
 test("a superseded dispatched deploy still fails", () => {
-    const { status, calls } = runUpdate({ ordering: 1, supersededOk: "false" });
-    assert.equal(status, 1);
+    const { status, calls } = runUpdate({ ordering: 3, supersededOk: "false" });
+    assert.equal(status, 3);
     assert.doesNotMatch(calls, /pulumi -C infrastructure up/);
 });
 
@@ -67,9 +69,16 @@ test("a broken ordering check is not mistaken for a superseded run", () => {
     assert.doesNotMatch(calls, /pulumi -C infrastructure up/);
 });
 
+test("a crashed ordering check is not mistaken for a superseded run", () => {
+    const { status, calls } = runUpdate({ ordering: 1, supersededOk: "true" });
+    assert.equal(status, 1);
+    assert.doesNotMatch(calls, /pulumi -C infrastructure up/);
+});
+
 test("a failed pulumi up still fails the publish", () => {
-    const { status } = runUpdate({ up: 1, supersededOk: "true" });
+    const { status, calls } = runUpdate({ up: 1, supersededOk: "true" });
     assert.equal(status, 70);
+    assert.doesNotMatch(calls, /create-invalidation/);
 });
 
 for (const [file, stack] of [
