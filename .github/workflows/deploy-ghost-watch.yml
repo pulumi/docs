@@ -1,0 +1,86 @@
+name: Deploy ghost watch
+
+# Hourly check of the two deploy workflows for ghost runs (queued with no jobs,
+# which only GitHub Support can clear) and for being disabled or toggled, which
+# is what makes ghosts. Posts to #docs-ops only when it finds something: each
+# problem the hour it appears, then once a day at 15:00 UTC until it's fixed.
+# The checks and the wording live in scripts/deploy-ghost-watch.js.
+
+on:
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch:
+    inputs:
+      digest:
+        description: "Report everything still wrong, not only what's new this hour"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: deploy-ghost-watch
+  cancel-in-progress: false
+
+env:
+  ESC_ACTION_OIDC_AUTH: true
+  ESC_ACTION_OIDC_ORGANIZATION: pulumi
+  ESC_ACTION_OIDC_REQUESTED_TOKEN_TYPE: urn:pulumi:token-type:access_token:organization
+  ESC_ACTION_ENVIRONMENT: github-secrets/pulumi-docs
+  ESC_ACTION_EXPORT_ENVIRONMENT_VARIABLES: false
+
+jobs:
+  watch:
+    # The mirrors keep both deploy workflows disabled on purpose.
+    if: github.repository == 'pulumi/docs'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts
+          sparse-checkout-cone-mode: true
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.x'
+
+      - name: Check the deploy workflows
+        id: check
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DEPLOY_GHOST_WATCH_DIGEST: ${{ github.event_name == 'workflow_dispatch' && inputs.digest }}
+          DEPLOY_GHOST_WATCH_REPORT: ${{ runner.temp }}/deploy-ghost-watch.txt
+        run: |
+          node scripts/deploy-ghost-watch.js
+          if [ -s "$DEPLOY_GHOST_WATCH_REPORT" ]; then
+            {
+              echo "text<<DEPLOY_GHOST_WATCH_EOF"
+              cat "$DEPLOY_GHOST_WATCH_REPORT"
+              echo
+              echo "DEPLOY_GHOST_WATCH_EOF"
+            } >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Fetch secrets from ESC
+        if: steps.check.outputs.text != ''
+        id: esc-secrets
+        uses: pulumi/esc-action@v3
+
+      - name: Post to #docs-ops
+        if: steps.check.outputs.text != ''
+        uses: docker://sholung/action-slack-notify:v2.3.0
+        env:
+          SLACK_CHANNEL: docs-ops
+          SLACK_COLOR: "#D0021B"
+          SLACK_MESSAGE: ${{ steps.check.outputs.text }}
+          SLACK_TITLE: A deploy workflow needs attention
+          SLACK_USERNAME: docsbot
+          SLACK_WEBHOOK: ${{ steps.esc-secrets.outputs.SLACK_WEBHOOK_URL }}
+          SLACK_ICON: https://www.pulumi.com/logos/brand/avatar-on-white.png

@@ -1146,6 +1146,14 @@ Key points:
 - `staging-deploy.sh` refuses to deploy any other PR's branch, so `/deploy-staging` and the auto lane say who holds staging instead of overwriting it,
 - `staging-hold.yml` posts a reminder to `#docs-ops` every day at 15:07 UTC.
 
+**Ghost runs:** if a run of either deploy workflow sits in `queued` with no jobs, it was created while GitHub still saw the workflow as disabled, and it will never start. Three guards cover it:
+
+- `await-in-progress.js` stops waiting on it once it's an hour old,
+- `staging-deploy.sh` checks that the run it dispatched has jobs, and reports a ghost on the PR (exit 4) so the author can dispatch again,
+- `deploy-ghost-watch.yml` names it in `#docs-ops` the hour it appears and in a daily digest at 15:00 UTC until it's gone. It also reports either deploy workflow being disabled or re-enabled.
+
+Nobody can cancel or delete a ghost, so open a GitHub Support ticket with its run id.
+
 `staging-hold.yml` also leaves a one-time comment on every same-repo PR that changes the deploy (the PRs that need staging evidence), pointing its author at the label. Your own PR's staging deploys still work. Remove the label, or merge or close the PR, to release the hold; `staging-hold.yml` then redeploys `master` to testing (a merged PR's own push does that instead). While a hold is on, `post-deployment-health-check.yml` skips the master runs that built nothing. Like the other hold checks, the release fails open: if it can't read the remaining holds, it redeploys `master` anyway. A PR whose deploy was refused during the hold needs `/deploy-staging` again afterward. The logic is in `scripts/review-v3/staging-hold.py`.
 
 #### post-deployment-health-check.yml
@@ -1510,6 +1518,7 @@ All cron expressions are UTC. Eastern times shift by an hour when daylight savin
 | Every 10 min (:07, :17, …) | `staging-status.yml` | Daily |
 | Every 15 min | `scheduled-upstream-sync.yaml` (mirrors only) | Daily |
 | Hourly (:00) | `update-search-index.yml` | Daily |
+| Hourly (:41) | `deploy-ghost-watch.yml` (posts only when it finds something) | Daily |
 | Every 2 h at :23 | `review-label-reconcile.yml` | Daily |
 | Every 2 h at :53 | `review-sla-sweep.yml` (when `REVIEW_V3_SLA=1`) | Daily |
 | Every 6 h at :23 | `warm-build-cache.yml` (mirrors only) | Daily |
@@ -1537,6 +1546,7 @@ Every workflow in `.github/workflows/`, grouped by family.
 | `testing-build-and-deploy.yml` | Ship | Push to master, manual | Testing deploy; staging evidence for infra PRs |
 | `staging-hold.yml` | Ship | PR events, daily | Tells deploy PRs about `staging:hold`; announces and releases holds; daily `#docs-ops` reminder |
 | `post-deployment-health-check.yml` | Ship | After a successful deploy, manual | Live-site smoke checks |
+| `deploy-ghost-watch.yml` | Ship | Hourly, manual | Reports ghost deploy runs and disabled or toggled deploy workflows to `#docs-ops` |
 | `schedule-social.yml` | Ship | After a successful production deploy, manual | Schedule blog social posts |
 | `update-search-index.yml` | Ship | Hourly, manual | Refresh Algolia |
 | `invalidate-marketing-web-cache.yml` | Ship | `repository_dispatch`, manual | Flush `/`, `/dev`, `/community`, `/pricing`, `/up`, `/topics`, `/customers`, `/product`, `/enterprise`, `/pulumi-for-startups`, `/extend-trial`, `/confirmation`, `/gads/infrastructure-as-code`, the `/try/` Google Ads pages, `/subscribe`, `/agent-start`, `/onboard.md`, `/love`, `/releases`, `/whitepapers`, `/state-of-agentic-infrastructure`, `/neo-force`, `/professional-services`, `/about`, `/careers`, `/newsroom`, `/contact`, `/request-a-demo`, `/security`, `/aws`, `/azure`, `/gcp`, `/partners`, `/kubernetes`, `/terraform`, `/automation`, and `/solutions` from CloudFront |

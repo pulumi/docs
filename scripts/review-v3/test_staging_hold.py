@@ -108,7 +108,7 @@ def test_master_pushes_check_the_hold_and_dispatches_do_not():
     assert "!cancelled()" in build["if"] and "needs.hold.outputs.held != 'true'" in build["if"]
 
 
-def _run_deploy(tmp_path, hold_exit):
+def _run_deploy(tmp_path, hold_exit, jobs="2"):
     """Run staging-deploy.sh with stub python3 and gh; return (exit, output, gh calls)."""
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
@@ -120,7 +120,8 @@ def _run_deploy(tmp_path, hold_exit):
     (bin_dir / "gh").write_text(
         "#!/bin/bash\n"
         f'echo "$*" >> "{calls}"\n'
-        'case "$1 $2" in "run list") echo 12345 ;; esac\n')
+        'case "$1 $2" in "run list") echo 12345 ;; esac\n'
+        f'case "$1" in api) echo "{jobs}" ;; esac\n')
     for stub in bin_dir.iterdir():
         stub.chmod(0o755)
     (bin_dir / "sleep").write_text("#!/bin/bash\n")
@@ -152,6 +153,25 @@ def test_staging_deploy_warns_and_dispatches_when_the_check_breaks(tmp_path):
     assert code == 0, out
     assert "hold check failed" in out
     assert "workflow run testing-build-and-deploy.yml" in gh_calls
+
+
+def test_staging_deploy_fails_on_a_dispatched_run_with_no_jobs(tmp_path):
+    code, out, gh_calls = _run_deploy(tmp_path, hold_exit=0, jobs="0")
+    assert code == 4
+    assert "has no jobs, so it will never start" in out
+    assert "actions/runs/12345/jobs" in gh_calls
+
+
+def test_staging_deploy_passes_when_the_job_lookup_fails(tmp_path):
+    code, out, _ = _run_deploy(tmp_path, hold_exit=0, jobs="")
+    assert code == 0, out
+
+
+def test_callers_report_a_run_with_no_jobs():
+    marker = "has no jobs, so it will never start"
+    assert marker in (HERE / "staging-deploy.sh").read_text()
+    for name in ("staging-deploy-auto.yml", "staging-deploy-command.yml"):
+        assert marker in (WORKFLOWS / name).read_text(), name
 
 
 def test_head_ref_is_passed_as_one_word():
