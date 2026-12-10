@@ -1257,7 +1257,7 @@ To reproduce a failure locally: `ONLY_TEST="program-name" ./scripts/programs/tes
 | Workflow | Runs when a PR touches | What it does |
 |----------|------------------------|--------------|
 | `review-pipeline-tests.yml` | `scripts/content-review/`, `scripts/blog-review/`, `scripts/review-v3/`, `.claude/commands/docs-review/scripts/`, `.github/review-routing.yml`, and a few related paths | `make test-review-pipeline` |
-| `support-form-tests.yml` | `infrastructure/**` (except `versioned-docs/`), the support form TypeScript and page | Compiles and runs the support form, pricing API, and infrastructure test suites |
+| `support-form-tests.yml` | `infrastructure/**` (except `versioned-docs/`), the theme's TypeScript test suites | Compiles and runs the support API, theme client, pricing API, and infrastructure test suites |
 | `versioned-docs-check.yml` | `infrastructure/versioned-docs/**` | Typechecks the versioned-docs Pulumi program |
 
 If you add a script to a review pipeline outside the paths above, add its path to `review-pipeline-tests.yml`.
