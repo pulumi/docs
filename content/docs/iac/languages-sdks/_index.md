@@ -44,7 +44,7 @@ sections:
   - label: Pulumi YAML
     icon: icon-32-32 yaml-color-32-32
     link: /docs/iac/languages-sdks/yaml/
-  - label: Pulumi HCL
+  - label: HCL
     icon: icon-32-32 hcl-color-32-32
     link: /docs/iac/languages-sdks/hcl/
 - type: flat
