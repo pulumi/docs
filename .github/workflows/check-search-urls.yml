@@ -1,4 +1,6 @@
-permissions: write-all # Equivalent to default permissions + id-token: write
+permissions:
+  contents: read
+  id-token: write # ESC fetches secrets over OIDC
 name: "Scheduled jobs: Check search URLs"
 on:
   # Schedule disabled due to rate limiting issues - see https://github.com/pulumi/docs/issues/17245

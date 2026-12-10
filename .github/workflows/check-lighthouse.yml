@@ -1,4 +1,6 @@
-permissions: write-all # Equivalent to default permissions + id-token: write
+permissions:
+  contents: read
+  id-token: write # ESC fetches secrets over OIDC
 name: "Scheduled jobs: Lighthouse CI"
 on:
   schedule:
