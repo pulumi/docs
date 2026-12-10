@@ -51,7 +51,7 @@ Server=tcp:<YourServerName>.database.windows.net;initial catalog=<YourDatabaseNa
 
 In the following example, you provide the name of the server and the name of the database as arguments to `all()`. Those arguments are made available to the {{< pulumi-apply >}} function and subsequently used to create the database connection string:
 
-{{< chooser language "typescript,python,go,csharp,java,yaml" >}}
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
 
 {{% choosable language typescript %}}
 
@@ -151,6 +151,18 @@ variables:
 
 {{% /choosable %}}
 
+{{% choosable language hcl %}}
+
+HCL doesn't have the `Apply` or `All` functions either. Reference the resources' attributes directly in an expression, and Pulumi resolves them once they're known.
+
+```hcl
+locals {
+  connection_string = "Server=tcp:${azurerm_mssql_server.sql_server.name}.database.windows.net;initial catalog=${azurerm_mssql_database.database.name};"
+}
+```
+
+{{% /choosable %}}
+
 {{< /chooser >}}
 
 The `all` function works by returning an output that represents the combination of multiple outputs. Based on the example output values provided above, the final value of the generated connection string will resemble the following:
@@ -176,7 +188,7 @@ In addition to strings, the `all` function can also be used to create new data s
 
 Using the same example server and database resources and their corresponding output values, you can see this demonstrated in the example below:
 
-{{< chooser language "typescript,python,go,csharp,java,yaml" >}}
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
 
 {{% choosable language typescript %}}
 
@@ -308,6 +320,27 @@ variables:
   connectionDetails2:
     - ${sqlServer.ipAddress}
     - ${database.port}
+```
+
+{{% /choosable %}}
+
+{{% choosable language hcl %}}
+
+HCL doesn't have the `Apply` or `All` functions. Build the map or list directly from the resources' attributes.
+
+```hcl
+locals {
+  # An example of creating a map
+  connection_details = {
+    server_name   = azurerm_mssql_server.sql_server.name
+    database_name = azurerm_mssql_database.database.name
+  }
+  # An example of creating a list
+  connection_details_2 = [
+    azurerm_mssql_server.sql_server.name,
+    azurerm_mssql_database.database.name,
+  ]
+}
 ```
 
 {{% /choosable %}}

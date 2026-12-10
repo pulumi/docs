@@ -32,7 +32,7 @@ The following example defines a `MyVpcComponent` component resource that creates
 
 First, define the component resource:
 
-{{< chooser language "typescript,python,go,csharp,java,yaml" >}}
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
 
 {{% choosable language typescript %}}
 
@@ -174,12 +174,19 @@ public class MyVpcComponent extends ComponentResource {
 ```
 
 {{% /choosable %}}
+{{% choosable language hcl %}}
+
+```hcl
+# Pulumi HCL does not support transformations
+```
+
+{{% /choosable %}}
 
 {{< /chooser >}}
 
 With the component defined, the following transformation finds all VPC and Subnet resources inside the component's child hierarchy and adds an option to ignore any changes for tags properties (perhaps because we manage all VPC and Subnet tags outside of Pulumi):
 
-{{< chooser language "typescript,python,go,csharp,java,yaml" >}}
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
 
 {{% choosable language typescript %}}
 
@@ -289,6 +296,13 @@ var vpc = new MyVpcComponent("vpc",
 ```
 
 {{% /choosable %}}
+{{% choosable language hcl %}}
+
+```hcl
+# Pulumi HCL does not support transformations
+```
+
+{{% /choosable %}}
 
 {{< /chooser >}}
 
@@ -296,7 +310,7 @@ var vpc = new MyVpcComponent("vpc",
 
 Transformations can also be applied in bulk to many or all resources in a stack by using stack transformations, which are applied to the root stack resource and as a result inherited by all other resources in the stack. This applies only to resources that are registered after the stack transformation is registered. Resources in the stack that have already been registered will not get the stack transformation applied to them. For full coverage, register the stack transformation at the start of your program, before declaring any resources.
 
-{{< chooser language "typescript,python,go,csharp,java,yaml" >}}
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
 
 {{% choosable language typescript %}}
 
@@ -412,6 +426,13 @@ Pulumi.withOptions(stackOptions).run(ctx -> {
 
 ```yaml
 # Pulumi YAML does not support transformations
+```
+
+{{% /choosable %}}
+{{% choosable language hcl %}}
+
+```hcl
+# Pulumi HCL does not support transformations
 ```
 
 {{% /choosable %}}

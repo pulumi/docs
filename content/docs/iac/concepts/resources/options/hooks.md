@@ -49,7 +49,7 @@ Before Pulumi v3.238.0, after hooks that returned an error logged a warning and 
 
 ## Health checking example
 
-{{< chooser language "typescript,python,go,csharp,java,yaml" >}}
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
 
 {{% choosable language typescript %}}
 
@@ -499,6 +499,13 @@ nohup python3 -m http.server 80 &";
 ```
 
 {{% /choosable %}}
+{{% choosable language hcl %}}
+
+```hcl
+# Pulumi HCL does not support resource hooks
+```
+
+{{% /choosable %}}
 
 {{< /chooser >}}
 
@@ -508,7 +515,7 @@ By default, when any hook (before or after) returns an error, the Pulumi deploym
 
 If a hook failure should not be treated as fatal — for example, a best-effort notification or audit step — set the `ignoreErrors` option when constructing the hook. Errors from that hook are logged as warnings and the deployment continues.
 
-{{< chooser language "typescript,python,go,csharp,java,yaml" >}}
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
 
 {{% choosable language typescript %}}
 
@@ -611,6 +618,13 @@ var notifyHook = new ResourceHook(
 ```
 
 {{% /choosable %}}
+{{% choosable language hcl %}}
+
+```hcl
+# Pulumi HCL does not support resource hooks
+```
+
+{{% /choosable %}}
 
 {{< /chooser >}}
 
@@ -636,7 +650,7 @@ Like the other resource hooks, which run before and after certain operations, yo
 
 As well as the standard hook information and the name of the failing operation, error hooks also receive a list of errors encountered during previous runs (starting with the most recent). In other words, if a resource has failed three times, the hook receives three errors. The hook must then reply with a flag that determines whether to retry the operation, or whether to let the failure cascade and exit the program. Retries are capped: an operation can be retried at most 100 times, after which the deployment fails as normal.
 
-{{< chooser language "typescript,python,go,csharp,java,yaml" >}}
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
 
 {{% choosable language typescript %}}
 
@@ -801,6 +815,13 @@ class ErrorHookStack : Stack
 
 ```yaml
 # Pulumi YAML does not support resource hooks
+```
+
+{{% /choosable %}}
+{{% choosable language hcl %}}
+
+```hcl
+# Pulumi HCL does not support resource hooks
 ```
 
 {{% /choosable %}}

@@ -102,7 +102,7 @@ resources:
 In Pulumi HCL, a resource's Pulumi name is its HCL label, so renaming the label is what changes the URN. Name the old label in an alias entry:
 
 ```hcl
-resource "database" "primary_db" {
+resource "aws_db_instance" "primary_db" {
   # ...
 
   pulumi {
@@ -114,13 +114,13 @@ resource "database" "primary_db" {
 Terraform's `moved` block does the same job and reads more naturally for a straight rename. It lowers onto the same `aliases` option:
 
 ```hcl
-resource "database" "primary_db" {
+resource "aws_db_instance" "primary_db" {
   # ...
 }
 
 moved {
-  from = database.old_db
-  to   = database.primary_db
+  from = aws_db_instance.old_db
+  to   = aws_db_instance.primary_db
 }
 ```
 
@@ -571,7 +571,7 @@ resources:
 {{% choosable language hcl %}}
 
 ```hcl
-resource "database" "primary_db" {
+resource "aws_db_instance" "primary_db" {
   # ...
 
   pulumi {

@@ -24,7 +24,7 @@ Each transform is a callback that the Pulumi engine invokes. It receives the res
 
 This example looks for all VPC and Subnet resources in a component's child hierarchy and adds an option to ignore any changes to their `tags` property (for example, because you manage all VPC and Subnet tags outside of Pulumi):
 
-{{< chooser language "typescript,python,go,csharp,java,yaml" >}}
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
 
 {{% choosable language typescript %}}
 
@@ -113,6 +113,13 @@ The Java SDK does not yet have the `transforms` option. Use the `resourceTransfo
 ```
 
 {{% /choosable %}}
+{{% choosable language hcl %}}
+
+```hcl
+# Pulumi HCL does not support transforms
+```
+
+{{% /choosable %}}
 
 {{< /chooser >}}
 
@@ -120,7 +127,7 @@ The Java SDK does not yet have the `transforms` option. Use the `resourceTransfo
 
 To apply a transform in bulk to many or all resources in a stack, use a stack transform. A stack transform applies to all future resources constructed in the stack.
 
-{{< chooser language "typescript,python,go,csharp,java,yaml" >}}
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
 
 {{% choosable language typescript %}}
 
@@ -248,6 +255,13 @@ The Java SDK does not yet have stack-level `transforms`. Use the `resourceTransf
 
 ```yaml
 # Pulumi YAML does not support transforms
+```
+
+{{% /choosable %}}
+{{% choosable language hcl %}}
+
+```hcl
+# Pulumi HCL does not support transforms
 ```
 
 {{% /choosable %}}
