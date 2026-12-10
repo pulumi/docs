@@ -798,8 +798,6 @@ variable "ami_name_filter" {
   sensitive = true
 }
 
-# A data block accepts variables and other resources' attributes directly.
-# There is no distinction between the direct and output forms.
 data "aws_ami" "latest" {
   owners      = ["amazon"]
   most_recent = true
