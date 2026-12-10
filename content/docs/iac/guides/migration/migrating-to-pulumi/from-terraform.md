@@ -14,7 +14,7 @@ aliases:
 - /docs/iac/adopting-pulumi/migrating-to-pulumi/from-terraform/
 ---
 
-If your infrastructure was provisioned with Terraform or the CDK for Terraform (CDKTF), there are several options that will help you adopt Pulumi. Not every option involves converting code: you can put your Terraform state under Pulumi Cloud's management, or run your existing HCL on the Pulumi engine as a [Pulumi HCL](/docs/iac/languages-sdks/hcl/) program, without rewriting anything.
+If your infrastructure was provisioned with Terraform or the CDK for Terraform (CDKTF), there are several options that will help you adopt Pulumi. Not every option involves converting code: you can put your Terraform state under Pulumi Cloud's management, or run your existing [HCL](/docs/iac/languages-sdks/hcl/) on the Pulumi engine, without rewriting anything.
 
 **Keep your Terraform code:**
 
@@ -36,7 +36,7 @@ Converting is not a prerequisite for getting value from Pulumi. Two options let 
 
 ### Keep writing HCL {#keep-your-code-in-hcl}
 
-[Pulumi HCL](/docs/iac/languages-sdks/hcl/) is one of Pulumi's languages. A project is a `Pulumi.yaml` with `runtime: hcl` alongside ordinary `.tf` files, so an existing HCL codebase runs on the Pulumi engine unchanged. `module` blocks [work as they do in Terraform](/docs/iac/languages-sdks/hcl/hcl-language-reference/#modules), and you can package reusable configuration as [HCL components](/docs/iac/languages-sdks/hcl/hcl-component-reference/). You can stay in HCL for as long as it suits your team, or convert part or all of the code to another Pulumi language later with [`pulumi convert`](#converting-terraform-hcl-to-pulumi).
+[HCL](/docs/iac/languages-sdks/hcl/) is one of Pulumi's languages. A project is a `Pulumi.yaml` with `runtime: hcl` alongside ordinary `.tf` files, so an existing HCL codebase runs on the Pulumi engine unchanged. `module` blocks [work as they do in Terraform](/docs/iac/languages-sdks/hcl/hcl-language-reference/#modules), and you can package reusable configuration as [HCL components](/docs/iac/languages-sdks/hcl/hcl-component-reference/). You can stay in HCL for as long as it suits your team, or convert part or all of the code to another Pulumi language later with [`pulumi convert`](#converting-terraform-hcl-to-pulumi).
 
 Pulumi does not reuse a Terraform state file in place -- state lives in whichever backend `pulumi login` points at -- so bring your existing resources across with:
 
@@ -247,7 +247,7 @@ pulumi convert --from terraform --language csharp
 {{% /choosable %}}
 {{% choosable language hcl %}}
 
-Pulumi HCL runs your `.tf` files without conversion. Add a `Pulumi.yaml` with `runtime: hcl` to the folder, then run `pulumi install` and `pulumi up`. See [Keep writing HCL](#keep-your-code-in-hcl).
+Pulumi runs your `.tf` files without conversion. Add a `Pulumi.yaml` with `runtime: hcl` to the folder, then run `pulumi install` and `pulumi up`. See [Keep writing HCL](#keep-your-code-in-hcl).
 
 {{% /choosable %}}
 {{< /chooser >}}
@@ -299,7 +299,7 @@ To help make migration from Terraform and CDKTF more approachable, we've prepare
 
 ### Using Terraform modules directly
 
-Pulumi allows you to use existing Terraform modules directly in your Pulumi programs without converting or rewriting them. In [Pulumi HCL](/docs/iac/languages-sdks/hcl/), a `module` block works the way it does in Terraform, with no extra setup; see [Modules](/docs/iac/languages-sdks/hcl/hcl-language-reference/#modules). The steps below are for programs in the other Pulumi languages. This feature is particularly useful for:
+Pulumi allows you to use existing Terraform modules directly in your Pulumi programs without converting or rewriting them. In [HCL](/docs/iac/languages-sdks/hcl/), a `module` block works the way it does in Terraform, with no extra setup; see [Modules](/docs/iac/languages-sdks/hcl/hcl-language-reference/#modules). The steps below are for programs in the other Pulumi languages. This feature is particularly useful for:
 
 * Organizations with significant investment in custom Terraform modules
 * Teams that want to leverage the vast ecosystem of modules in the Terraform Registry
@@ -444,7 +444,7 @@ class MyStack : Stack
 
 {{% choosable language hcl %}}
 
-In Pulumi HCL, skip `pulumi package add` and use a `module` block as you would in Terraform:
+In HCL, skip `pulumi package add` and use a `module` block as you would in Terraform:
 
 ```hcl
 module "vpc" {

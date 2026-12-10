@@ -1179,7 +1179,7 @@ outputs:
 
 {{% choosable language "hcl" %}}
 
-Pulumi HCL doesn't need a conversion step: the original `.tf` files run as they are. Add a `Pulumi.yaml` with `runtime: hcl` next to them, then run `pulumi install` and `pulumi up`. See [Pulumi HCL](/docs/iac/languages-sdks/hcl/).
+HCL doesn't need a conversion step: the original `.tf` files run as they are. Add a `Pulumi.yaml` with `runtime: hcl` next to them, then run `pulumi install` and `pulumi up`. See the [HCL docs](/docs/iac/languages-sdks/hcl/).
 
 {{% /choosable %}}
 

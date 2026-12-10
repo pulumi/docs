@@ -17,13 +17,13 @@ aliases:
   - /docs/iac/get-started/terraform/next-steps/
 ---
 
-Pulumi works alongside your existing Terraform and OpenTofu investment. You don't have to migrate everything at once, or at all: Pulumi Cloud can manage your Terraform state and runs, your existing `.tf` files can run on the Pulumi engine as [Pulumi HCL](/docs/iac/languages-sdks/hcl/) programs, Pulumi programs can use Terraform providers, modules, and state directly, and you can convert HCL to another Pulumi language when and where it makes sense.
+Pulumi works alongside your existing Terraform and OpenTofu investment. You don't have to migrate everything at once, or at all: Pulumi Cloud can manage your Terraform state and runs, your existing `.tf` files can run on the Pulumi engine as [HCL](/docs/iac/languages-sdks/hcl/) programs, Pulumi programs can use Terraform providers, modules, and state directly, and you can convert HCL to another Pulumi language when and where it makes sense.
 
 This page links to every Pulumi capability for Terraform and OpenTofu users. If you're new to Pulumi, start by [installing Pulumi](/docs/install/) and following the [get-started guide](/up/).
 
 ## Keep writing HCL on Pulumi
 
-Pulumi HCL is one of Pulumi's languages. Your `.tf` files already are a Pulumi program: add a `Pulumi.yaml` with `runtime: hcl` next to them, then install the providers and deploy.
+HCL is one of Pulumi's languages. Your `.tf` files already are a Pulumi program: add a `Pulumi.yaml` with `runtime: hcl` next to them, then install the providers and deploy.
 
 ```yaml
 name: my-project
@@ -35,7 +35,7 @@ $ pulumi install
 $ pulumi up
 ```
 
-- [Pulumi HCL](/docs/iac/languages-sdks/hcl/): set up a project and see how providers resolve, including native Pulumi packages from the `pulumi/` namespace.
+- [HCL](/docs/iac/languages-sdks/hcl/): set up a project and see how providers resolve, including native Pulumi packages from the `pulumi/` namespace.
 - [Modules](/docs/iac/languages-sdks/hcl/hcl-language-reference/#modules): `module` blocks work as they do in Terraform, from local paths, Git, or the Terraform Registry.
 - [HCL components](/docs/iac/languages-sdks/hcl/hcl-component-reference/): package reusable HCL as Pulumi components that programs in any Pulumi language can consume.
 - [Bring existing resources across](/docs/iac/guides/migration/migrating-to-pulumi/from-terraform/#keep-your-code-in-hcl): import a Terraform or OpenTofu state file with `pulumi import --from hcl`.
@@ -43,7 +43,7 @@ $ pulumi up
 
 ## Terraform and Pulumi side by side
 
-Here's a Terraform configuration that looks up the latest Ubuntu AMI. Under Pulumi HCL it runs as written:
+Here's a Terraform configuration that looks up the latest Ubuntu AMI. On Pulumi it runs as written:
 
 ```hcl
 data "aws_ami" "ubuntu" {

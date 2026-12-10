@@ -20,7 +20,7 @@ aliases:
 This guide will walk you through the process of using existing Terraform modules directly in your Pulumi programs, allowing you to leverage the vast Terraform module ecosystem.
 
 {{< notes type="tip" >}}
-If you write your Pulumi program in [Pulumi HCL](/docs/iac/languages-sdks/hcl/), you don't need any of the setup below: a `module` block works the way it does in Terraform, from a local path, Git, or the Terraform Registry. See [Modules](/docs/iac/languages-sdks/hcl/hcl-language-reference/#modules) in the Pulumi HCL reference, and the HCL tab in the [example](#example-aws-s3-bucket-module) below. The rest of this guide covers Pulumi's other languages.
+If you write your Pulumi program in [HCL](/docs/iac/languages-sdks/hcl/), you don't need any of the setup below: a `module` block works the way it does in Terraform, from a local path, Git, or the Terraform Registry. See [Modules](/docs/iac/languages-sdks/hcl/hcl-language-reference/#modules) in the HCL language reference, and the HCL tab in the [example](#example-aws-s3-bucket-module) below. The rest of this guide covers Pulumi's other languages.
 {{< /notes >}}
 
 {{< notes type="info" >}}
@@ -338,7 +338,7 @@ packages:
 
 {{% choosable language hcl %}}
 
-In Pulumi HCL, skip `pulumi package add`. Use a `module` block as you would in Terraform, and Pulumi fetches the module when the program runs:
+In HCL, skip `pulumi package add`. Use a `module` block as you would in Terraform, and Pulumi fetches the module when the program runs:
 
 **Example:** `main.tf`
 
@@ -527,7 +527,7 @@ outputs:
 
 ## Compare with Terraform
 
-The same functionality in Terraform would look like the following. The same block also runs unchanged as a [Pulumi HCL](/docs/iac/languages-sdks/hcl/) program:
+The same functionality in Terraform would look like the following. The same block also runs unchanged as an [HCL](/docs/iac/languages-sdks/hcl/) program:
 
 ```hcl
 # Terraform equivalent
