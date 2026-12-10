@@ -33,8 +33,6 @@ Many of Pulumi's most popular providers are derived from the same open-source Te
 
 CDK for Terraform (CDKTF), also called Terraform CDK, was a HashiCorp project, released in 2020 and [deprecated in December 2025](/blog/cdktf-is-deprecated-whats-next-for-your-team/), that let you define infrastructure in TypeScript, Python, Go, C#, and Java. CDKTF was a [transpiler](https://en.wikipedia.org/wiki/Source-to-source_compiler) (a.k.a. source-to-source compiler): `cdktf synth` produced Terraform JSON, which was then deployed by the Terraform CLI against the open-source Terraform provider ecosystem. The [GitHub repository](https://github.com/hashicorp/terraform-cdk) is archived and no longer receives updates.
 
-[CDK Terrain](https://cdktn.io/) (CDKTN) is a community fork of CDKTF under the Open Construct Foundation. It keeps the CDKTF programming model and deploys through Terraform or OpenTofu, and it's published as separate packages (`cdktn` and `cdktn-cli`). The comparison on this page describes CDKTF as HashiCorp last released it. <!-- verified: 2026-11 -->
-
 ## Detailed comparison
 
 | Feature | Pulumi | CDKTF |
@@ -96,7 +94,6 @@ The [Automation API](/docs/iac/concepts/automation-api/) lets a host application
 **Choose CDKTF when** you:
 
 1. Have an existing, working CDKTF deployment and aren't yet ready to migrate. HashiCorp's CDKTF no longer receives compatibility updates for new versions of Terraform or its providers.
-1. Want to keep your CDKTF constructs, synthesis step, and Terraform state with few code changes. In this case, consider the maintained fork, [CDK Terrain](https://cdktn.io/docs/release/upgrade-guide-v0-22), which its maintainers describe as [designed to be a drop-in replacement](https://github.com/open-constructs/cdk-terrain/blob/main/FAQ.md).
 
 ## Adoption: coexistence, conversion, and import
 
@@ -155,16 +152,11 @@ Yes. HashiCorp [deprecated CDKTF](https://developer.hashicorp.com/terraform/cdkt
 
 Yes, at your own risk. The code stays available under the Mozilla Public License 2.0, so existing projects still synthesize and deploy. HashiCorp doesn't update CDKTF for new versions of Terraform or its providers.
 
-### Is there a maintained fork of CDKTF?
-
-Yes. [CDK Terrain](https://cdktn.io/) (CDKTN) is a community fork under the Open Construct Foundation. It supports TypeScript, Python, Go, Java, and C#, and works with Terraform and OpenTofu. Moving a project to it means changing package names and imports; `cdktf.json` and your Terraform state stay the same. See the [CDK Terrain migration guide](https://cdktn.io/docs/release/upgrade-guide-v0-22). <!-- verified: 2026-11 -->
-
 ### What are the alternatives to CDKTF?
 
 The main options for an existing CDKTF project are:
 
 - **Terraform with HCL.** HashiCorp recommends this path for projects that don't also use AWS CDK. `cdktf synth --hcl` generates the `.tf` files, which you then review and manage with the Terraform CLI. OpenTofu also runs HCL.
-- **CDK Terrain.** The community fork keeps your constructs, your language, and your state.
 - **AWS CDK.** HashiCorp suggests it for infrastructure that's already tightly integrated with AWS CDK. It deploys through CloudFormation, which doesn't read Terraform state. See [Pulumi vs. AWS CDK](/docs/iac/comparisons/aws-cdk/).
 - **Pulumi.** Pulumi covers the same primary use case, defining infrastructure in TypeScript, Python, Go, .NET, or Java, without a synthesis step, and supports the Terraform providers and modules that CDKTF relied on. It also runs [HCL](/docs/iac/languages-sdks/hcl/). See [Migrating from Terraform or CDKTF to Pulumi](/docs/iac/guides/migration/migrating-to-pulumi/from-terraform/).
 

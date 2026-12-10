@@ -3,7 +3,7 @@ title: "CDKTF is deprecated: What's next for your team?"
 date: 2025-12-18T10:00:00-08:00
 updated: 2026-12-01
 draft: false
-meta_desc: "CDKTF was deprecated on December 10, 2025. Compare the CDKTF alternatives (HCL, CDK Terrain, AWS CDK, and Pulumi) and see how to migrate to Pulumi."
+meta_desc: "CDKTF was deprecated on December 10, 2025. Compare the CDKTF alternatives (HCL, AWS CDK, and Pulumi) and see how to migrate to Pulumi."
 authors:
   - adam-gordon-bell
   - christian-nunciato
@@ -22,14 +22,13 @@ It's an unfortunate situation to suddenly find yourself in as a user of CDKTF, b
 
 ## What are the alternatives to CDKTF?
 
-Teams migrating away from CDKTF generally have four options:
+Teams migrating away from CDKTF generally have three options:
 
 | Option | Language | Deploys through | Existing Terraform state |
 | --- | --- | --- | --- |
 | [HCL](#option-1-fall-back-to-hcl) | HCL | Terraform or OpenTofu | Keep it |
-| [CDK Terrain](#option-2-move-to-cdk-terrain) | TypeScript, Python, Go, Java, C# | Terraform or OpenTofu | Keep it |
-| [AWS CDK](#option-3-migrate-to-aws-cdk) | TypeScript, JavaScript, Python, Java, C#, Go | AWS CloudFormation | Not used by CloudFormation |
-| [Pulumi](#option-4-migrate-to-pulumi) | TypeScript, JavaScript, Python, Go, .NET, Java, YAML, HCL | Pulumi | Import it, or reference its outputs |
+| [AWS CDK](#option-2-migrate-to-aws-cdk) | TypeScript, JavaScript, Python, Java, C#, Go | AWS CloudFormation | Not used by CloudFormation |
+| [Pulumi](#option-3-migrate-to-pulumi) | TypeScript, JavaScript, Python, Go, .NET, Java, YAML, HCL | Pulumi | Import it, or reference its outputs |
 
 ### Option 1: Fall back to HCL
 
@@ -41,19 +40,7 @@ cdktf synth --hcl
 
 Of course, if you're using CDKTF, you probably chose it specifically to avoid HCL. So while possible, this probably isn't the choice most teams would make unless they had to.
 
-### Option 2: Move to CDK Terrain
-
-Since this post was first published, a community fork of CDKTF has appeared. [CDK Terrain](https://cdktn.io/) (CDKTN) is developed under the Open Construct Foundation, carries the same MPL 2.0 license, and is [designed as a drop-in replacement](https://github.com/open-constructs/cdk-terrain/blob/main/FAQ.md) for CDKTF. You install its CLI, change package names and imports, and run `cdktn` in place of `cdktf`:
-
-```bash
-npm install -g cdktn-cli
-```
-
-Your `cdktf.json` file and Terraform state stay the same, and you can deploy with Terraform or OpenTofu. The [migration guide](https://cdktn.io/docs/release/upgrade-guide-v0-22) covers each language, and explains when to use prebuilt provider packages and when to generate provider bindings yourself.
-
-Moving to CDK Terrain keeps your constructs and application structure. It's a good fit if CDKTF works well for you and you're comfortable relying on a community-maintained project. Before you commit, check its [release history](https://github.com/open-constructs/cdk-terrain/releases) and whether the providers you use have CDKTN packages.
-
-### Option 3: Migrate to AWS CDK
+### Option 2: Migrate to AWS CDK
 
 If your team is all-in on AWS, another option would be to migrate to AWS CDK. It's widely used, officially supported, the programming model is similar to CDKTF's, and both CDK and CDKTF transpile to an intermediate format (CloudFormation YAML and Terraform JSON, respectively) that gets passed on to their underlying tools for deployment.
 
@@ -87,7 +74,7 @@ Notice how different these APIs are — and this is just one simple resource wi
 
 Despite their surface similarities, CDKTF and AWS CDK have little in common. Migration would essentially mean a ground-up rewrite that'd also leave you without the multi-cloud support you already have with CDKTF. For most teams, that makes this option a practical non-starter.
 
-### Option 4: Migrate to Pulumi
+### Option 3: Migrate to Pulumi
 
 This is where we should acknowledge our obvious bias — but we genuinely believe that for most users of CDKTF, Pulumi really is the simplest and most broadly compatible alternative.
 
