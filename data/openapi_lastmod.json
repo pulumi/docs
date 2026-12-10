@@ -76,8 +76,8 @@
       "lastmod": "2026-12-08"
     },
     "Environments": {
-      "hash": "7545d4be751e9c109da90fc3872628a3ce2247e3768e66cd0f44a6211c6931bd",
-      "lastmod": "2026-09-15"
+      "hash": "286bd57475f1a59624fe2283b559c7b042ca1e2b989235b4f5a30e021aa0904f",
+      "lastmod": "2026-12-10"
     },
     "InsightsAccounts": {
       "hash": "27c6c153803a6c3ed03674a2258d35340b3809062eb3e2dd72fe5061e45454b9",
@@ -104,8 +104,8 @@
       "lastmod": "2026-05-13"
     },
     "Organizations": {
-      "hash": "b972f888032cf99658dd1bf8341d48449d74d4bc44678b7fd4fba055788afe65",
-      "lastmod": "2026-11-25"
+      "hash": "70da922209cff4f30a72813b934b431cdc2b99a7ac39fb744d5d657346c7d577",
+      "lastmod": "2026-12-10"
     },
     "PolicyExceptions": {
       "hash": "5ce73f348709f8f9dc0b32abe06800605be01711fcc7beb5f45f9d6f1c708e69",
@@ -1787,8 +1787,12 @@
       "hash": "6c31a8ef5ac2e7e2a2d9402324cbef48f576fefa759a8dfa810681721eb6c843",
       "lastmod": "2026-09-15"
     },
+    "EnvironmentSecretRotationSettings": {
+      "hash": "ed40ed59272cc4c102246bd377d8017bc22124cb48aeab0ae15411550d92e391"
+    },
     "EnvironmentSettings": {
-      "hash": "27c0ca79dad6c677f94ad169cecbd07c0a4661b22b397c958af60de01282e278"
+      "hash": "849e2cf57213348a1484df43522ad1a72537a64b787a544f7c67042651fdbc12",
+      "lastmod": "2026-12-10"
     },
     "EnvironmentStackReferrer": {
       "hash": "79f8dac72b69b496ebbf1c1b1a20c399da35f1d79951c3495c8999e9f28e2d31",
@@ -2738,9 +2742,12 @@
       "hash": "887470e5fe78b777c3f2c8e000a7fbe640f1248b9d95cfcdaea1bc437dcb93c3",
       "lastmod": "2026-05-13"
     },
+    "PatchEnvironmentSecretRotationSettingsRequest": {
+      "hash": "9c06da84b82154b948bff969ad28a734f577ec273ea8aa99d4689f3bb984163b"
+    },
     "PatchEnvironmentSettingsRequest": {
-      "hash": "1278be214b1502b1ead7d049d3beb4abf4f6352a8f4a73f539cc11b961a1ef89",
-      "lastmod": "2026-09-15"
+      "hash": "38d2acc2ea8996072c154e4fe0fdbb2dac5a21207d214b84a196ab94abc82781",
+      "lastmod": "2026-12-10"
     },
     "PatchOrgAgentPoolResponse": {
       "hash": "6bc651abf13f848ec2fbb513cfec475a22321a8d5a60309ebebb1baf2a40eb50"
@@ -3154,8 +3161,11 @@
       "lastmod": "2026-09-15"
     },
     "SecretRotationEvent": {
-      "hash": "5ea7e75a738096384b05cfb3faadcd3f9e8d5997a75df88e7e845df3a56b3054",
-      "lastmod": "2026-09-15"
+      "hash": "8d6609ad405ac416f529ae6869a2981553555177e31dea293e9f9a876d2261bc",
+      "lastmod": "2026-12-10"
+    },
+    "SecretRotationTrigger": {
+      "hash": "d52331dcf6b8dfd0d802fcdf0be65fd4816b2a962f6f989224a4194513faf30e"
     },
     "SecretValue": {
       "hash": "ba64f8077bcb77bbc69c8f8e756b7545193cda722967cec558c30495a5efc169",
@@ -3176,6 +3186,9 @@
     "ServiceMember": {
       "hash": "520e484b5faa2cbe78c5c744700f3db66ada85406bcdd2cfe53b8c0b7d9afec3",
       "lastmod": "2026-11-10"
+    },
+    "ServicePrincipalRequest": {
+      "hash": "c2de14f22fd5cac9f82301d816547babc80d53c46b5074d2ea4728b068232278"
     },
     "ServiceProperty": {
       "hash": "e3d3a29077de30b7b390904d5fe4d0261c668c886c5a99baab04bfe32749246b",
@@ -3264,6 +3277,9 @@
     "StackUsage": {
       "hash": "d1134fa82b3706aedd950ca26637ac735b50b59190ad546e0148245883c70e4a",
       "lastmod": "2026-09-15"
+    },
+    "StartOrganizationTrialResponse": {
+      "hash": "574b780edb5f02bb0791dda88a2dba0f4a2e158b4e8a6047422176d79465194c"
     },
     "StartPackagePublishRequest": {
       "hash": "d607ed165013d62f03a33245efa5e3baf5416f43724f6d8b6a9d92cf8055b984",
