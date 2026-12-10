@@ -1,5 +1,5 @@
 ---
-title_tag: "Pulumi HCL | Languages & SDKs"
+title_tag: "HCL | Languages & SDKs"
 meta_desc: Write Pulumi programs in HCL, including the .tf files, modules, and .tfvars you already have, with Pulumi state, secrets, policies, and components.
 title: HCL
 h1: Pulumi & HCL
@@ -17,7 +17,7 @@ aliases:
 - /docs/languages-sdks/hcl/
 ---
 
-Pulumi supports writing your infrastructure as code in HCL. Pulumi HCL is a language plugin that runs programs written in [Terraform](https://developer.hashicorp.com/terraform)'s HCL syntax on the Pulumi engine:
+Pulumi supports writing your infrastructure as code in HCL. Pulumi's HCL support is a language plugin that runs programs written in [Terraform](https://developer.hashicorp.com/terraform)'s HCL syntax on the Pulumi engine:
 
 - **No rewrite**: existing `.tf` files, [`module` blocks](/docs/iac/languages-sdks/hcl/hcl-language-reference/#modules), and [`.tfvars` files](/docs/iac/languages-sdks/hcl/hcl-language-reference/#setting-variable-values) run as a Pulumi program, usually with few or no changes, and the HCL your team and coding agents already write carries over.
 - **Pulumi's engine and platform**: state management, encrypted secrets, [Pulumi Policies](/docs/discovery-governance/concepts/policy-as-code/), and [Pulumi ESC](/docs/esc/) work the same way they do for every other Pulumi language.
@@ -88,29 +88,29 @@ Further examples are available in the [Pulumi HCL GitHub repository](https://git
 
 ## Templates
 
-The fastest way to start a new project is a template. Each one initializes a Pulumi HCL project with starter resources for its cloud:
+The fastest way to start a new project is a template. Each one initializes an HCL project with starter resources for its cloud:
 
-- `pulumi new hcl`: creates a minimal, cloud-agnostic Pulumi HCL project
-- `pulumi new aws-hcl`: creates a starter AWS Pulumi HCL project
-- `pulumi new azure-hcl`: creates a starter Azure Pulumi HCL project
-- `pulumi new gcp-hcl`: creates a starter Google Cloud Pulumi HCL project
-- `pulumi new kubernetes-hcl`: creates a starter Kubernetes Pulumi HCL project
+- `pulumi new hcl`: creates a minimal, cloud-agnostic HCL project
+- `pulumi new aws-hcl`: creates a starter AWS HCL project
+- `pulumi new azure-hcl`: creates a starter Azure HCL project
+- `pulumi new gcp-hcl`: creates a starter Google Cloud HCL project
+- `pulumi new kubernetes-hcl`: creates a starter Kubernetes HCL project
 
 Architecture templates for containers, serverless functions, static websites, virtual machines, and Kubernetes clusters are also available in HCL. Browse them in the [Dev Center](/dev/browse/?tag=hcl), or run `pulumi new` with no arguments to pick one interactively. See the [`pulumi new`](/docs/iac/cli/commands/pulumi_new/) docs for details.
 
 ## Bring an existing Terraform project
 
-A directory of `.tf` files becomes a Pulumi HCL project when you add a `Pulumi.yaml` with `runtime: hcl` next to it. Run `pulumi install`, then bring the resources your Terraform state already tracks into your Pulumi stack with `pulumi import --from hcl`, so Pulumi adopts them instead of creating new ones. The [migration guide](/docs/iac/guides/migration/migrating-to-pulumi/from-terraform/#keep-your-code-in-hcl) walks through the import step, and [Terraform & OpenTofu](/docs/integrations/terraform/) lists everything else Pulumi offers Terraform users, including using Pulumi Cloud as a Terraform state backend.
+A directory of `.tf` files becomes an HCL project when you add a `Pulumi.yaml` with `runtime: hcl` next to it. Run `pulumi install`, then bring the resources your Terraform state already tracks into your Pulumi stack with `pulumi import --from hcl`, so Pulumi adopts them instead of creating new ones. The [migration guide](/docs/iac/guides/migration/migrating-to-pulumi/from-terraform/#keep-your-code-in-hcl) walks through the import step, and [Terraform & OpenTofu](/docs/integrations/terraform/) lists everything else Pulumi offers Terraform users, including using Pulumi Cloud as a Terraform state backend.
 
 ## Components
 
-Any directory of `.tf` files with a `PulumiPlugin.yaml` containing `runtime: hcl` is a Pulumi component that programs in any Pulumi language can consume through `pulumi package add`. See the [Pulumi HCL component reference](/docs/iac/languages-sdks/hcl/hcl-component-reference/).
+Any directory of `.tf` files with a `PulumiPlugin.yaml` containing `runtime: hcl` is a Pulumi component that programs in any Pulumi language can consume through `pulumi package add`. See the [HCL component reference](/docs/iac/languages-sdks/hcl/hcl-component-reference/).
 
 An HCL program can also use components written in other Pulumi languages, such as `awsx_ec2_vpc` from the `awsx` package. Declare the package with a `pulumi/` source and use the component as a `resource` block; see the HCL example on [Components](/docs/iac/concepts/components/).
 
 ## Using Pulumi Cloud from HCL
 
-Pulumi HCL projects are ordinary Pulumi projects, so Pulumi Cloud features that work at the stack level apply to them unchanged:
+HCL projects are ordinary Pulumi projects, so Pulumi Cloud features that work at the stack level apply to them unchanged:
 
 - **State and secrets**: stacks store state in [Pulumi Cloud or a DIY backend](/docs/iac/concepts/state-and-backends/), and `sensitive` variables are stored as encrypted [secrets](/docs/iac/concepts/secrets/).
 - **Configuration and ESC**: stack configuration, including values imported from [Pulumi ESC environments](/docs/esc/guides/pulumi-iac/adopt-esc-for-config-and-secrets/), reaches the program as `variable` values.
@@ -119,9 +119,9 @@ Pulumi HCL projects are ordinary Pulumi projects, so Pulumi Cloud features that 
 
 ## Pulumi features not available in HCL
 
-A few Pulumi features live in the language SDKs, so Pulumi HCL doesn't offer them:
+A few Pulumi features live in the language SDKs, so HCL programs can't use them:
 
-| Area | In Pulumi HCL | What to do instead |
+| Area | In HCL | What to do instead |
 |---|---|---|
 | [Resource hooks](/docs/iac/concepts/resources/options/hooks/) and [transforms](/docs/iac/concepts/resources/options/transforms/) | Not supported. The [`pulumi` block](/docs/iac/languages-sdks/hcl/hcl-language-reference/#resource-options) doesn't accept them. | Use another Pulumi language for the stack, or apply the logic in a component written in one. |
 | Mock-based [unit tests](/docs/iac/guides/testing/unit/) | Not available. | Use [integration tests](/docs/iac/guides/testing/integration/) against a deployed stack. |
