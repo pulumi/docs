@@ -1,12 +1,12 @@
 resource "aws_security_group" "group" {
   description = "Enable HTTP access"
 
-  ingress {
+  ingress = [{
     protocol    = "tcp"
     from_port   = 80
     to_port     = 80
     cidr_blocks = ["0.0.0.0/0"]
-  }
+  }]
 }
 
 resource "aws_instance" "server" {
