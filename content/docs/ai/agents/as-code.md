@@ -19,7 +19,7 @@ Define an agent and its trigger in the same Pulumi program so your team can revi
 
 The program reads three values from the stack's [Pulumi ESC environment](/docs/esc/guides/pulumi-iac/). `watchedProject` and `watchedStack` identify the stack to monitor. `agentRoleId` identifies the Pulumi Cloud role that lets the agent read the stack's updates.
 
-{{< example-program path="agents-as-code" languages="typescript,python,go,csharp,java,yaml,hcl:main.tf:" >}}
+{{< example-program path="agents-as-code" languages="typescript,python,go,csharp,java,yaml,hcl" >}}
 
 <span id="deploy-and-update-the-agent"></span>
 
