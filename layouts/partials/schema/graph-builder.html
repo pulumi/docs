@@ -502,7 +502,7 @@
          copy, without touching the shared dict the homepage still relies on. */}}
     {{ $softwarePage := merge $softwareCore (dict
       "url" "https://www.pulumi.com/"
-      "description" "Open source infrastructure as code SDK with enterprise cloud platform. Deploy cloud resources using TypeScript, Python, JavaScript, Go, .NET, or Java, plus YAML or HCL. Manage AWS, Azure, Google Cloud, Kubernetes, and hundreds of providers."
+      "description" "Open source infrastructure as code SDK with enterprise cloud platform. Deploy cloud resources using TypeScript, Python, JavaScript, Go, .NET, Java, YAML, or HCL. Manage AWS, Azure, Google Cloud, Kubernetes, and hundreds of providers."
       "programmingLanguage" (slice "TypeScript" "Python" "JavaScript" "Go" "C#" "Java" "YAML" "HCL")
     ) }}
     {{ $graph = $graph | append $softwarePage }}

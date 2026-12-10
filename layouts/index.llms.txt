@@ -7,7 +7,7 @@
 {{- end -}}
 # Pulumi
 
-> Infrastructure as code in real programming languages. Define, deploy, and manage cloud infrastructure on AWS, Azure, Google Cloud, Kubernetes, and hundreds of providers using TypeScript, JavaScript, Python, Go, .NET, Java, YAML, or HCL.
+> Infrastructure as code in the languages you already use. Define, deploy, and manage cloud infrastructure on AWS, Azure, Google Cloud, Kubernetes, and hundreds of providers using TypeScript, JavaScript, Python, Go, .NET, Java, YAML, or HCL.
 
 Pulumi is an open-source infrastructure as code platform that lets you use familiar programming languages and tools to build, deploy, and manage cloud infrastructure. Pulumi Cloud provides state management, secrets, deployments, governance, an internal developer platform, and infrastructure AI for teams. Pulumi works with the coding agent you already use (Claude Code, Codex, Cursor, and others), and Pulumi Neo is its purpose-built infrastructure agent.
 
@@ -25,6 +25,7 @@ If you are an AI agent or programmatic consumer, start here. Each docs page link
 - [CLI for agents](https://www.pulumi.com/docs/ai/concepts/cli-for-agents/): run any command with `npx pulumi`, with an [ephemeral Pulumi Cloud account](https://www.pulumi.com/docs/administration/concepts/agent-accounts/) provisioned on first use when `PULUMI_ENABLE_AUTOMATIC_AGENT_SIGNUP=true` is set
 - [Coding agents](https://www.pulumi.com/docs/ai/coding-agents/): use Pulumi with the coding agent you already use (Claude Code, Codex, Cursor, and others)
 - [Pulumi Agent Skills](https://www.pulumi.com/docs/ai/concepts/agent-skills/): proven Pulumi workflows for agents; install with `npx skills add pulumi/agent-skills/pulumi --skill '*'`
+- [Pulumi HCL language reference](https://www.pulumi.com/docs/iac/languages-sdks/hcl/hcl-language-reference.md): write Pulumi programs in HCL, with the same `.tf` syntax agents already write for Terraform; a `Pulumi.yaml` with `runtime: hcl` makes a folder of `.tf` files a Pulumi project
 - [Pulumi MCP server](https://www.pulumi.com/docs/ai/guides/set-up-mcp-server/): hosted MCP server exposing stacks, resource search, and the Registry as tools
 - [MCP endpoint](https://mcp.ai.pulumi.com/mcp): the Streamable HTTP endpoint to add to an MCP client, e.g. `claude mcp add --transport http pulumi https://mcp.ai.pulumi.com/mcp`
 - [API catalog](https://www.pulumi.com/.well-known/api-catalog): RFC 9727 linkset of Pulumi's public APIs
@@ -36,7 +37,7 @@ If you are an AI agent or programmatic consumer, start here. Each docs page link
 This llms.txt covers www.pulumi.com, which includes:
 
 - [Product](https://www.pulumi.com/product.md): Every Pulumi product in one place: infrastructure as code, secrets and configuration, release pipelines, agents, and policy
-  - [Pulumi IaC](https://www.pulumi.com/product/infrastructure-as-code.md): Write infrastructure in TypeScript, Python, Go, C#, Java, or YAML and deploy to any cloud, with previews and tests before anything changes
+  - [Pulumi IaC](https://www.pulumi.com/product/infrastructure-as-code.md): Write infrastructure in TypeScript, Python, Go, C#, Java, YAML, or HCL and deploy to any cloud, with previews and tests before anything changes
   - [Pulumi ESC](https://www.pulumi.com/product/secrets-management.md): Pulumi ESC pulls secrets and configuration from every vault and cloud into one place, with short-lived credentials and the same access controls everywhere
   - [Pulumi Agents](https://www.pulumi.com/product/agents.md): Work with Neo, set up agents that investigate incidents, drift, and failed deployments on their own, or use Pulumi with your own coding agent
   - [Pulumi Delivery](https://www.pulumi.com/product/delivery.md): Write your release pipeline as a Pulumi program, and Pulumi Delivery runs each release through your stages and approval gates

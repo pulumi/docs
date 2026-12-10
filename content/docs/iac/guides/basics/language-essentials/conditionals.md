@@ -14,8 +14,8 @@ aliases:
 
 A conditional decides whether to do something, or which of two things to do,
 based on a value you already know. You use this constantly in HCL, usually
-without calling it a conditional: the `count = var.enabled ? 1 : 0` idiom is a
-conditional wearing a resource-repetition costume. A general-purpose language
+without calling it a conditional: the `count = var.enabled ? 1 : 0` idiom is
+`count` doubling as a conditional. A general-purpose language
 gives you the `if` statement directly, so you don't have to route the decision
 through a resource count.
 
@@ -23,7 +23,7 @@ through a resource count.
 
 Pulumi YAML has no native conditional, so YAML programs work around the
 absence with `fn::select` or by omitting a resource entirely from the file for
-a given stack. Terraform HCL's idiom is the conditional `count`:
+a given stack. HCL's idiom is the conditional `count`:
 
 ```hcl
 resource "aws_s3_bucket" "backups" {
@@ -33,8 +33,8 @@ resource "aws_s3_bucket" "backups" {
 ```
 
 Everything downstream that used to reference `aws_s3_bucket.backups` now has to
-account for it being a list of zero or one items. That's the tell that HCL is
-simulating a conditional with a loop, because it doesn't have a real one.
+account for it being a list of zero or one items. That's because HCL expresses
+a conditional resource through `count`, which is a loop.
 
 ## The syntax
 

@@ -38,10 +38,11 @@ Here's how the ideas map from configuration languages to a general-purpose one:
 
 ## Pulumi YAML and HCL remain fully supported
 
-Nothing here implies you should stop writing Pulumi YAML or Terraform HCL. Both
-are complete, supported ways to define infrastructure, and for many teams and
-many stacks, they're the right choice. Terraform HCL reaches conditionals and
-loops through `count` and `for_each`, the same idiom you already know. Pulumi
+Nothing here implies you should stop writing Pulumi YAML or
+[Pulumi HCL](/docs/iac/languages-sdks/hcl/). Both are Pulumi languages, and for
+many teams and many stacks, they're the right choice. Pulumi HCL reaches
+conditionals and loops through `count` and `for_each`, the same idiom you
+already know from Terraform. Pulumi
 YAML has no equivalent: it covers configuration, resources, providers, outputs,
 and a set of built-in functions (see the
 [YAML language reference](/docs/iac/languages-sdks/yaml/yaml-language-reference/)),
@@ -49,9 +50,9 @@ but it has no way to create a resource conditionally or create one resource per
 item in a list. That's where a general-purpose language, or a
 [component](/docs/iac/guides/building-extending/components/when-to-build-a-component/)
 that someone already wrote in one, pays for itself. This series shows the
-general-purpose-language equivalent of `count` and `for_each` too, since even
-teams that write HCL today may want to step outside HCL for a general-purpose
-language when a conditional or a loop gets complicated enough to need one.
+`count` and `for_each` equivalents in each general-purpose language too, for
+teams that mix languages, such as an HCL program that consumes a component
+written in Python.
 
 If you're using [Pulumi Neo](/product/neo/) while you're learning, it can draft
 and explain program code for you, which is a reasonable way to see a construct

@@ -1,6 +1,6 @@
 ---
 title: Infrastructure as code for humans and agents – Pulumi
-meta_desc: Pulumi is an open-source infrastructure as code platform that helps humans and agents build and manage cloud infrastructure with real programming languages.
+meta_desc: Pulumi is an open-source infrastructure as code platform for humans and agents, in the languages you already use, from Python and TypeScript to HCL.
 
 # The homepage itself now ships from pulumi/marketing-web (see AGENTS.md).
 # This node stays only because Hugo still builds /index.json (the search

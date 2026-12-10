@@ -137,7 +137,7 @@ component already defines.
 {{% /choosable %}}
 {{% choosable language hcl %}}
 
-Terraform HCL has no classes either. A module, shown below, is the closest
+HCL has no classes either. A module, shown below, is the closest
 equivalent, and it's a directory-level construct rather than a language-level
 one.
 
