@@ -397,6 +397,46 @@ jobs:
           echo "noop=$NOOP" >> "$GITHUB_OUTPUT"
           echo "autofire-gate: PR #$PR noop=$NOOP"
 
+  # The review job checks out the PR head and runs its scripts with an OIDC
+  # token in reach, so a fork's head must never get there. A workflow_run
+  # only names same-repo PRs, but a dispatch takes any PR number, so look
+  # it up. /new-review and /update-review refuse forks before dispatching;
+  # this catches every other dispatcher.
+  head-gate:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      same_repo: ${{ steps.fork.outputs.same_repo }}
+    steps:
+      - name: Refuse fork heads
+        id: fork
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.inputs.pr_number }}
+          REPO: ${{ github.repository }}
+        run: |
+          case "$PR" in
+            ''|*[!0-9]*) echo "::error::pr_number is not numeric"; exit 1 ;;
+          esac
+          CROSS=unknown
+          for delay in 0 5 15 30; do
+            sleep "$delay"
+            CROSS=$(gh pr view "$PR" --repo "$REPO" --json isCrossRepository --jq .isCrossRepository) && break
+            CROSS=unknown
+          done
+          if [ "$CROSS" = "false" ]; then
+            echo "same_repo=true" >> "$GITHUB_OUTPUT"
+          elif [ "$CROSS" = "true" ]; then
+            echo "same_repo=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Review skipped: PR #$PR comes from a fork. Reviews run only on PRs from a branch in this repo."
+          else
+            echo "same_repo=false" >> "$GITHUB_OUTPUT"
+            echo "::error::Review skipped: couldn't tell whether PR #$PR comes from a fork."
+            exit 1
+          fi
+
   claude-review:
     # Fire only for workflow_run events from Claude Triage that were
     # themselves triggered by a pull_request AND completed successfully.
@@ -412,13 +452,15 @@ jobs:
       (github.event_name == 'workflow_run' &&
        github.event.workflow_run.event == 'pull_request' &&
        github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
        github.event.workflow_run.pull_requests != null &&
        github.event.workflow_run.pull_requests[0] != null) ||
-      github.event_name == 'workflow_dispatch')
-    # autofire-gate is skipped on workflow_dispatch. A status function
-    # (!cancelled) keeps that skip from skipping this job; the event checks
-    # above still decide.
-    needs: autofire-gate
+      (github.event_name == 'workflow_dispatch' &&
+       needs.head-gate.outputs.same_repo == 'true'))
+    # autofire-gate is skipped on workflow_dispatch, and head-gate on
+    # workflow_run. A status function (!cancelled) keeps either skip from
+    # skipping this job; the event checks above still decide.
+    needs: [autofire-gate, head-gate]
 
     # A run autofire-gate proved will skip gets a group of its own, so it
     # can't cancel the review in flight (see autofire-gate).

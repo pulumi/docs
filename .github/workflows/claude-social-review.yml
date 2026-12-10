@@ -19,20 +19,23 @@ jobs:
   # counts only at the start of a line, outside code and quotes. The job-
   # level `if:` can only substring-match, so this cheap job runs the shared
   # command gate (default branch copy, body from an env var) before the
-  # review spends anything. Every other event skips it.
+  # review spends anything. It also decides who may ask: the review opens
+  # the repo's secrets and runs the PR branch's scripts, so the commenter
+  # needs write access and the PR has to come from a branch in this repo.
+  # Every other event skips it.
   command:
     if: >-
       github.event_name == 'issue_comment' &&
       github.event.issue.pull_request &&
-      contains(github.event.comment.body, '/social-review') &&
-      (github.event.comment.author_association == 'MEMBER' ||
-       github.event.comment.author_association == 'OWNER' ||
-       github.event.comment.author_association == 'COLLABORATOR')
+      contains(github.event.comment.body, '/social-review')
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      pull-requests: read
     outputs:
       fire: ${{ steps.command-gate.outputs.fire }}
+      has_write_access: ${{ steps.check-access.outputs.has_write_access }}
+      same_repo: ${{ steps.fork.outputs.same_repo }}
     steps:
       - name: Checkout command gate (default branch, sparse)
         uses: actions/checkout@v7
@@ -50,6 +53,50 @@ jobs:
         run: |
           python3 .command-gate/.claude/commands/docs-review/scripts/command-gate.py check \
             --command social-review --body-env BODY | tee -a "$GITHUB_OUTPUT"
+
+      # author_association is not a permission: MEMBER is any org member and
+      # COLLABORATOR includes read-only collaborators. Ask for the commenter's
+      # actual permission on this repo instead.
+      - name: Check repository write access
+        id: check-access
+        if: steps.command-gate.outputs.fire == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          AUTHOR: ${{ github.event.comment.user.login }}
+          REPO: ${{ github.repository }}
+        run: |
+          PERMISSION=$(gh api "repos/$REPO/collaborators/$AUTHOR/permission" \
+            --jq '.permission // "none"' 2>/dev/null || echo none)
+          if [[ "$PERMISSION" == "admin" || "$PERMISSION" == "write" ]]; then
+            echo "has_write_access=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_write_access=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::/social-review ignored: $AUTHOR has $PERMISSION access to $REPO, and the social review needs write access."
+          fi
+
+      - name: Refuse fork heads
+        id: fork
+        if: steps.check-access.outputs.has_write_access == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.issue.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          CROSS=unknown
+          for delay in 0 5 15; do
+            sleep "$delay"
+            CROSS=$(gh pr view "$PR" --repo "$REPO" --json isCrossRepository --jq .isCrossRepository) && break
+            CROSS=unknown
+          done
+          if [ "$CROSS" = "false" ]; then
+            echo "same_repo=true" >> "$GITHUB_OUTPUT"
+          elif [ "$CROSS" = "true" ]; then
+            echo "same_repo=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::/social-review ignored: PR #$PR comes from a fork. The social review runs only on PRs from a branch in this repo."
+          else
+            echo "same_repo=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::/social-review ignored: couldn't tell whether PR #$PR comes from a fork. Comment again to retry."
+          fi
 
   social-review:
     needs: command
@@ -71,7 +118,9 @@ jobs:
       !cancelled() && (
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'issue_comment' &&
-       needs.command.outputs.fire == 'true') ||
+       needs.command.outputs.fire == 'true' &&
+       needs.command.outputs.has_write_access == 'true' &&
+       needs.command.outputs.same_repo == 'true') ||
       (github.event_name == 'pull_request' &&
        github.event.pull_request.head.repo.full_name == github.repository &&
        github.event.pull_request.user.login != 'pulumi-bot' &&

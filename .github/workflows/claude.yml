@@ -47,21 +47,8 @@ jobs:
       id-token: write
       actions: read # Required for Claude to read CI results on PRs
     steps:
-      # ESC runs before checkout so the bot token can authenticate the
-      # checkout — pushes made by claude-code-action later in the workflow
-      # then go out as pulumi-bot rather than github-actions[bot],
-      # which is what lets downstream workflows (build-and-deploy, social
-      # review, etc.) fire on those commits.
-      - name: Fetch secrets from ESC
-        id: esc-secrets
-        uses: pulumi/esc-action@v3
-
-      - name: Checkout repository
-        uses: actions/checkout@v7
-        with:
-          token: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
-          fetch-depth: 1
-
+      # The access check runs first and needs nothing but GITHUB_TOKEN. The
+      # repo's secrets open only after it passes.
       - name: Check repository write access
         id: check-access
         run: |
@@ -84,12 +71,11 @@ jobs:
             AUTHOR="unknown"
           fi
 
-          # Get user's permission level (admin, write, read, or none)
-          PERMISSION=$(curl -s \
-            -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
-            -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/$REPO_FULL/collaborators/$AUTHOR/permission" \
-            | jq -r '.permission // "none"')
+          # Get user's permission level (admin, write, read, or none).
+          # `gh api`, not curl: an unquoted `[bot]` in a curl URL is a glob.
+          PERMISSION=$(GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" gh api \
+            "repos/$REPO_FULL/collaborators/$AUTHOR/permission" \
+            --jq '.permission // "none"' 2>/dev/null || echo none)
 
           # Allow admin or write access
           if [[ "$PERMISSION" == "admin" || "$PERMISSION" == "write" ]]; then
@@ -99,6 +85,28 @@ jobs:
             echo "has_write_access=false" >> $GITHUB_OUTPUT
             echo "✗ User $AUTHOR has $PERMISSION access to $REPO_FULL (insufficient permissions)"
           fi
+
+      # ESC opens only for a requester with write access, and before the
+      # checkout so the bot token can authenticate it — pushes made by
+      # claude-code-action later in the workflow
+      # then go out as pulumi-bot rather than github-actions[bot],
+      # which is what lets downstream workflows (build-and-deploy, social
+      # review, etc.) fire on those commits.
+      - name: Fetch secrets from ESC
+        id: esc-secrets
+        if: steps.check-access.outputs.has_write_access == 'true'
+        uses: pulumi/esc-action@v3
+
+      # Always the default branch, whatever the event: the route step below
+      # runs a script from this checkout. claude-code-action checks out the
+      # PR's own branch itself when the mention is on a PR.
+      - name: Checkout repository
+        if: steps.check-access.outputs.has_write_access == 'true'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          token: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
+          fetch-depth: 1
 
       # `/update-review` and `/new-review` own every comment that runs
       # them, `@claude` or not. Same parser the lanes' own gates use, from
@@ -157,7 +165,7 @@ jobs:
           claude_args: |
             --model claude-opus-5-5 --effort medium
             --mcp-config '{"mcpServers": {"pulumi-brand": {"type": "http", "url": "https://brand.pulumi.com/mcp"}}}'
-            --allowed-tools "Read,Write,Edit,Glob,Grep,Agent,WebFetch,WebSearch,mcp__pulumi-brand__get_guidelines,mcp__pulumi-brand__search_guidelines,Bash(gh pr:*),Bash(gh issue:*),Bash(gh api:*),Bash(gh search:*),Bash(gh release:*),Bash(gh repo view:*),Bash(gh repo list:*),Bash(git:*),Bash(bash .claude/commands/docs-review/scripts/pinned-comment.sh:*),Bash(bash ${{ github.workspace }}/.claude/commands/docs-review/scripts/pinned-comment.sh:*),Bash(cd:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(wc:*),Bash(file:*),Bash(stat:*),Bash(ls:*),Bash(grep:*),Bash(find:*),Bash(rg:*),Bash(awk:*),Bash(sed:*),Bash(tr:*),Bash(cut:*),Bash(paste:*),Bash(sort:*),Bash(uniq:*),Bash(diff:*),Bash(jq:*),Bash(echo:*),Bash(printf:*),Bash(tee:*),Bash(date:*),Bash(true:*),Bash(false:*),Bash(test:*),Bash(which:*),Bash(command:*),Bash(curl:*),Bash(wget:*)"
+            --allowed-tools "Read,Write,Edit,Glob,Grep,Agent,WebFetch,WebSearch,mcp__pulumi-brand__get_guidelines,mcp__pulumi-brand__search_guidelines,Bash(gh pr:*),Bash(gh issue:*),Bash(gh api:*),Bash(gh search:*),Bash(gh release:*),Bash(gh repo view:*),Bash(gh repo list:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git blame:*),Bash(git ls-files:*),Bash(git rev-parse:*),Bash(git rev-list:*),Bash(git branch:*),Bash(git checkout:*),Bash(git switch:*),Bash(git restore:*),Bash(git mv:*),Bash(git merge:*),Bash(git revert:*),Bash(git stash:*),Bash(git cherry-pick:*),Bash(bash .claude/commands/docs-review/scripts/pinned-comment.sh:*),Bash(bash ${{ github.workspace }}/.claude/commands/docs-review/scripts/pinned-comment.sh:*),Bash(cd:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(wc:*),Bash(file:*),Bash(stat:*),Bash(ls:*),Bash(grep:*),Bash(tr:*),Bash(cut:*),Bash(paste:*),Bash(uniq:*),Bash(diff:*),Bash(jq:*),Bash(echo:*),Bash(printf:*),Bash(date:*),Bash(true:*),Bash(false:*),Bash(test:*),Bash(which:*)"
 
 env:
   ESC_ACTION_OIDC_AUTH: true
