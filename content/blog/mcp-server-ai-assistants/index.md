@@ -1,6 +1,7 @@
 ---
 title: "AI-Assisted Infrastructure as Code with Pulumi's Model Context Protocol Server"
 date: 2025-04-08
+updated: 2026-12-10
 draft: false
 allow_long_title: true
 meta_desc: Learn how AI assistants like Cursor with Pulumi's MCP server accelerate IaC workflows and improve developer experience.
@@ -19,6 +20,8 @@ social:
 
 {{< notes type="info" >}}
 Note: This post discusses Pulumi Copilot, which Pulumi Neo has replaced. [Learn about Neo →](/docs/ai/)
+
+The local MCP server (`@pulumi/mcp-server`) described in this post is deprecated. Use the [remote Pulumi MCP server](/docs/ai/guides/set-up-mcp-server/) instead.
 {{< /notes >}}
 
 Infrastructure as Code (IaC) has revolutionized how we manage cloud resources, but navigating complex cloud provider APIs, writing boilerplate code, and iterating through deployment cycles can still be time-consuming. Pulumi offers a fantastic developer experience using familiar programming languages. But what if we could make it even *faster* and more intuitive by integrating powerful AI assistants directly into the development loop?
