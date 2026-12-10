@@ -62,7 +62,7 @@ jobs:
       issues: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.repository.default_branch }}
           sparse-checkout: |
@@ -70,7 +70,7 @@ jobs:
             .claude/commands/docs-review
             .github
           sparse-checkout-cone-mode: true
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - run: python3 -m pip install --quiet pyyaml
@@ -114,7 +114,7 @@ jobs:
       issues: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.repository.default_branch }}
           sparse-checkout: scripts/review-v3
@@ -152,7 +152,7 @@ jobs:
       pull-requests: read
       id-token: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: scripts/review-v3
           sparse-checkout-cone-mode: true
@@ -176,10 +176,10 @@ jobs:
       - name: Fetch secrets from ESC
         if: steps.msg.outputs.text != ''
         id: esc-secrets
-        uses: pulumi/esc-action@v3
+        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
       - name: Post to #docs-ops
         if: steps.msg.outputs.text != ''
-        uses: docker://sholung/action-slack-notify:v2.3.0
+        uses: docker://sholung/action-slack-notify@sha256:9a2504d760da48e43e20b584245f362d19ae41158373e1e26e96e244ba99ee3b # v2.3.0
         env:
           SLACK_CHANNEL: docs-ops
           SLACK_COLOR: "#F5A623"

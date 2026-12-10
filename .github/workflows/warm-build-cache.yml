@@ -44,11 +44,11 @@ jobs:
     name: Build site on master to populate the shared caches
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: master
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.x'
           cache: 'yarn'
@@ -76,7 +76,7 @@ jobs:
       # only re-renders pages that changed (manifest content-hash skip). The
       # cards are gitignored; this cache is their only persistence across runs.
       - name: Cache generated meta images
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: assets/images/generated
           key: meta-images-${{ github.sha }}
@@ -103,7 +103,7 @@ jobs:
       # the mirror's PR builds restore from, so it has to be written from the
       # default branch -- which is the whole reason this workflow exists.
       - name: Cache Hugo processed images
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: resources
           # Keyed on the Hugo resolved above, not a literal, so the five

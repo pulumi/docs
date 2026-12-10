@@ -100,7 +100,7 @@ jobs:
     steps:
       - name: Checkout command gate (default branch, sparse)
         if: github.event_name != 'workflow_dispatch'
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 1
@@ -334,13 +334,13 @@ jobs:
       - name: Fetch secrets from ESC
         id: esc-secrets
         if: steps.head.outputs.superseded != 'true'
-        uses: pulumi/esc-action@v3
+        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
 
       - name: Checkout repository
         if: |
           steps.head.outputs.superseded != 'true' &&
           needs.gate.outputs.quick != 'accept' && needs.gate.outputs.quick != 'approve'
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
           ref: ${{ steps.head.outputs.sha }}
@@ -355,7 +355,7 @@ jobs:
         if: |
           steps.head.outputs.superseded != 'true' &&
           (needs.gate.outputs.quick == 'accept' || needs.gate.outputs.quick == 'approve')
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
           ref: ${{ steps.head.outputs.sha }}
@@ -371,7 +371,7 @@ jobs:
         if: |
           steps.head.outputs.superseded != 'true' &&
           needs.gate.outputs.quick != 'accept' && needs.gate.outputs.quick != 'approve'
-        uses: jdx/mise-action@v4
+        uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
         with:
           cache: true
 
@@ -484,7 +484,7 @@ jobs:
         if: |
           steps.check-access.outputs.has_write_access == 'true' &&
           steps.pr-context.outputs.is_pr == 'true'
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 1
@@ -564,7 +564,7 @@ jobs:
 
       - name: Install mise-managed tools (quick fell back to the model)
         if: steps.full-checkout.outcome == 'success'
-        uses: jdx/mise-action@v4
+        uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
         with:
           cache: true
 
@@ -782,7 +782,7 @@ jobs:
           steps.pr-context.outputs.retry_initial != 'true' &&
           steps.quick.outputs.mode != 'reply' && steps.quick.outputs.mode != 'accept'
         id: claude
-        uses: anthropics/claude-code-action@v1
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           # Use bot token so pushes trigger downstream workflows (e.g., social review)
@@ -907,7 +907,7 @@ jobs:
           steps.pr-context.outputs.surface == 'v3' &&
           steps.quick.outputs.mode != 'reply' && steps.quick.outputs.mode != 'accept'
         id: claude-v3
-        uses: anthropics/claude-code-action@v1
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           github_token: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
@@ -957,7 +957,7 @@ jobs:
         id: aws-creds
         if: steps.adjudicated.outputs.ready == 'true'
         continue-on-error: true
-        uses: aws-actions/configure-aws-credentials@v6
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: arn:aws:iam::388588623842:role/ContinuousDelivery
           role-session-name: claude-update-v3
@@ -965,7 +965,7 @@ jobs:
       - name: Install Pulumi CLI
         if: steps.adjudicated.outputs.ready == 'true'
         continue-on-error: true
-        uses: pulumi/actions@v7
+        uses: pulumi/actions@0ce33695f880624d4f27bd6db25e680c7df4d551 # v7.2.0
       - name: Resolve evidence buckets
         id: buckets
         if: steps.adjudicated.outputs.ready == 'true'
@@ -1144,7 +1144,7 @@ jobs:
       - name: Upload evidence artifact (v3)
         if: steps.adjudicated.outputs.ready == 'true' && always()
         continue-on-error: true
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: review-evidence-pr${{ steps.pr-context.outputs.pr_number }}-run${{ github.run_id }}
           path: |
@@ -1531,7 +1531,7 @@ jobs:
       - name: Checkout usage recorder (default branch)
         if: always() && steps.head.outputs.superseded != 'true'
         continue-on-error: true
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.repository.default_branch }}
           path: .review-telemetry-tools
@@ -1572,7 +1572,7 @@ jobs:
       - name: Upload usage rows
         if: always() && steps.head.outputs.superseded != 'true'
         continue-on-error: true
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: docs-agent-usage-${{ github.job }}-attempt${{ github.run_attempt }}
           path: .docs-agent-usage/

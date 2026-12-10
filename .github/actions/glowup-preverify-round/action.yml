@@ -44,13 +44,13 @@ runs:
       shell: bash
       run: rm -rf .preverify-trusted
     - name: Download the pristine snapshot (fresh)
-      uses: actions/download-artifact@v8
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
         name: review-snapshot
         path: .preverify-trusted/snapshot
     - name: Download earlier rounds (fresh)
       if: inputs.round != '1'
-      uses: actions/download-artifact@v8
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
         pattern: preverify-round-*
         path: .preverify-trusted/rounds
@@ -88,7 +88,7 @@ runs:
         # is only for this job's log.
         cp "$W/.preverify/round-$ROUND.json" "$T/rounds/round-$ROUND.json"
     - name: Upload the round file
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: preverify-round-${{ inputs.round }}
         path: .preverify/round-${{ inputs.round }}.json

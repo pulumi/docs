@@ -97,7 +97,7 @@ jobs:
       claude_outcome: ${{ steps.claude.outcome }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The skill reads git history (synthetic diffs, staleness), so a
           # shallow clone won't do — but it only needs commits and trees
@@ -125,7 +125,7 @@ jobs:
           fi
           exit "$FAIL"
       - name: Install Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.x'
           cache: 'yarn'
@@ -139,7 +139,7 @@ jobs:
       # Vale (and other mise-pinned tools) for the skill's whole-file
       # prose-lint pre-step.
       - name: Install mise-managed tools
-        uses: jdx/mise-action@v4
+        uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
         with:
           cache: true
       - name: Install Python deps
@@ -541,7 +541,7 @@ jobs:
           fi
           git rev-parse HEAD > "$SNAP/base-sha.txt"
       - name: Upload guardrail snapshot
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: review-snapshot
           include-hidden-files: true
@@ -559,7 +559,7 @@ jobs:
           steps.precheck.outputs.skip != 'true' &&
           steps.backlog.outputs.skip != 'true' &&
           github.event.inputs.mode != 'report'
-        uses: anthropics/claude-code-action@v1
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           # No github_token override: the action falls back to the job's
@@ -845,7 +845,7 @@ jobs:
       - name: Checkout trusted pre-verify code (round 1)
         if: github.event.inputs.mode == 'glowup' && steps.claude.outcome == 'success' && format('{0}', vars.GLOWUP_PREVERIFY) != '0'
         continue-on-error: true
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
           fetch-depth: 1
@@ -877,7 +877,7 @@ jobs:
       - name: Upload the pre-repair snapshot 1
         id: snapup1
         if: steps.snap1.outcome == 'success'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: preverify-prerepair-1
           path: .preverify/pre-repair-1/
@@ -888,7 +888,7 @@ jobs:
         id: repair1
         if: steps.snapup1.outcome == 'success'
         continue-on-error: true
-        uses: anthropics/claude-code-action@v1
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           allowed_bots: 'github-actions[bot]'
@@ -915,7 +915,7 @@ jobs:
       - name: Checkout trusted pre-verify code (round 2)
         if: steps.repair1.outcome == 'success'
         continue-on-error: true
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
           fetch-depth: 1
@@ -947,7 +947,7 @@ jobs:
       - name: Upload the pre-repair snapshot 2
         id: snapup2
         if: steps.snap2.outcome == 'success'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: preverify-prerepair-2
           path: .preverify/pre-repair-2/
@@ -958,7 +958,7 @@ jobs:
         id: repair2
         if: steps.snapup2.outcome == 'success'
         continue-on-error: true
-        uses: anthropics/claude-code-action@v1
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           allowed_bots: 'github-actions[bot]'
@@ -985,7 +985,7 @@ jobs:
       - name: Checkout trusted pre-verify code (round 3)
         if: steps.repair2.outcome == 'success'
         continue-on-error: true
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
           fetch-depth: 1
@@ -1013,7 +1013,7 @@ jobs:
       - name: Download pre-verification rounds for the backstop (fresh)
         if: github.event.inputs.mode == 'glowup' && steps.claude.outcome == 'success'
         continue-on-error: true
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: preverify-round-*
           path: .preverify-final/rounds
@@ -1021,14 +1021,14 @@ jobs:
       - name: Download pre-repair snapshots for the backstop (fresh)
         if: github.event.inputs.mode == 'glowup' && steps.claude.outcome == 'success'
         continue-on-error: true
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: preverify-prerepair-*
           path: .preverify-final/prerepair
       - name: Download the pristine snapshot for the backstop (fresh)
         if: github.event.inputs.mode == 'glowup' && steps.claude.outcome == 'success'
         continue-on-error: true
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: review-snapshot
           path: .preverify-final/snapshot
@@ -1041,7 +1041,7 @@ jobs:
       - name: Checkout trusted pre-verify code (backstop)
         if: github.event.inputs.mode == 'glowup' && steps.claude.outcome == 'success'
         continue-on-error: true
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
           fetch-depth: 1
@@ -1084,7 +1084,7 @@ jobs:
       - name: Upload pre-verification receipts
         if: always() && steps.pv-final.outcome != 'skipped'
         continue-on-error: true
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: preverify
           include-hidden-files: true
@@ -1116,7 +1116,7 @@ jobs:
           git diff --cached --name-only
       - name: Upload handoff artifact
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: review-handoff
           # All dotfiles: upload-artifact excludes hidden files unless told
@@ -1163,9 +1163,9 @@ jobs:
       # draft→ready transition fire the downstream triage/review workflows.
       - name: Fetch secrets from ESC
         id: esc-secrets
-        uses: pulumi/esc-action@v3
+        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
           # This job applies a patch on HEAD, lints, and pushes a new branch
@@ -1176,7 +1176,7 @@ jobs:
           # regularly outlived this job's timeout.
           fetch-depth: 1
       - name: Install Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.x'
           cache: 'yarn'
@@ -1193,7 +1193,7 @@ jobs:
 
       - name: Download handoff artifact
         continue-on-error: true
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: review-handoff
 
@@ -1223,7 +1223,7 @@ jobs:
       - name: Download guardrail snapshot
         if: always()
         continue-on-error: true
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: review-snapshot
           path: .review-snapshot
@@ -1484,7 +1484,7 @@ jobs:
       - name: Configure AWS credentials
         if: always()
         continue-on-error: true
-        uses: aws-actions/configure-aws-credentials@v6
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: arn:aws:iam::388588623842:role/ContinuousDelivery
           role-session-name: content-review-article
@@ -1496,7 +1496,7 @@ jobs:
       # the ledger-write step below is skipped.
       - name: Install Pulumi CLI
         if: always()
-        uses: pulumi/actions@v7
+        uses: pulumi/actions@0ce33695f880624d4f27bd6db25e680c7df4d551 # v7.2.0
       - name: Resolve ledger bucket
         id: ledger-bucket
         if: always()
@@ -1614,7 +1614,7 @@ jobs:
       # nobody had ever checked, and the cost sizing is read off them.
       - name: Upload report findings
         if: always() && github.event.inputs.mode == 'report' && hashFiles('.report-findings.json') != ''
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: report-findings
           path: .report-findings.json
