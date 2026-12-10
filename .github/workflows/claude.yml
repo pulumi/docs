@@ -127,14 +127,14 @@ jobs:
       - name: Fetch secrets from ESC
         id: esc-secrets
         if: steps.fork.outputs.allowed == 'true'
-        uses: pulumi/esc-action@v3
+        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
 
       # Always the default branch, whatever the event: the route step below
       # runs a script from this checkout. claude-code-action checks out the
       # PR's own branch itself when the mention is on a PR.
       - name: Checkout repository
         if: steps.fork.outputs.allowed == 'true'
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.repository.default_branch }}
           token: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
@@ -171,7 +171,7 @@ jobs:
       - name: Run Claude Code
         if: steps.fork.outputs.allowed == 'true' && steps.route.outputs.skip != 'true'
         id: claude
-        uses: anthropics/claude-code-action@v1
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           # Use bot token so pushes trigger downstream workflows (e.g., social review)

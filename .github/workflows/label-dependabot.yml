@@ -29,7 +29,7 @@ jobs:
       # Required: the `gh pr review` / `gh pr merge` calls below infer the
       # repository from this checkout's git remote. Don't remove it as "unused".
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # Dependabot signs its update metadata into the commit, which is the only
       # reliable source for which dependencies a PR touches and whether it is a
@@ -53,13 +53,13 @@ jobs:
         id: meta
         if: github.event_name == 'pull_request'
         continue-on-error: true
-        uses: dependabot/fetch-metadata@v3
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Label and triage Dependabot PR
         id: triage
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           META_DEPENDENCY_NAMES: ${{ steps.meta.outputs.dependency-names }}
           META_GHSA_ID: ${{ steps.meta.outputs.ghsa-id }}
@@ -403,7 +403,7 @@ jobs:
         id: esc-secrets
         if: github.event_name == 'pull_request'
         continue-on-error: true
-        uses: pulumi/esc-action@v3
+        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
 
       - name: Report ESC token availability
         if: github.event_name == 'pull_request'
