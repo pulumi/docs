@@ -96,6 +96,12 @@ function getAIRedirectAndGoneLambdaCallback(): aws.lambda.Callback<CloudFrontReq
             return;
         }
 
+        // /ai* also matches paths like /ai.md; only /ai/* subpaths are gone.
+        if (!uri.startsWith("/ai/")) {
+            callback(null, request);
+            return;
+        }
+
         // All other /ai/* subpaths return 410 Gone.
         callback(null, {
             status: "410",

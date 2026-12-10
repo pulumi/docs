@@ -21,7 +21,7 @@ module.exports = function (env, argv = {}) {
         },
         output: {
             filename: "[name].[contenthash:8].js",
-            chunkFilename: "chunk-[contenthash:8].js",
+            chunkFilename: "chunk.[contenthash:8].js",
             path: `${process.cwd()}/../static/js`,
             publicPath: "/js/",
         },
