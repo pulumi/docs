@@ -115,6 +115,14 @@ ci_push::
 	$(MAKE) ensure
 	./scripts/ci-push.sh
 
+# The publish half of ci_push, for the deploy workflows' publish job. It needs
+# only the Pulumi program's dependencies, not the site's.
+.PHONY: ci_publish
+ci_publish:
+	$(MAKE) banner
+	yarn --cwd infrastructure install
+	./scripts/ci-publish.sh
+
 .PHONY: ci_pull_request
 ci_pull_request:
 	$(MAKE) banner

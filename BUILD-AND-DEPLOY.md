@@ -523,8 +523,9 @@ Complete production deployment pipeline.
 1. Build site: `./scripts/build-site.sh`
 2. Sync to S3: `./scripts/sync-and-test-bucket.sh update`
 3. Generate search index
-4. Wait for in-progress operations: `node await-in-progress.js` (records the time spent waiting in `.build-queue-wait-seconds`, which `scripts/ci-build-duration-alert.sh` subtracts so a queued run isn't reported as a slow build)
-5. Pulumi infrastructure update: `./scripts/run-pulumi.sh`
+4. Stop here when `CI_PUBLISH_IN_SEPARATE_JOB=true`, which both deploy workflows set: their `publish` job runs `make ci_publish` (`scripts/ci-publish.sh`) instead of steps 5 and 6.
+5. Wait for in-progress operations: `node await-in-progress.js` (records the time spent waiting in `.build-queue-wait-seconds`, which `scripts/ci-build-duration-alert.sh` subtracts so a queued run isn't reported as a slow build). Only older branches' copies of the workflows and laptop runs still get here.
+6. Pulumi infrastructure update: `./scripts/run-pulumi.sh`
 6. Generate S3 redirects: `./scripts/make-s3-redirects.sh`
 
 **Usage:**
@@ -1105,7 +1106,8 @@ Pushes to an open PR rebuild the preview, mark the pinned review `review:stale`,
 
 **Jobs:**
 
-1. **buildSite**: checks out full history (blobless, so Hugo's `enableGitInfo` can read each file's last commit date), sets up Node 24, Go 1.26, Hugo (via `.github/actions/setup-hugo`), s5cmd, Vale, and the Pulumi CLI, restores the meta-image and Hugo resource caches, then runs `make ci_push`. Afterwards it alerts Slack if a successful build ran longer than 20 minutes (`scripts/ci-build-duration-alert.sh`, which subtracts time spent queued) and archives Cypress videos and `origin-bucket-metadata.json`.
+1. **buildSite**: checks out full history (blobless, so Hugo's `enableGitInfo` can read each file's last commit date), sets up Node 24, Go 1.26, Hugo (via `.github/actions/setup-hugo`), s5cmd, Vale, and the Pulumi CLI, restores the meta-image and Hugo resource caches, then runs `make ci_push` with `CI_PUBLISH_IN_SEPARATE_JOB=true`, which builds and syncs the new bucket but doesn't publish it. Afterwards it alerts Slack if a successful build ran longer than 20 minutes (`scripts/ci-build-duration-alert.sh`) and archives Cypress videos and `origin-bucket-metadata.json`.
+1. **publish**: downloads `origin-bucket-metadata.json` and runs `make ci_publish` (installs `infrastructure/` dependencies, then `scripts/ci-publish.sh`, which runs `run-pulumi.sh update`). It waits its turn in the `publish-www-production` concurrency group with `queue: max`, so publishes take turns while builds run in parallel. Only a running job can hold that group, so a ghost run (see testing-build-and-deploy.yml) can't block it.
 1. **notify**: posts to `#docs-ops` on failure.
 
 `make ci_push` runs `make ensure` and then `scripts/ci-push.sh`:
@@ -1116,7 +1118,7 @@ flowchart TD
   BS --> SY["`sync-and-test-bucket.sh update: new bucket for this run, s5cmd sync, Cypress smoke tests, metadata file`"]
   SY --> RD["`make-s3-redirects.sh: write 301 objects into the new bucket`"]
   RD --> SI["`generate-search-index.sh updates Algolia`"]
-  SI --> AW["`await-in-progress.js waits for earlier runs, up to 45 minutes`"]
+  SI --> AW["`publish job waits its turn in the publish-www-production queue`"]
   AW --> RP["`run-pulumi.sh update on www-production`"]
   RP --> OR{"`check-publish-ordering.js: has a newer run already published?`"}
   OR -->|yes| STOP["`Refuse to publish`"]
@@ -1126,7 +1128,8 @@ flowchart TD
 Key points:
 
 - **A deploy never modifies the live bucket.** `sync-and-test-bucket.sh` creates a new origin bucket for every run (`deploy_bucket_name()` in `scripts/common.sh` adds a per-run token, so two runs at the same commit don't collide). `infrastructure/index.ts` reads the bucket name from `origin-bucket-metadata.json`, so `pulumi up` on `www-production` *is* the publish step.
-- **Two guards keep deploys in order.** `scripts/await-in-progress.js` waits for runs with a lower run ID but gives up after 45 minutes. `scripts/check-publish-ordering.js`, called from `run-pulumi.sh` immediately before `pulumi up`, refuses to point the live origin at an older run's bucket. Set `allow_out_of_order_publish` on a manual run only if you're deliberately rolling back and another run may publish first. A revert-and-push doesn't need it.
+- **Publishes take turns; the newest wins.** The `publish` job's concurrency queue lets one publish per stack run at a time, roughly in the order builds finished, so a later run can publish first. `scripts/check-publish-ordering.js`, called from `run-pulumi.sh` immediately before `pulumi up`, then refuses to point the live origin at the older run's bucket. For push and scheduled runs that refusal passes with a notice (`PUBLISH_SUPERSEDED_OK`), because the site is already newer. For a manual run it fails. Set `allow_out_of_order_publish` on a manual run only if you're deliberately rolling back and another run may publish first. A revert-and-push doesn't need it.
+- **Older branches still use `await-in-progress.js`.** A dispatch runs the workflow file from the dispatched ref, so a staging deploy of a branch cut before the `publish` job existed publishes from its build job after `await-in-progress.js` waits for lower-id runs. Those runs don't take a place in the queue, so the stack-lock retry below and the ordering check are what keep them apart from queued publishes.
 - **Stack lock conflicts are retried.** `run-pulumi.sh` retries only `[409] Conflict: Another update is currently in progress`, up to five attempts (about 7.5 minutes). Any other failure fails fast.
 - **Caches are keyed on the Hugo version.** The `hugo-resources-*` key is derived from `hugo version`, so upgrading Hugo invalidates it automatically. The version pin itself lives in one place, `mise.toml`: every workflow installs Hugo through the `.github/actions/setup-hugo` composite action and `scripts/ensure.sh` checks against it, both via `scripts/hugo-version.sh`, which fails loudly on a missing or unparseable pin (an empty version would make `peaceiris/actions-hugo` install the latest Hugo). To upgrade, change the two Hugo lines in `mise.toml` and the Hugo feature in `.devcontainer/devcontainer.json`; `make lint` runs `scripts/hugo-version.sh --check`, which fails if those disagree or a workflow pins Hugo on its own.
 
@@ -1140,6 +1143,8 @@ Key points:
 
 **Environment:** Testing (AWS account `571684982431`). Same pipeline as production, built with `--buildFuture` against the testing stack. Failures go to `#docs-ops-test`.
 
+**Publishing:** same `buildSite` and `publish` split as production, with the `publish-www-testing` concurrency group. The ordering check only warns on `www-testing`, so there's nothing to supersede.
+
 **Holding staging:** to keep pulumi-test.io on your PR's branch while you test a deploy change, add the `staging:hold` label to the PR. Don't disable this workflow: a dispatch that lands within a second or two of re-enabling it creates a run with no jobs that nobody can cancel or delete, and every later deploy waits on it (GitHub Support ticket 5086521). While any open PR carries the label:
 
 - master pushes skip the deploy (the workflow's `hold` job; the run still completes),
@@ -1148,7 +1153,7 @@ Key points:
 
 **Ghost runs:** if a run of either deploy workflow sits in `queued` with no jobs, it was created while GitHub still saw the workflow as disabled, and it will never start. Three guards cover it:
 
-- `await-in-progress.js` stops waiting on it once it's an hour old,
+- the `publish` job's concurrency queue never sees it, because a run with no jobs can't hold or wait in a concurrency group, and `await-in-progress.js`, which older branches still use, stops waiting on it once it's an hour old,
 - `staging-deploy.sh` checks that the run it dispatched has jobs, and reports a ghost on the PR (exit 4) so the author can dispatch again,
 - `deploy-ghost-watch.yml` names it in `#docs-ops` the hour it appears and in a daily digest at 15:00 UTC until it's gone. It also reports either deploy workflow being disabled or re-enabled.
 

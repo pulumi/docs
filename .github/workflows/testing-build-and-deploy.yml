@@ -167,6 +167,8 @@ jobs:
           ALGOLIA_APP_SEARCH_KEY: ${{ vars.ALGOLIA_APP_SEARCH_KEY }}
           ALGOLIA_APP_ADMIN_KEY: ${{  steps.esc-secrets.outputs.ALGOLIA_APP_ADMIN_KEY }}
           NODE_OPTIONS: "--max_old_space_size=8192"
+          # Stop after the build and sync: the publish job below runs pulumi up.
+          CI_PUBLISH_IN_SEPARATE_JOB: "true"
 
       - name: Archive test results
         uses: actions/upload-artifact@v7
@@ -179,6 +181,68 @@ jobs:
         with:
           name: origin-bucket-metadata
           path: origin-bucket-metadata.json
+  # Publishes the build: `pulumi up` swings the stack's CloudFront origin to the
+  # bucket buildSite made. A job of its own so the stack lock is a concurrency
+  # queue, which only a running job can hold. A ghost run, one GitHub created
+  # without jobs because the workflow had just been re-enabled, can't take a
+  # place in it, so it can't stall deploys the way it stalled await-in-progress.js.
+  # `queue: max` keeps every waiting publish (up to 100) instead of cancelling all
+  # but the newest. Builds still run in parallel; only publishes take turns.
+  publish:
+    needs: buildSite
+    name: Publish to www-testing
+    runs-on: ubuntu-latest
+    environment: testing
+    timeout-minutes: 45
+    concurrency:
+      group: publish-www-testing
+      cancel-in-progress: false
+      queue: max
+    steps:
+      - name: Fetch secrets from ESC
+        id: esc-secrets
+        uses: pulumi/esc-action@v3
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.x'
+          cache: 'yarn'
+          cache-dependency-path: infrastructure/yarn.lock
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::571684982431:role/ContinuousDelivery
+          role-session-name: docs-deploy
+          role-duration-seconds: 3600
+          aws-region: us-west-2
+
+      - name: Install Pulumi CLI
+        uses: pulumi/actions@v7
+
+      - name: Download bucket metadata
+        uses: actions/download-artifact@v7
+        with:
+          name: origin-bucket-metadata
+
+      # infrastructure/index.ts falls back to the live bucket when this file is
+      # missing, so without it `pulumi up` would quietly publish nothing new.
+      - name: Check the bucket metadata
+        run: |
+          test -s origin-bucket-metadata.json
+          cat origin-bucket-metadata.json
+
+      - name: Publish
+        run: make ci_publish
+        env:
+          CDN_PULUMI_URN: ${{ vars.CDN_PULUMI_URN }}
+          DEPLOYMENT_ENVIRONMENT: ${{ vars.DEPLOYMENT_ENVIRONMENT }}
+          PULUMI_ACCESS_TOKEN: ${{ steps.esc-secrets.outputs.PULUMI_ACCESS_TOKEN }}
+          PULUMI_STACK_NAME: ${{ vars.PULUMI_STACK_NAME }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   # A dispatched run is somebody's staging evidence: `staging-deploy.sh`
   # writes a pending `staging/pulumi-test-io` status at this SHA and exits
   # without waiting. Resolving that status is NOT this run's job, and must
@@ -197,7 +261,7 @@ jobs:
     if: (github.ref == 'refs/heads/master' || (github.event_name == 'pull_request' && github.event.pull_request.user.login == 'pulumi-bot')) && failure()
     name: Send slack notification
     runs-on: ubuntu-latest
-    needs: [buildSite]
+    needs: [buildSite, publish]
     steps:
       - name: Fetch secrets from ESC
         id: esc-secrets

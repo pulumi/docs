@@ -14,6 +14,11 @@ source ./scripts/common.sh
 
 export PULUMI_ACTION=${1}
 
+# publish_if_newest passes on the publish-ordering check's exit code, where
+# 1 means a newer run already published, so a failed `pulumi up` returns this
+# instead and can't be mistaken for that refusal.
+PULUMI_UP_FAILED=70
+
 # Run a Pulumi command, retrying it only if it failed because another update holds
 # the stack lock:
 #
@@ -137,7 +142,7 @@ case ${PULUMI_ACTION} in
         # A refusal exits 1 without a 409 line, so the retry lets it fail at once.
         publish_if_newest() {
             node ./scripts/check-publish-ordering.js || return
-            pulumi -C infrastructure up --yes
+            pulumi -C infrastructure up --yes || return "${PULUMI_UP_FAILED}"
         }
 
         # Given how frequently we update the CloudFront distribution, and how easy it can
@@ -145,7 +150,22 @@ case ${PULUMI_ACTION} in
         # we refresh the distribution on every update.
         retry_on_stack_lock pulumi -C infrastructure refresh -t "${CDN_PULUMI_URN}" --yes
 
+        # A newer run already published. When the deploy publishes in its own job,
+        # behind a concurrency queue, that happens whenever a later run finishes
+        # building first, and the site is already newer than this run, so for an
+        # automatic deploy there's nothing to do. The workflow sets
+        # PUBLISH_SUPERSEDED_OK for push and schedule events only: a dispatched
+        # run is someone asking for this exact build, so its refusal still fails.
+        set +o errexit
         retry_on_stack_lock publish_if_newest
+        publish_status=$?
+        set -o errexit
+        if [ "${publish_status}" -eq 1 ] && [ "${PUBLISH_SUPERSEDED_OK:-}" = "true" ]; then
+            echo "::notice::A newer run already published, so this one has nothing to publish."
+            exit 0
+        elif [ "${publish_status}" -ne 0 ]; then
+            exit "${publish_status}"
+        fi
 
         # Invalidate CloudFront cache after deploy so updated content is served immediately.
         # Only invalidate HTML and non-fingerprinted paths. Fingerprinted assets (css, js,

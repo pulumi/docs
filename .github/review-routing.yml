@@ -426,6 +426,7 @@ staging_evidence:
     # PR -- break it and the first run is the real one.
     - Makefile
     - scripts/ci-push.sh
+    - scripts/ci-publish.sh
     # Serializes `pulumi up` against the shared stack. Runs only in ci_push,
     # immediately before the update, and exists for no other purpose than to
     # keep two of them off the stack at once.
