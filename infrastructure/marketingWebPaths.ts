@@ -80,4 +80,6 @@ export const marketingWebPaths = [
     "/kubernetes*",
     "/terraform*",
     "/automation*",
+    // marketing-web 301s /support/ to /support/new/ at its own CDN, as the Hugo page's redirect_to did.
+    "/support*",
 ];
