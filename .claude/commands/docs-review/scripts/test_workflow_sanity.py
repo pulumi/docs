@@ -189,15 +189,21 @@ def _step_index(steps, **match):
 
 
 def test_chat_lane_checks_access_before_opening_secrets():
-    """claude.yml opens ESC for the bot token. The permission check must run
-    first, and ESC and the checkout must wait for it."""
+    """claude.yml opens ESC for the bot token. The permission check and the
+    fork check must run first, and ESC, the checkout and the action must wait
+    for both."""
     steps = yaml.safe_load((_WF_DIR / "claude.yml").read_text())["jobs"]["claude"]["steps"]
     check = _step_index(steps, id="check-access")
+    fork = _step_index(steps, id="fork")
     esc = _step_index(steps, uses="pulumi/esc-action@")
     checkout = _step_index(steps, uses="actions/checkout@")
-    assert check < esc < checkout, "the access check must come before ESC and the checkout"
-    for i in (esc, checkout):
-        assert "steps.check-access.outputs.has_write_access == 'true'" in steps[i]["if"]
+    action = _step_index(steps, uses="anthropics/claude-code-action@")
+    assert check < fork < esc < checkout < action, \
+        "the access and fork checks must come before ESC and the checkout"
+    assert "steps.check-access.outputs.has_write_access == 'true'" in steps[fork]["if"]
+    assert "isCrossRepository" in steps[fork]["run"]
+    for i in (esc, checkout, action):
+        assert "steps.fork.outputs.allowed == 'true'" in steps[i]["if"]
     assert steps[checkout]["with"]["ref"] == "${{ github.event.repository.default_branch }}"
 
 
