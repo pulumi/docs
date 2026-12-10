@@ -27,7 +27,7 @@ build:
         - title: Your choice of language
           description: |
             Define infrastructure in TypeScript, JavaScript, Python, Go, .NET, Java, YAML, or HCL, depending on what fits your team. Every language
-            runs on the same engine, so you get loops, conditionals, and reusable components whichever one you pick.
+            runs on the same engine, with the same providers, state, and policies, whichever one you pick.
 
         - title: Broad Development Ecosystem
           description: |
