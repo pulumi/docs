@@ -785,6 +785,26 @@
       "authenticationFailure": false,
       "category": "environments",
       "deprecated": false,
+      "description": "The service principal or team an environment's secret rotations run as was changed or removed.",
+      "displayName": "Environment Rotation Service Principal Updated",
+      "event": "environment-rotation-service-principal-updated",
+      "requiresOrgAdmin": false,
+      "requiresStackAdmin": false
+    },
+    {
+      "authenticationFailure": false,
+      "category": "environments",
+      "deprecated": false,
+      "description": "A secret rotation of an environment was triggered, to run as the service principal the environment's settings select.",
+      "displayName": "Environment Rotation Triggered",
+      "event": "environment-rotation-triggered",
+      "requiresOrgAdmin": false,
+      "requiresStackAdmin": false
+    },
+    {
+      "authenticationFailure": false,
+      "category": "environments",
+      "deprecated": false,
       "description": "A schedule was created on an ESC environment.",
       "displayName": "Environment Schedule Created",
       "event": "environment-schedule-created",
