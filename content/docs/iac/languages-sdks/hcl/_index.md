@@ -1,6 +1,6 @@
 ---
 title_tag: "Pulumi HCL | Languages & SDKs"
-meta_desc: Write Pulumi programs in HCL. Run your existing .tf files on Pulumi with state, secrets, policies, and components, on AWS, Azure, Google Cloud, and more.
+meta_desc: Write Pulumi programs in HCL, including the .tf files, modules, and .tfvars you already have, with Pulumi state, secrets, policies, and components.
 title: HCL
 h1: Pulumi & HCL
 menu:
@@ -19,7 +19,7 @@ aliases:
 
 Pulumi supports writing your infrastructure as code in HCL. Pulumi HCL is a language plugin that runs programs written in [Terraform](https://developer.hashicorp.com/terraform)'s HCL syntax on the Pulumi engine:
 
-- **No rewrite**: existing `.tf` files, `module` blocks, and `.tfvars` files run as a Pulumi program, and the HCL your team and coding agents already write carries over.
+- **No rewrite**: existing `.tf` files, [`module` blocks](/docs/iac/languages-sdks/hcl/hcl-language-reference/#modules), and [`.tfvars` files](/docs/iac/languages-sdks/hcl/hcl-language-reference/#setting-variable-values) run as a Pulumi program, usually with few or no changes, and the HCL your team and coding agents already write carries over.
 - **Pulumi's engine and platform**: state management, encrypted secrets, [Pulumi Policies](/docs/discovery-governance/concepts/policy-as-code/), and [Pulumi ESC](/docs/esc/) work the same way they do for every other Pulumi language.
 - **Providers from both ecosystems**: use any provider in the OpenTofu registry, or a native Pulumi provider from the [Pulumi Registry](/registry/).
 - **Components for every language**: package an HCL module as a [component](/docs/iac/languages-sdks/hcl/hcl-component-reference/) that programs in TypeScript, Python, Go, .NET, Java, YAML, or HCL can use.
@@ -70,7 +70,7 @@ output "pet_name" {
 ```
 
 {{% notes type="info" %}}
-Providers resolve the same way as OpenTofu: an unqualified source such as `random` (or a fully-qualified `hashicorp/random`) is looked up in the [OpenTofu registry](https://opentofu.org/registry/) and bridged into Pulumi automatically, so a provider that exists there needs no `required_providers` entry. Prefix a source with `pulumi/` (for example, `pulumi/aws`) to consume a native Pulumi provider instead. Packages that exist only in the Pulumi Registry, such as `command`, `eks`, `awsx`, `docker-build`, and `pulumiservice`, must be declared with a `pulumi/` source; see [Required providers](/docs/iac/languages-sdks/hcl/hcl-language-reference/#required-providers).
+Providers [resolve the same way as OpenTofu](/docs/iac/languages-sdks/hcl/hcl-language-reference/#required-providers): an unqualified source such as `random` (or a fully-qualified `hashicorp/random`) is looked up in the [OpenTofu registry](https://opentofu.org/registry/) and bridged into Pulumi automatically, so a provider that exists there needs no `required_providers` entry. Prefix a source with `pulumi/` (for example, `pulumi/aws`) to consume a native Pulumi provider instead. Packages that exist only in the Pulumi Registry, such as `command`, `eks`, `awsx`, `docker-build`, and `pulumiservice`, must be declared with a `pulumi/` source; see [Required providers](/docs/iac/languages-sdks/hcl/hcl-language-reference/#required-providers).
 {{% /notes %}}
 
 Run `pulumi install` to fetch the SDKs for the providers your program uses, then `pulumi up` to deploy:
