@@ -176,7 +176,7 @@ jobs:
       - name: Fetch secrets from ESC
         if: steps.msg.outputs.text != ''
         id: esc-secrets
-        uses: pulumi/esc-action@v3
+        uses: pulumi/esc-action@v4
       - name: Post to #docs-ops
         if: steps.msg.outputs.text != ''
         uses: docker://sholung/action-slack-notify:v2.3.0

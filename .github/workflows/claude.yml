@@ -127,7 +127,7 @@ jobs:
       - name: Fetch secrets from ESC
         id: esc-secrets
         if: steps.fork.outputs.allowed == 'true'
-        uses: pulumi/esc-action@v3
+        uses: pulumi/esc-action@v4
 
       # Always the default branch, whatever the event: the route step below
       # runs a script from this checkout. claude-code-action checks out the
