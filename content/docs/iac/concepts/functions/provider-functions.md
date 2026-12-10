@@ -224,7 +224,7 @@ resources:
 
 {{% choosable language hcl %}}
 
-In Pulumi HCL, a `data` block calls a provider function. Its results are read as `data.<type>.<name>.<attribute>`.
+In HCL, a `data` block calls a provider function. Its results are read as `data.<type>.<name>.<attribute>`.
 
 ```hcl
 data "aws_ami" "latest" {

@@ -405,7 +405,7 @@ resource "aws_db_instance" "example" {
 }
 ```
 
-In Pulumi HCL, a reference such as `random_password.password.result` is how you pass an output to an input. Pulumi records the dependency and resolves the value when it's available, so there's no separate output type to work with.
+In HCL, a reference such as `random_password.password.result` is how you pass an output to an input. Pulumi records the dependency and resolves the value when it's available, so there's no separate output type to work with.
 
 {{% /choosable %}}
 {{< /chooser >}}

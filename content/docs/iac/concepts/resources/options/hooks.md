@@ -502,7 +502,7 @@ nohup python3 -m http.server 80 &";
 {{% choosable language hcl %}}
 
 ```hcl
-# Pulumi HCL does not support resource hooks
+# HCL programs don't support resource hooks
 ```
 
 {{% /choosable %}}
@@ -621,7 +621,7 @@ var notifyHook = new ResourceHook(
 {{% choosable language hcl %}}
 
 ```hcl
-# Pulumi HCL does not support resource hooks
+# HCL programs don't support resource hooks
 ```
 
 {{% /choosable %}}
@@ -821,7 +821,7 @@ class ErrorHookStack : Stack
 {{% choosable language hcl %}}
 
 ```hcl
-# Pulumi HCL does not support resource hooks
+# HCL programs don't support resource hooks
 ```
 
 {{% /choosable %}}

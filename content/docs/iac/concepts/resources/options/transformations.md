@@ -177,7 +177,7 @@ public class MyVpcComponent extends ComponentResource {
 {{% choosable language hcl %}}
 
 ```hcl
-# Pulumi HCL does not support transformations
+# HCL programs don't support transformations
 ```
 
 {{% /choosable %}}
@@ -299,7 +299,7 @@ var vpc = new MyVpcComponent("vpc",
 {{% choosable language hcl %}}
 
 ```hcl
-# Pulumi HCL does not support transformations
+# HCL programs don't support transformations
 ```
 
 {{% /choosable %}}
@@ -432,7 +432,7 @@ Pulumi.withOptions(stackOptions).run(ctx -> {
 {{% choosable language hcl %}}
 
 ```hcl
-# Pulumi HCL does not support transformations
+# HCL programs don't support transformations
 ```
 
 {{% /choosable %}}

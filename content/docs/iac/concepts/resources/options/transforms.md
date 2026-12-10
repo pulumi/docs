@@ -116,7 +116,7 @@ The Java SDK does not yet have the `transforms` option. Use the `resourceTransfo
 {{% choosable language hcl %}}
 
 ```hcl
-# Pulumi HCL does not support transforms
+# HCL programs don't support transforms
 ```
 
 {{% /choosable %}}
@@ -261,7 +261,7 @@ The Java SDK does not yet have stack-level `transforms`. Use the `resourceTransf
 {{% choosable language hcl %}}
 
 ```hcl
-# Pulumi HCL does not support transforms
+# HCL programs don't support transforms
 ```
 
 {{% /choosable %}}
