@@ -883,17 +883,6 @@ const DefaultCachePolicy = new aws.cloudfront.ResponseHeadersPolicy('default-cac
     },
 });
 
-const OneHourCachePolicy = new aws.cloudfront.ResponseHeadersPolicy('one-hour-cache-headers', {
-    securityHeadersConfig: baseSecurityHeadersConfig,
-    customHeadersConfig: {
-        items: [permissionsPolicyHeaderItem, crossDomainPolicyHeaderItem, {
-            header: "Cache-Control",
-            value: "public, max-age=3600",
-            override: true,
-        }],
-    },
-});
-
 const ImmutableCachePolicy = new aws.cloudfront.ResponseHeadersPolicy('immutable-cache-headers', {
     securityHeadersConfig: baseSecurityHeadersConfig,
     customHeadersConfig: {
@@ -1014,15 +1003,8 @@ if (config.registryStack) {
         {
             ...baseCacheBehavior,
             targetOriginId: registryCDN,
-            pathPattern: "/registry/css/bundle-registry.*.css",
-            cachePolicyId: oneYearCachePolicy.id,
-            originRequestPolicyId: allViewerExceptHostHeaderId,
-            responseHeadersPolicyId: ImmutableCachePolicy.id,
-        },
-        {
-            ...baseCacheBehavior,
-            targetOriginId: registryCDN,
-            pathPattern: "/registry/js/bundle-registry.*.js",
+            // One pattern for /registry/css/bundle-registry.*.css and /registry/js/bundle-registry.*.js.
+            pathPattern: "/registry/*/bundle-registry.*",
             cachePolicyId: oneYearCachePolicy.id,
             originRequestPolicyId: allViewerExceptHostHeaderId,
             responseHeadersPolicyId: ImmutableCachePolicy.id,
@@ -1427,16 +1409,10 @@ const distributionArgs: aws.cloudfront.DistributionArgs = {
             cachePolicyId: oneYearCachePolicy.id,
             responseHeadersPolicyId: ImmutableCachePolicy.id,
         },
-        // Webpack bundles are named [name].[contenthash:8].js. Unhashed files (anchor-js.min.js, components.esm.js) do not match.
+        // Webpack bundles and chunks are named [name].[contenthash:8].js and chunk.[contenthash:8].js. Unhashed files (anchor-js.min.js) do not match.
         {
             ...baseCacheBehavior,
             pathPattern: "/js/*.????????.js",
-            cachePolicyId: oneYearCachePolicy.id,
-            responseHeadersPolicyId: ImmutableCachePolicy.id,
-        },
-        {
-            ...baseCacheBehavior,
-            pathPattern: "/js/chunk-*.js",
             cachePolicyId: oneYearCachePolicy.id,
             responseHeadersPolicyId: ImmutableCachePolicy.id,
         },
@@ -1461,36 +1437,13 @@ const distributionArgs: aws.cloudfront.DistributionArgs = {
             cachePolicyId: oneHourCacheKeyPolicy.id,
             responseHeadersPolicyId: BrandLogoCachePolicy.id,
         },
-        {
-            ...baseCacheBehavior,
-            pathPattern: "/logos/brand/*",
-            cachePolicyId: oneHourCacheKeyPolicy.id,
-            responseHeadersPolicyId: BrandLogoCachePolicy.id,
-        },
+        // Includes /logos/brand/*, which gets the brand policy's shorter browser max-age.
         {
             ...baseCacheBehavior,
             pathPattern: "/logos/*",
             cachePolicyId: oneHourCacheKeyPolicy.id,
-            responseHeadersPolicyId: OneHourCachePolicy.id,
+            responseHeadersPolicyId: BrandLogoCachePolicy.id,
         },
-        // Web-component loaders must not be cached, because the names of the files they
-        // load will change between builds.
-        {
-            ...baseCacheBehavior,
-            pathPattern: "/js/components.js",
-            cachePolicyId: noCacheKeyPolicy.id,
-        },
-        {
-            ...baseCacheBehavior,
-            pathPattern: "/js/components/components.js",
-            cachePolicyId: noCacheKeyPolicy.id,
-        },
-        {
-            ...baseCacheBehavior,
-            pathPattern: "/js/components/components.esm.js",
-            cachePolicyId: noCacheKeyPolicy.id,
-        },
-
         // Build-metadata files are never cached.
         {
             ...baseCacheBehavior,
@@ -1498,16 +1451,10 @@ const distributionArgs: aws.cloudfront.DistributionArgs = {
             cachePolicyId: noCacheKeyPolicy.id,
         },
 
-        // /ai -> /product/neo/ redirect, /ai/* -> 410 Gone
+        // /ai -> /product/agents/ redirect, /ai/* -> 410 Gone. Other /ai* paths pass through to S3.
         {
             ...baseCacheBehavior,
-            pathPattern: '/ai',
-            cachePolicyId: oneWeekCacheKeyPolicy.id,
-            lambdaFunctionAssociations: [getAIRedirectAndGoneAssociation()],
-        },
-        {
-            ...baseCacheBehavior,
-            pathPattern: '/ai/*',
+            pathPattern: '/ai*',
             cachePolicyId: oneWeekCacheKeyPolicy.id,
             lambdaFunctionAssociations: [getAIRedirectAndGoneAssociation()],
         },

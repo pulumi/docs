@@ -63,7 +63,6 @@ docs/intro/console/ci-cd-integration-assistant/index.html|/docs/deployments/conc
 docs/intro/pulumi-service/ci-cd-integration-assistant/index.html|/docs/deployments/concepts/
 docs/intro/pulumi-cloud/ci-cd-integration-assistant/index.html|/docs/deployments/concepts/
 waitlist/index.html|/product/discovery-governance/
-solutions/shared-services-platforms/index.html|/product/internal-developer-platforms/
 images/logo/avatar-on-black.svg|/logos/brand/avatar-on-black.svg
 images/logo/avatar-on-white.svg|/logos/brand/avatar-on-white.svg
 images/logo/logo-black-normal.svg|/logos/brand/logo-black-normal.svg
@@ -83,7 +82,6 @@ careers/jobs/index.html|/careers/
 company/pulumi/jobs/index.html|/careers/
 blog/relaunching-pulumis-public-roadmap/index.html|/blog/
 brand/virtual-backgrounds/index.html|https://brand.pulumi.com/
-pricing/open-source-free-tier/index.html|/pricing/
 cf2pulumi/index.html|/docs/iac/guides/migration/migrating-to-pulumi/from-cloudformation/
 migrate/cf2pulumi/index.html|/docs/iac/guides/migration/migrating-to-pulumi/from-cloudformation/
 migrate/index.html|/docs/iac/guides/migration/
