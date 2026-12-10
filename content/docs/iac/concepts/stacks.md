@@ -909,7 +909,7 @@ provider "kubernetes" {
   kubeconfig = pulumi_stack_reference.infra.outputs["kubeConfig"]
 }
 
-resource "kubernetes_namespace" "app" {
+resource "kubernetes_core_v1_namespace" "app" {
   metadata = {
     name = "my-app"
   }

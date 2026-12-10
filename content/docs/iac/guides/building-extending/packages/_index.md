@@ -29,7 +29,7 @@ Choose this when:
 - Your consumers can reasonably install the authoring language's runtime.
 - You're publishing to the Pulumi IDP Private Registry, or to no registry at all (source-based packages work fine consumed directly from Git).
 
-See [Authoring a Source-Based Plugin Package](/docs/iac/guides/building-extending/packages/source-based-plugin/) for the full workflow.
+See [Authoring a Source-Based Plugin Package](/docs/iac/guides/building-extending/packages/source-based-plugin/) for the full workflow. Pulumi HCL modules are packaged the same way, with `runtime: hcl` in `PulumiPlugin.yaml`; see the [Pulumi HCL component reference](/docs/iac/languages-sdks/hcl/hcl-component-reference/).
 
 ### Executable-based plugin package
 
