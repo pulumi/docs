@@ -62,6 +62,7 @@
         "specification": "Changes to systems within the development lifecycle shall be controlled by the use of formal change control procedures.",
         "version": "11.5"
       },
+      "id": "azurenative-aks-auto-upgrade",
       "message": "",
       "name": "aks-auto-upgrade",
       "remediationSteps": "## Fix: Enable Auto-Upgrade for AKS Cluster\n\n```typescript\nconst aksCluster = new azurenative.containerservice.ManagedCluster(\"my-aks-cluster\", {\n    dnsPrefix: \"myaks\",\n    autoUpgradeProfile: {\n        upgradeChannel: \"stable\",       // Set to 'stable', 'patch', or 'rapid'\n        nodeOSUpgradeChannel: \"NodeImage\",  // Enable node OS auto-upgrade\n    },\n    // ... other config\n});\n```",
@@ -118,6 +119,7 @@
         "specification": "All users shall have a unique identifier for their personal and sole use so that users can be linked to and made responsible for their actions.",
         "version": "11.5"
       },
+      "id": "azurenative-aks-azure-ad-integration",
       "message": "",
       "name": "aks-azure-ad-integration",
       "remediationSteps": "## Fix: Enable AKS Azure AD Integration\n\n```typescript\nconst cluster = new azurenative.containerservice.ManagedCluster(\"my-aks-cluster\", {\n    enableRBAC: true,  // Required for Azure AD\n    aadProfile: {\n        managed: true,  // Enable managed Azure AD integration\n        enableAzureRBAC: true,  // Optional: Azure RBAC for Kubernetes\n    },\n    disableLocalAccounts: true,  // Disable local accounts for enhanced security\n    // ... other config\n});\n```",
@@ -189,6 +191,7 @@
         "specification": "Networks shall be managed and controlled in order to protect the organization from threats and to maintain security for the systems and applications using the network, including information in transit.",
         "version": "11.5"
       },
+      "id": "azurenative-aks-network-policies",
       "message": "",
       "name": "aks-network-policies",
       "remediationSteps": "## Fix: Enable AKS Network Policies\n\n```typescript\nconst cluster = new azurenative.containerservice.ManagedCluster(\"my-aks-cluster\", {\n    networkProfile: {\n        networkPlugin: \"azure\",  // Azure CNI recommended\n        networkPolicy: \"calico\",  // Enable network policy (calico, azure, or cilium)\n    },\n    // ... other config\n});\n```",
@@ -230,6 +233,7 @@
         "specification": "Information security shall be a central part of the organization's business continuity management. Business continuity management shall include information security processes to ensure the required level of information security during adverse situations.",
         "version": "11.5"
       },
+      "id": "azurenative-aks-node-pools-vm-scale-sets",
       "message": "",
       "name": "aks-node-pools-vm-scale-sets",
       "remediationSteps": "## Fix: Configure AKS Node Pools to Use VM Scale Sets\n\n```typescript\nconst cluster = new azurenative.containerservice.ManagedCluster(\"my-aks-cluster\", {\n    agentPoolProfiles: [{\n        name: \"nodepool1\",\n        vmSize: \"Standard_DS2_v2\",\n        type: \"VirtualMachineScaleSets\",  // Use VM Scale Sets for availability\n        // ... other config\n    }],\n    // ... other config\n});\n```",
@@ -281,6 +285,7 @@
         "specification": "Networks shall be managed and controlled in order to protect the organization from threats and to maintain security for the systems and applications using the network, including information in transit.",
         "version": "11.5"
       },
+      "id": "azurenative-aks-private-clusters",
       "message": "",
       "name": "aks-private-clusters",
       "remediationSteps": "## Fix: Configure AKS as a Private Cluster\n\n```typescript\nconst aksCluster = new azurenative.containerservice.ManagedCluster(\"my-aks-cluster\", {\n    apiServerAccessProfile: {\n        enablePrivateCluster: true,  // Enable private cluster mode\n        privateDNSZone: \"system\",  // Use system-managed private DNS zone\n        enablePrivateClusterPublicFQDN: false,  // Disable public FQDN\n    },\n    // ... other config\n});\n```",
@@ -338,6 +343,7 @@
         "specification": "Covered information shall be protected against unauthorized disclosure, modification and destruction. For the purpose of this control, covered information includes protected health information, cardholder data, and other sensitive information.",
         "version": "11.5"
       },
+      "id": "azurenative-aks-secret-encryption",
       "message": "",
       "name": "aks-secret-encryption",
       "remediationSteps": "## Fix: Enable AKS Secret Encryption with Azure Key Vault\n\n```typescript\nconst cluster = new azurenative.containerservice.ManagedCluster(\"my-aks-cluster\", {\n    addonProfiles: {\n        azureKeyvaultSecretsProvider: {\n            enabled: true,  // Enable Azure Key Vault Secrets Provider\n            config: {\n                enableSecretRotation: \"true\",  // Enable secret rotation\n                rotationPollInterval: \"2m\",  // Set rotation interval\n            },\n        },\n    },\n    // ... other config\n});\n```",
@@ -443,6 +449,7 @@
         "specification": "Cryptographic controls shall be used in compliance with all relevant agreements, legislation and regulations, and risk assessments shall consider the organization's business requirements.",
         "version": "11.5"
       },
+      "id": "azurenative-api-management-tls",
       "message": "",
       "name": "api-management-tls",
       "remediationSteps": "## Fix: Configure Secure TLS Settings\n\n```typescript\nconst apiManagementService = new azurenative.apimanagement.ApiManagementService(\"my-api-mgmt\", {\n    customProperties: {\n        \"Microsoft.WindowsAzure.ApiManagement.Gateway.Security.Protocols.Tls10\": \"false\",  // Disable TLS 1.0\n        \"Microsoft.WindowsAzure.ApiManagement.Gateway.Security.Protocols.Tls11\": \"false\",  // Disable TLS 1.1\n        \"Microsoft.WindowsAzure.ApiManagement.Gateway.Security.Backend.Protocols.Tls10\": \"false\",  // Disable backend TLS 1.0\n        \"Microsoft.WindowsAzure.ApiManagement.Gateway.Security.Backend.Protocols.Tls11\": \"false\",  // Disable backend TLS 1.1\n    },\n    // ... other config\n});\n```",
@@ -489,6 +496,7 @@
         "specification": "Networks shall be managed and controlled in order to protect the organization from threats and to maintain security for the systems and applications using the network, including information in transit.",
         "version": "11.5"
       },
+      "id": "azurenative-app-service-disable-ftp",
       "message": "",
       "name": "app-service-disable-ftp",
       "remediationSteps": "## Fix: Disable FTP Access\n\n```typescript\nconst webApp = new azurenative.web.WebApp(\"mywebapp\", {\n    siteConfig: {\n        ftpsState: \"Disabled\",  // Disable FTP access (or use \"FtpsOnly\" for encrypted FTP)\n    },\n    // ... other config\n});\n```",
@@ -546,6 +554,7 @@
         "specification": "Cryptographic controls shall be used in compliance with all relevant agreements, legislation and regulations, and risk assessments shall consider the organization's business requirements.",
         "version": "11.5"
       },
+      "id": "azurenative-app-service-https-only",
       "message": "",
       "name": "app-service-https-only",
       "remediationSteps": "## Fix: Enforce HTTPS Only\n\n```typescript\nconst webApp = new azurenative.web.WebApp(\"mywebapp\", {\n    httpsOnly: true,  // Redirect all HTTP traffic to HTTPS\n    siteConfig: {\n        minTlsVersion: \"1.2\",  // Set minimum TLS version\n    },\n    // ... other config\n});\n```",
@@ -607,6 +616,7 @@
         "specification": "Information security shall be a central part of the organization's business continuity management. Business continuity management shall include information security processes to ensure the required level of information security during adverse situations.",
         "version": "11.5"
       },
+      "id": "azurenative-application-gateway-has-health-probes",
       "message": "",
       "name": "application-gateway-has-health-probes",
       "remediationSteps": "## Fix: Configure Health Probes\n\n```typescript\nconst appGateway = new azurenative.network.ApplicationGateway(\"my-app-gateway\", {\n    probes: [{\n        name: \"health-probe\",\n        protocol: \"Https\",\n        path: \"/health\",\n        interval: 30,\n        timeout: 30,\n        unhealthyThreshold: 3,\n        match: {\n            statusCodes: [\"200-399\"],\n        },\n    }],\n    backendHttpSettingsCollection: [{\n        name: \"backend-settings\",\n        probe: { id: healthProbe.id },  // Associate probe with backend settings\n        // ... other config\n    }],\n    // ... other config\n});\n```",
@@ -660,6 +670,7 @@
         "specification": "Information security shall be a central part of the organization's business continuity management. Business continuity management shall include information security processes to ensure the required level of information security during adverse situations.",
         "version": "11.5"
       },
+      "id": "azurenative-application-gateway-multi-az",
       "message": "",
       "name": "application-gateway-multi-az",
       "remediationSteps": "## Fix: Deploy Across Multiple Availability Zones\n\n```typescript\nconst appGateway = new azurenative.network.ApplicationGateway(\"my-app-gateway\", {\n    zones: [\"1\", \"2\", \"3\"],  // Deploy across at least 2 availability zones\n    // ... other config\n});\n```",
@@ -735,6 +746,7 @@
         "specification": "Cryptographic controls shall be used in compliance with all relevant agreements, legislation and regulations, and risk assessments shall consider the organization's business requirements.",
         "version": "11.5"
       },
+      "id": "azurenative-application-gateway-tls",
       "message": "",
       "name": "application-gateway-tls",
       "remediationSteps": "## Fix: Configure Secure TLS Policy\n\n```typescript\nconst appGateway = new azurenative.network.ApplicationGateway(\"my-app-gateway\", {\n    sslPolicy: {\n        policyType: \"Predefined\",\n        policyName: \"AppGwSslPolicy20220101\",  // Use modern policy with TLS 1.2+\n    },\n    // ... other config\n});\n```",
@@ -800,6 +812,7 @@
         "specification": "Networks shall be managed and controlled in order to protect the organization from threats and to maintain security for the systems and applications using the network, including information in transit.",
         "version": "11.5"
       },
+      "id": "azurenative-application-gateway-waf",
       "message": "",
       "name": "application-gateway-waf",
       "remediationSteps": "## Fix: Enable Web Application Firewall\n\n```typescript\nconst appGateway = new azurenative.network.ApplicationGateway(\"my-app-gateway\", {\n    sku: {\n        name: \"WAF_v2\",\n        tier: \"WAF_v2\",  // Use WAF-enabled SKU\n    },\n    webApplicationFirewallConfiguration: {\n        enabled: true,  // Enable WAF protection\n        firewallMode: \"Prevention\",  // Block threats\n        ruleSetType: \"OWASP\",\n        ruleSetVersion: \"3.2\",\n    },\n    // ... other config\n});\n```",
@@ -850,6 +863,7 @@
         "specification": "Information about technical vulnerabilities of information systems being used shall be obtained in a timely fashion, the organization's exposure to such vulnerabilities evaluated and appropriate measures taken to address the associated risk.",
         "version": "11.5"
       },
+      "id": "azurenative-azure-firewall-threat-intelligence",
       "message": "",
       "name": "azure-firewall-threat-intelligence",
       "remediationSteps": "## Fix: Enable Threat Intelligence on Azure Firewall\n\n```typescript\nconst azureFirewall = new azurenative.network.AzureFirewall(\"my-firewall\", {\n    sku: { tier: \"Standard\" },\n    threatIntelMode: \"Deny\",  // Set to \"Deny\" to block malicious traffic\n    // ... other config\n});\n```",
@@ -916,6 +930,7 @@
         "specification": "Covered information shall be protected against unauthorized disclosure, modification and destruction. For the purpose of this control, covered information includes protected health information, cardholder data, and other sensitive information.",
         "version": "11.5"
       },
+      "id": "azurenative-blob-service-lifecycle",
       "message": "",
       "name": "blob-service-lifecycle",
       "remediationSteps": "## Fix: Configure Blob Service Lifecycle Policies\n\n```typescript\nconst blobService = new azurenative.storage.BlobServiceProperties(\"default\", {\n    isVersioningEnabled: true,  // Enable versioning\n    changeFeed: { enabled: true },  // Enable change feed\n    deleteRetentionPolicy: { enabled: true, days: 7 },  // Enable delete retention\n    // ... other config\n});\n```",
@@ -957,6 +972,7 @@
         "specification": "Cryptographic controls shall be used in compliance with all relevant agreements, legislation and regulations, and risk assessments shall consider the organization's business requirements.",
         "version": "11.5"
       },
+      "id": "azurenative-container-registry-customer-managed-keys",
       "message": "",
       "name": "container-registry-customer-managed-keys",
       "remediationSteps": "## Fix: Enable Container Registry Customer-Managed Keys\n\n```typescript\nconst registry = new azurenative.containerregistry.Registry(\"my-registry\", {\n    sku: { name: \"Premium\" },  // Premium SKU required for customer-managed keys\n    encryption: {\n        status: \"enabled\",\n        keyVaultProperties: {\n            keyIdentifier: key.keyUri,  // Key Vault key URI\n            identity: registryIdentity.id,  // User-assigned identity with Key Vault access\n        },\n    },\n    // ... other config\n});\n```",
@@ -1017,6 +1033,7 @@
         "specification": "Information security shall be a central part of the organization's business continuity management. Business continuity management shall include information security processes to ensure the required level of information security during adverse situations.",
         "version": "11.5"
       },
+      "id": "azurenative-cosmos-db-backup-policies",
       "message": "",
       "name": "cosmos-db-backup-policies",
       "remediationSteps": "## Fix: Configure Cosmos DB Backup Policies\n\n```typescript\n// Option 1: Continuous Backup (recommended)\nconst cosmosDbContinuous = new azurenative.cosmosdb.DatabaseAccount(\"my-cosmosdb\", {\n    databaseAccountOfferType: \"Standard\",\n    backupPolicy: {\n        type: \"Continuous\",  // Enable continuous backup\n        continuousModeProperties: {\n            tier: \"Continuous30Days\",  // 30-day point-in-time restore\n        },\n    },\n    // ... other config\n});\n\n// Option 2: Periodic Backup\nconst cosmosDbPeriodic = new azurenative.cosmosdb.DatabaseAccount(\"my-cosmosdb\", {\n    databaseAccountOfferType: \"Standard\",\n    backupPolicy: {\n        type: \"Periodic\",  // Enable periodic backup\n        periodicModeProperties: {\n            backupIntervalInMinutes: 240,  // 4 hours\n            backupRetentionIntervalInHours: 720,  // 30 days\n        },\n    },\n    // ... other config\n});\n```",
@@ -1058,6 +1075,7 @@
         "specification": "Cryptographic controls shall be used in compliance with all relevant agreements, legislation and regulations, and risk assessments shall consider the organization's business requirements.",
         "version": "11.5"
       },
+      "id": "azurenative-cosmos-db-customer-managed-keys",
       "message": "",
       "name": "cosmos-db-customer-managed-keys",
       "remediationSteps": "## Fix: Enable Customer-Managed Keys for Cosmos DB\n\n```typescript\nconst cosmosAccount = new azurenative.cosmosdb.DatabaseAccount(\"my-cosmos-account\", {\n    databaseAccountOfferType: \"Standard\",\n    keyVaultKeyUri: key.keyUriWithVersion,  // Reference Key Vault key for encryption\n    identity: {\n        type: \"UserAssigned\",  // Use managed identity\n        userAssignedIdentities: { [identity.id]: {} },\n    },\n    defaultIdentity: pulumi.interpolate`UserAssignedIdentity=${identity.id}`,\n    // ... other config\n});\n```",
@@ -1104,6 +1122,7 @@
         "specification": "Networks shall be managed and controlled in order to protect the organization from threats and to maintain security for the systems and applications using the network, including information in transit.",
         "version": "11.5"
       },
+      "id": "azurenative-cosmos-db-private-endpoints",
       "message": "",
       "name": "cosmos-db-private-endpoints",
       "remediationSteps": "## Fix: Configure Cosmos DB with Private Endpoints\n\n```typescript\nconst cosmosAccount = new azurenative.cosmosdb.DatabaseAccount(\"my-cosmos-account\", {\n    databaseAccountOfferType: \"Standard\",\n    publicNetworkAccess: \"Disabled\",  // Disable public access to enforce private endpoints\n    // ... other config\n});\n```",
@@ -1168,6 +1187,7 @@
         "specification": "The installation of software on operational systems shall be controlled.",
         "version": "11.5"
       },
+      "id": "azurenative-custom-image-validation",
       "message": "",
       "name": "custom-image-validation",
       "remediationSteps": "## Fix: Add Required Governance Tags\n\n```typescript\nconst customImage = new azurenative.compute.Image(\"my-custom-image\", {\n    tags: {\n        \"approved-by\": \"security-team@example.com\",\n        \"creation-date\": \"2025-01-07\",  // YYYY-MM-DD format\n        \"source-image\": \"Canonical:UbuntuServer:20.04-LTS\",\n        \"vulnerability-scan-passed\": \"true\",  // Must be 'true', 'yes', or 'passed'\n        \"hardening-applied\": \"true\",  // Must be 'true', 'yes', or 'applied'\n    },\n    // ... other config\n});\n```",
@@ -1250,6 +1270,7 @@
         "specification": "Cryptographic controls shall be used in compliance with all relevant agreements, legislation and regulations, and risk assessments shall consider the organization's business requirements.",
         "version": "11.5"
       },
+      "id": "azurenative-data-factory-customer-managed-keys",
       "message": "",
       "name": "data-factory-customer-managed-keys",
       "remediationSteps": "## Fix: Enable Customer-Managed Keys for Data Factory\n\n```typescript\nconst factory = new azurenative.datafactory.Factory(\"my-data-factory\", {\n    encryption: {\n        keyName: key.name,  // Reference Key Vault key\n        vaultBaseUrl: pulumi.interpolate`https://${keyVault.name}.vault.azure.net/`,\n        keyVersion: key.version,  // Optional: specify key version\n    },\n    // ... other config\n});\n```",
@@ -1296,6 +1317,7 @@
         "specification": "Cryptographic controls shall be used in compliance with all relevant agreements, legislation and regulations, and risk assessments shall consider the organization's business requirements.",
         "version": "11.5"
       },
+      "id": "azurenative-event-hubs-customer-managed-keys",
       "message": "",
       "name": "event-hubs-customer-managed-keys",
       "remediationSteps": "## Fix: Enable Customer-Managed Keys for Event Hub Namespace\n\n```typescript\nconst namespace = new azurenative.eventhub.Namespace(\"my-eventhub-namespace\", {\n    sku: {\n        tier: \"Premium\",  // Customer-managed keys require Premium or Dedicated tier\n    },\n    encryption: {\n        keySource: \"Microsoft.KeyVault\",  // Use Key Vault for customer-managed keys\n        keyVaultProperties: [{\n            keyName: \"eventhub-encryption-key\",\n            keyVaultUri: keyVault.properties.vaultUri,\n            identity: {\n                userAssignedIdentity: identity.id,\n            },\n        }],\n    },\n    // ... other config\n});\n```",
@@ -1381,6 +1403,7 @@
         "specification": "Covered information shall be protected against unauthorized disclosure, modification and destruction. For the purpose of this control, covered information includes protected health information, cardholder data, and other sensitive information.",
         "version": "11.5"
       },
+      "id": "azurenative-event-hubs-retention",
       "message": "",
       "name": "event-hubs-retention",
       "remediationSteps": "## Fix: Configure Proper Event Hub Retention Policies\n\n```typescript\nconst eventHub = new azurenative.eventhub.EventHub(\"my-eventhub\", {\n    namespaceName: namespace.name,\n    messageRetentionInDays: 7,  // Set retention period (1-7 days for Standard, up to 90 days for Premium)\n    // ... other config\n});\n```",
@@ -1441,6 +1464,7 @@
         "specification": "Publicly available information shall be protected against unauthorized modification or deletion.",
         "version": "11.5"
       },
+      "id": "azurenative-flow-log-configuration",
       "message": "",
       "name": "flow-log-configuration",
       "remediationSteps": "## Fix: Configure Flow Log Settings\n\n```typescript\nconst flowLog = new azurenative.network.FlowLog(\"my-flowlog\", {\n    retentionPolicy: {\n        enabled: true,\n        days: 90,  // Set retention period (minimum 30 days)\n    },\n    format: {\n        version: 2,  // Use version 2 for enhanced data\n    },\n    // ... other config\n});\n```",
@@ -1512,6 +1536,7 @@
         "specification": "Cryptographic controls shall be used in compliance with all relevant agreements, legislation and regulations, and risk assessments shall consider the organization's business requirements.",
         "version": "11.5"
       },
+      "id": "azurenative-front-door-tls",
       "message": "",
       "name": "front-door-tls",
       "remediationSteps": "## Fix: Configure Secure TLS Settings\n\n```typescript\nconst customDomain = new azurenative.cdn.AFDCustomDomain(\"my-custom-domain\", {\n    tlsSettings: {\n        minimumTlsVersion: \"TLS12\",  // Enforce minimum TLS 1.2\n        certificateType: \"ManagedCertificate\",  // Use Azure-managed certificates\n    },\n    // ... other config\n});\n```",
@@ -1553,6 +1578,7 @@
         "specification": "Cryptographic controls shall be used in compliance with all relevant agreements, legislation and regulations, and risk assessments shall consider the organization's business requirements.",
         "version": "11.5"
       },
+      "id": "azurenative-function-app-customer-managed-keys",
       "message": "",
       "name": "function-app-customer-managed-keys",
       "remediationSteps": "## Fix: Configure Key Vault Reference Identity\n\n```typescript\nconst functionApp = new azurenative.web.WebApp(\"myfunctionapp\", {\n    kind: \"functionapp\",\n    identity: {\n        type: \"UserAssigned\",  // Or \"SystemAssigned\"\n        userAssignedIdentities: {\n            [managedIdentity.id]: {},\n        },\n    },\n    keyVaultReferenceIdentity: managedIdentity.id,  // Enable Key Vault integration\n    // ... other config\n});\n```",
@@ -1609,6 +1635,7 @@
         "specification": "All users shall have a unique identifier for their personal and sole use so that users can be linked to and made responsible for their actions.",
         "version": "11.5"
       },
+      "id": "azurenative-key-vault-access-policies",
       "message": "",
       "name": "key-vault-access-policies",
       "remediationSteps": "## Fix: Use Specific Permissions Instead of \"all\"\n\n```typescript\nconst keyVault = new azurenative.keyvault.Vault(\"my-keyvault\", {\n    properties: {\n        sku: { name: \"standard\" },\n        accessPolicies: [{\n            tenantId: tenantId,\n            objectId: servicePrincipalId,\n            permissions: {\n                keys: [\"get\", \"list\", \"encrypt\", \"decrypt\"],  // Specific permissions instead of \"all\"\n                secrets: [\"get\", \"list\"],  // Specific permissions instead of \"all\"\n            },\n        }],\n    },\n    // ... other config\n});\n```",
@@ -1694,6 +1721,7 @@
         "specification": "Cryptographic controls shall be used in compliance with all relevant agreements, legislation and regulations, and risk assessments shall consider the organization's business requirements.",
         "version": "11.5"
       },
+      "id": "azurenative-key-vault-key-configuration",
       "message": "",
       "name": "key-vault-key-configuration",
       "remediationSteps": "## Fix: Configure Key with Proper Type, Size, and Operations\n\n```typescript\nconst key = new azurenative.keyvault.Key(\"my-key\", {\n    properties: {\n        kty: \"RSA\",  // or \"RSA-HSM\" for hardware protection\n        keySize: 2048,  // Minimum 2048 bits for RSA\n        keyOps: [\"encrypt\", \"decrypt\"],  // Specify exact operations needed\n        attributes: {\n            exportable: false,\n        },\n    },\n    // ... other config\n});\n```",
@@ -1745,6 +1773,7 @@
         "specification": "Cryptographic controls shall be used in compliance with all relevant agreements, legislation and regulations, and risk assessments shall consider the organization's business requirements.",
         "version": "11.5"
       },
+      "id": "azurenative-key-vault-key-lifecycle",
       "message": "",
       "name": "key-vault-key-lifecycle",
       "remediationSteps": "## Fix: Configure Key Vault Key Lifecycle Attributes\n\n```typescript\nconst key = new azurenative.keyvault.Key(\"my-key\", {\n    properties: {\n        kty: \"RSA\",\n        attributes: {\n            exp: 1735689600,  // Set expiration date (Unix epoch timestamp)\n            nbf: 1704067200,  // Set not-before date (Unix epoch timestamp)\n        },\n        // ... other config\n    },\n});\n```",
@@ -1821,6 +1850,7 @@
         "specification": "Cryptographic controls shall be used in compliance with all relevant agreements, legislation and regulations, and risk assessments shall consider the organization's business requirements.",
         "version": "11.5"
       },
+      "id": "azurenative-key-vault-key-rotation",
       "message": "",
       "name": "key-vault-key-rotation",
       "remediationSteps": "## Fix: Configure Key Vault Key Rotation Policy\n\n```typescript\nconst key = new azurenative.keyvault.Key(\"my-key\", {\n    properties: {\n        kty: \"RSA\",\n        rotationPolicy: {\n            attributes: {\n                expiryTime: \"P2Y\",  // Set expiry time for key versions\n            },\n            lifetimeActions: [{\n                action: { type: \"rotate\" },\n                trigger: { timeAfterCreate: \"P90D\" },  // Rotate 90 days after creation\n            }],\n        },\n        // ... other config\n    },\n});\n```",
@@ -1942,6 +1972,7 @@
         "specification": "Networks shall be managed and controlled in order to protect the organization from threats and to maintain security for the systems and applications using the network, including information in transit.",
         "version": "11.5"
       },
+      "id": "azurenative-key-vault-network-access",
       "message": "",
       "name": "key-vault-network-access",
       "remediationSteps": "## Fix: Configure Key Vault Network Access Controls\n\n```typescript\nconst vault = new azurenative.keyvault.Vault(\"my-key-vault\", {\n    properties: {\n        sku: { name: \"standard\" },\n        networkAcls: {\n            defaultAction: \"Deny\",  // Set default action to Deny\n            bypass: \"AzureServices\",\n            // ... other config\n        },\n        // ... other config\n    },\n});\n```",
@@ -1983,6 +2014,7 @@
         "specification": "Covered information shall be protected against unauthorized disclosure, modification and destruction. For the purpose of this control, covered information includes protected health information, cardholder data, and other sensitive information.",
         "version": "11.5"
       },
+      "id": "azurenative-key-vault-purge-protection",
       "message": "",
       "name": "key-vault-purge-protection",
       "remediationSteps": "## Fix: Enable Key Vault Purge Protection\n\n```typescript\nconst vault = new azurenative.keyvault.Vault(\"my-key-vault\", {\n    properties: {\n        sku: { name: \"standard\" },\n        enablePurgeProtection: true,  // Enable purge protection\n        // ... other config\n    },\n});\n```",
@@ -2082,6 +2114,7 @@
         "specification": "All users shall have a unique identifier for their personal and sole use so that users can be linked to and made responsible for their actions.",
         "version": "11.5"
       },
+      "id": "azurenative-keyvault-rbac-least-privilege",
       "message": "",
       "name": "keyvault-rbac-least-privilege",
       "remediationSteps": "## Fix: Enable RBAC Authorization on Key Vault\n\n```typescript\nconst keyVault = new azurenative.keyvault.Vault(\"my-keyvault\", {\n    properties: {\n        sku: { name: \"standard\" },\n        enableRbacAuthorization: true,  // Enable RBAC for better access control\n        accessPolicies: [],\n    },\n    // ... other config\n});\n```",
@@ -2138,6 +2171,7 @@
         "specification": "Information security shall be a central part of the organization's business continuity management. Business continuity management shall include information security processes to ensure the required level of information security during adverse situations.",
         "version": "11.5"
       },
+      "id": "azurenative-load-balancer-health-probes",
       "message": "",
       "name": "load-balancer-health-probes",
       "remediationSteps": "## Fix: Configure Load Balancer Health Probes\n\n```typescript\nconst loadBalancer = new azurenative.network.LoadBalancer(\"my-load-balancer\", {\n    sku: { name: \"Standard\" },\n    probes: [{\n        name: \"http-health-probe\",\n        properties: {\n            protocol: \"Http\",\n            port: 80,\n            requestPath: \"/health\",  // Configure health check endpoint\n        },\n    }],\n    loadBalancingRules: [{\n        name: \"http-rule\",\n        properties: {\n            probe: { id: probeId },  // Associate probe with rule\n            // ... other config\n        },\n    }],\n});\n```",
@@ -2191,6 +2225,7 @@
         "specification": "Information security shall be a central part of the organization's business continuity management. Business continuity management shall include information security processes to ensure the required level of information security during adverse situations.",
         "version": "11.5"
       },
+      "id": "azurenative-load-balancer-multi-az",
       "message": "",
       "name": "load-balancer-multi-az",
       "remediationSteps": "## Fix: Configure Load Balancer for Multiple Availability Zones\n\n```typescript\nconst loadBalancer = new azurenative.network.LoadBalancer(\"my-lb\", {\n    sku: {\n        name: \"Standard\",  // Standard SKU required for zone redundancy\n    },\n    frontendIPConfigurations: [{\n        zones: [\"1\", \"2\", \"3\"],  // Deploy across multiple zones\n        // ... other config\n    }],\n});\n```",
@@ -2258,6 +2293,7 @@
         "specification": "Covered information shall be protected against unauthorized disclosure, modification and destruction. For the purpose of this control, covered information includes protected health information, cardholder data, and other sensitive information.",
         "version": "11.5"
       },
+      "id": "azurenative-log-analytics-retention",
       "message": "",
       "name": "log-analytics-retention",
       "remediationSteps": "## Fix: Configure Log Analytics Workspace Retention Policy\n\n```typescript\nconst workspace = new azurenative.operationalinsights.Workspace(\"my-workspace\", {\n    sku: {\n        name: \"PerGB2018\",\n    },\n    retentionInDays: 90,  // Set to meet compliance requirements (minimum 90 days)\n    // ... other config\n});\n```",
@@ -2299,6 +2335,7 @@
         "specification": "Cryptographic controls shall be used in compliance with all relevant agreements, legislation and regulations, and risk assessments shall consider the organization's business requirements.",
         "version": "11.5"
       },
+      "id": "azurenative-managed-disk-customer-managed-keys",
       "message": "",
       "name": "managed-disk-customer-managed-keys",
       "remediationSteps": "## Fix: Enable Customer-Managed Keys for Managed Disk\n\n```typescript\nconst disk = new azurenative.compute.Disk(\"my-disk\", {\n    sku: { name: \"Premium_LRS\" },\n    diskSizeGB: 128,\n    creationData: { createOption: \"Empty\" },\n    encryption: {\n        type: \"EncryptionAtRestWithCustomerKey\",  // Use customer-managed key\n        diskEncryptionSetId: diskEncryptionSet.id,  // Reference to Disk Encryption Set\n    },\n    // ... other config\n});\n```",
@@ -2340,6 +2377,7 @@
         "specification": "Cryptographic controls shall be used in compliance with all relevant agreements, legislation and regulations, and risk assessments shall consider the organization's business requirements.",
         "version": "11.5"
       },
+      "id": "azurenative-mysql-customer-managed-keys",
       "message": "",
       "name": "mysql-customer-managed-keys",
       "remediationSteps": "## Fix: Enable MySQL Customer-Managed Keys\n\n```typescript\nconst mysqlServer = new azurenative.dbformysql.Server(\"my-mysql-server\", {\n    sku: {\n        tier: \"GeneralPurpose\",\n    },\n    dataEncryption: {\n        type: \"AzureKeyVault\",  // Use customer-managed keys from Key Vault\n        primaryKeyURI: key.keyUri,\n        primaryUserAssignedIdentityId: identity.id,\n    },\n    // ... other config\n});\n```",
@@ -2381,6 +2419,7 @@
         "specification": "Networks shall be managed and controlled in order to protect the organization from threats and to maintain security for the systems and applications using the network, including information in transit.",
         "version": "11.5"
       },
+      "id": "azurenative-mysql-private-endpoints",
       "message": "",
       "name": "mysql-private-endpoints",
       "remediationSteps": "## Fix: Configure MySQL with Private Endpoints\n\n```typescript\nconst mysqlServer = new azurenative.dbformysql.Server(\"my-mysql-server\", {\n    sku: {\n        tier: \"GeneralPurpose\",\n    },\n    network: {\n        publicNetworkAccess: \"Disabled\",  // Disable public network access\n    },\n    // ... other config\n});\n```",
@@ -2427,6 +2466,7 @@
         "specification": "Cryptographic controls shall be used in compliance with all relevant agreements, legislation and regulations, and risk assessments shall consider the organization's business requirements.",
         "version": "11.5"
       },
+      "id": "azurenative-mysql-ssl-enforcement",
       "message": "",
       "name": "mysql-ssl-enforcement",
       "remediationSteps": "## Fix: Enable MySQL SSL Enforcement\n\n```typescript\nconst requireSecureTransport = new azurenative.dbformysql.Configuration(\"require-secure-transport\", {\n    serverName: mysqlServer.name,\n    configurationName: \"require_secure_transport\",\n    value: \"ON\",  // Require SSL/TLS for all connections\n    // ... other config\n});\n```",
@@ -2463,6 +2503,7 @@
         "specification": "Networks shall be managed and controlled in order to protect the organization from threats and to maintain security for the systems and applications using the network, including information in transit.",
         "version": "11.5"
       },
+      "id": "azurenative-network-interface-no-public-ip",
       "message": "",
       "name": "network-interface-no-public-ip",
       "remediationSteps": "## Fix: Remove Public IP Address from Network Interface\n\n```typescript\nconst nic = new azurenative.network.NetworkInterface(\"my-nic\", {\n    ipConfigurations: [{\n        privateIPAllocationMethod: \"Dynamic\",\n        // Do NOT include publicIPAddress property\n        // ... other config\n    }],\n});\n```",
@@ -2512,6 +2553,7 @@
         "specification": "Networks shall be managed and controlled in order to protect the organization from threats and to maintain security for the systems and applications using the network, including information in transit.",
         "version": "11.5"
       },
+      "id": "azurenative-nsg-disallow-public-internet-ingress",
       "message": "",
       "name": "nsg-disallow-public-internet-ingress",
       "remediationSteps": "## Fix: Remove Public Internet Ingress from Network Security Group\n\n```typescript\nconst nsg = new azurenative.network.NetworkSecurityGroup(\"secure-nsg\", {\n    securityRules: [\n        {\n            protocol: \"Tcp\",\n            sourceAddressPrefix: \"203.0.113.0/24\",  // Use specific IP ranges, not 0.0.0.0/0\n            access: \"Allow\",\n            direction: \"Inbound\",\n            // ... other config\n        },\n    ],\n});\n```",
@@ -2593,6 +2635,7 @@
         "specification": "Networks shall be managed and controlled in order to protect the organization from threats and to maintain security for the systems and applications using the network, including information in transit.",
         "version": "11.5"
       },
+      "id": "azurenative-nsg-http-restriction",
       "message": "",
       "name": "nsg-http-restriction",
       "remediationSteps": "## Fix: Restrict Inbound HTTP Traffic in Network Security Group\n\n```typescript\nconst nsg = new azurenative.network.NetworkSecurityGroup(\"my-nsg\", {\n    securityRules: [\n        {\n            protocol: \"Tcp\",\n            destinationPortRange: \"80\",\n            access: \"Deny\",  // Deny HTTP traffic\n            direction: \"Inbound\",\n            // ... other config\n        },\n        {\n            protocol: \"Tcp\",\n            destinationPortRange: \"443\",\n            access: \"Allow\",  // Allow HTTPS instead\n            direction: \"Inbound\",\n            // ... other config\n        },\n    ],\n});\n```",
@@ -2672,6 +2715,7 @@
         "specification": "Cryptographic controls shall be used in compliance with all relevant agreements, legislation and regulations, and risk assessments shall consider the organization's business requirements.",
         "version": "11.5"
       },
+      "id": "azurenative-nsg-ssh-rdp-restriction",
       "message": "",
       "name": "nsg-ssh-rdp-restriction",
       "remediationSteps": "## Fix: Restrict SSH and RDP Access in Network Security Group\n\n```typescript\nconst nsg = new azurenative.network.NetworkSecurityGroup(\"secure-nsg\", {\n    securityRules: [\n        {\n            protocol: \"Tcp\",\n            destinationPortRange: \"22\",\n            sourceAddressPrefix: \"10.0.255.0/24\",  // Restrict to Bastion subnet, not 0.0.0.0/0\n            access: \"Allow\",\n            direction: \"Inbound\",\n            // ... other config\n        },\n    ],\n});\n```",
@@ -2744,6 +2788,7 @@
         "specification": "Networks shall be managed and controlled in order to protect the organization from threats and to maintain security for the systems and applications using the network, including information in transit.",
         "version": "11.5"
       },
+      "id": "azurenative-nsg-strict-rules",
       "message": "",
       "name": "nsg-strict-rules",
       "remediationSteps": "## Fix: Configure Strict Network Security Group Rules\n\n```typescript\nconst nsg = new azurenative.network.NetworkSecurityGroup(\"strict-nsg\", {\n    securityRules: [\n        {\n            protocol: \"Tcp\",\n            sourceAddressPrefix: \"10.0.0.0/16\",  // Use specific IP ranges, not * or 0.0.0.0/0\n            destinationAddressPrefix: \"10.0.1.0/24\",  // Use specific destinations\n            access: \"Allow\",\n            direction: \"Inbound\",\n            // ... other config\n        },\n    ],\n});\n```",
@@ -2785,6 +2830,7 @@
         "specification": "Cryptographic controls shall be used in compliance with all relevant agreements, legislation and regulations, and risk assessments shall consider the organization's business requirements.",
         "version": "11.5"
       },
+      "id": "azurenative-postgresql-customer-managed-keys",
       "message": "",
       "name": "postgresql-customer-managed-keys",
       "remediationSteps": "## Fix: Enable Customer-Managed Keys for PostgreSQL Flexible Server\n\n```typescript\nconst server = new azurenative.dbforpostgresql.Server(\"my-postgres-server\", {\n    sku: {\n        tier: \"GeneralPurpose\",\n    },\n    dataEncryption: {\n        type: \"AzureKeyVault\",  // Use customer-managed keys from Key Vault\n        primaryKeyUri: key.keyUriWithVersion,\n        primaryUserAssignedIdentityId: identity.id,\n    },\n    // ... other config\n});\n```",
@@ -2826,6 +2872,7 @@
         "specification": "Networks shall be managed and controlled in order to protect the organization from threats and to maintain security for the systems and applications using the network, including information in transit.",
         "version": "11.5"
       },
+      "id": "azurenative-postgresql-private-endpoints",
       "message": "",
       "name": "postgresql-private-endpoints",
       "remediationSteps": "## Fix: Configure PostgreSQL with Private Endpoints\n\n```typescript\nconst server = new azurenative.dbforpostgresql.Server(\"my-postgres-server\", {\n    sku: {\n        tier: \"GeneralPurpose\",\n    },\n    network: {\n        publicNetworkAccess: \"Disabled\",  // Disable public network access\n    },\n    // ... other config\n});\n```",
@@ -2872,6 +2919,7 @@
         "specification": "Cryptographic controls shall be used in compliance with all relevant agreements, legislation and regulations, and risk assessments shall consider the organization's business requirements.",
         "version": "11.5"
       },
+      "id": "azurenative-postgresql-ssl-enforcement",
       "message": "",
       "name": "postgresql-ssl-enforcement",
       "remediationSteps": "## Fix: Enable SSL Enforcement for PostgreSQL\n\n```typescript\nconst requireSecureTransport = new azurenative.dbforpostgresql.Configuration(\"require-secure-transport\", {\n    serverName: server.name,\n    configurationName: \"require_secure_transport\",\n    value: \"ON\",  // Require SSL/TLS for all connections\n    // ... other config\n});\n```",
@@ -2935,6 +2983,7 @@
         "specification": "Covered information shall be protected against unauthorized disclosure, modification and destruction. For the purpose of this control, covered information includes protected health information, cardholder data, and other sensitive information.",
         "version": "11.5"
       },
+      "id": "azurenative-prohibit-hardcoded-secrets",
       "message": "",
       "name": "prohibit-hardcoded-secrets",
       "remediationSteps": "## Fix: Remove Hardcoded Secrets\n\nRemove hardcoded secrets from resource configuration.\n\n## Example Violations\n\n**Web App with hardcoded application settings:**\n```typescript\nconst webApp = new azurenative.web.WebApp(\"my-app\", {\n    siteConfig: {\n        appSettings: [\n            {\n                name: \"DATABASE_PASSWORD\",\n                value: \"mySecretPassword123\",  // Hardcoded secret\n            },\n            {\n                name: \"API_KEY\",\n                value: \"sk_live_abc123def456789\",  // Hardcoded secret\n            },\n        ],\n    },\n});\n```\n\n**Container Group with hardcoded environment variables:**\n```typescript\nconst containerGroup = new azurenative.containerinstance.ContainerGroup(\"my-container\", {\n    containers: [{\n        name: \"app\",\n        environmentVariables: [\n            {\n                name: \"DATABASE_PASSWORD\",\n                value: \"mySecretPassword123\",  // Hardcoded secret\n            },\n            {\n                name: \"API_TOKEN\",\n                value: \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\",  // Hardcoded JWT token\n            },\n        ],\n    }],\n});\n```\n\n**Web App with hardcoded connection string:**\n```typescript\nconst webApp = new azurenative.web.WebApp(\"my-app\", {\n    siteConfig: {\n        connectionStrings: [{\n            name: \"DefaultConnection\",\n            connectionString: \"Server=myserver;Database=mydb;User=admin;Password=hardcodedPassword123\",\n        }],\n    },\n});\n```",
@@ -2990,6 +3039,7 @@
         "specification": "The allocation and use of privileges shall be restricted and controlled. The use of privileged utility programs shall be restricted and tightly controlled.",
         "version": "11.5"
       },
+      "id": "azurenative-rbac-least-privilege",
       "message": "",
       "name": "rbac-least-privilege",
       "remediationSteps": "## Fix: Use Specific Least-Privilege Roles\n\n```typescript\nconst roleAssignment = new azurenative.authorization.RoleAssignment(\"my-assignment\", {\n    roleDefinitionId: \"/providers/Microsoft.Authorization/roleDefinitions/acdd72a7-3385-48ef-bd42-f606fba81ae7\",  // Reader role instead of Owner/Contributor\n    principalId: servicePrincipalId,\n    scope: \"/subscriptions/{sub-id}/resourceGroups/my-rg\",  // Scope to resource group instead of subscription\n});\n```",
@@ -3041,6 +3091,7 @@
         "specification": "Cryptographic controls shall be used in compliance with all relevant agreements, legislation and regulations, and risk assessments shall consider the organization's business requirements.",
         "version": "11.5"
       },
+      "id": "azurenative-redis-cache-non-ssl-port",
       "message": "",
       "name": "redis-cache-non-ssl-port",
       "remediationSteps": "## Fix: Disable Non-SSL Port\n\n```typescript\nconst redisCache = new azurenative.redis.Redis(\"my-redis-cache\", {\n    enableNonSslPort: false,  // Disable non-SSL port to enforce encrypted connections\n    minimumTlsVersion: \"1.2\",  // Enforce minimum TLS 1.2\n    // ... other config\n});\n```",
@@ -3097,6 +3148,7 @@
         "specification": "Networks shall be managed and controlled in order to protect the organization from threats and to maintain security for the systems and applications using the network, including information in transit.",
         "version": "11.5"
       },
+      "id": "azurenative-redis-cache-private-endpoints",
       "message": "",
       "name": "redis-cache-private-endpoints",
       "remediationSteps": "## Fix: Configure Private Network Access\n\n```typescript\nconst redisCache = new azurenative.redis.Redis(\"my-redis-cache\", {\n    sku: {\n        name: \"Premium\",  // Premium SKU required for private endpoints\n        family: \"P\",\n    },\n    publicNetworkAccess: \"Disabled\",  // Disable public access\n    subnetId: subnet.id,  // Deploy in subnet for network isolation\n    minimumTlsVersion: \"1.2\",\n    // ... other config\n});\n```",
@@ -3162,6 +3214,7 @@
         "specification": "Changes to systems, applications and supporting infrastructure shall be controlled.",
         "version": "11.5"
       },
+      "id": "azurenative-resources-change-tracking-tags",
       "message": "",
       "name": "resources-change-tracking-tags",
       "remediationSteps": "## Fix: Add Change Tracking Tags to Resources\n\n```typescript\nconst storageAccount = new azurenative.storage.StorageAccount(\"app-storage\", {\n    sku: {\n        name: \"Standard_LRS\",\n    },\n    tags: {\n        \"last-modified\": \"2025-10-07\",  // ISO 8601 date format (YYYY-MM-DD)\n        \"modified-by\": \"jane.doe@company.com\",\n        \"change-reason\": \"Added storage account for new application deployment\",\n    },\n    // ... other config\n});\n```",
@@ -3216,6 +3269,7 @@
         "specification": "All assets shall be accounted for and have a nominated owner.",
         "version": "11.5"
       },
+      "id": "azurenative-resources-cost-management-tags",
       "message": "",
       "name": "resources-cost-management-tags",
       "remediationSteps": "## Fix: Add Cost Management Tags\n\n```typescript\nconst resource = new azurenative.web.WebApp(\"my-app\", {\n    tags: {\n        \"cost-center\": \"CC-12345\",\n        project: \"my-project\",\n        owner: \"team@company.com\",\n        team: \"engineering\",\n    },\n    // ... other config\n});\n```",
@@ -3276,6 +3330,7 @@
         "specification": "Development, testing and production environments shall be separated.",
         "version": "11.5"
       },
+      "id": "azurenative-resources-environment-tags",
       "message": "",
       "name": "resources-environment-tags",
       "remediationSteps": "## Fix: Add Environment Tag\n\n```typescript\nconst resource = new azurenative.storage.StorageAccount(\"my-storage\", {\n    tags: {\n        environment: \"prod\",  // Use \"dev\", \"test\", \"staging\", or \"prod\"\n    },\n    // ... other config\n});\n```",
@@ -3322,6 +3377,7 @@
         "specification": "Cryptographic controls shall be used in compliance with all relevant agreements, legislation and regulations, and risk assessments shall consider the organization's business requirements.",
         "version": "11.5"
       },
+      "id": "azurenative-service-bus-customer-managed-keys",
       "message": "",
       "name": "service-bus-customer-managed-keys",
       "remediationSteps": "## Fix: Enable Service Bus Customer-Managed Keys\n\n```typescript\nconst namespace = new azurenative.servicebus.Namespace(\"my-namespace\", {\n    sku: {\n        name: \"Premium\",  // Premium tier required for customer-managed keys\n        tier: \"Premium\",\n    },\n    encryption: {\n        keySource: \"Microsoft.KeyVault\",  // Use Azure Key Vault for encryption keys\n        keyVaultProperties: [{\n            keyName: key.name,\n            keyVaultUri: keyVault.properties.vaultUri,\n            identity: {\n                userAssignedIdentity: identity.id,\n            },\n        }],\n    },\n    // ... other config\n});\n```",
@@ -3390,6 +3446,7 @@
         "specification": "Information security shall be a central part of the organization's business continuity management. Business continuity management shall include information security processes to ensure the required level of information security during adverse situations.",
         "version": "11.5"
       },
+      "id": "azurenative-service-bus-dead-letter-queue",
       "message": "",
       "name": "service-bus-dead-letter-queue",
       "remediationSteps": "## Fix: Configure Service Bus Queue Dead Letter Settings\n\n```typescript\nconst queue = new azurenative.servicebus.Queue(\"my-queue\", {\n    maxDeliveryCount: 10,  // Maximum delivery attempts before dead lettering\n    deadLetteringOnMessageExpiration: true,  // Enable dead lettering when messages expire\n    // ... other config\n});\n```",
@@ -3449,6 +3506,7 @@
         "specification": "Information security shall be a central part of the organization's business continuity management. Business continuity management shall include information security processes to ensure the required level of information security during adverse situations.",
         "version": "11.5"
       },
+      "id": "azurenative-sql-database-backup-retention",
       "message": "",
       "name": "sql-database-backup-retention",
       "remediationSteps": "## Fix: Enable SQL Database Backup Retention with Redundant Storage\n\n```typescript\nconst database = new azurenative.sql.Database(\"my-database\", {\n    sku: {\n        name: \"S0\",\n        tier: \"Standard\",\n    },\n    requestedBackupStorageRedundancy: \"Geo\",  // Use geo-redundant backup storage\n    // ... other config\n});\n```",
@@ -3490,6 +3548,7 @@
         "specification": "Cryptographic controls shall be used in compliance with all relevant agreements, legislation and regulations, and risk assessments shall consider the organization's business requirements.",
         "version": "11.5"
       },
+      "id": "azurenative-sql-database-customer-managed-keys",
       "message": "",
       "name": "sql-database-customer-managed-keys",
       "remediationSteps": "## Fix: Enable SQL Database Customer-Managed Keys for TDE\n\n```typescript\nconst encryptionProtector = new azurenative.sql.EncryptionProtector(\"tde-protector\", {\n    serverKeyType: \"AzureKeyVault\",  // Use customer-managed key from Azure Key Vault\n    serverKeyName: serverKey.name,\n    autoRotationEnabled: true,  // Enable auto-rotation when key version changes\n    // ... other config\n});\n```",
@@ -3542,6 +3601,7 @@
         "specification": "Information security shall be a central part of the organization's business continuity management. Business continuity management shall include information security processes to ensure the required level of information security during adverse situations.",
         "version": "11.5"
       },
+      "id": "azurenative-sql-database-high-availability",
       "message": "",
       "name": "sql-database-high-availability",
       "remediationSteps": "## Fix: Enable SQL Database High Availability\n\n```typescript\nconst database = new azurenative.sql.Database(\"my-database\", {\n    sku: {\n        name: \"P1\",\n        tier: \"Premium\",\n    },\n    zoneRedundant: true,  // Enable zone redundancy for high availability\n    // ... other config\n});\n```",
@@ -3583,6 +3643,7 @@
         "specification": "All users shall have a unique identifier for their personal and sole use so that users can be linked to and made responsible for their actions.",
         "version": "11.5"
       },
+      "id": "azurenative-sql-database-least-privilege",
       "message": "",
       "name": "sql-database-least-privilege",
       "remediationSteps": "## Fix: Use SQL DB Contributor Instead of Broad Roles\n\n```typescript\nconst sqlAssignment = new azurenative.authorization.RoleAssignment(\"sql-access\", {\n    roleDefinitionId: \"/providers/Microsoft.Authorization/roleDefinitions/9b7fa17d-e63e-47b0-bb0a-15c516ac86ec\",  // SQL DB Contributor\n    principalId: appServicePrincipalId,\n    scope: \"/subscriptions/{sub-id}/resourceGroups/my-rg/providers/Microsoft.Sql/servers/myserver/databases/mydb\",\n    // ... other config\n});\n```",
@@ -3676,6 +3737,7 @@
         "specification": "Publicly available information shall be protected against unauthorized modification or deletion.",
         "version": "11.5"
       },
+      "id": "azurenative-sql-server-audit-logging",
       "message": "",
       "name": "sql-server-audit-logging",
       "remediationSteps": "## Fix: Enable SQL Server Audit Logging\n\n```typescript\nconst auditPolicy = new azurenative.sql.ServerBlobAuditingPolicy(\"audit-policy\", {\n    state: \"Enabled\",  // Enable audit logging\n    storageEndpoint: storageEndpoint,\n    retentionDays: 90,  // Retain audit logs for 90 days\n    // ... other config\n});\n```",
@@ -3722,6 +3784,7 @@
         "specification": "All users shall have a unique identifier for their personal and sole use so that users can be linked to and made responsible for their actions.",
         "version": "11.5"
       },
+      "id": "azurenative-sql-server-azure-ad-authentication",
       "message": "",
       "name": "sql-server-azure-ad-authentication",
       "remediationSteps": "## Fix: Configure Azure AD Authentication for SQL Server\n\n```typescript\nconst sqlServer = new azurenative.sql.Server(\"my-sql-server\", {\n    administrators: {\n        administratorType: \"ActiveDirectory\",\n        login: \"admin@contoso.com\",  // Azure AD admin user or group name\n        sid: \"00000000-0000-0000-0000-000000000000\",  // Azure AD object ID\n        tenantId: \"00000000-0000-0000-0000-000000000000\",\n        principalType: \"User\",\n    },\n    // ... other config\n});\n```",
@@ -3768,6 +3831,7 @@
         "specification": "Networks shall be managed and controlled in order to protect the organization from threats and to maintain security for the systems and applications using the network, including information in transit.",
         "version": "11.5"
       },
+      "id": "azurenative-sql-server-disable-public-access",
       "message": "",
       "name": "sql-server-disable-public-access",
       "remediationSteps": "## Fix: Disable SQL Server Public Network Access\n\n```typescript\nconst sqlServer = new azurenative.sql.Server(\"my-sql-server\", {\n    publicNetworkAccess: \"Disabled\",  // Disable public network access\n    // ... other config\n});\n```",
@@ -3818,6 +3882,7 @@
         "specification": "Cryptographic controls shall be used in compliance with all relevant agreements, legislation and regulations, and risk assessments shall consider the organization's business requirements.",
         "version": "11.5"
       },
+      "id": "azurenative-sql-server-encrypted-connections",
       "message": "",
       "name": "sql-server-encrypted-connections",
       "remediationSteps": "## Fix: Enable SQL Server Encrypted Connections\n\n```typescript\nconst sqlServer = new azurenative.sql.Server(\"my-sql-server\", {\n    minimalTlsVersion: \"1.2\",  // Enforce TLS 1.2 or higher for encrypted connections\n    // ... other config\n});\n```",
@@ -3910,6 +3975,7 @@
         "specification": "Covered information shall be protected against unauthorized disclosure, modification and destruction. For the purpose of this control, covered information includes protected health information, cardholder data, and other sensitive information.",
         "version": "11.5"
       },
+      "id": "azurenative-storage-account-files-encryption",
       "message": "",
       "name": "storage-account-files-encryption",
       "remediationSteps": "## Fix: Enable Azure Files Encryption\n\n```typescript\nconst storageAccount = new azurenative.storage.StorageAccount(\"mystorageaccount\", {\n    sku: { name: \"Standard_LRS\" },\n    kind: \"StorageV2\",\n    encryption: {\n        services: {\n            file: { enabled: true },  // Enable Azure Files encryption\n        },\n    },\n    // ... other config\n});\n```",
@@ -3966,6 +4032,7 @@
         "specification": "Networks shall be managed and controlled in order to protect the organization from threats and to maintain security for the systems and applications using the network, including information in transit.",
         "version": "11.5"
       },
+      "id": "azurenative-storage-account-firewall",
       "message": "",
       "name": "storage-account-firewall",
       "remediationSteps": "## Fix: Configure Storage Account Firewall Rules\n\n```typescript\nconst storageAccount = new azurenative.storage.StorageAccount(\"mystorageaccount\", {\n    sku: { name: \"Standard_LRS\" },\n    kind: \"StorageV2\",\n    networkRuleSet: {\n        defaultAction: \"Deny\",  // Deny by default\n        ipRules: [{ value: \"203.0.113.0/24\" }],  // Allow specific IPs\n        virtualNetworkRules: [{ id: subnet.id }],  // Allow specific subnets\n    },\n    // ... other config\n});\n```",
@@ -4017,6 +4084,7 @@
         "specification": "Information security shall be a central part of the organization's business continuity management. Business continuity management shall include information security processes to ensure the required level of information security during adverse situations.",
         "version": "11.5"
       },
+      "id": "azurenative-storage-account-geo-replication",
       "message": "",
       "name": "storage-account-geo-replication",
       "remediationSteps": "## Fix: Enable Geo-Replication\n\n```typescript\nconst storageAccount = new azurenative.storage.StorageAccount(\"mystorageaccount\", {\n    sku: { name: \"Standard_GRS\" },  // Use geo-replicated SKU for redundancy\n    kind: \"StorageV2\",\n    // ... other config\n});\n```",
@@ -4053,6 +4121,7 @@
         "specification": "Cryptographic controls shall be used in compliance with all relevant agreements, legislation and regulations, and risk assessments shall consider the organization's business requirements.",
         "version": "11.5"
       },
+      "id": "azurenative-storage-account-https-only",
       "message": "",
       "name": "storage-account-https-only",
       "remediationSteps": "## Fix: Enable HTTPS-Only Traffic\n\n```typescript\nconst storageAccount = new azurenative.storage.StorageAccount(\"mystorageaccount\", {\n    sku: { name: \"Standard_LRS\" },\n    kind: \"StorageV2\",\n    enableHttpsTrafficOnly: true,  // Enforce HTTPS-only traffic\n    // ... other config\n});\n```",
@@ -4094,6 +4163,7 @@
         "specification": "Access to systems and applications shall be restricted in accordance with the access control policy.",
         "version": "11.5"
       },
+      "id": "azurenative-storage-account-least-privilege",
       "message": "",
       "name": "storage-account-least-privilege",
       "remediationSteps": "## Fix: Use Storage Data Roles Instead of Management Roles\n\n```typescript\nconst blobAssignment = new azurenative.authorization.RoleAssignment(\"blob-access\", {\n    roleDefinitionId: \"/providers/Microsoft.Authorization/roleDefinitions/ba92f5b4-2d11-453d-a403-e96b0029c9fe\",  // Storage Blob Data Contributor\n    principalId: appPrincipalId,\n    scope: storageAccount.id,\n    // ... other config\n});\n```",
@@ -4130,6 +4200,7 @@
         "specification": "Networks shall be managed and controlled in order to protect the organization from threats and to maintain security for the systems and applications using the network, including information in transit.",
         "version": "11.5"
       },
+      "id": "azurenative-storage-account-public-access",
       "message": "",
       "name": "storage-account-public-access",
       "remediationSteps": "## Fix: Disable Public Blob Access\n\n```typescript\nconst storageAccount = new azurenative.storage.StorageAccount(\"mystorageaccount\", {\n    sku: { name: \"Standard_LRS\" },\n    kind: \"StorageV2\",\n    allowBlobPublicAccess: false,  // Disable public blob access\n    // ... other config\n});\n```",
@@ -4166,6 +4237,7 @@
         "specification": "Networks shall be managed and controlled in order to protect the organization from threats and to maintain security for the systems and applications using the network, including information in transit.",
         "version": "11.5"
       },
+      "id": "azurenative-storage-account-public-network-access",
       "message": "",
       "name": "storage-account-public-network-access",
       "remediationSteps": "## Fix: Disable Public Network Access\n\n```typescript\nconst storageAccount = new azurenative.storage.StorageAccount(\"mystorageaccount\", {\n    sku: {\n        name: \"Standard_LRS\",\n    },\n    kind: \"StorageV2\",\n    publicNetworkAccess: \"Disabled\",  // Disable public network access\n    // ... other config\n});\n```",
@@ -4207,6 +4279,7 @@
         "specification": "Cryptographic controls shall be used in compliance with all relevant agreements, legislation and regulations, and risk assessments shall consider the organization's business requirements.",
         "version": "11.5"
       },
+      "id": "azurenative-storage-account-uses-customer-managed-keys",
       "message": "",
       "name": "storage-account-uses-customer-managed-keys",
       "remediationSteps": "## Fix: Configure Customer-Managed Keys\n\n```typescript\nconst storageAccount = new azurenative.storage.StorageAccount(\"mystorageaccount\", {\n    sku: { name: \"Standard_LRS\" },\n    kind: \"StorageV2\",\n    encryption: {\n        keySource: \"Microsoft.Keyvault\",  // Use customer-managed keys\n        keyVaultProperties: {\n            keyName: \"my-encryption-key\",\n            keyVaultUri: \"https://my-keyvault.vault.azure.net/\",\n        },\n    },\n    // ... other config\n});\n```",
@@ -4248,6 +4321,7 @@
         "specification": "Cryptographic controls shall be used in compliance with all relevant agreements, legislation and regulations, and risk assessments shall consider the organization's business requirements.",
         "version": "11.5"
       },
+      "id": "azurenative-synapse-workspace-customer-managed-keys",
       "message": "",
       "name": "synapse-workspace-customer-managed-keys",
       "remediationSteps": "## Fix: Configure Customer-Managed Keys\n\n```typescript\nconst synapseWorkspace = new azurenative.synapse.Workspace(\"my-synapse-workspace\", {\n    encryption: {\n        cmk: {\n            key: {\n                name: \"my-encryption-key\",\n                keyVaultUrl: \"https://my-keyvault.vault.azure.net/\",\n            },\n            kekIdentity: {\n                useSystemAssignedIdentity: true,  // Or use userAssignedIdentity\n            },\n        },\n    },\n    // ... other config\n});\n```",
@@ -4296,6 +4370,7 @@
         "specification": "The installation of software on operational systems shall be controlled.",
         "version": "11.5"
       },
+      "id": "azurenative-vm-approved-images",
       "message": "",
       "name": "vm-approved-images",
       "remediationSteps": "## Fix: Use Approved VM Images\n\n```typescript\nconst vm = new azurenative.compute.VirtualMachine(\"my-vm\", {\n    hardwareProfile: { vmSize: \"Standard_D2s_v3\" },\n    storageProfile: {\n        imageReference: {\n            publisher: \"Canonical\",              // Use approved publisher\n            offer: \"UbuntuServer\",               // Use approved offer\n            sku: \"20.04-LTS\",                    // Use approved SKU\n            version: \"latest\",\n        },\n        // ... other config\n    },\n    // ... other config\n});\n```",
@@ -4337,6 +4412,7 @@
         "specification": "Covered information shall be protected against unauthorized disclosure, modification and destruction. For the purpose of this control, covered information includes protected health information, cardholder data, and other sensitive information.",
         "version": "11.5"
       },
+      "id": "azurenative-vm-requires-managed-disks",
       "message": "",
       "name": "vm-requires-managed-disks",
       "remediationSteps": "## Fix: Configure VM to Use Managed Disks\n\n```typescript\nconst vm = new azurenative.compute.VirtualMachine(\"my-vm\", {\n    hardwareProfile: { vmSize: \"Standard_D2s_v3\" },\n    storageProfile: {\n        osDisk: {\n            createOption: \"FromImage\",\n            managedDisk: {  // Use managed disk, not vhd property\n                storageAccountType: \"Premium_LRS\",\n            },\n        },\n        dataDisks: [{\n            lun: 0,\n            createOption: \"Empty\",\n            diskSizeGB: 128,\n            managedDisk: {  // Use managed disk, not vhd property\n                storageAccountType: \"Premium_LRS\",\n            },\n        }],\n        // ... other config\n    },\n    // ... other config\n});\n```",
@@ -4393,6 +4469,7 @@
         "specification": "Changes to systems within the development lifecycle shall be controlled by the use of formal change control procedures.",
         "version": "11.5"
       },
+      "id": "azurenative-vm-scale-set-automatic-os-upgrades",
       "message": "",
       "name": "vm-scale-set-automatic-os-upgrades",
       "remediationSteps": "## Fix: Enable Automatic OS Upgrades for VM Scale Set\n\n```typescript\nconst vmss = new azurenative.compute.VirtualMachineScaleSet(\"my-vmss\", {\n    sku: { name: \"Standard_D2s_v3\", capacity: 3 },\n    upgradePolicy: {\n        mode: \"Rolling\",  // Use Rolling or Automatic mode\n        automaticOSUpgradePolicy: {\n            enableAutomaticOSUpgrade: true,  // Enable automatic OS upgrades\n            disableAutomaticRollback: false,  // Allow automatic rollback on failures\n        },\n    },\n    // ... other config\n});\n```",
@@ -4446,6 +4523,7 @@
         "specification": "Information security shall be a central part of the organization's business continuity management. Business continuity management shall include information security processes to ensure the required level of information security during adverse situations.",
         "version": "11.5"
       },
+      "id": "azurenative-vm-scale-set-multi-az",
       "message": "",
       "name": "vm-scale-set-multi-az",
       "remediationSteps": "## Fix: Configure VM Scale Set for Multiple Availability Zones\n\n```typescript\nconst vmss = new azurenative.compute.VirtualMachineScaleSet(\"my-vmss\", {\n    sku: { name: \"Standard_D2s_v3\", capacity: 3 },\n    zones: [\"1\", \"2\", \"3\"],  // Deploy across multiple availability zones\n    zoneBalance: true,       // Ensure even distribution across zones\n    // ... other config\n});\n```",
@@ -4482,6 +4560,7 @@
         "specification": "Networks shall be managed and controlled in order to protect the organization from threats and to maintain security for the systems and applications using the network, including information in transit.",
         "version": "11.5"
       },
+      "id": "azurenative-vm-scale-set-no-public-ip",
       "message": "",
       "name": "vm-scale-set-no-public-ip",
       "remediationSteps": "## Fix: Remove Public IP Configuration from VM Scale Set\n\n```typescript\nconst vmss = new azurenative.compute.VirtualMachineScaleSet(\"my-vmss\", {\n    sku: { name: \"Standard_D2s_v3\" },\n    virtualMachineProfile: {\n        networkProfile: {\n            networkInterfaceConfigurations: [{\n                name: \"vmss-nic\",\n                primary: true,\n                ipConfigurations: [{\n                    name: \"ipconfig1\",\n                    subnet: { id: subnet.id },\n                    // Do NOT include publicIPAddressConfiguration\n                }],\n            }],\n        },\n        // ... other config\n    },\n});\n```",
@@ -4523,6 +4602,7 @@
         "specification": "Cryptographic controls shall be used in compliance with all relevant agreements, legislation and regulations, and risk assessments shall consider the organization's business requirements.",
         "version": "11.5"
       },
+      "id": "azurenative-vm-scale-set-require-managed-disks",
       "message": "",
       "name": "vm-scale-set-require-managed-disks",
       "remediationSteps": "## Fix: Configure VM Scale Set to Use Managed Disks\n\n```typescript\nconst scaleSet = new azurenative.compute.VirtualMachineScaleSet(\"my-scale-set\", {\n    sku: { name: \"Standard_D2s_v3\" },\n    virtualMachineProfile: {\n        storageProfile: {\n            osDisk: {\n                createOption: \"FromImage\",\n                managedDisk: {\n                    storageAccountType: \"Premium_LRS\",  // Use managed disk for OS disk\n                },\n                // Do NOT use vhdContainers property\n            },\n            dataDisks: [{\n                lun: 0,\n                createOption: \"Empty\",\n                diskSizeGB: 128,\n                managedDisk: {\n                    storageAccountType: \"Premium_LRS\",  // Use managed disk for data disks\n                },\n            }],\n            // ... other config\n        },\n        // ... other config\n    },\n});\n```",
@@ -4569,6 +4649,7 @@
         "specification": "Networks shall be managed and controlled in order to protect the organization from threats and to maintain security for the systems and applications using the network, including information in transit.",
         "version": "11.5"
       },
+      "id": "azurenative-vnet-ddos-protection",
       "message": "",
       "name": "vnet-ddos-protection",
       "remediationSteps": "## Fix: Enable DDoS Protection Standard on Virtual Network\n\n```typescript\nconst vnet = new azurenative.network.VirtualNetwork(\"my-vnet\", {\n    enableDdosProtection: true,  // Enable DDoS protection\n    ddosProtectionPlan: {\n        id: ddosProtectionPlan.id,  // Reference DDoS Protection Plan for Standard tier\n    },\n    // ... other config\n});\n```",
@@ -4655,12 +4736,13 @@
         "specification": "All users shall have a unique identifier for their personal and sole use so that users can be linked to and made responsible for their actions.",
         "version": "11.5"
       },
+      "id": "azurenative-web-app-auth-settings",
       "message": "",
       "name": "web-app-auth-settings",
       "remediationSteps": "## Fix: Configure Authentication Settings\n\n```typescript\nconst authSettings = new azurenative.web.WebAppAuthSettings(\"mywebapp-auth\", {\n    enabled: true,  // Enable authentication\n    defaultProvider: \"AzureActiveDirectory\",\n    unauthenticatedClientAction: \"RedirectToLoginPage\",\n    tokenStoreEnabled: true,  // Enable secure token management\n    azureActiveDirectoryProvider: {\n        enabled: true,\n        registration: {\n            clientId: aadClientId,\n        },\n    },\n    // ... other config\n});\n```",
       "severity": "high"
     }
   ],
-  "version": 11,
-  "versionTag": "2.3.2"
+  "version": 12,
+  "versionTag": "2.3.3"
 }

@@ -1,5 +1,5 @@
 {
-  "applied": true,
+  "applied": false,
   "displayName": "",
   "name": "cis-aws",
   "policies": [
@@ -84,6 +84,7 @@
       "description": "Ensure ALB HTTP listeners redirect to HTTPS for secure data transmission.",
       "displayName": "",
       "enforcementLevel": "advisory",
+      "id": "aws-alb-http-to-https-redirection-check",
       "message": "",
       "name": "alb-http-to-https-redirection-check",
       "remediationSteps": "## Fix: Configure HTTP to HTTPS redirection for ALB listener\n\n```typescript\n// Add HTTP to HTTPS redirect action\nconst listener = new aws.lb.Listener(\"listener\", {\n    protocol: \"HTTP\",\n    port: 80,\n    defaultActions: [{\n        type: \"redirect\",\n        redirect: {\n            protocol: \"HTTPS\",  // This fixes the issue\n            port: \"443\",\n            statusCode: \"HTTP_301\",\n        },\n    }],\n});\n```",
@@ -175,6 +176,7 @@
         "specification": "Encrypt sensitive data at rest on servers, applications, and databases. Storage-layer encryption, also known as server-side encryption, meets the minimum requirement of this Safeguard. Additional encryption methods may include application-layer encryption, also known as client-side encryption, where access to the data storage device(s) does not permit access to the plain-text data.",
         "version": "8.1"
       },
+      "id": "aws-api-gateway-cache-encryption-enabled",
       "message": "",
       "name": "api-gateway-cache-encryption-enabled",
       "remediationSteps": "## Fix: Enable cache data encryption for API Gateway method settings\n\nWhen enabling caching for API Gateway methods, ensure cache data encryption is also enabled to protect sensitive data at rest.\n\n```typescript\nimport * as aws from \"@pulumi/aws\";\n\nconst methodSettings = new aws.apigateway.MethodSettings(\"example-method-settings\", {\n    restApi: restApi.id,\n    stageName: stage.stageName,\n    methodPath: \"*/*\",\n    settings: {\n        cachingEnabled: true,\n        cacheDataEncrypted: true,  // Enable cache encryption at rest\n        cacheTtlInSeconds: 300,\n    },\n});\n```\n",
@@ -296,6 +298,7 @@
         "specification": "Securely manage enterprise assets and software. Example implementations include managing configuration through version-controlled Infrastructure-as-Code (IaC) and accessing administrative interfaces over secure network protocols, such as Secure Shell (SSH) and Hypertext Transfer Protocol Secure (HTTPS). Do not use insecure management protocols, such as Telnet (Teletype Network) and HTTP, unless operationally essential.",
         "version": "8.1"
       },
+      "id": "aws-autoscaling-health-checks-enabled",
       "message": "",
       "name": "autoscaling-health-checks-enabled",
       "remediationSteps": "## Fix: Configure ELB Health Checks for Auto Scaling Group\n\nSet the `healthCheckType` to \"ELB\" and configure an appropriate `healthCheckGracePeriod` (minimum 300 seconds) for Auto Scaling groups that use load balancers:\n\n```typescript\nconst asg = new aws.autoscaling.Group(\"my-asg\", {\n    minSize: 1,\n    maxSize: 3,\n    targetGroupArns: [targetGroup.arn],\n    healthCheckType: \"ELB\", // Enable ELB health checks\n    healthCheckGracePeriod: 300, // Set grace period to at least 300 seconds\n    vpcZoneIdentifiers: subnetIds,\n    launchTemplate: {\n        id: launchTemplate.id,\n        version: \"$Latest\",\n    },\n});\n```",
@@ -748,6 +751,7 @@
         "specification": "Encrypt sensitive data at rest on servers, applications, and databases. Storage-layer encryption, also known as server-side encryption, meets the minimum requirement of this Safeguard. Additional encryption methods may include application-layer encryption, also known as client-side encryption, where access to the data storage device(s) does not permit access to the plain-text data.",
         "version": "8.1"
       },
+      "id": "aws-cloudwatch-log-group-kms-encryption-enabled",
       "message": "",
       "name": "cloudwatch-log-group-kms-encryption-enabled",
       "remediationSteps": "## Fix: Enable KMS Encryption for CloudWatch Log Group\n\nSet `kmsKeyId` on the log group to the ARN of a KMS key to encrypt its log data at rest:\n\n```typescript\nimport * as aws from \"@pulumi/aws\";\n\nconst logGroup = new aws.cloudwatch.LogGroup(\"my-log-group\", {\n    name: \"/aws/my-application\",\n    kmsKeyId: kmsKey.arn,  // Add KMS key ARN to enable encryption\n    retentionInDays: 365,  // cloudwatch-log-retention requires at least 365 days by default\n});\n```\n",
@@ -840,6 +844,7 @@
       "description": "Ensure CodeBuild project environment variables do not contain AWS credentials.",
       "displayName": "",
       "enforcementLevel": "advisory",
+      "id": "aws-codebuild-project-envvar-awscred-check",
       "message": "",
       "name": "codebuild-project-envvar-awscred-check",
       "remediationSteps": "## Fix: Use Secure Storage for Credentials in CodeBuild\n\n```typescript\nconst project = new aws.codebuild.Project(\"build\", {\n    environment: {\n        environmentVariables: [\n            {\n                name: \"API_KEY\",\n                value: \"secret-arn\",\n                type: \"SECRETS_MANAGER\",  // Use Secrets Manager for credentials\n            },\n            // OR\n            {\n                name: \"CONFIG_PARAM\",\n                value: \"param-name\",\n                type: \"PARAMETER_STORE\",  // Use Parameter Store for config\n            },\n        ],\n    },\n    // ... other config\n});\n```",
@@ -991,6 +996,7 @@
       "description": "Ensures DynamoDB tables have auto-scaling or on-demand mode enabled for capacity management.",
       "displayName": "",
       "enforcementLevel": "advisory",
+      "id": "aws-dynamodb-autoscaling-enabled",
       "message": "",
       "name": "dynamodb-autoscaling-enabled",
       "remediationSteps": "## Fix: Enable DynamoDB Auto-Scaling or On-Demand Mode\n\nConfigure auto-scaling targets and policies for your DynamoDB table's read and write capacity, or switch to on-demand billing mode:\n\n```typescript\nimport * as aws from \"@pulumi/aws\";\n\nconst table = new aws.dynamodb.Table(\"myTable\", {\n    name: \"my-table\",\n    billingMode: \"PROVISIONED\", // Use provisioned mode with auto-scaling\n    readCapacity: 5,\n    writeCapacity: 5,\n    attributes: [{ name: \"id\", type: \"S\" }],\n    hashKey: \"id\",\n});\n\n// Configure read capacity auto-scaling\nconst readTarget = new aws.appautoscaling.Target(\"readTarget\", {\n    resourceId: pulumi.interpolate`table/${table.name}`,\n    scalableDimension: \"dynamodb:table:ReadCapacityUnits\",\n    serviceNamespace: \"dynamodb\",\n    minCapacity: 5,\n    maxCapacity: 100, // Set appropriate scaling limits\n});\n\nnew aws.appautoscaling.Policy(\"readPolicy\", {\n    resourceId: readTarget.resourceId,\n    scalableDimension: readTarget.scalableDimension,\n    serviceNamespace: readTarget.serviceNamespace,\n    policyType: \"TargetTrackingScaling\",\n    targetTrackingScalingPolicyConfiguration: {\n        targetValue: 70.0, // Target utilization percentage\n        predefinedMetricSpecification: {\n            predefinedMetricType: \"DynamoDBReadCapacityUtilization\",\n        },\n    },\n});\n\n// Configure write capacity auto-scaling\nconst writeTarget = new aws.appautoscaling.Target(\"writeTarget\", {\n    resourceId: pulumi.interpolate`table/${table.name}`,\n    scalableDimension: \"dynamodb:table:WriteCapacityUnits\",\n    serviceNamespace: \"dynamodb\",\n    minCapacity: 5,\n    maxCapacity: 100,\n});\n\nnew aws.appautoscaling.Policy(\"writePolicy\", {\n    resourceId: writeTarget.resourceId,\n    scalableDimension: writeTarget.scalableDimension,\n    serviceNamespace: writeTarget.serviceNamespace,\n    policyType: \"TargetTrackingScaling\",\n    targetTrackingScalingPolicyConfiguration: {\n        targetValue: 70.0,\n        predefinedMetricSpecification: {\n            predefinedMetricType: \"DynamoDBWriteCapacityUtilization\",\n        },\n    },\n});\n\n// Alternative: Use on-demand billing mode (no auto-scaling needed)\n// const table = new aws.dynamodb.Table(\"myTable\", {\n//     billingMode: \"PAY_PER_REQUEST\", // On-demand mode handles scaling automatically\n//     attributes: [{ name: \"id\", type: \"S\" }],\n//     hashKey: \"id\",\n// });\n```",
@@ -1032,6 +1038,7 @@
         "specification": "Encrypt sensitive data at rest on servers, applications, and databases. Storage-layer encryption, also known as server-side encryption, meets the minimum requirement of this Safeguard. Additional encryption methods may include application-layer encryption, also known as client-side encryption, where access to the data storage device(s) does not permit access to the plain-text data.",
         "version": "8.1"
       },
+      "id": "aws-dynamodb-kms-encryption-enabled",
       "message": "",
       "name": "dynamodb-kms-encryption-enabled",
       "remediationSteps": "## Fix: Enable Customer-Managed KMS Encryption for DynamoDB Table\n\nConfigure the DynamoDB table with a customer-managed KMS key for encryption at rest:\n\n```typescript\nimport * as aws from \"@pulumi/aws\";\n\n// Create or reference a customer-managed KMS key\nconst kmsKey = new aws.kms.Key(\"table-encryption-key\", {\n    description: \"KMS key for DynamoDB table encryption\",\n    deletionWindowInDays: 10,\n});\n\nconst table = new aws.dynamodb.Table(\"my-table\", {\n    // ... other configuration ...\n    serverSideEncryption: {\n        enabled: true,  // Enable encryption\n        kmsKeyArn: kmsKey.arn,  // Use customer-managed KMS key (not AWS-managed)\n    },\n});\n```",
@@ -1274,6 +1281,7 @@
       "description": "Ensure EBS snapshots are not publicly restorable to prevent unauthorized data access.",
       "displayName": "",
       "enforcementLevel": "advisory",
+      "id": "aws-ebs-snapshot-not-publicly-restorable",
       "message": "",
       "name": "ebs-snapshot-not-publicly-restorable",
       "remediationSteps": "## Fix: Keep Snapshots Private\n\n```typescript\nconst snapshot = new aws.ebs.Snapshot(\"backup-snapshot\", {\n    volumeId: volume.id,\n    description: \"Private backup snapshot\",\n    tags: {\n        Name: \"db-backup\",\n    },\n});\n\n// Do NOT add aws.ec2.SnapshotCreateVolumePermission with accountId: \"all\"\n// Snapshots are private by default\n```",
@@ -1344,6 +1352,7 @@
       "description": "Ensure EBS volumes are included in AWS Backup plans for automated backup and recovery capabilities.",
       "displayName": "",
       "enforcementLevel": "advisory",
+      "id": "aws-ebs-volume-in-backup-plan",
       "message": "",
       "name": "ebs-volume-in-backup-plan",
       "remediationSteps": "## Fix: Add EBS Volume to Backup Plan\n\n```typescript\n// Create backup vault\nconst vault = new aws.backup.Vault(\"ebs-vault\", {\n    name: \"ebs-backup-vault\",\n});\n\n// Create IAM role for AWS Backup\nconst backupRole = new aws.iam.Role(\"backup-role\", {\n    assumeRolePolicy: JSON.stringify({\n        Version: \"2012-10-17\",\n        Statement: [{\n            Effect: \"Allow\",\n            Principal: { Service: \"backup.amazonaws.com\" },\n            Action: \"sts:AssumeRole\",\n        }],\n    }),\n    managedPolicyArns: [\"arn:aws:iam::aws:policy/service-role/AWSBackupServiceRolePolicyForBackup\"],\n});\n\n// Create backup plan\nconst backupPlan = new aws.backup.Plan(\"ebs-backup-plan\", {\n    name: \"daily-ebs-backups\",\n    rules: [{\n        ruleName: \"daily-backup\",\n        targetVaultName: vault.name,\n        schedule: \"cron(0 2 * * ? *)\",\n        lifecycle: {\n            deleteAfter: 30,\n        },\n    }],\n});\n\n// Add EBS volumes to backup selection\nconst backupSelection = new aws.backup.Selection(\"ebs-volumes\", {\n    name: \"all-ebs-volumes\",\n    planId: backupPlan.id,\n    iamRoleArn: backupRole.arn,\n    resources: [\"arn:aws:ec2:*:*:volume/*\"],\n});\n```",
@@ -1431,6 +1440,7 @@
         "specification": "Configure data access control lists based on a user's need to know. Apply data access control lists, also known as access permissions, to local and remote file systems, databases, and applications.",
         "version": "8.1"
       },
+      "id": "aws-ec2-imdsv2-required",
       "message": "",
       "name": "ec2-imdsv2-required",
       "remediationSteps": "## Fix: Enable IMDSv2 for EC2 Instance\n\nConfigure the EC2 instance to require IMDSv2 by setting `metadataOptions.httpTokens` to `\"required\"`:\n\n```typescript\nnew aws.ec2.Instance(\"my-instance\", {\n    instanceType: \"t3.micro\",\n    ami: \"ami-12345678\",\n    metadataOptions: {\n        httpTokens: \"required\",  // Enforce IMDSv2\n    },\n});\n```",
@@ -1584,6 +1594,7 @@
         "specification": "Securely manage enterprise assets and software. Example implementations include managing configuration through version-controlled Infrastructure-as-Code (IaC) and accessing administrative interfaces over secure network protocols, such as Secure Shell (SSH) and Hypertext Transfer Protocol Secure (HTTPS). Do not use insecure management protocols, such as Telnet (Teletype Network) and HTTP, unless operationally essential.; Restrict administrator privileges to dedicated administrator accounts on enterprise assets. Conduct general computing activities, such as internet browsing, email, and productivity suite use, from the user's primary, non-privileged account.",
         "version": "8.1"
       },
+      "id": "aws-ec2-instance-no-admin-access",
       "message": "",
       "name": "ec2-instance-no-admin-access",
       "remediationSteps": "## Fix: Launch with a Role Holding a Scoped Policy\n\nAttach a policy scoped to the workload's job to the instance profile's role, instead of AdministratorAccess, and launch the instance with that profile's name in `iamInstanceProfile`:\n\n```typescript\nconst role = new aws.iam.Role(\"app\", {\n    assumeRolePolicy: aws.iam.assumeRolePolicyForPrincipal({ Service: \"ec2.amazonaws.com\" }),\n});\n\nnew aws.iam.RolePolicyAttachment(\"app-read-only\", {\n    role: role.name,\n    policyArn: aws.iam.ManagedPolicy.ReadOnlyAccess,\n});\n\nconst profile = new aws.iam.InstanceProfile(\"app\", { role: role.name });\n```",
@@ -1919,6 +1930,7 @@
         "specification": "Ensure that only currently supported software is designated as authorized in the software inventory for enterprise assets. If software is unsupported, yet necessary for the fulfillment of the enterprise's mission, document an exception detailing mitigating controls and residual risk acceptance. For any unsupported software without an exception documentation, designate as unauthorized. Review the software list to verify software support at least monthly, or more frequently.",
         "version": "8.1"
       },
+      "id": "aws-elasticbeanstalk-managed-updates-enabled",
       "message": "",
       "name": "elasticbeanstalk-managed-updates-enabled",
       "remediationSteps": "## Fix: Enable Managed Platform Updates\n\nConfigure managed platform updates for your Elastic Beanstalk environment by adding the required settings:\n\n```typescript\nimport * as aws from \"@pulumi/aws\";\n\nconst environment = new aws.elasticbeanstalk.Environment(\"my-environment\", {\n    application: \"my-app\",\n    solutionStackName: \"64bit Amazon Linux 2023 v6.0.0 running Node.js 18\",\n    settings: [\n        // Enable managed platform updates\n        {\n            namespace: \"aws:elasticbeanstalk:managedactions\",\n            name: \"ManagedActionsEnabled\",\n            value: \"true\",  // Required: Enable automated updates\n        },\n        {\n            namespace: \"aws:elasticbeanstalk:managedactions\",\n            name: \"PreferredStartTime\",\n            value: \"sun:02:00\",  // Required: Set maintenance window\n        },\n        // Configure update level\n        {\n            namespace: \"aws:elasticbeanstalk:managedactions:platformupdate\",\n            name: \"UpdateLevel\",\n            value: \"minor\",  // Required: Set to \"patch\", \"minor\", or \"all\"\n        },\n        {\n            namespace: \"aws:elasticbeanstalk:managedactions:platformupdate\",\n            name: \"InstanceRefreshEnabled\",\n            value: \"true\",  // Recommended: Enable for zero-downtime updates\n        },\n    ],\n});\n```",
@@ -1961,6 +1973,7 @@
         "specification": "Encrypt sensitive data at rest on servers, applications, and databases. Storage-layer encryption, also known as server-side encryption, meets the minimum requirement of this Safeguard. Additional encryption methods may include application-layer encryption, also known as client-side encryption, where access to the data storage device(s) does not permit access to the plain-text data.",
         "version": "8.1"
       },
+      "id": "aws-elasticsearch-encryption-enabled",
       "message": "",
       "name": "elasticsearch-encryption-enabled",
       "remediationSteps": "## Fix: Enable Encryption at Rest for Elasticsearch Domain\n\nEnable the `encryptAtRest` configuration on your Elasticsearch domain to encrypt data stored on disk:\n\n```typescript\nconst domain = new aws.elasticsearch.Domain(\"my-domain\", {\n    domainName: \"my-elasticsearch-domain\",\n    encryptAtRest: {\n        enabled: true,  // Enable encryption at rest\n    },\n    // ... other configuration\n});\n```",
@@ -2090,6 +2103,7 @@
       "description": "Ensure ELB Classic Load Balancers use ACM certificates for HTTPS/SSL listeners.",
       "displayName": "",
       "enforcementLevel": "advisory",
+      "id": "aws-elb-acm-certificate-required",
       "message": "",
       "name": "elb-acm-certificate-required",
       "remediationSteps": "## Fix: Use ACM certificate for ELB HTTPS listener\n\n```typescript\n// Configure HTTPS listener with ACM certificate\nconst elb = new aws.elb.LoadBalancer(\"elb\", {\n    listeners: [{\n        lbProtocol: \"HTTPS\",\n        lbPort: 443,\n        sslCertificateId: certificate.arn,  // This fixes the issue\n    }],\n});\n```",
@@ -2126,6 +2140,7 @@
       "description": "Classic Load Balancers must have cross-zone load balancing enabled",
       "displayName": "",
       "enforcementLevel": "advisory",
+      "id": "aws-elb-cross-zone-load-balancing-enabled",
       "message": "",
       "name": "elb-cross-zone-load-balancing-enabled",
       "remediationSteps": "## Fix: Enable cross-zone load balancing on Classic Load Balancer\n\nSet the `crossZoneLoadBalancing` property to `true` to distribute traffic evenly across all availability zones.\n\n```typescript\nconst loadBalancer = new aws.elb.LoadBalancer(\"my-load-balancer\", {\n    availabilityZones: [\"us-west-2a\", \"us-west-2b\"],\n    listeners: [{\n        instancePort: 80,\n        instanceProtocol: \"http\",\n        lbPort: 80,\n        lbProtocol: \"http\",\n    }],\n    crossZoneLoadBalancing: true, // Enable cross-zone load balancing\n});\n```",
@@ -2360,6 +2375,7 @@
       "description": "Ensure EMR clusters have Kerberos authentication enabled for enhanced security.",
       "displayName": "",
       "enforcementLevel": "advisory",
+      "id": "aws-emr-kerberos-enabled",
       "message": "",
       "name": "emr-kerberos-enabled",
       "remediationSteps": "## Fix: Enable Kerberos Authentication for EMR Cluster\n\n```typescript\nconst cluster = new aws.emr.Cluster(\"cluster\", {\n    kerberosAttributes: {\n        realm: \"EC2.INTERNAL\",  // Kerberos realm\n        kdcAdminPassword: kdcPassword.result,  // KDC admin password\n    },\n    // ... other config\n});\n```",
@@ -2467,6 +2483,7 @@
         "specification": "Securely manage enterprise assets and software. Example implementations include managing configuration through version-controlled Infrastructure-as-Code (IaC) and accessing administrative interfaces over secure network protocols, such as Secure Shell (SSH) and Hypertext Transfer Protocol Secure (HTTPS). Do not use insecure management protocols, such as Telnet (Teletype Network) and HTTP, unless operationally essential.; Restrict administrator privileges to dedicated administrator accounts on enterprise assets. Conduct general computing activities, such as internet browsing, email, and productivity suite use, from the user's primary, non-privileged account.",
         "version": "8.1"
       },
+      "id": "aws-iam-group-policy-attachment-no-admin-access",
       "message": "",
       "name": "iam-group-policy-attachment-no-admin-access",
       "remediationSteps": "## Fix: Attach a Scoped Policy Instead of AdministratorAccess\n\nAttach an AWS managed policy scoped to the group's job, or a customer-managed policy granting only the actions it needs:\n\n```typescript\nnew aws.iam.GroupPolicyAttachment(\"readers-read-only\", {\n    group: group.name,\n    policyArn: aws.iam.ManagedPolicy.ReadOnlyAccess,\n});\n```",
@@ -2496,6 +2513,7 @@
         "specification": "Securely manage enterprise assets and software. Example implementations include managing configuration through version-controlled Infrastructure-as-Code (IaC) and accessing administrative interfaces over secure network protocols, such as Secure Shell (SSH) and Hypertext Transfer Protocol Secure (HTTPS). Do not use insecure management protocols, such as Telnet (Teletype Network) and HTTP, unless operationally essential.; Restrict administrator privileges to dedicated administrator accounts on enterprise assets. Conduct general computing activities, such as internet browsing, email, and productivity suite use, from the user's primary, non-privileged account.",
         "version": "8.1"
       },
+      "id": "aws-iam-group-policy-attachments-exclusive-no-admin-access",
       "message": "",
       "name": "iam-group-policy-attachments-exclusive-no-admin-access",
       "remediationSteps": "## Fix: Attach a Scoped Policy Instead of AdministratorAccess\n\nAttach an AWS managed policy scoped to the group's job, or a customer-managed policy granting only the actions it needs:\n\n```typescript\nnew aws.iam.GroupPolicyAttachmentsExclusive(\"readers-policies\", {\n    groupName: group.name,\n    policyArns: [aws.iam.ManagedPolicy.ReadOnlyAccess],\n});\n```",
@@ -2525,6 +2543,7 @@
         "specification": "Securely manage enterprise assets and software. Example implementations include managing configuration through version-controlled Infrastructure-as-Code (IaC) and accessing administrative interfaces over secure network protocols, such as Secure Shell (SSH) and Hypertext Transfer Protocol Secure (HTTPS). Do not use insecure management protocols, such as Telnet (Teletype Network) and HTTP, unless operationally essential.; Restrict administrator privileges to dedicated administrator accounts on enterprise assets. Conduct general computing activities, such as internet browsing, email, and productivity suite use, from the user's primary, non-privileged account.",
         "version": "8.1"
       },
+      "id": "aws-iam-instance-profile-no-admin-access",
       "message": "",
       "name": "iam-instance-profile-no-admin-access",
       "remediationSteps": "## Fix: Give the Profile's Role a Scoped Policy\n\nAttach a policy scoped to the workload's job to the role, instead of AdministratorAccess:\n\n```typescript\nconst role = new aws.iam.Role(\"app\", {\n    assumeRolePolicy: aws.iam.assumeRolePolicyForPrincipal({ Service: \"ec2.amazonaws.com\" }),\n});\n\nnew aws.iam.RolePolicyAttachment(\"app-read-only\", {\n    role: role.name,\n    policyArn: aws.iam.ManagedPolicy.ReadOnlyAccess,\n});\n\nconst profile = new aws.iam.InstanceProfile(\"app\", { role: role.name });\n```",
@@ -2602,6 +2621,7 @@
         "specification": "Securely manage enterprise assets and software. Example implementations include managing configuration through version-controlled Infrastructure-as-Code (IaC) and accessing administrative interfaces over secure network protocols, such as Secure Shell (SSH) and Hypertext Transfer Protocol Secure (HTTPS). Do not use insecure management protocols, such as Telnet (Teletype Network) and HTTP, unless operationally essential.; Restrict administrator privileges to dedicated administrator accounts on enterprise assets. Conduct general computing activities, such as internet browsing, email, and productivity suite use, from the user's primary, non-privileged account.",
         "version": "8.1"
       },
+      "id": "aws-iam-policy-attachment-no-admin-access",
       "message": "",
       "name": "iam-policy-attachment-no-admin-access",
       "remediationSteps": "## Fix: Attach a Scoped Policy Instead of AdministratorAccess\n\nAttach an AWS managed policy scoped to the job, or a customer-managed policy granting only the actions needed:\n\n```typescript\nnew aws.iam.PolicyAttachment(\"app-read-only\", {\n    roles: [role.name],\n    policyArn: aws.iam.ManagedPolicy.ReadOnlyAccess,\n});\n```",
@@ -2799,6 +2819,7 @@
         "specification": "Securely manage enterprise assets and software. Example implementations include managing configuration through version-controlled Infrastructure-as-Code (IaC) and accessing administrative interfaces over secure network protocols, such as Secure Shell (SSH) and Hypertext Transfer Protocol Secure (HTTPS). Do not use insecure management protocols, such as Telnet (Teletype Network) and HTTP, unless operationally essential.; Restrict administrator privileges to dedicated administrator accounts on enterprise assets. Conduct general computing activities, such as internet browsing, email, and productivity suite use, from the user's primary, non-privileged account.",
         "version": "8.1"
       },
+      "id": "aws-iam-role-managed-policy-arns-no-admin-access",
       "message": "",
       "name": "iam-role-managed-policy-arns-no-admin-access",
       "remediationSteps": "## Fix: Attach a Scoped Policy Instead of AdministratorAccess\n\nList an AWS managed policy scoped to the role's job, or a customer-managed policy granting only the actions it needs:\n\n```typescript\nconst role = new aws.iam.Role(\"app\", {\n    assumeRolePolicy: aws.iam.assumeRolePolicyForPrincipal({ Service: \"ec2.amazonaws.com\" }),\n    managedPolicyArns: [aws.iam.ManagedPolicy.ReadOnlyAccess],\n});\n```",
@@ -2828,6 +2849,7 @@
         "specification": "Securely manage enterprise assets and software. Example implementations include managing configuration through version-controlled Infrastructure-as-Code (IaC) and accessing administrative interfaces over secure network protocols, such as Secure Shell (SSH) and Hypertext Transfer Protocol Secure (HTTPS). Do not use insecure management protocols, such as Telnet (Teletype Network) and HTTP, unless operationally essential.; Restrict administrator privileges to dedicated administrator accounts on enterprise assets. Conduct general computing activities, such as internet browsing, email, and productivity suite use, from the user's primary, non-privileged account.",
         "version": "8.1"
       },
+      "id": "aws-iam-role-policy-attachment-no-admin-access",
       "message": "",
       "name": "iam-role-policy-attachment-no-admin-access",
       "remediationSteps": "## Fix: Attach a Scoped Policy Instead of AdministratorAccess\n\nAttach an AWS managed policy scoped to the role's job, or a customer-managed policy granting only the actions it needs:\n\n```typescript\nnew aws.iam.RolePolicyAttachment(\"app-read-only\", {\n    role: role.name,\n    policyArn: aws.iam.ManagedPolicy.ReadOnlyAccess,\n});\n```",
@@ -2857,6 +2879,7 @@
         "specification": "Securely manage enterprise assets and software. Example implementations include managing configuration through version-controlled Infrastructure-as-Code (IaC) and accessing administrative interfaces over secure network protocols, such as Secure Shell (SSH) and Hypertext Transfer Protocol Secure (HTTPS). Do not use insecure management protocols, such as Telnet (Teletype Network) and HTTP, unless operationally essential.; Restrict administrator privileges to dedicated administrator accounts on enterprise assets. Conduct general computing activities, such as internet browsing, email, and productivity suite use, from the user's primary, non-privileged account.",
         "version": "8.1"
       },
+      "id": "aws-iam-role-policy-attachments-exclusive-no-admin-access",
       "message": "",
       "name": "iam-role-policy-attachments-exclusive-no-admin-access",
       "remediationSteps": "## Fix: Attach a Scoped Policy Instead of AdministratorAccess\n\nAttach an AWS managed policy scoped to the role's job, or a customer-managed policy granting only the actions it needs:\n\n```typescript\nnew aws.iam.RolePolicyAttachmentsExclusive(\"app-policies\", {\n    roleName: role.name,\n    policyArns: [aws.iam.ManagedPolicy.ReadOnlyAccess],\n});\n```",
@@ -3058,6 +3081,7 @@
       "description": "Ensure IAM users follow best practices by using groups and roles instead of direct policy attachments.",
       "displayName": "",
       "enforcementLevel": "advisory",
+      "id": "aws-iam-user-no-policies-check",
       "message": "",
       "name": "iam-user-no-policies-check",
       "remediationSteps": "## Fix: Use GroupMembership Instead of Direct Attachment\n\n```typescript\nconst group = new aws.iam.Group(\"developers-group\", {\n    name: \"Developers\",\n    // ... other required config\n});\n\nconst groupPolicyAttachment = new aws.iam.GroupPolicyAttachment(\"group-policy\", {\n    group: group.name,\n    policyArn: \"arn:aws:iam::aws:policy/ReadOnlyAccess\",\n});\n\nconst user = new aws.iam.User(\"my-user\", {\n    name: \"john.doe\",\n    // ... other required config\n});\n\nconst groupMembership = new aws.iam.GroupMembership(\"group-members\", {\n    group: group.name,\n    users: [user.name],  // Add users to group instead of direct policy attachment\n});\n```",
@@ -3087,6 +3111,7 @@
         "specification": "Securely manage enterprise assets and software. Example implementations include managing configuration through version-controlled Infrastructure-as-Code (IaC) and accessing administrative interfaces over secure network protocols, such as Secure Shell (SSH) and Hypertext Transfer Protocol Secure (HTTPS). Do not use insecure management protocols, such as Telnet (Teletype Network) and HTTP, unless operationally essential.; Restrict administrator privileges to dedicated administrator accounts on enterprise assets. Conduct general computing activities, such as internet browsing, email, and productivity suite use, from the user's primary, non-privileged account.",
         "version": "8.1"
       },
+      "id": "aws-iam-user-policy-attachment-no-admin-access",
       "message": "",
       "name": "iam-user-policy-attachment-no-admin-access",
       "remediationSteps": "## Fix: Attach a Scoped Policy Instead of AdministratorAccess\n\nGrant the user a scoped policy through a group rather than attaching `AdministratorAccess`:\n\n```typescript\nconst group = new aws.iam.Group(\"readers\");\nnew aws.iam.GroupPolicyAttachment(\"readers-read-only\", {\n    group: group.name,\n    policyArn: aws.iam.ManagedPolicy.ReadOnlyAccess,\n});\nnew aws.iam.UserGroupMembership(\"user-readers\", {\n    user: user.name,\n    groups: [group.name],\n});\n```",
@@ -3116,6 +3141,7 @@
         "specification": "Securely manage enterprise assets and software. Example implementations include managing configuration through version-controlled Infrastructure-as-Code (IaC) and accessing administrative interfaces over secure network protocols, such as Secure Shell (SSH) and Hypertext Transfer Protocol Secure (HTTPS). Do not use insecure management protocols, such as Telnet (Teletype Network) and HTTP, unless operationally essential.; Restrict administrator privileges to dedicated administrator accounts on enterprise assets. Conduct general computing activities, such as internet browsing, email, and productivity suite use, from the user's primary, non-privileged account.",
         "version": "8.1"
       },
+      "id": "aws-iam-user-policy-attachments-exclusive-no-admin-access",
       "message": "",
       "name": "iam-user-policy-attachments-exclusive-no-admin-access",
       "remediationSteps": "## Fix: Attach a Scoped Policy Instead of AdministratorAccess\n\nGrant the user a scoped policy through a group rather than attaching `AdministratorAccess`:\n\n```typescript\nconst group = new aws.iam.Group(\"readers\");\nnew aws.iam.GroupPolicyAttachment(\"readers-read-only\", {\n    group: group.name,\n    policyArn: aws.iam.ManagedPolicy.ReadOnlyAccess,\n});\nnew aws.iam.UserGroupMembership(\"user-readers\", {\n    user: user.name,\n    groups: [group.name],\n});\n```",
@@ -3382,6 +3408,7 @@
         "specification": "Configure data access control lists based on a user's need to know. Apply data access control lists, also known as access permissions, to local and remote file systems, databases, and applications.; Design and maintain a secure network architecture. A secure network architecture must address segmentation, least privilege, and availability, at a minimum. Example implementations may include documentation, policy, and design components.",
         "version": "8.1"
       },
+      "id": "aws-lambda-function-url-no-public-access",
       "message": "",
       "name": "lambda-function-url-no-public-access",
       "remediationSteps": "## Fix: Require IAM Authentication on the Function URL\n\n```typescript\nnew aws.lambda.FunctionUrl(\"function-url\", {\n    functionName: lambdaFunction.name,\n    authorizationType: \"AWS_IAM\",\n});\n```",
@@ -3476,6 +3503,7 @@
         "specification": "Ensure that database instances are not publicly accessible.",
         "version": "8.1"
       },
+      "id": "aws-neptune-clusterinstance-no-public-access",
       "message": "",
       "name": "neptune-clusterinstance-no-public-access",
       "remediationSteps": "## Fix: Disable Public Access for Neptune Cluster Instance\n\nSet the `publiclyAccessible` property to `false`:\n\n```typescript\nconst neptuneInstance = new aws.neptune.ClusterInstance(\"neptune-instance\", {\n    clusterIdentifier: neptuneCluster.id,\n    instanceClass: \"db.r5.large\",\n    engine: \"neptune\",\n    publiclyAccessible: false,  // Disable public access\n});\n```",
@@ -3558,6 +3586,7 @@
         "specification": "Encrypt sensitive data at rest on servers, applications, and databases. Storage-layer encryption, also known as server-side encryption, meets the minimum requirement of this Safeguard. Additional encryption methods may include application-layer encryption, also known as client-side encryption, where access to the data storage device(s) does not permit access to the plain-text data.",
         "version": "8.1"
       },
+      "id": "aws-rds-cluster-disallow-unencrypted-storage",
       "message": "",
       "name": "rds-cluster-disallow-unencrypted-storage",
       "remediationSteps": "## Fix: Enable RDS Cluster Storage Encryption\n\nSet the `storageEncrypted` property to `true` to enable encryption at rest for the RDS cluster:\n\n```typescript\nconst cluster = new aws.rds.Cluster(\"my-cluster\", {\n    engine: \"aurora-mysql\",\n    engineVersion: \"8.0.mysql_aurora.3.02.0\",\n    masterUsername: \"admin\",\n    masterPassword: dbPassword,\n    storageEncrypted: true, // Enable storage encryption\n    databaseName: \"mydb\",\n    skipFinalSnapshot: true,\n});\n```",
@@ -3587,6 +3616,7 @@
         "specification": "Ensure that database instances are not publicly accessible.",
         "version": "8.1"
       },
+      "id": "aws-rds-cluster-instance-disallow-public-access",
       "message": "",
       "name": "rds-cluster-instance-disallow-public-access",
       "remediationSteps": "## Fix: Disable Public Access for RDS Cluster Instance\n\nSet the `publiclyAccessible` property to `false` to ensure the RDS Cluster Instance is not accessible from the public internet:\n\n```typescript\nconst clusterInstance = new aws.rds.ClusterInstance(\"my-cluster-instance\", {\n    clusterIdentifier: cluster.id,\n    instanceClass: \"db.r5.large\",\n    engine: \"aurora-postgresql\",\n    publiclyAccessible: false, // Disable public access\n});\n```",
@@ -3636,6 +3666,7 @@
         "specification": "Document data flows. Data flow documentation includes service provider data flows and should be based on the enterprise's data management process. Review and update documentation annually, or when significant enterprise changes occur that could impact this Safeguard.",
         "version": "8.1"
       },
+      "id": "aws-rds-cluster-logging-enabled",
       "message": "",
       "name": "rds-cluster-logging-enabled",
       "remediationSteps": "## Fix: Enable CloudWatch logs exports\n\nFor Aurora clusters (logging is configured at the cluster level, applies to all cluster instances):\n\n```typescript\nconst cluster = new aws.rds.Cluster(\"myCluster\", {\n    engine: \"aurora-postgresql\",\n    enabledCloudwatchLogsExports: [\"postgresql\"],  // This fixes the violation\n});\n```\n\n**Note**: For Aurora databases, configure logging on the `rds.Cluster` resource. All cluster instances inherit this configuration.",
@@ -3778,6 +3809,7 @@
         "specification": "Ensure that database instances are not publicly accessible.",
         "version": "8.1"
       },
+      "id": "aws-rds-instance-disallow-public-access",
       "message": "",
       "name": "rds-instance-disallow-public-access",
       "remediationSteps": "## Fix: Disable Public Access for RDS Instance\n\nSet `publiclyAccessible` to `false` to prevent the RDS instance from being accessible from the internet:\n\n```typescript\nconst dbInstance = new aws.rds.Instance(\"my-database\", {\n    allocatedStorage: 20,\n    engine: \"mysql\",\n    engineVersion: \"8.0\",\n    instanceClass: \"db.t3.micro\",\n    dbSubnetGroupName: privateSubnetGroup.name,\n    vpcSecurityGroupIds: [dbSecurityGroup.id],\n    publiclyAccessible: false, // Disable public access\n    username: dbUsername,\n    password: dbPassword,\n});\n```",
@@ -3827,6 +3859,7 @@
         "specification": "Document data flows. Data flow documentation includes service provider data flows and should be based on the enterprise's data management process. Review and update documentation annually, or when significant enterprise changes occur that could impact this Safeguard.",
         "version": "8.1"
       },
+      "id": "aws-rds-instance-logging-enabled",
       "message": "",
       "name": "rds-instance-logging-enabled",
       "remediationSteps": "## Fix: Enable CloudWatch logs exports\n\nFor standalone RDS instances:\n\n```typescript\nconst dbInstance = new aws.rds.Instance(\"myDb\", {\n    engine: \"postgres\",\n    instanceClass: \"db.t3.micro\",\n    allocatedStorage: 20,\n    enabledCloudwatchLogsExports: [\"postgresql\", \"upgrade\"],  // This fixes the violation\n});\n```",
@@ -4076,6 +4109,7 @@
         "specification": "Design and maintain a secure network architecture. A secure network architecture must address segmentation, least privilege, and availability, at a minimum. Example implementations may include documentation, policy, and design components.",
         "version": "8.1"
       },
+      "id": "aws-redshift-enhanced-vpc-routing-enabled",
       "message": "",
       "name": "redshift-enhanced-vpc-routing-enabled",
       "remediationSteps": "## Fix: Enable Enhanced VPC Routing\n\nSet the `enhancedVpcRouting` property to `true` on your Redshift cluster to ensure all COPY and UNLOAD traffic flows through your VPC infrastructure.\n\n```typescript\nconst cluster = new aws.redshift.Cluster(\"my-cluster\", {\n    clusterIdentifier: \"my-cluster\",\n    // ... other configuration ...\n    enhancedVpcRouting: true, // Enable enhanced VPC routing for network isolation\n});\n```",
@@ -4126,6 +4160,7 @@
         "specification": "Establish and maintain a documented secure configuration process for enterprise assets (end-user devices, including portable and mobile, non-computing/IoT devices, and servers) and software (operating systems and applications). Review and update documentation annually, or when significant enterprise changes occur that could impact this Safeguard.",
         "version": "8.1"
       },
+      "id": "aws-redshift-maintenance-required",
       "message": "",
       "name": "redshift-maintenance-required",
       "remediationSteps": "## Fix: Configure Redshift Maintenance Settings\n\nAdd a preferred maintenance window and enable automatic version upgrades to allow automated security updates and system baseline changes.\n\n```typescript\nconst cluster = new aws.redshift.Cluster(\"my-cluster\", {\n    clusterIdentifier: \"my-redshift-cluster\",\n    // ... other configuration ...\n\n    // Configure maintenance window for automated updates\n    preferredMaintenanceWindow: \"sun:05:00-sun:06:00\", // Weekly maintenance window\n\n    // Enable automatic version upgrades for security patches\n    allowVersionUpgrade: true,\n});\n```",
@@ -4227,6 +4262,7 @@
         "specification": "Encrypt sensitive data at rest on servers, applications, and databases. Storage-layer encryption, also known as server-side encryption, meets the minimum requirement of this Safeguard. Additional encryption methods may include application-layer encryption, also known as client-side encryption, where access to the data storage device(s) does not permit access to the plain-text data.",
         "version": "8.1"
       },
+      "id": "aws-s3-bucket-encryption",
       "message": "",
       "name": "s3-bucket-encryption",
       "remediationSteps": "## Fix: Configure S3 Bucket Server-Side Encryption\n\nCreate a separate `BucketServerSideEncryptionConfiguration` resource for your S3 bucket with encryption rules. Use AES256 or KMS encryption:\n\n```typescript\nconst bucket = new aws.s3.Bucket(\"my-bucket\", {\n    bucket: \"my-secure-bucket\",\n});\n\n// Add encryption configuration resource\nconst bucketEncryption = new aws.s3.BucketServerSideEncryptionConfiguration(\"my-bucket-encryption\", {\n    bucket: bucket.id,\n    rules: [{\n        applyServerSideEncryptionByDefault: {\n            sseAlgorithm: \"aws:kms\", // Enable KMS encryption\n            kmsMasterKeyId: kmsKey.arn, // Specify customer-managed key\n        },\n        bucketKeyEnabled: true, // Enable bucket key for cost optimization\n    }],\n});\n```\n\nOn provider 6.x, use `aws.s3.BucketV2` with `aws.s3.BucketServerSideEncryptionConfigurationV2`; those and an inline encryption\nblock naming a customer-managed key are still accepted.",
@@ -4351,6 +4387,7 @@
       "description": "Ensure S3 bucket policies do not grant access to inappropriate principals for proper access control.",
       "displayName": "",
       "enforcementLevel": "advisory",
+      "id": "aws-s3-bucket-policy-grantee-check",
       "message": "",
       "name": "s3-bucket-policy-grantee-check",
       "remediationSteps": "## Fix: Use Specific Principals\n\n```typescript\nconst policy = new aws.s3.BucketPolicy(\"policy\", {\n    bucket: bucket.id,\n    policy: JSON.stringify({\n        Statement: [{\n            Principal: { AWS: \"arn:aws:iam::123456789012:root\" },  // Specific account, not \"*\"\n            Action: \"s3:GetObject\",\n            Resource: pulumi.interpolate`${bucket.arn}/*`,\n        }],\n    }),\n});\n```",
@@ -4490,6 +4527,7 @@
         "specification": "Perform automated backups of in-scope enterprise assets. Run backups weekly, or more frequently, based on the sensitivity of the data.",
         "version": "8.1"
       },
+      "id": "aws-s3-bucket-replication",
       "message": "",
       "name": "s3-bucket-replication",
       "remediationSteps": "## Fix: Configure Replication for S3 Bucket\n\nCreate a `BucketReplicationConfig` resource with an IAM role and replication rules:\n\n```typescript\n// Create destination bucket\nconst destBucket = new aws.s3.Bucket(\"dest-bucket\", {\n    bucket: \"my-dest-bucket\",\n});\n\n// Create replication IAM role\nconst replicationRole = new aws.iam.Role(\"replication-role\", {\n    assumeRolePolicy: JSON.stringify({\n        Version: \"2012-10-17\",\n        Statement: [{\n            Effect: \"Allow\",\n            Principal: { Service: \"s3.amazonaws.com\" },\n            Action: \"sts:AssumeRole\",\n        }],\n    }),\n});\n\n// Enable versioning on source bucket (required for replication)\nconst sourceBucketVersioning = new aws.s3.BucketVersioning(\"source-versioning\", {\n    bucket: sourceBucket.id,\n    versioningConfiguration: { status: \"Enabled\" },\n});\n\n// Configure replication using BucketReplicationConfig\nconst replication = new aws.s3.BucketReplicationConfig(\"replication\", {\n    bucket: sourceBucket.id,\n    role: replicationRole.arn,\n    rules: [{\n        id: \"replicate-all\",\n        status: \"Enabled\",\n        destination: {\n            bucket: destBucket.arn,\n        },\n        filter: {},\n    }],\n}, { dependsOn: [sourceBucketVersioning] });\n```\n\nAt least one rule must have `status: \"Enabled\"` and name a destination bucket. The deprecated\ninline `replicationConfiguration` / `replicationConfigurations` block is accepted too.",
@@ -4658,6 +4696,7 @@
         "specification": "Encrypt sensitive data at rest on servers, applications, and databases. Storage-layer encryption, also known as server-side encryption, meets the minimum requirement of this Safeguard. Additional encryption methods may include application-layer encryption, also known as client-side encryption, where access to the data storage device(s) does not permit access to the plain-text data.",
         "version": "8.1"
       },
+      "id": "aws-sagemaker-endpoint-kms-encryption-enabled",
       "message": "",
       "name": "sagemaker-endpoint-kms-encryption-enabled",
       "remediationSteps": "## Fix: Enable KMS encryption for SageMaker endpoint configuration\n\nAdd the `kmsKeyArn` property to your SageMaker endpoint configuration to enable encryption at rest:\n\n```typescript\nconst endpointConfig = new aws.sagemaker.EndpointConfiguration(\"example\", {\n    productionVariants: [{\n        modelName: model.name,\n        initialInstanceCount: 1,\n        instanceType: \"ml.t2.medium\",\n    }],\n    kmsKeyArn: kmsKey.arn, // Add KMS key ARN to enable encryption at rest\n});\n```",
@@ -4699,6 +4738,7 @@
         "specification": "Encrypt sensitive data at rest on servers, applications, and databases. Storage-layer encryption, also known as server-side encryption, meets the minimum requirement of this Safeguard. Additional encryption methods may include application-layer encryption, also known as client-side encryption, where access to the data storage device(s) does not permit access to the plain-text data.",
         "version": "8.1"
       },
+      "id": "aws-sagemaker-notebook-kms-encryption-enabled",
       "message": "",
       "name": "sagemaker-notebook-kms-encryption-enabled",
       "remediationSteps": "## Fix: Enable KMS encryption for SageMaker notebook instance\n\nAdd the `kmsKeyId` property to your SageMaker notebook instance configuration to enable encryption at rest:\n\n```typescript\nimport * as aws from \"@pulumi/aws\";\n\nconst notebookInstance = new aws.sagemaker.NotebookInstance(\"example\", {\n    name: \"my-notebook\",\n    instanceType: \"ml.t2.medium\",\n    roleArn: role.arn,\n    kmsKeyId: kmsKey.id, // Add KMS key ID to enable encryption at rest\n});\n```",
@@ -4844,6 +4884,7 @@
         "specification": "Encrypt sensitive data at rest on servers, applications, and databases. Storage-layer encryption, also known as server-side encryption, meets the minimum requirement of this Safeguard. Additional encryption methods may include application-layer encryption, also known as client-side encryption, where access to the data storage device(s) does not permit access to the plain-text data.",
         "version": "8.1"
       },
+      "id": "aws-sns-kms-encryption-enabled",
       "message": "",
       "name": "sns-kms-encryption-enabled",
       "remediationSteps": "## Fix: Enable KMS encryption for SNS topic\n\nAdd the `kmsMasterKeyId` property to your SNS topic to enable encryption at rest using a KMS key.\n\n```typescript\nconst myTopic = new aws.sns.Topic(\"myTopic\", {\n    name: \"my-topic\",\n    kmsMasterKeyId: \"alias/aws/sns\", // Add KMS key ID or ARN for encryption\n});\n```",
@@ -5013,6 +5054,7 @@
         "specification": "Securely manage enterprise assets and software. Example implementations include managing configuration through version-controlled Infrastructure-as-Code (IaC) and accessing administrative interfaces over secure network protocols, such as Secure Shell (SSH) and Hypertext Transfer Protocol Secure (HTTPS). Do not use insecure management protocols, such as Telnet (Teletype Network) and HTTP, unless operationally essential.; Restrict administrator privileges to dedicated administrator accounts on enterprise assets. Conduct general computing activities, such as internet browsing, email, and productivity suite use, from the user's primary, non-privileged account.",
         "version": "8.1"
       },
+      "id": "aws-ssoadmin-managed-policy-attachment-no-admin-access",
       "message": "",
       "name": "ssoadmin-managed-policy-attachment-no-admin-access",
       "remediationSteps": "## Fix: Attach a Scoped Managed Policy to the Permission Set\n\nAttach an AWS managed policy scoped to the job the permission set grants, instead of AdministratorAccess:\n\n```typescript\nnew aws.ssoadmin.ManagedPolicyAttachment(\"read-only\", {\n    instanceArn: permissionSet.instanceArn,\n    permissionSetArn: permissionSet.arn,\n    managedPolicyArn: aws.iam.ManagedPolicy.ReadOnlyAccess,\n});\n```",
@@ -5179,6 +5221,7 @@
       "description": "Ensure VPC network ACLs are not unused to maintain proper network security asset management.",
       "displayName": "",
       "enforcementLevel": "advisory",
+      "id": "aws-vpc-network-acl-unused",
       "message": "",
       "name": "vpc-network-acl-unused",
       "remediationSteps": "## Fix: Associate NetworkAcl with subnet\n\n```typescript\nconst nacl = new aws.ec2.NetworkAcl(\"nacl\", {\n    subnetIds: [subnet.id],  // This fixes the violation\n    // ... other required config\n});\n```",
@@ -5219,6 +5262,7 @@
       "description": "Ensure VPC security groups are associated to ENI (network interfaces) to maintain proper network security asset management.",
       "displayName": "",
       "enforcementLevel": "advisory",
+      "id": "aws-vpc-security-group-associated-to-eni",
       "message": "",
       "name": "vpc-security-group-associated-to-eni",
       "remediationSteps": "## Fix: Attach security group to instance or ENI\n\n```typescript\nconst instance = new aws.ec2.Instance(\"instance\", {\n    vpcSecurityGroupIds: [securityGroup.id],  // This fixes the violation\n    // ... other required config\n});\n```",
@@ -5365,12 +5409,13 @@
         "specification": "Document data flows. Data flow documentation includes service provider data flows and should be based on the enterprise's data management process. Review and update documentation annually, or when significant enterprise changes occur that could impact this Safeguard.",
         "version": "8.1"
       },
+      "id": "aws-wafv2-logging-enabled",
       "message": "",
       "name": "wafv2-logging-enabled",
       "remediationSteps": "## Fix: Enable WAFv2 Web ACL Logging\n\nCreate a `WebAclLoggingConfiguration` resource to enable logging for your WAFv2 Web ACL:\n\n```typescript\nimport * as aws from \"@pulumi/aws\";\n\n// Create a Kinesis Data Firehose delivery stream for WAF logs\nconst wafLogStream = new aws.kinesis.FirehoseDeliveryStream(\"waf-logs\", {\n    destination: \"extended_s3\",\n    extendedS3Configuration: {\n        roleArn: logRole.arn,\n        bucketArn: logBucket.arn,\n        prefix: \"waf-logs/\",\n    },\n});\n\n// Enable logging for the Web ACL\nconst webAclLogging = new aws.wafv2.WebAclLoggingConfiguration(\"web-acl-logging\", {\n    resourceArn: myWebAcl.arn, // Reference to your Web ACL\n    logDestinationConfigs: [\n        wafLogStream.arn, // Link to Kinesis Firehose stream\n    ],\n});\n```\n\nAlternatively, you can log directly to CloudWatch Logs or S3.",
       "severity": "high"
     }
   ],
-  "version": 8,
-  "versionTag": "1.2.3"
+  "version": 9,
+  "versionTag": "1.2.4"
 }

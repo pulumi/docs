@@ -62,6 +62,7 @@
         "specification": "Endpoints that terminate TLS negotiate hybrid ML-KEM key exchange (FIPS 203) with TLS 1.3 clients and refuse TLS 1.0 and 1.1, so recorded traffic cannot be decrypted later by a quantum computer.",
         "version": "2026"
       },
+      "id": "kubernetes-k8s-aws-load-balancer-configuration-post-quantum-tls",
       "message": "",
       "name": "k8s-aws-load-balancer-configuration-post-quantum-tls",
       "remediationSteps": "## Fix: Select a post-quantum security policy per secure listener\n\nA Gateway API LoadBalancerConfiguration sets each listener's security policy in\n`spec.listenerConfigurations[].sslPolicy`. An HTTPS or TLS listener without one uses\n`ELBSecurityPolicy-2016-08`, which offers no post-quantum key exchange and still accepts TLS 1.0 and 1.1.\n\n```typescript\nnew k8s.apiextensions.CustomResource(\"gateway-lb\", {\n    apiVersion: \"gateway.k8s.aws/v1\",\n    kind: \"LoadBalancerConfiguration\",\n    spec: {\n        listenerConfigurations: [{\n            protocolPort: \"HTTPS:443\",\n            defaultCertificate: certificateArn,\n            sslPolicy: \"ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09\",\n        }],\n    },\n});\n```",
@@ -126,6 +127,7 @@
         "specification": "Endpoints that terminate TLS negotiate hybrid ML-KEM key exchange (FIPS 203) with TLS 1.3 clients and refuse TLS 1.0 and 1.1, so recorded traffic cannot be decrypted later by a quantum computer.",
         "version": "2026"
       },
+      "id": "kubernetes-k8s-aws-load-balancer-ingress-class-params-post-quantum-tls",
       "message": "",
       "name": "k8s-aws-load-balancer-ingress-class-params-post-quantum-tls",
       "remediationSteps": "## Fix: Select a post-quantum security policy\n\n`spec.sslPolicy` on an IngressClassParams sets the security policy of every Application Load Balancer for its\nIngressClass and overrides each Ingress's `alb.ingress.kubernetes.io/ssl-policy` annotation. Security policies\nwith `PQ` in their name negotiate hybrid ML-KEM with TLS 1.3 clients.\n\n```typescript\nnew k8s.apiextensions.CustomResource(\"alb-params\", {\n    apiVersion: \"elbv2.k8s.aws/v1beta1\",\n    kind: \"IngressClassParams\",\n    spec: { sslPolicy: \"ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09\" },\n});\n```",
@@ -190,6 +192,7 @@
         "specification": "Endpoints that terminate TLS negotiate hybrid ML-KEM key exchange (FIPS 203) with TLS 1.3 clients and refuse TLS 1.0 and 1.1, so recorded traffic cannot be decrypted later by a quantum computer.",
         "version": "2026"
       },
+      "id": "kubernetes-k8s-aws-load-balancer-ingress-post-quantum-tls",
       "message": "",
       "name": "k8s-aws-load-balancer-ingress-post-quantum-tls",
       "remediationSteps": "## Fix: Select a post-quantum security policy\n\nThe AWS Load Balancer Controller gives an Ingress HTTPS listeners when it sets `alb.ingress.kubernetes.io/certificate-arn` or\nlists an HTTPS port in `alb.ingress.kubernetes.io/listen-ports`. Without `alb.ingress.kubernetes.io/ssl-policy` they use\n`ELBSecurityPolicy-2016-08`, which offers no post-quantum key exchange and still accepts TLS 1.0 and 1.1.\nAn IngressClassParams `spec.sslPolicy` overrides the annotation for every Ingress of that class.\n\n```typescript\nnew k8s.networking.v1.Ingress(\"web\", {\n    metadata: {\n        annotations: {\n            \"alb.ingress.kubernetes.io/certificate-arn\": certificateArn,\n            \"alb.ingress.kubernetes.io/ssl-policy\": \"ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09\",\n        },\n    },\n    spec: { ingressClassName: \"alb\", /* ... */ },\n});\n```",
@@ -254,6 +257,7 @@
         "specification": "Endpoints that terminate TLS negotiate hybrid ML-KEM key exchange (FIPS 203) with TLS 1.3 clients and refuse TLS 1.0 and 1.1, so recorded traffic cannot be decrypted later by a quantum computer.",
         "version": "2026"
       },
+      "id": "kubernetes-k8s-aws-load-balancer-service-post-quantum-tls",
       "message": "",
       "name": "k8s-aws-load-balancer-service-post-quantum-tls",
       "remediationSteps": "## Fix: Select a post-quantum security policy\n\nA LoadBalancer Service with `service.beta.kubernetes.io/aws-load-balancer-ssl-cert` gets TLS listeners on its AWS load balancer. Without\n`service.beta.kubernetes.io/aws-load-balancer-ssl-negotiation-policy` they use `ELBSecurityPolicy-2016-08`, which offers no post-quantum key exchange and still\naccepts TLS 1.0 and 1.1. Security policies with `PQ` in their name negotiate hybrid ML-KEM with TLS 1.3 clients.\nThey exist for Network Load Balancers only; a Classic Load Balancer from the legacy in-tree provider has none, so\nmove such Services to an NLB through the AWS Load Balancer Controller.\n\n```typescript\nnew k8s.core.v1.Service(\"web\", {\n    metadata: {\n        annotations: {\n            \"service.beta.kubernetes.io/aws-load-balancer-type\": \"external\",\n            \"service.beta.kubernetes.io/aws-load-balancer-nlb-target-type\": \"ip\",\n            \"service.beta.kubernetes.io/aws-load-balancer-ssl-cert\": certificateArn,\n            \"service.beta.kubernetes.io/aws-load-balancer-ssl-negotiation-policy\": \"ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09\",\n        },\n    },\n    spec: { type: \"LoadBalancer\", /* ... */ },\n});\n```",
@@ -296,6 +300,7 @@
         "specification": "Resources whose platform offers no way to reach post-quantum key exchange, or no key stronger than P-256 or RSA-2048, are listed so their exposure is known and tracked until the vendor adds an option.",
         "version": "2026"
       },
+      "id": "kubernetes-k8s-azure-alb-frontend-tls-policy-no-post-quantum-option",
       "message": "",
       "name": "k8s-azure-alb-frontend-tls-policy-no-post-quantum-option",
       "remediationSteps": "## Nothing to configure today\n\nApplication Gateway for Containers offers two predefined TLS policies, `2023-06` and `2023-06-S`. Both negotiate\nonly the elliptic curves P-384 and P-256, and Azure states that curves outside that list are not supported, so no\nFrontendTLSPolicy setting enables hybrid ML-KEM key exchange. Listeners without a FrontendTLSPolicy, and every\nIngress it serves, use `2023-06`.\n\nPartial mitigation: P-384 is the strongest option it has. Serve ECDSA P-384 certificates so authentication is at\nthe 192-bit level, expect clients that offer P-384 to use it for key exchange, and track the policy list for a\npost-quantum option:\nhttps://learn.microsoft.com/azure/application-gateway/for-containers/tls-policy",
@@ -362,6 +367,7 @@
         "specification": "Signing keys and certificate authorities use ML-DSA (FIPS 204) where the relying parties support it. Where a classical key remains, it is P-384, P-521 or RSA-3072 or larger, and no asymmetric key is used for encryption or key agreement without a post-quantum replacement plan.",
         "version": "2026"
       },
+      "id": "kubernetes-k8s-cert-manager-certificate-strong-key",
       "message": "",
       "name": "k8s-cert-manager-certificate-strong-key",
       "remediationSteps": "## Fix: Request a stronger private key\n\ncert-manager generates an RSA-2048 key unless `spec.privateKey` says otherwise, and an ECDSA key defaults to\nP-256. Both sit below the 128-bit security floor. cert-manager accepts RSA sizes 2048, 4096 and 8192 and ECDSA sizes\n256, 384 and 521. ML-DSA keys (`algorithm: MLDSA`, size 44, 65 or 87) are alpha, from the v1.22.0-alpha.0 pre-release, behind\nthe `MLDSAPrivateKeys` feature gate and only the SelfSigned and CA issuers sign them. Since cert-manager 1.18 the\ndefault `rotationPolicy` is `Always`, so the new key takes effect at the next renewal.\n\n```typescript\nnew k8s.apiextensions.CustomResource(\"site-cert\", {\n    apiVersion: \"cert-manager.io/v1\",\n    kind: \"Certificate\",\n    metadata: { namespace: \"web\" },\n    spec: {\n        secretName: \"site-tls\",\n        dnsNames: [\"example.com\"],\n        issuerRef: { name: \"letsencrypt\", kind: \"ClusterIssuer\" },\n        privateKey: { algorithm: \"ECDSA\", size: 384 },\n    },\n});\n```",
@@ -428,6 +434,7 @@
         "specification": "Signing keys and certificate authorities use ML-DSA (FIPS 204) where the relying parties support it. Where a classical key remains, it is P-384, P-521 or RSA-3072 or larger, and no asymmetric key is used for encryption or key agreement without a post-quantum replacement plan.",
         "version": "2026"
       },
+      "id": "kubernetes-k8s-cert-manager-ingress-strong-key",
       "message": "",
       "name": "k8s-cert-manager-ingress-strong-key",
       "remediationSteps": "## Fix: Set the private-key annotations\n\ncert-manager's ingress-shim creates a Certificate for each `spec.tls` entry of an Ingress annotated with\n`cert-manager.io/issuer`, `cert-manager.io/cluster-issuer` or `kubernetes.io/tls-acme`. Without\n`cert-manager.io/private-key-algorithm` and `cert-manager.io/private-key-size` it requests an RSA-2048 key.\n\n```typescript\nnew k8s.networking.v1.Ingress(\"web\", {\n    metadata: {\n        annotations: {\n            \"cert-manager.io/cluster-issuer\": \"letsencrypt\",\n            \"cert-manager.io/private-key-algorithm\": \"ECDSA\",\n            \"cert-manager.io/private-key-size\": \"384\",\n        },\n    },\n    spec: { tls: [{ hosts: [\"example.com\"], secretName: \"web-tls\" }], /* ... */ },\n});\n```",
@@ -492,6 +499,7 @@
         "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
         "version": "2026"
       },
+      "id": "kubernetes-k8s-ingress-nginx-config-no-legacy-tls",
       "message": "",
       "name": "k8s-ingress-nginx-config-no-legacy-tls",
       "remediationSteps": "## Fix: Limit ssl-protocols to TLS 1.2 and 1.3\n\nThe controller defaults `ssl-protocols` to `TLSv1.2 TLSv1.3`. Remove the override, or set it explicitly:\n\n```typescript\nnew k8s.core.v1.ConfigMap(\"ingress-nginx-controller\", {\n    metadata: { name: \"ingress-nginx-controller\", namespace: \"ingress-nginx\" },\n    data: { \"ssl-protocols\": \"TLSv1.2 TLSv1.3\" },\n});\n```",
@@ -557,6 +565,7 @@
         "specification": "Endpoints that terminate TLS negotiate hybrid ML-KEM key exchange (FIPS 203) with TLS 1.3 clients and refuse TLS 1.0 and 1.1, so recorded traffic cannot be decrypted later by a quantum computer.",
         "version": "2026"
       },
+      "id": "kubernetes-k8s-ingress-nginx-config-post-quantum-key-exchange",
       "message": "",
       "name": "k8s-ingress-nginx-config-post-quantum-key-exchange",
       "remediationSteps": "## Fix: Keep ML-KEM key exchange in the controller's curve list\n\ningress-nginx passes `ssl-ecdh-curve` to nginx's `ssl_ecdh_curve`. Its default, `auto`, uses OpenSSL's\nbuilt-in group list, which on OpenSSL 3.5 and later puts X25519MLKEM768 first; the final controller releases\n(v1.13.9, v1.14.5, v1.15.1) build nginx on Alpine 3.23 with OpenSSL 3.5. An explicit curve list without an ML-KEM\ngroup, or an `ssl-protocols` value without TLSv1.3, turns post-quantum key exchange off. Remove the override or\nname a hybrid group first:\n\n```typescript\nnew k8s.core.v1.ConfigMap(\"ingress-nginx-controller\", {\n    metadata: { name: \"ingress-nginx-controller\", namespace: \"ingress-nginx\" },\n    data: {\n        \"ssl-protocols\": \"TLSv1.2 TLSv1.3\",\n        \"ssl-ecdh-curve\": \"X25519MLKEM768:X25519:secp384r1\",\n    },\n});\n```\n\ningress-nginx is retired: it received its last release in March 2026 and gets no further security fixes.",
@@ -627,6 +636,7 @@
         "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
         "version": "2026"
       },
+      "id": "kubernetes-k8s-ingress-nginx-config-strong-ciphers",
       "message": "",
       "name": "k8s-ingress-nginx-config-strong-ciphers",
       "remediationSteps": "## Fix: Restrict ssl-ciphers to forward-secret AEAD suites\n\nThe controller's default `ssl-ciphers` is the Mozilla intermediate list of ECDHE and DHE suites with AES-GCM or\nChaCha20-Poly1305. Keywords such as `HIGH` or `ALL` expand to CBC, static-RSA and other legacy suites. Remove the\noverride, or name suites individually:\n\n```typescript\nnew k8s.core.v1.ConfigMap(\"ingress-nginx-controller\", {\n    metadata: { name: \"ingress-nginx-controller\", namespace: \"ingress-nginx\" },\n    data: { \"ssl-ciphers\": \"ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384\" },\n});\n```",
@@ -686,6 +696,7 @@
         "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
         "version": "2026"
       },
+      "id": "kubernetes-k8s-ingress-nginx-ingress-strong-ciphers",
       "message": "",
       "name": "k8s-ingress-nginx-ingress-strong-ciphers",
       "remediationSteps": "## Fix: Remove or restrict the ssl-ciphers annotation\n\n`nginx.ingress.kubernetes.io/ssl-ciphers` overrides the controller's cipher list for every path on the Ingress's hosts. Remove it to\ninherit the controller's forward-secret AEAD defaults, or name suites individually:\n\n```typescript\nnew k8s.networking.v1.Ingress(\"web\", {\n    metadata: {\n        annotations: {\n            \"nginx.ingress.kubernetes.io/ssl-ciphers\": \"ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384\",\n        },\n    },\n    spec: { /* ... */ },\n});\n```",
@@ -740,6 +751,7 @@
         "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
         "version": "2026"
       },
+      "id": "kubernetes-k8s-istio-gateway-no-legacy-tls",
       "message": "",
       "name": "k8s-istio-gateway-no-legacy-tls",
       "remediationSteps": "## Fix: Raise the server's minimum TLS version\n\nAn Istio Gateway server accepts TLS 1.2 and later unless `tls.minProtocolVersion` lowers it. Remove the\noverride or raise it; TLS 1.3 is the version that carries post-quantum key exchange.\n\n```typescript\nnew k8s.apiextensions.CustomResource(\"public-gateway\", {\n    apiVersion: \"networking.istio.io/v1\",\n    kind: \"Gateway\",\n    spec: {\n        selector: { istio: \"ingressgateway\" },\n        servers: [{\n            port: { number: 443, name: \"https\", protocol: \"HTTPS\" },\n            hosts: [\"example.com\"],\n            tls: { mode: \"SIMPLE\", credentialName: \"example-tls\", minProtocolVersion: \"TLSV1_2\" },\n        }],\n    },\n});\n```",
@@ -792,12 +804,13 @@
         "specification": "Endpoints that terminate TLS negotiate hybrid ML-KEM key exchange (FIPS 203) with TLS 1.3 clients and refuse TLS 1.0 and 1.1, so recorded traffic cannot be decrypted later by a quantum computer.",
         "version": "2026"
       },
+      "id": "kubernetes-k8s-istio-gateway-post-quantum-key-exchange",
       "message": "",
       "name": "k8s-istio-gateway-post-quantum-key-exchange",
       "remediationSteps": "## Fix: Offer X25519MLKEM768 on the gateway\n\nWithout `tls.ecdhCurves` an Istio Gateway server uses Envoy's default curves, X25519 and P-256, which carry no\npost-quantum key exchange. Istio 1.32 added `ecdhCurves` to Gateway servers; list X25519MLKEM768 first. Istio 1.27\nand later can instead force X25519MLKEM768 and TLS 1.3 everywhere with `COMPLIANCE_POLICY=pqc` on istiod (and\nztunnel in ambient mode), and in-cluster Google Cloud Service Mesh 1.32 enables X25519MLKEM768 by default; exempt\ngateways in such meshes.\n\n```typescript\nnew k8s.apiextensions.CustomResource(\"public-gateway\", {\n    apiVersion: \"networking.istio.io/v1\",\n    kind: \"Gateway\",\n    spec: {\n        selector: { istio: \"ingressgateway\" },\n        servers: [{\n            port: { number: 443, name: \"https\", protocol: \"HTTPS\" },\n            hosts: [\"example.com\"],\n            tls: { mode: \"SIMPLE\", credentialName: \"example-tls\", ecdhCurves: [\"X25519MLKEM768\", \"X25519\", \"P-256\"] },\n        }],\n    },\n});\n```",
       "severity": "high"
     }
   ],
-  "version": 1,
-  "versionTag": "1.0.0"
+  "version": 2,
+  "versionTag": "1.0.1"
 }
