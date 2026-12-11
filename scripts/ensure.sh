@@ -42,10 +42,12 @@ check_version() {
 hugo_version="$(./scripts/hugo-version.sh)"
 check_version "Node.js"  "node"  "node -v | sed 's/v\([0-9\.]*\).*$/\1/'"            "24"
 check_version "Hugo"     "hugo"  "hugo version | sed 's/hugo v\([0-9\.]*\).*$/\1/'"  "${hugo_version}"
-check_version "Yarn"     "yarn"  "yarn -v | sed 's/v\([0-9\.]*\).*$/\1/'"            "1.22"
+# Any Yarn on PATH hands off to the release committed under .yarn/releases
+# (yarnPath in .yarnrc.yml), so this checks the version that actually runs.
+check_version "Yarn"     "yarn"  "yarn -v | sed 's/v\([0-9\.]*\).*$/\1/'"            '^4\.'
 
 # Install the Node dependencies for the website and the infrastructure.
-yarn install --ignore-engines
+yarn install
 yarn --cwd infrastructure install
 yarn --cwd theme install
 yarn --cwd theme/stencil install

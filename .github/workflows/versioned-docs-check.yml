@@ -43,7 +43,7 @@ jobs:
           cache: 'yarn'
           cache-dependency-path: infrastructure/versioned-docs/yarn.lock
       - name: Install deps
-        run: yarn --cwd infrastructure/versioned-docs install --frozen-lockfile
+        run: yarn --cwd infrastructure/versioned-docs install --immutable
       # `yarn --cwd` only sets the working directory for yarn itself, so tsc is
       # run from the program's directory to resolve its own node_modules.
       - name: Type-check

@@ -76,7 +76,7 @@ If you don't use mise, **you're responsible for installing these tools yourself 
 
 * [Hugo](https://gohugo.io/installation/), extended edition, at the version pinned in `mise.toml` (`./scripts/hugo-version.sh` prints it)
 * [Node.js](https://nodejs.org/en/download/package-manager) 24
-* [Yarn](https://classic.yarnpkg.com/lang/en/docs/install) 1.x
+* [Yarn](https://yarnpkg.com/getting-started/install), any version. The repo commits its own Yarn 4 release in `.yarn/releases`, and whatever `yarn` is on your `PATH` hands off to it.
 * [Go](https://golang.org/) 1.26 (only needed for SDK doc builds and example-program tests)
 * [Vale](https://vale.sh/docs/install) 3.14.1 (only needed for `make lint-prose`)
 

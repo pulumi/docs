@@ -66,7 +66,7 @@ make clean                # Remove build artifacts and dependencies
 
 - Node.js 24.x
 - Hugo, extended edition (version pinned in `mise.toml`)
-- Yarn 1.22.x (not strictly enforced in CI)
+- Yarn 4 (committed under `.yarn/releases`; any Yarn on `PATH`, including the 1.22 that mise and the runners install, hands off to it)
 - Go 1.26.x (for documentation generation)
 - Python 3.12 (for testing workflows) and 3.13 (for SDK documentation generation)
 - Pulumi CLI (for infrastructure deployments)
@@ -473,7 +473,7 @@ Installs and verifies all required dependencies.
 1. Checks for required tools:
    - Node.js 24.x
    - Hugo (the version pinned in `mise.toml`, read via `scripts/hugo-version.sh`)
-   - Yarn 1.22.x
+   - Yarn 4
 
 2. Installs dependencies for:
    - Root package.json
@@ -3500,14 +3500,11 @@ aws s3 ls | grep bucket-name
 **Update Process:**
 
 ```bash
-# Check for outdated packages
-yarn outdated
+# Check for outdated packages and pick updates interactively
+yarn upgrade-interactive
 
-# Update all dependencies
-yarn upgrade
-
-# Update specific package
-yarn upgrade package-name
+# Update a specific package
+yarn up package-name
 
 # Run tests
 make test
@@ -4253,7 +4250,7 @@ Complete reference of all build and deployment scripts.
 |------------|---------|---------|
 | **Node.js** | 24.x | Runtime for build tools |
 | **Hugo** | pinned in `mise.toml` | Static site generator |
-| **Yarn** | 1.22.x | Package manager |
+| **Yarn** | 4.x (committed under `.yarn/releases`) | Package manager |
 | **Go** | 1.26+ | Doc generation |
 | **Python** | 3.13+ | Doc generation |
 | **Pulumi CLI** | Latest | Infrastructure deployment |

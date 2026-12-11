@@ -5,7 +5,7 @@
   "license": "Apache-2.0",
   "scripts": {
     "minify-css": "node scripts/minify-css.js",
-    "prepare": "husky"
+    "postinstall": "husky"
   },
   "lint-staged": {
     "content/**/*.md": [
