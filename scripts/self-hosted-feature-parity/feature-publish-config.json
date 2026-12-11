@@ -83,6 +83,27 @@
       "public_name": "Terraform module registry",
       "docs_url": "/docs/integrations/terraform/module-registry/",
       "public_notes": "Not available yet, so modules can't be published to the registry or converted into Pulumi packages."
+    },
+    "Core - Permission Mode": {
+      "marketing_name": "Core - Permission Mode",
+      "publish": true,
+      "public_name": "Permission modes",
+      "docs_url": "/docs/administration/concepts/rbac/permission-modes/",
+      "public_notes": "Needs a self-hosted release from December 2026 or later. New organizations start in the restricted mode, and can't switch to permissive."
+    },
+    "User-Defined Service Principals": {
+      "marketing_name": "User-Defined Service Principals",
+      "publish": true,
+      "public_name": "Service principals",
+      "docs_url": "/docs/administration/concepts/rbac/service-principals/",
+      "public_notes": "Needs a self-hosted release from December 2026 or later."
+    },
+    "Entity access - User assignments": {
+      "marketing_name": "Entity access - User assignments",
+      "publish": true,
+      "public_name": "Permission grants on individual entities",
+      "docs_url": "/docs/administration/concepts/rbac/entities/#entity-access",
+      "public_notes": "Needs a self-hosted release from December 2026 or later."
     }
   }
 }
