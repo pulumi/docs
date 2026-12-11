@@ -780,10 +780,10 @@
   dependencies:
     "@sinonjs/commons" "^3.0.0"
 
-"@stencil/core@^4.45.2":
-  version "4.45.2"
-  resolved "https://registry.yarnpkg.com/@stencil/core/-/core-4.45.2.tgz#0b87cc4533a0a832d4830a17ee8385293d8b14ce"
-  integrity sha512-CNkPVZsqyNMjFMX9bEkMJsvBbQxjLw480OaoamoqiLPdQCFjJQReeOjnWX1A5ivSn3UYEIJ6MoN5VXDkaHGt8Q==
+"@stencil/core@^4.45.6":
+  version "4.45.6"
+  resolved "https://registry.yarnpkg.com/@stencil/core/-/core-4.45.6.tgz#2376afe7fbfcd03f17b438537e861819783a5d9b"
+  integrity sha512-nmg+4zTPOc691c4+ZJvjuGBghGWLS98H23CtHWrry9tWWhCzXIsXnB3qwNB3Mr1xJcTDNiWitMclW7jxD7H1+g==
   optionalDependencies:
     "@rollup/rollup-darwin-arm64" "4.44.0"
     "@rollup/rollup-darwin-x64" "4.44.0"
@@ -799,10 +799,10 @@
   resolved "https://registry.yarnpkg.com/@stencil/redux/-/redux-0.2.0.tgz#5f9ae08b6a70fe52b990e5d597b511a7ef1bb7f7"
   integrity sha512-isikSfMNFBMYVPFzhvlwDkEdjKJQrcbZgPGN84UXIoCYwQee5OQ2k22hF40GCLkjP5oG/lR36jdQIf9JU3mG/g==
 
-"@stencil/sass@^3.3.3":
-  version "3.3.3"
-  resolved "https://registry.yarnpkg.com/@stencil/sass/-/sass-3.3.3.tgz#7c765e901c32978d23d26f74be067f6030c978cc"
-  integrity sha512-NiaoOry3xvPcsRyQFHps/Ug8okgTVlPqHmJkx0QN0GSEcAB67ryF/4sGRejgpIMUidnyzl1OjGEHXFnq1L6phg==
+"@stencil/sass@^3.3.4":
+  version "3.3.4"
+  resolved "https://registry.yarnpkg.com/@stencil/sass/-/sass-3.3.4.tgz#8e0026f71a74b2f507af2659fc0f1f7fbbb3b79b"
+  integrity sha512-E/DvT6bzLV8ulU9Dcfs4V8FDFLChwudN7RFAUd742Pw+QFmNCQOZaGJOUxdB0Z6f40R+/08Aby5qq/NG3BoRGA==
   dependencies:
     sass-embedded "^1.93.2"
 
