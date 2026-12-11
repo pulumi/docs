@@ -1,6 +1,7 @@
 ---
-title: "Answering existential questions"
-date: 2026-12-02
+title: "Answering existential questions with `exists`"
+date: 2026-12-11
+feature_image: feature.png
 meta_desc: "Use the new `exists` API with the `Stash` resource to adopt infrastructure that may already exist, without giving up Pulumi's desired state model."
 authors:
     - tom-harding
@@ -12,17 +13,17 @@ tags:
 category: product
 social:
     twitter: |
-        New in Pulumi IaC: the exists API lets your program check whether a resource already exists, and decide whether to reference it or create it.
+        Reference a resource if it already exists, and create it if it doesn't. It's a super-common scenario, so we built the new exists API to make it easier.
 
-        Here's how it works.
+        Pair it with Stash, and your program remembers the answer from one deployment to the next. Here's how they fit together.
     linkedin: |
-        Pulumi introduces the exists API: check whether a resource already exists without failing the deployment.
+        We've added a new exists API to Pulumi IaC: check whether a resource already exists without failing the deployment.
 
-        Combined with the Stash resource, your program can reference infrastructure that's already there and create it when it isn't, which makes migrating to Pulumi much smoother.
+        Pair it with the Stash resource to remember the answer from the first run, and your program can reference infrastructure that's already there, create it when it isn't, and keep managing what it created on every run after that. It's a scenario that comes up all the time, and we wanted to make it a lot easier to handle.
     bluesky: |
-        Migrating an existing bucket into Pulumi runs into a catch. Asking whether it exists is asking about current state, and Pulumi programs are built around desired state.
+        Reference a resource if it already exists, and create it if it doesn't. It's a super-common scenario, so we built the new exists API to make it easier.
 
-        The new exists API and the Stash resource get around it. Here's how.
+        Pair it with Stash, and your program remembers the answer from one deployment to the next. Here's how they fit together.
 ---
 
 Within the world of a Pulumi program, the only state that matters is the _eventual, desired_ state: what's expected to be live once `pulumi up` exits successfully. This framing allows Pulumi programs to remain simple and comprehensible, even while expressing complex infrastructure orchestration.
