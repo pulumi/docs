@@ -23,6 +23,23 @@
                     "title": "Pulumi status"
                 }
             ]
+        },
+        {
+            "anchor": "https://www.pulumi.com/api/support",
+            "service-desc": [
+                {
+                    "href": "https://www.pulumi.com/api/openapi/support-request.json",
+                    "type": "application/json",
+                    "title": "Pulumi support request API (OpenAPI specification)"
+                }
+            ],
+            "service-doc": [
+                {
+                    "href": "https://www.pulumi.com/docs/support/support-request-api/",
+                    "type": "text/html",
+                    "title": "Pulumi support request API documentation"
+                }
+            ]
         }
     ]
 }
