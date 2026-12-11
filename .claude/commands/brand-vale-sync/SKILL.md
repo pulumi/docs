@@ -66,7 +66,7 @@ edit the brand guide side of anything (that's `pulumi/marketing-web`).
    All four tiers block. The tier decides how much the message hedges, not
    whether the finding may ship — `BRAND-SYNC.yaml` carries the same rule.
 1. **Validate.** Run Vale (`make lint-prose ARGS=<a couple of touched content
-   files>` or `vale` on a scratch fixture exercising each new/changed token,
+   files>` or `vale` on a scratch fixture under `/tmp`, never in the repo, exercising each new/changed token,
    positive and negative cases) to prove the rules compile and match as
    intended. Run `make lint`.
 1. **Report.**

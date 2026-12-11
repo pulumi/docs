@@ -173,7 +173,7 @@ jobs:
         id: base
         run: |
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          git status --porcelain=v1 -z > "$RUNNER_TEMP/status-before"
+          git status --porcelain=v1 -z --untracked-files=no > "$RUNNER_TEMP/status-before"
       # Follows the fix-broken-links skill: triage each link, commit fixes on
       # a local branch, and write the PR body, issues to file and Slack
       # summary to files. The publish job does every write.
@@ -203,6 +203,10 @@ jobs:
                duplicate, make no branch or commits: just write the "all
                already tracked" Slack summary to `.broken-links-pr.txt` and
                stop. Otherwise, for the actionable (non-duplicate) links and hops:
+               (If nothing ends up committed, for example when every item is
+               an out-of-scope issue or a `layouts/` template, write no
+               `.broken-links-pr.md` and leave `{PR_URL}` out of the summary.
+               Put any scratch files under `/tmp`, not in the repo.)
             4. Create a local branch `fix/broken-links-${{ needs.check.outputs.date }}`
                and commit every fix to it. Only these paths are accepted:
                `content/`, `data/`, `static/` (except `static/programs/`),
@@ -235,19 +239,24 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p .handoff
-          git status --porcelain=v1 -z > "$RUNNER_TEMP/status-after"
+          git status --porcelain=v1 -z --untracked-files=no > "$RUNNER_TEMP/status-after"
           if ! cmp -s "$RUNNER_TEMP/status-before" "$RUNNER_TEMP/status-after"; then
             echo "::error::the model left uncommitted changes; they would be lost"
             git status --short
+            exit 1
+          fi
+          # Scratch files elsewhere are fine; a new file under an accepted path was meant to be committed.
+          if git ls-files -z --others --exclude-standard | LC_ALL=C grep -zqE "$ALLOW"; then
+            echo "::error::the model left new files uncommitted under accepted paths; they would be lost"
+            git ls-files --others --exclude-standard | LC_ALL=C grep -E "$ALLOW"
             exit 1
           fi
           if git rev-parse -q --verify "refs/heads/$BRANCH" >/dev/null \
              && [ "$(git rev-list --count "$BASE..refs/heads/$BRANCH")" -gt 0 ]; then
             git bundle create .handoff/branch.bundle "$BASE..refs/heads/$BRANCH"
           elif [ -f .broken-links-pr.md ]; then
-            echo "::error::the model wrote a PR description but made no commits on $BRANCH"
-            git branch --list
-            exit 1
+            echo "::warning::the model wrote a PR description but made no commits on $BRANCH; publishing its issues and summary without a PR"
+            rm -f .broken-links-pr.md
           fi
           for f in .broken-links-pr.txt .broken-links-pr.md .broken-links-issues.json; do
             if [ -f "$f" ]; then cp "$f" .handoff/; fi
@@ -291,8 +300,6 @@ jobs:
           BASE: ${{ needs.fix.outputs.base }}
           DATE: ${{ needs.check.outputs.date }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          ALLOW: '^(content|data|static|scripts/redirects)/|^scripts/link-checker/check-links\.js$|^config/_default/menus\.ya?ml$'
-          DENY: '^static/programs/'
         run: |
           set -euo pipefail
           H=.handoff
@@ -306,7 +313,7 @@ jobs:
             GIT_CONFIG_COUNT=1 \
             GIT_CONFIG_KEY_0="http.https://github.com/.extraheader" \
             GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $AUTH" \
-            COMMIT_MESSAGE="Fix broken links found on $DATE" \
+            COMMIT_MESSAGE=$'Fix broken links found on '"$DATE"$'\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>' \
               ./scripts/publish-agent-branch.sh "$H/branch.bundle" "$BRANCH" "$BASE" "$ALLOW" \
                 "https://github.com/$REPO.git" "$DENY"
             if [ -f "$H/.broken-links-pr.md" ]; then
@@ -314,6 +321,7 @@ jobs:
             else
               echo "Automated broken-link fixes from the $DATE link check." > pr-body.md
             fi
+            sed -i 's/@/@\xe2\x80\x8b/g' pr-body.md
             PR_URL=$(gh pr create --repo "$REPO" --base master --head "$BRANCH" \
                        --title "Fix broken links found on $DATE" --body-file pr-body.md)
             echo "opened $PR_URL"
@@ -385,6 +393,10 @@ jobs:
             --data "$(jq -n --arg ch "#docs-ops" --rawfile txt .broken-links-pr.txt \
               '{channel: $ch, text: $txt, unfurl_links: true}')"
 env:
+  # Paths a link-fix branch may touch. The fix job checks for uncommitted
+  # files under them; publish refuses a branch that strays outside them.
+  ALLOW: '^(content|data|static|scripts/redirects)/|^scripts/link-checker/check-links\.js$|^config/_default/menus\.ya?ml$'
+  DENY: '^static/programs/'
   ESC_ACTION_OIDC_AUTH: true
   ESC_ACTION_OIDC_ORGANIZATION: pulumi
   ESC_ACTION_OIDC_REQUESTED_TOKEN_TYPE: urn:pulumi:token-type:access_token:organization

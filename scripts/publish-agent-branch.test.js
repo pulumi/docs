@@ -8,7 +8,6 @@ const path = require("node:path");
 const SCRIPT = path.join(__dirname, "publish-agent-branch.sh");
 const ALLOW = "^(content|static)/";
 const DENY = "^static/programs/";
-// Keep the developer's own git config and hooks out of these repos.
 const ENV = {
     ...process.env,
     GIT_CONFIG_GLOBAL: "/dev/null",
@@ -25,7 +24,6 @@ function write(dir, rel, text) {
     fs.writeFileSync(path.join(dir, rel), text);
 }
 
-// origin (bare) <- seed; "agent" clones and commits; "publisher" is a fresh clone at base.
 function setup() {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "publish-agent-branch-"));
     const origin = path.join(root, "origin.git");
@@ -58,8 +56,16 @@ function bundle(env, branch, base = env.base) {
     return file;
 }
 
-function publish(env, bundleFile, branch, base = env.base, allow = ALLOW, deny = DENY) {
-    return spawnSync("bash", [SCRIPT, bundleFile, branch, base, allow, env.origin, deny], { cwd: env.publisher, encoding: "utf8", env: ENV });
+function publish(env, bundleFile, branch, base = env.base, allow = ALLOW, deny = DENY, extraEnv = {}) {
+    return spawnSync("bash", [SCRIPT, bundleFile, branch, base, allow, env.origin, deny], { cwd: env.publisher, encoding: "utf8", env: { ...ENV, ...extraEnv } });
+}
+
+function commitRawPath(agent, branch, dir, nameBytes) {
+    git(agent, "checkout", "-q", "-b", branch);
+    fs.mkdirSync(path.join(agent, dir), { recursive: true });
+    fs.writeFileSync(Buffer.concat([Buffer.from(path.join(agent, dir) + "/"), nameBytes]), "x\n");
+    git(agent, "add", "-A");
+    git(agent, "commit", "-q", "-m", "raw");
 }
 
 function assertNotPushed(env, branch = "fix/x") {
@@ -173,7 +179,6 @@ test("never force-pushes over a remote branch that moved", () => {
     const env = setup();
     commitOnBranch(env.agent, "fix/x", { "content/a.md": "b\n" });
     const file = bundle(env, "fix/x");
-    // Someone else pushes an unrelated commit to the same branch name first.
     git(env.publisher, "checkout", "-q", "-b", "fix/x");
     write(env.publisher, "content/a.md", "other\n");
     git(env.publisher, "commit", "-qam", "other");
@@ -210,4 +215,32 @@ test("refuses an invalid denylist pattern", () => {
     assert.notEqual(r.status, 0);
     assert.match(r.stderr, /invalid denylist pattern/);
     assertNotPushed(env);
+});
+
+test("refuses a path with invalid UTF-8 outside the allowlist in a UTF-8 locale", () => {
+    const env = setup();
+    commitRawPath(env.agent, "fix/x", ".github/workflows", Buffer.from([0x78, 0xff, 0x2e, 0x79, 0x6d, 0x6c]));
+    const r = publish(env, bundle(env, "fix/x"), "fix/x", env.base, ALLOW, DENY, { LC_ALL: "C.UTF-8", LANG: "C.UTF-8" });
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /outside the allowlist/);
+    assertNotPushed(env);
+});
+
+test("refuses a path with invalid UTF-8 under a denied directory in a UTF-8 locale", () => {
+    const env = setup();
+    commitRawPath(env.agent, "fix/x", "static/programs/x", Buffer.from([0x69, 0xff, 0x2e, 0x74, 0x73]));
+    const r = publish(env, bundle(env, "fix/x"), "fix/x", env.base, ALLOW, DENY, { LC_ALL: "C.UTF-8", LANG: "C.UTF-8" });
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /denied paths/);
+    assertNotPushed(env);
+});
+
+test("commits as pulumi-bot with COMMIT_MESSAGE when the caller sets no identity", () => {
+    const env = setup();
+    commitOnBranch(env.agent, "fix/x", { "content/a.md": "b\n" });
+    const noIdentity = { GIT_AUTHOR_NAME: "", GIT_AUTHOR_EMAIL: "", GIT_COMMITTER_NAME: "", GIT_COMMITTER_EMAIL: "", COMMIT_MESSAGE: "Fix broken links found on 2026-12-11" };
+    const r = publish(env, bundle(env, "fix/x"), "fix/x", env.base, ALLOW, DENY, noIdentity);
+    assert.equal(r.status, 0, r.stderr);
+    const pushed = r.stdout.trim();
+    assert.equal(git(env.origin, "log", "-1", "--format=%an <%ae>|%cn <%ce>|%B", pushed), "pulumi-bot <bot@pulumi.com>|pulumi-bot <bot@pulumi.com>|Fix broken links found on 2026-12-11");
 });

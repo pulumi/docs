@@ -124,7 +124,7 @@ jobs:
         id: base
         run: |
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          git status --porcelain=v1 -z > "$RUNNER_TEMP/status-before"
+          git status --porcelain=v1 -z --untracked-files=no > "$RUNNER_TEMP/status-before"
 
       - name: Run Claude Code
         id: claude
@@ -160,7 +160,7 @@ jobs:
               (one line per brand section checked) and stop. A date-bump-only
               PR every week is noise.
             - Validate with `make lint` and by running `vale` against a scratch
-              fixture that exercises each rule you touched, positive and
+              fixture under `/tmp` (never in the repo) that exercises each rule you touched, positive and
               negative cases. Do NOT rely on `make lint-prose` here: this job
               checks out at depth 1, so its `git diff master...HEAD` finds no
               changed files and it exits 0 without linting anything. Write
@@ -184,10 +184,16 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p .handoff
-          git status --porcelain=v1 -z > "$RUNNER_TEMP/status-after"
+          git status --porcelain=v1 -z --untracked-files=no > "$RUNNER_TEMP/status-after"
           if ! cmp -s "$RUNNER_TEMP/status-before" "$RUNNER_TEMP/status-after"; then
             echo "::error::the model left uncommitted changes; they would be lost"
             git status --short
+            exit 1
+          fi
+          # Scratch files elsewhere are fine; a new file under styles/Pulumi/ was meant to be committed.
+          if git ls-files -z --others --exclude-standard | LC_ALL=C grep -zqE "$ALLOW"; then
+            echo "::error::the model left new files uncommitted under styles/Pulumi/; they would be lost"
+            git ls-files --others --exclude-standard | LC_ALL=C grep -E "$ALLOW"
             exit 1
           fi
           if git rev-parse -q --verify "refs/heads/$BRANCH" >/dev/null \
@@ -260,9 +266,12 @@ jobs:
           export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
           export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $AUTH"
           git fetch -q --no-tags --depth=1 "https://github.com/$REPO.git" "$BASE"
-          COMMIT_MESSAGE="vale: sync brand-guide mirror ($DATE)" \
+          COMMIT_MESSAGE=$'vale: sync brand-guide mirror ('"$DATE"$')\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>' \
             ./scripts/publish-agent-branch.sh "$H/branch.bundle" "$BRANCH" "$BASE" \
-              '^styles/Pulumi/' "https://github.com/$REPO.git"
+              "$ALLOW" "https://github.com/$REPO.git"
+          if [ -f "$H/.brand-sync-pr.md" ]; then
+            sed -i 's/@/@\xe2\x80\x8b/g' "$H/.brand-sync-pr.md"
+          fi
           if [ -n "$EXISTING_PR" ]; then
             if [ -f "$H/.brand-sync-pr.md" ]; then
               gh pr edit "$EXISTING_PR" --repo "$REPO" --body-file "$H/.brand-sync-pr.md"
@@ -282,6 +291,8 @@ jobs:
           fi
 
 env:
+  # The only paths a brand-sync branch may touch.
+  ALLOW: '^styles/Pulumi/'
   ESC_ACTION_OIDC_AUTH: true
   ESC_ACTION_OIDC_ORGANIZATION: pulumi
   ESC_ACTION_OIDC_REQUESTED_TOKEN_TYPE: urn:pulumi:token-type:access_token:organization

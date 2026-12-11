@@ -119,7 +119,7 @@ Apply the first row that matches.
 | Internal link points at a moved/renamed path, but the destination page still exists at a new path | **Hugo alias** | Add the old path to `aliases:` on the destination page's frontmatter |
 | Internal link to a page that was deleted/restructured, or a non-Hugo path (registry, generated docs) | **S3 redirect** | Add a redirect line to the topic-appropriate file in `scripts/redirects/` |
 | Broken link living in **editable** content (`content/docs`, `content/product`) | **Edit at source** | Fix the link in place; use the full root-relative path (`/docs/...`), never `../` |
-| Broken link in a **blog** post **and** an equivalent replacement exists (same content, or close enough that the post's meaning is unchanged) | **Edit at source + stamp `lastmod`** | Swap the link; add/update `lastmod:` in that post's frontmatter (leave `date:` alone) |
+| Broken link in a **blog** post **and** an equivalent replacement exists (same content, or close enough that the post's meaning is unchanged) | **Edit at source + stamp `updated`** | Swap the link; add/update `updated: YYYY-MM-DD` in that post's frontmatter (leave `date:` alone) |
 | Broken link in a **blog** post with **no** equivalent replacement | **Route around the prose** | Add an alias/redirect so it resolves; if it's a dead external link, add it to the exclusion list. **Do not reword blog prose** |
 | Dead / transient / bot-protected **external** link | **Exclusion list** | Add the URL to `getDefaultExcludedKeywords()` in `check-links.js` with an inline `//` comment naming the reason + blog post/issue. If the page mattered, prefer swapping to a Wayback snapshot |
 | Redirect **loop** or malformed alias YAML | **Repair** | Remove the stale redirect / fix the alias indentation |
@@ -144,7 +144,7 @@ docs/old/path/index.html|/docs/iac/new/path/
 
 **Edit at source.** Replace the broken link with the correct one. Internal docs links use the full canonical root-relative path (`/docs/iac/concepts/stacks/`); never `../`. This is the only strategy that touches prose, and for blog posts it's limited to equivalent-content link swaps.
 
-**Blog `lastmod`.** Any blog edit must add or update `lastmod:` (ISO date, today) in that post's frontmatter so the change is reflected, while the original `date:`/publish date stays put so post ordering doesn't shift.
+**Blog `updated`.** Any blog edit must add or update `updated:` (`YYYY-MM-DD`, today) in that post's frontmatter so readers see the change, never `lastmod:`, while the original `date:`/publish date stays put so post ordering doesn't shift.
 
 **Exclusion list.** Add the URL to the array returned by `getDefaultExcludedKeywords()` in `scripts/link-checker/check-links.js`, grouped with similar entries, with an inline comment naming the reason and the post/issue, matching the existing style:
 
@@ -155,7 +155,7 @@ docs/old/path/index.html|/docs/iac/new/path/
 ## Editing guardrails
 
 - **Tutorials are editable** like docs — fix their links at the source.
-- **Blog prose is editable only** to substitute a broken link for an equivalent-content replacement, and every such edit stamps `lastmod`. Blog links with no equivalent replacement are routed around with an alias/redirect/exclusion, never reworded.
+- **Blog prose is editable only** to substitute a broken link for an equivalent-content replacement, and every such edit stamps `updated`. Blog links with no equivalent replacement are routed around with an alias/redirect/exclusion, never reworded.
 - Internal links use full root-relative paths, never `../`.
 - `make lint` and `make build` must both pass before you finish.
 - Commit only under `content/`, `data/`, `static/` (but never `static/programs/`), `scripts/redirects/`, `scripts/link-checker/check-links.js`, and `config/_default/menus.yml`. The publish job discards a branch that touches any other path. When the broken link lives in a template under `layouts/`, don't edit it: route around it with an alias or redirect if one fits, and list it in the PR description for a human to fix.
@@ -166,6 +166,8 @@ If **every** confirmed-broken link and every `redirectHops` entry is a duplicate
 (see deduplication above), skip all of the below: make no branch or commits,
 write the "all already tracked" Slack summary to `.broken-links-pr.txt`, and
 stop. Otherwise, for the actionable (non-duplicate) entries:
+
+If nothing ends up committed (for example, every actionable item is an out-of-scope issue or a `layouts/` template link with no alias or redirect that fits), still write `.broken-links-issues.json`, but write no `.broken-links-pr.md`, and leave `{PR_URL}` out of the Slack summary: no PR is opened. Put any scratch files under `/tmp`, never in the repo.
 
 1. Create a local branch `fix/broken-links-<date>` (date from the workflow, e.g. `fix/broken-links-2026-06-02`).
 2. Make the fixes, grouping related changes into clear commits. Leave nothing uncommitted: only commits on that branch are published.

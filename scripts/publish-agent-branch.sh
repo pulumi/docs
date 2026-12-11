@@ -20,6 +20,9 @@
 # Usage: publish-agent-branch.sh <bundle> <branch> <base-sha> <allow-regex> <remote> [<deny-regex>]
 # Prints the pushed commit SHA on stdout.
 set -euo pipefail
+# In a UTF-8 locale grep hides lines with invalid UTF-8 as "binary", so a path
+# with one bad byte would slip past both lists.
+export LC_ALL=C
 
 if [ "$#" -lt 5 ] || [ "$#" -gt 6 ]; then
     echo "usage: $0 <bundle> <branch> <base-sha> <allow-regex> <remote> [<deny-regex>]" >&2
