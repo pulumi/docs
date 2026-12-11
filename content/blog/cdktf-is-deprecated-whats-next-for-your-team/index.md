@@ -24,12 +24,6 @@ It's an unfortunate situation to suddenly find yourself in as a user of CDKTF, b
 
 Teams migrating away from CDKTF generally have three options:
 
-| Option | Language | Deploys through | Existing Terraform state |
-| --- | --- | --- | --- |
-| [HCL](#option-1-fall-back-to-hcl) | HCL | Terraform or OpenTofu | Keep it |
-| [AWS CDK](#option-2-migrate-to-aws-cdk) | TypeScript, JavaScript, Python, Java, C#, Go | AWS CloudFormation | Not used by CloudFormation |
-| [Pulumi](#option-3-migrate-to-pulumi) | TypeScript, JavaScript, Python, Go, .NET, Java, YAML, HCL | Pulumi | Import it, or reference its outputs |
-
 ### Option 1: Fall back to HCL
 
 HashiCorp's official recommendation is to export your projects to HashiCorp Configuration Language (HCL) and manage them with Terraform. CDKTF even has a command that makes this fairly simple:

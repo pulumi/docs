@@ -150,7 +150,7 @@ Yes. HashiCorp [deprecated CDKTF](https://developer.hashicorp.com/terraform/cdkt
 
 ### Can I still use CDKTF?
 
-Yes, at your own risk. The code stays available under the Mozilla Public License 2.0, so existing projects still synthesize and deploy. HashiCorp doesn't update CDKTF for new versions of Terraform or its providers.
+Technically, yes. The code stays available under the Mozilla Public License 2.0, so existing projects still synthesize and deploy. HashiCorp doesn't update CDKTF for new versions of Terraform or its providers.
 
 ### What are the alternatives to CDKTF?
 
