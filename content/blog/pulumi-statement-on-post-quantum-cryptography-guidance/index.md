@@ -1,6 +1,6 @@
 ---
 title: "Pulumi statement on post-quantum cryptography guidance"
-date: 2026-12-08
+date: 2026-12-10
 draft: false
 meta_desc: "How Pulumi supports post-quantum cryptography across Pulumi Cloud, IaC, ESC, and self-hosted Pulumi Cloud, following the NSA's December 2026 guidance."
 feature_image: feature.png
