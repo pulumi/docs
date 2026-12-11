@@ -20,8 +20,6 @@
 
 scopes:
   stack:
-    "stack:create":
-      note: The same scope as the organization-level `stack:create`, granted on a set of stacks.
     "stack:import":
       note: This is the permission `pulumi stack import` needs, which replaces the stack's state.
     # pulumi/pulumi-service#52195: the API says "stack teams", but the scope covers users too.
