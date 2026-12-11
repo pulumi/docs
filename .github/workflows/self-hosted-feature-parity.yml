@@ -137,6 +137,7 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
           SERVICE_BRANCH: ${{ github.event.inputs.pulumi_service_branch }}
+          NEEDS_REVIEW: ${{ steps.changes.outputs.needs_review }}
         run: |
           page=content/docs/administration/self-hosting/feature-parity.md
           if [ -z "$SERVICE_BRANCH" ]; then
@@ -157,6 +158,17 @@ jobs:
               echo "::warning::PR #$pr_number has commits from someone other than pulumi-bot, so this run leaves it alone."
               echo "has_changes=false" >> "$GITHUB_OUTPUT"
               exit 0
+            fi
+
+            # An earlier night may have armed auto-merge. Disarm it before
+            # pushing, so a regeneration that needs review can't merge unchecked.
+            if [ "$NEEDS_REVIEW" != "false" ] || [ -n "$SERVICE_BRANCH" ]; then
+              if [ "$(gh api "repos/${{ github.repository }}/pulls/$pr_number" --jq '.auto_merge != null')" = "true" ]; then
+                gh pr merge "$pr_number" --repo "${{ github.repository }}" --disable-auto
+              fi
+              if gh api "repos/${{ github.repository }}/issues/$pr_number/labels" --jq '.[].name' | grep -qx 'automation/merge'; then
+                gh api -X DELETE "repos/${{ github.repository }}/issues/$pr_number/labels/automation%2Fmerge" --silent
+              fi
             fi
           fi
 
@@ -229,8 +241,6 @@ jobs:
 
           if [ "$AUTO_MERGE" = "true" ]; then
             gh api -X POST "repos/${{ github.repository }}/issues/$number/labels" -f "labels[]=automation/merge" --silent
-          else
-            gh api -X DELETE "repos/${{ github.repository }}/issues/$number/labels/automation%2Fmerge" --silent 2>/dev/null || true
           fi
       - name: Enable auto-merge
         if: needs.update-feature-parity.outputs.auto_merge == 'true'
