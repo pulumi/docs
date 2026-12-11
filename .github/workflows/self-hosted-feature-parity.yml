@@ -149,6 +149,17 @@ jobs:
           pr_number=$(gh api "repos/${{ github.repository }}/pulls?state=open&base=master&head=${{ github.repository_owner }}:$branch" --jq '.[0].number // empty')
           echo "pr_number=$pr_number" >> "$GITHUB_OUTPUT"
 
+          # Someone may have pushed a fix to the open PR, such as new
+          # public_notes. Leave their work alone: don't force-push over it or close it.
+          if [ -n "$pr_number" ]; then
+            others=$(gh api "repos/${{ github.repository }}/compare/master...$branch" --jq '[.commits[] | select(.commit.author.email != "bot@pulumi.com")] | length')
+            if [ "$others" != "0" ]; then
+              echo "::warning::PR #$pr_number has commits from someone other than pulumi-bot, so this run leaves it alone."
+              echo "has_changes=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+
           git config --local user.email "bot@pulumi.com"
           git config --local user.name "pulumi-bot"
           git checkout -b "$branch"
@@ -167,14 +178,6 @@ jobs:
           git commit -m "Update self-hosted feature parity"
 
           if [ -n "$pr_number" ]; then
-            # Someone may have pushed a fix to the open PR, such as new
-            # public_notes. Leave their work alone rather than force-push over it.
-            others=$(gh api "repos/${{ github.repository }}/compare/master...$branch" --jq '[.commits[] | select(.commit.author.email != "bot@pulumi.com")] | length')
-            if [ "$others" != "0" ]; then
-              echo "::warning::PR #$pr_number has commits from someone other than pulumi-bot, so this run doesn't update it."
-              echo "has_changes=false" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
             git fetch --depth=1 origin "$branch"
             if git diff --quiet FETCH_HEAD HEAD -- "$page"; then
               echo "PR #$pr_number already has this page"
