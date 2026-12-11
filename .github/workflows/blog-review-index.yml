@@ -341,7 +341,7 @@ jobs:
       # Vale (and other mise-pinned tools) for the whole-file prose-lint
       # pre-step.
       - name: Install mise-managed tools
-        uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           cache: true
       - name: Install Python deps
