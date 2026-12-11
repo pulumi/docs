@@ -78,6 +78,18 @@ if grep -qE '^(120000|160000)$' "$WORK/modes"; then
     fail "branch adds a symlink or submodule"
 fi
 
+# gray-matter, which the PR build runs over content/, evaluates "---js" front
+# matter as JavaScript. Any changed Markdown that opens with "---" must be
+# plain "---".
+while IFS= read -r -d '' path; do
+    case "${path,,}" in *.md|*.markdown) ;; *) continue ;; esac
+    git cat-file -e "$TIP:$path" 2>/dev/null || continue
+    first=$({ git cat-file blob "$TIP:$path" || true; } | head -n 1 | sed $'s/^\xef\xbb\xbf//' | tr -d '\r')
+    case "$first" in
+        ---*) [[ "${first#---}" =~ ^[[:space:]]*$ ]] || fail "front matter must open with plain ---: $path" ;;
+    esac
+done < "$WORK/changed"
+
 export GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL
 GIT_AUTHOR_NAME=${GIT_AUTHOR_NAME:-pulumi-bot}
 GIT_AUTHOR_EMAIL=${GIT_AUTHOR_EMAIL:-bot@pulumi.com}

@@ -17,7 +17,7 @@
 
 import { readFileSync, mkdirSync, writeFileSync } from "fs"
 import { join, resolve, dirname, basename } from "path"
-import matter from "gray-matter"
+import { frontMatter } from "./front-matter.mjs"
 import satori from "satori"
 import { Resvg } from "@resvg/resvg-js"
 import { loadFonts } from "./lib.mjs"
@@ -51,7 +51,7 @@ const idxPath = args.target.endsWith(".md")
   ? resolve(args.target)
   : resolve("content/events", args.target, "index.md")
 const slug = basename(dirname(idxPath))
-const fm = matter(readFileSync(idxPath, "utf-8")).data
+const fm = frontMatter(readFileSync(idxPath, "utf-8")).data
 const fields = eventFieldsFromFrontmatter(fm, slug)
 if (!fields.title) { console.error(`no title in frontmatter: ${idxPath}`); process.exit(2) }
 

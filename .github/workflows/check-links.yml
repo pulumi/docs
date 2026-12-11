@@ -148,6 +148,7 @@ jobs:
       pull-requests: read
     outputs:
       base: ${{ steps.base.outputs.sha }}
+      has_handoff: ${{ steps.package.outputs.has_handoff }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -230,6 +231,7 @@ jobs:
             --allowed-tools "Read,Write,Edit,Glob,Grep,Agent,WebFetch,WebSearch,mcp__pulumi-brand__get_guidelines,mcp__pulumi-brand__search_guidelines,Bash(make build:*),Bash(make lint:*),Bash(make ensure:*),Bash(gh pr view:*),Bash(gh pr list:*),Bash(gh pr diff:*),Bash(gh issue list:*),Bash(gh issue view:*),Bash(gh search:*),Bash(git checkout:*),Bash(git switch:*),Bash(git add:*),Bash(git commit:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git rev-parse:*),Bash(cd:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(wc:*),Bash(ls:*),Bash(grep:*),Bash(find:*),Bash(rg:*),Bash(awk:*),Bash(sed:*),Bash(jq:*),Bash(echo:*),Bash(printf:*),Bash(tee:*),Bash(date:*),Bash(test:*)"
       # The handoff is untrusted data: publish re-checks all of it.
       - name: Package the result
+        id: package
         env:
           BASE: ${{ steps.base.outputs.sha }}
           BRANCH: fix/broken-links-${{ needs.check.outputs.date }}
@@ -259,6 +261,12 @@ jobs:
             if [ -f "$f" ]; then cp "$f" .handoff/; fi
           done
           ls -la .handoff
+          if [ -n "$(ls -A .handoff)" ]; then
+            echo "has_handoff=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Nothing to publish."
+            echo "has_handoff=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Upload the result
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -270,6 +278,7 @@ jobs:
 
   publish:
     needs: [check, fix]
+    if: needs.fix.outputs.has_handoff == 'true'
     name: Open PR and notify (deterministic)
     runs-on: ubuntu-latest
     permissions:
@@ -331,7 +340,7 @@ jobs:
             jq -c --arg self "$REPO" '
                 def defang: gsub("@"; "@​");
                 [.[]? | select(type == "object")
-                 | select((.repo | type) == "string" and (.repo | test("^pulumi/[A-Za-z0-9._-]+$")))
+                 | select((.repo | type) == "string" and (.repo | test("^pulumi/[A-Za-z0-9._-]+\\z")))
                  | select((.repo | ascii_downcase) as $r
                           | [$self, "pulumi/docs", "pulumi/docs-private"] | map(ascii_downcase) | index($r) | not)
                  | select((.title | type) == "string" and (.title | length) > 0 and (.title | length) <= 200 and (.title | test("\n") | not))

@@ -28,7 +28,7 @@ import { dirname, join, relative } from "path"
 import { createHash } from "crypto"
 import { Worker } from "worker_threads"
 import { cpus } from "os"
-import matter from "gray-matter"
+import { frontMatter } from "./meta-images/front-matter.mjs"
 import { createRequire } from "module"
 import {
   REPO_ROOT, clean, once, loadFonts, titleFont,
@@ -202,7 +202,7 @@ function listPages() {
     const defaultVariants = [{ suffix: "", w: CANVAS_W, h: CANVAS_H }]
     let secPages = []
     for (const file of walkMd(dir, sec.recursive)) {
-      const fm = matter(readFileSync(file, "utf-8")).data
+      const fm = frontMatter(readFileSync(file, "utf-8")).data
       // A page-level meta_image overrides the generated card (see
       // partials/meta-image-url.html), so its generated card would be unused.
       if (clean(fm.meta_image)) continue

@@ -244,3 +244,55 @@ test("commits as pulumi-bot with COMMIT_MESSAGE when the caller sets no identity
     const pushed = r.stdout.trim();
     assert.equal(git(env.origin, "log", "-1", "--format=%an <%ae>|%cn <%ce>|%B", pushed), "pulumi-bot <bot@pulumi.com>|pulumi-bot <bot@pulumi.com>|Fix broken links found on 2026-12-11");
 });
+
+for (const opener of ["---js", "---javascript", "---JS ", "﻿---js"]) {
+    test(`refuses Markdown whose front matter opens with ${JSON.stringify(opener)}`, () => {
+        const env = setup();
+        commitOnBranch(env.agent, "fix/x", { "content/docs/x.md": `${opener}\n{ title: "x" }\n---\nbody\n` });
+        const r = publish(env, bundle(env, "fix/x"), "fix/x");
+        assert.notEqual(r.status, 0);
+        assert.match(r.stderr, /front matter must open with plain ---: content\/docs\/x\.md/);
+        assertNotPushed(env);
+    });
+}
+
+test("accepts Markdown with plain YAML front matter, a large body and CRLF endings", () => {
+    const env = setup();
+    commitOnBranch(env.agent, "fix/x", {
+        "content/docs/a.md": "---\r\ntitle: A\r\n---\r\nbody\r\n",
+        "content/docs/b.md": "---  \ntitle: B\n---\n" + "x".repeat(2_000_000) + "\n",
+        "content/docs/c.md": "no front matter\n",
+    });
+    const r = publish(env, bundle(env, "fix/x"), "fix/x");
+    assert.equal(r.status, 0, r.stderr);
+});
+
+test("refuses a bundle that carries two refs", () => {
+    const env = setup();
+    commitOnBranch(env.agent, "fix/x", { "content/a.md": "b\n" });
+    git(env.agent, "branch", "other");
+    const file = path.join(env.root, "out.bundle");
+    git(env.agent, "bundle", "create", "-q", file, `${env.base}..fix/x`, `${env.base}..other`);
+    const r = publish(env, file, "fix/x");
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /exactly one ref/);
+    assertNotPushed(env);
+});
+
+test("fast-forwards an existing remote branch that the agent built on", () => {
+    const env = setup();
+    commitOnBranch(env.agent, "fix/x", { "content/a.md": "b\n" });
+    const first = publish(env, bundle(env, "fix/x"), "fix/x");
+    assert.equal(first.status, 0, first.stderr);
+    const tip = first.stdout.trim();
+    git(env.agent, "fetch", "-q", "origin", "fix/x");
+    git(env.agent, "checkout", "-q", "-B", "fix/x", "FETCH_HEAD");
+    write(env.agent, "content/a.md", "c\n");
+    git(env.agent, "commit", "-qam", "more");
+    git(env.publisher, "fetch", "-q", "origin", "fix/x");
+    const second = publish(env, bundle(env, "fix/x", tip), "fix/x", tip);
+    assert.equal(second.status, 0, second.stderr);
+    const pushed = second.stdout.trim();
+    assert.equal(git(env.origin, "rev-parse", "refs/heads/fix/x"), pushed);
+    assert.equal(git(env.origin, "rev-parse", `${pushed}^`), tip);
+});
