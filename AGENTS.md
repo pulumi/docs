@@ -8,6 +8,8 @@
 
 > **Never push directly to `master`.** Always create a branch and open a PR. Direct pushes to `master` bypass review and CI checks. (Branch protection on `master` requires the build and Sentinel checks, but it exempts repo admins, so it won't stop an admin's direct push.)
 
+> **Ship from `pulumi/docs`, never from `pulumi/docs-private`.** `pulumi/docs-private` is a one-way mirror of this repo: it merges `pulumi/docs` `master`, and nothing is ever merged into it. This file is mirrored there too, so check `git remote get-url origin` to see which one you're in. A draft PR in `pulumi/docs-private` is fine for tracking work privately, but it never ships. When the change is ready, force-push the branch to `pulumi/docs` (`git push --force https://github.com/pulumi/docs.git <branch>`), open a new PR there, then close the `pulumi/docs-private` PR with a link to the new one. Don't mark a `pulumi/docs-private` PR ready for review or ask for it to be merged. If you can't push to `pulumi/docs`, stop and tell the user.
+
 Agents must use these exact commands:
 
 - Install deps: `make ensure`
