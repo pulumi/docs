@@ -203,7 +203,7 @@ features:
     hidden: true
   - id: pulumi-agents
     name: Pulumi Agents
-    min_edition: pro
+    min_edition: essentials
   - id: neo
     name: Pulumi Neo
     min_edition: essentials
@@ -222,7 +222,7 @@ features:
     min_edition: essentials
   - id: neo-scheduled-tasks
     name: Scheduled tasks
-    min_edition: pro
+    min_edition: essentials
   - id: neo-byok
     name: Bring your own model provider
     min_edition: enterprise
@@ -277,7 +277,7 @@ features:
     min_edition: enterprise
   - id: customer-managed-runners
     name: Customer-managed runners
-    min_edition: enterprise
+    min_edition: pro
   - id: service-level-objectives
     name: Service-level objectives
     min_edition: essentials
