@@ -14,6 +14,11 @@ source ./scripts/common.sh
 
 export PULUMI_ACTION=${1}
 
+# publish_if_newest passes on the publish-ordering check's exit code, where
+# 1 means a newer run already published, so a failed `pulumi up` returns this
+# instead and can't be mistaken for that refusal.
+PULUMI_UP_FAILED=70
+
 # Run a Pulumi command, retrying it only if it failed because another update holds
 # the stack lock:
 #
@@ -28,20 +33,18 @@ export PULUMI_ACTION=${1}
 # genuine error still fails fast instead of burning several minutes of backoff
 # before anyone sees it.
 #
-# scripts/await-in-progress.js tries to avoid the collision upstream, but it gives
-# up after 45 minutes and proceeds regardless, and every run of a merge train
-# reaches that cap at once -- on 2026-09-21 three runs did, and all three took a
-# 409 within 40 seconds of each other. This is the backstop for that, and for a
-# lock held from outside Actions entirely (scripts/laptop-deploy.sh, or a console
-# operation).
+# The deploy workflows' publish queue keeps their own runs from colliding. This is
+# the backstop for runs outside that queue: older branches that still publish from
+# the build job after scripts/await-in-progress.js, which gives up after 45 minutes
+# (on 2026-09-21 three runs hit that cap at once and all three took a 409 within 40
+# seconds), and locks held from outside Actions (scripts/laptop-deploy.sh, or a
+# console operation).
 #
 # Budget: 5 attempts with a 30s doubling delay is 30+60+120+240 = 450s, so each
 # wrapped call tolerates about 7.5 minutes of contention. Both `refresh` and `up`
 # are wrapped separately and each gets its own budget, so a single deploy can spend
-# up to ~15 minutes here in the worst case. That time is invisible to
-# scripts/ci-build-duration-alert.sh, which subtracts only the queue wait that
-# await-in-progress.js records -- so a heavily contended deploy can read as a slow
-# build in the #docs-ops alert rather than as contention.
+# up to ~15 minutes here in the worst case. In the deploy workflows that time is
+# spent in the publish job, which scripts/ci-build-duration-alert.sh doesn't measure.
 retry_on_stack_lock() {
     # Overridable so the behavior can be exercised without a 7-minute test.
     #
@@ -125,8 +128,8 @@ case ${PULUMI_ACTION} in
     update)
         # `pulumi up` on this program IS the publish step: it swings the live CloudFront
         # origin to whichever bucket ./origin-bucket-metadata.json names. Refuse to do
-        # that if a newer run has already published, which the queueing in
-        # await-in-progress.js makes unlikely but cannot prevent.
+        # that if a newer run has already published, which the publish queue can't
+        # prevent: it orders runs by when they finished building, not by run id.
         #
         # This has to run immediately before the update and nowhere else, because the
         # race it detects only resolves at publish time. That is why the check and the
@@ -134,10 +137,10 @@ case ${PULUMI_ACTION} in
         # running once up front: a `[409] Conflict` means another run holds the lock,
         # and the run that wins that conflict is exactly the newer run this check
         # exists to avoid overwriting. Re-checking per attempt is cheap and idempotent.
-        # A refusal exits 1 without a 409 line, so the retry lets it fail at once.
+        # A refusal exits 3 without a 409 line, so the retry lets it fail at once.
         publish_if_newest() {
             node ./scripts/check-publish-ordering.js || return
-            pulumi -C infrastructure up --yes
+            pulumi -C infrastructure up --yes || return "${PULUMI_UP_FAILED}"
         }
 
         # Given how frequently we update the CloudFront distribution, and how easy it can
@@ -145,7 +148,22 @@ case ${PULUMI_ACTION} in
         # we refresh the distribution on every update.
         retry_on_stack_lock pulumi -C infrastructure refresh -t "${CDN_PULUMI_URN}" --yes
 
+        # A newer run already published. When the deploy publishes in its own job,
+        # behind a concurrency queue, that happens whenever a later run finishes
+        # building first, and the site is already newer than this run, so for an
+        # automatic deploy there's nothing to do. The workflow sets
+        # PUBLISH_SUPERSEDED_OK for push and schedule events only: a dispatched
+        # run is someone asking for this exact build, so its refusal still fails.
+        set +o errexit
         retry_on_stack_lock publish_if_newest
+        publish_status=$?
+        set -o errexit
+        if [ "${publish_status}" -eq 3 ] && [ "${PUBLISH_SUPERSEDED_OK:-}" = "true" ]; then
+            echo "::notice::A newer run already published, so this one has nothing to publish."
+            exit 0
+        elif [ "${publish_status}" -ne 0 ]; then
+            exit "${publish_status}"
+        fi
 
         # Invalidate CloudFront cache after deploy so updated content is served immediately.
         # Only invalidate HTML and non-fingerprinted paths. Fingerprinted assets (css, js,

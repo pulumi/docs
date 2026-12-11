@@ -15,6 +15,16 @@ source ./scripts/ci-login.sh
 
 ./scripts/generate-search-index.sh
 
+# The deploy workflows publish in a separate job (`make ci_publish`), which waits
+# its turn in a per-stack concurrency queue. A run with no jobs, like the ghosts
+# GitHub creates for a dispatch right after a workflow is re-enabled, can't take a
+# place in that queue. Older branches' copies of the workflows don't set this and
+# still publish here.
+if [ "${CI_PUBLISH_IN_SEPARATE_JOB:-}" = "true" ]; then
+    echo "Built and synced. The publish job runs pulumi up."
+    exit 0
+fi
+
 node ./scripts/await-in-progress.js
 
 ./scripts/run-pulumi.sh update

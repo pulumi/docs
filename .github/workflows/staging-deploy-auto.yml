@@ -255,6 +255,8 @@ jobs:
             HELD=$(grep -oE "staging is held by [^(]*" "$LOG" | head -1 | sed 's/ *$//')
             DESC="Not dispatched: ${HELD}. Comment /deploy-staging after the hold is released."
             DESC="${DESC:0:140}"
+          elif grep -q "has no jobs, so it will never start" "$LOG"; then
+            DESC="The dispatched deploy got no jobs and will never start. Comment /deploy-staging to dispatch it again."
           elif grep -q "disabled workflow" "$LOG"; then
             DESC="Not dispatched: testing-build-and-deploy.yml is disabled. Re-enable it, then re-run."
           else

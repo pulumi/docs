@@ -8,7 +8,7 @@
 //   2. main() with injected deps -- the wiring: stack scoping, the escape hatches, and
 //      every way the live state can be unavailable.
 //   3. One end-to-end run of the real script as a subprocess, with fake `pulumi` and
-//      `aws` binaries on PATH, asserting it actually exits 1 and says so. A guard that
+//      `aws` binaries on PATH, asserting it actually exits 3 and says so. A guard that
 //      can't be shown to fire is worse than no guard, and layers 1 and 2 both stub out
 //      the part that does the firing.
 //
@@ -472,14 +472,14 @@ const NEW_BUILD = {
     url: "http://new.invalid",
 };
 
-test("end to end: the real script exits 1 when an older run would clobber a newer one", () => {
+test("end to end: the real script exits 3 when an older run would clobber a newer one", () => {
     const { status, stdout } = runGuardE2E({
         stack: "www-production",
         liveBucket: NEW_BUILD.bucket,
         liveMetadata: NEW_BUILD,
         incomingMetadata: OLD_BUILD,
     });
-    assert.equal(status, 1);
+    assert.equal(status, 3);
     assert.match(stdout, /would move the live site BACKWARDS/);
     assert.match(stdout, /run 35266933458 would publish over run 35266996109/);
 });

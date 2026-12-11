@@ -32,8 +32,9 @@
 #
 # Requires: gh (authenticated via GH_TOKEN), a checkout of nothing in
 # particular. Exits non-zero only when the dispatch itself could not be
-# located — a FAILED deploy is a successful run of this script, because
-# reporting the deploy's outcome is the listener's job, not this one's.
+# located (1), staging is held (3), or the dispatched run got no jobs (4) —
+# a FAILED deploy is a successful run of this script, because reporting the
+# deploy's outcome is the listener's job, not this one's.
 
 set -euo pipefail
 
@@ -99,6 +100,24 @@ if [ -z "$RUN_ID" ]; then
   exit 1
 fi
 RUN_URL="https://github.com/$REPO/actions/runs/$RUN_ID"
+
+# A healthy run lists its jobs a few seconds after it's created, even while
+# they wait for a runner. A run that still has none is a ghost: GitHub created
+# it while it still saw the workflow as disabled (a dispatch within a second
+# or two of re-enabling it, GitHub Support ticket 5086521). It never starts,
+# nobody can cancel it, and it isn't staging evidence, so fail now with a
+# message the callers can report instead of leaving the PR waiting on it.
+# A failed lookup counts as "has jobs": this check only fails on a proven 0.
+JOB_COUNT=""
+for _ in $(seq 1 "${STAGING_DEPLOY_JOB_CHECKS:-12}"); do
+  JOB_COUNT=$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=1" --jq '.total_count' 2>/dev/null || true)
+  if [ "$JOB_COUNT" != "0" ]; then break; fi
+  sleep 5
+done
+if [ "$JOB_COUNT" = "0" ]; then
+  echo "::error::the dispatched staging deploy $RUN_URL has no jobs, so it will never start (a ghost run). Re-dispatch with /deploy-staging. If the run is still queued in an hour, report its id to GitHub Support: it can't be cancelled, and deploys skip it after an hour."
+  exit 4
+fi
 
 # NO PENDING STATUS. This used to post `staging/pulumi-test-io` = pending,
 # "staging deploy running", for `staging-status.yml` to finalize when the

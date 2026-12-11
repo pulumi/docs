@@ -138,10 +138,11 @@ const MODES_BY_STACK = {
 
 const VALID_MODES = ["enforce", "warn", "skip"];
 
-// Exit codes. 1 is reserved for "this publish would go backwards" so a caller can tell
-// a real regression from a broken check.
+// Exit codes. 3 means "this publish would go backwards". It isn't 1 because Node also
+// exits 1 on an uncaught exception, and run-pulumi.sh lets an automatic deploy pass on
+// a regression, so a crash must not look like one.
 const EXIT_OK = 0;
-const EXIT_REGRESSION = 1;
+const EXIT_REGRESSION = 3;
 const EXIT_BROKEN = 2;
 
 // Environment variables that turn the check off, both documented in the failure message.

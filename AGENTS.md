@@ -96,6 +96,12 @@ Nav entries link to whole pages, never to an anchor (`#…`) within one; `make l
 
 ---
 
+## Deploy workflows
+
+Never disable or re-enable `build-and-deploy.yml` or `testing-build-and-deploy.yml` to hold or lock a Pulumi stack, from any tool or account. A dispatch within a second or two of re-enabling a workflow creates a run with no jobs that never starts and that nobody can cancel, and every later deploy waits on it. To keep pulumi-test.io on a PR's branch, add the `staging:hold` label to the PR; for a staging deploy, comment `/deploy-staging`. See `BUILD-AND-DEPLOY.md` (testing-build-and-deploy.yml, "Holding staging" and "Ghost runs").
+
+---
+
 ## Pages that live in pulumi/marketing-web
 
 Some pulumi.com pages ship from [pulumi/marketing-web](https://github.com/pulumi/marketing-web) (`apps/www`, an Astro build with its own S3 bucket and CloudFront distribution). `infrastructure/index.ts` proxies the paths in `infrastructure/marketingWebPaths.ts` to that distribution, and `invalidate-marketing-web-cache.yml` flushes them from CloudFront when marketing-web deploys. To change one of these pages, edit it there:
