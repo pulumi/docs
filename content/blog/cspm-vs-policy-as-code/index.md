@@ -1,6 +1,6 @@
 ---
 title: "Do you need CSPM if you enforce policy in your IaC?"
-date: 2026-11-13
+date: 2026-12-15
 draft: false
 meta_desc: "CSPM vs policy as code: what deploy-time policy blocks, what posture scanning finds, and how to decide whether your cloud needs both."
 feature_image: feature.png
@@ -50,7 +50,7 @@ Three traits define the category:
 - **It runs continuously.** Scans repeat on a schedule or react to change events, so a setting changed by hand next week still gets caught.
 - **It reports.** The output is findings, scores, and prioritized issues. Someone then decides what to fix and where.
 
-Vendors package this differently. As of November 2026, [Wiz](https://www.wiz.io/solutions/cspm) describes agentless scanning mapped onto a security graph, with more than 2,800 cloud configuration rules and over 250 built-in frameworks such as PCI DSS and the CIS Benchmarks, plus attack path analysis. [Orca](https://orca.security/platform/cloud-security-posture-management-cspm/) describes its CSPM as detecting "misconfigurations and compliance risks across cloud environments," and [Palo Alto Networks Cortex Cloud](https://www.paloaltonetworks.com/cortex/cloud) describes unifying data across scanners, software supply chains, cloud infrastructure, and runtime for application security, cloud security, and security operations teams. In addition, the large clouds ship their own posture tooling, including [Microsoft Defender for Cloud](https://learn.microsoft.com/en-us/azure/defender-for-cloud/defender-for-cloud-introduction), [AWS Security Hub CSPM](https://docs.aws.amazon.com/securityhub/latest/userguide/what-is-securityhub.html), and [Google Security Command Center](https://docs.cloud.google.com/security-command-center/docs/security-command-center-overview).
+Vendors package this differently. As of November 2026, [Wiz](https://www.wiz.io/solutions/cspm) describes scanning without installed agents, mapped onto a security graph, with more than 2,800 cloud configuration rules and over 250 built-in frameworks such as PCI DSS and the CIS Benchmarks, plus attack path analysis. [Orca](https://orca.security/platform/cloud-security-posture-management-cspm/) describes its CSPM as detecting "misconfigurations and compliance risks across cloud environments," and [Palo Alto Networks Cortex Cloud](https://www.paloaltonetworks.com/cortex/cloud) describes unifying data across scanners, software supply chains, cloud infrastructure, and runtime for application security, cloud security, and security operations teams. The large clouds ship their own posture tooling, including [Microsoft Defender for Cloud](https://learn.microsoft.com/en-us/azure/defender-for-cloud/defender-for-cloud-introduction), [AWS Security Hub CSPM](https://docs.aws.amazon.com/securityhub/latest/userguide/what-is-securityhub.html), and [Google Security Command Center](https://docs.cloud.google.com/security-command-center/docs/security-command-center-overview).
 
 Disclosure: Wiz is a Pulumi customer and uses Pulumi to run its own infrastructure. This post describes Wiz's products only from Wiz's public pages, and Wiz has not endorsed it.
 
