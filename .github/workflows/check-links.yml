@@ -33,12 +33,9 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.x'
-          cache: 'yarn'
-          cache-dependency-path: |
-            yarn.lock
-            infrastructure/yarn.lock
-            theme/yarn.lock
-            theme/stencil/yarn.lock
+          # No dependency cache in a job that holds secrets: any run on master can
+          # write cache entries, and Yarn 1 trusts its cache without checking yarn.lock.
+          package-manager-cache: false
       - name: Install Hugo (version pinned in mise.toml)
         uses: ./.github/actions/setup-hugo
       # The reader-signals export (see review-existing-content.yml) carries a
