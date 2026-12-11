@@ -5,16 +5,15 @@
 // This module is deliberately pure and dependency-free (types only) so it can
 // be unit-tested with the Node test runner without standing up any AWS
 // machinery, and so the Lambda closure it ships in stays small. The rules here
-// are the single source of truth for the payload contract; the client-side
-// validation in theme/src/ts/support-form.ts mirrors them for UX, but only
+// are the single source of truth for the payload contract; the form's
+// client-side validation in pulumi/marketing-web mirrors them for UX, but only
 // this module is authoritative.
 
-// Priority ids for the "Priority" select. The display labels live in the
-// form's front matter (content/support/new/_index.md); ids and labels must
-// stay in sync with it. They are capitalized because the id is passed through
-// verbatim as the Intercom conversation's "Priority" custom attribute
-// (intercom.ts), and Intercom's list for that attribute accepts exactly
-// "Normal" and "Urgent".
+// Priority ids for the "Priority" select. The display labels live with the
+// form in pulumi/marketing-web; ids and labels must stay in sync with it. They
+// are capitalized because the id is passed through verbatim as the Intercom
+// conversation's "Priority" custom attribute (intercom.ts), and Intercom's list
+// for that attribute accepts exactly "Normal" and "Urgent".
 export const PRIORITIES = ["Normal", "Urgent"] as const;
 export type Priority = (typeof PRIORITIES)[number];
 
