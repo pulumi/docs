@@ -16,11 +16,14 @@ Thin wrapper over pulumi-social-core. This module owns docs-specific config
 and Hugo blog-post parsing; everything else (state, API calls, PR comments,
 char-limit checks, retries) lives in social_core.
 
-Runs via schedule-social.yml after successful builds. social_core selects
-posts whose frontmatter date is due (today, within max_age_days) and not yet
-posted (per S3 state), extracts social copy from frontmatter, and posts to X,
-LinkedIn, and Bluesky on the day — the blog is already live because this runs
-after Build and deploy, so the URL liveness check passes.
+Runs via schedule-social.yml at fixed posting slots (cron), not on every
+deploy. social_core selects posts whose frontmatter date is due (today, within
+max_age_days) and not yet posted (per S3 state); this wrapper then throttles
+that list so each slot posts at most ONE new blog post (see select_for_slot).
+Remaining due posts wait for the next slot, which spaces posts out instead of
+firing several within minutes of each other when posts merge close together.
+A post whose page isn't live yet (deploy still running) is deferred to the
+next slot without counting as a failure.
 
 LinkedIn and Bluesky go through upload-post.com. X goes direct through the X
 API, using these credentials:
@@ -48,6 +51,11 @@ import requests
 from social_core import (
     PostEntry,
     SchedulerConfig,
+    State,
+    is_abandoned,
+    is_posted,
+    load_state,
+    normalize_date,
     run_check,
     run_post_file,
     run_schedule,
@@ -103,8 +111,8 @@ def _meta_image_path(filepath: str) -> str | None:
     media as a multipart file, so this must be a real local file, not a URL.
 
     The card is a gitignored build artifact absent from this job's checkout, but
-    it's live at deploy time (this runs after Build and deploy), so fetch it to a
-    temp file. It's keyed by the post's directory path (see
+    it's live by the time a post is selected (select_for_slot only picks posts
+    whose page is live), so fetch it to a temp file. It's keyed by the post's directory path (see
     layouts/partials/meta-image-key.html), which is what _slug_from_path yields —
     not the post's URL slug. Returns None if the card can't be fetched, in which
     case LinkedIn falls back to unfurling the link, which still renders the same
@@ -131,6 +139,18 @@ def _meta_image_path(filepath: str) -> str | None:
     return None
 
 
+def _social_copy(meta: dict) -> dict[str, str]:
+    """Per-platform social copy from frontmatter, keyed by API platform name.
+    Empty and TODO placeholders are dropped."""
+    social = meta.get("social") or {}
+    copies: dict[str, str] = {}
+    for fm_key, platform in PLATFORM_KEYS.items():
+        copy = str(social.get(fm_key) or "").strip()
+        if copy and copy.upper() != "TODO":
+            copies[platform] = copy
+    return copies
+
+
 def build_entries(changed: list[str]) -> list[PostEntry]:
     """Parse Hugo blog posts into PostEntry records for social_core.
 
@@ -150,16 +170,11 @@ def build_entries(changed: list[str]) -> list[PostEntry]:
             continue
 
         meta = frontmatter.load(filepath).metadata
-        social = meta.get("social") or {}
-        image_path = _meta_image_path(filepath)
+        copies = _social_copy(meta)
+        image_path = _meta_image_path(filepath) if copies else None
 
         platforms: dict[str, tuple[str, list[str]]] = {}
-        for fm_key, platform in PLATFORM_KEYS.items():
-            copy = str(social.get(fm_key) or "").strip()
-            if copy.upper() == "TODO":
-                copy = ""
-            if not copy:
-                continue
+        for platform, copy in copies.items():
             if platform == "linkedin" and image_path:
                 platforms[platform] = (copy, [image_path])
             else:
@@ -175,6 +190,89 @@ def build_entries(changed: list[str]) -> list[PostEntry]:
             )
         )
     return entries
+
+
+# --- per-slot throttle ------------------------------------------------------
+
+# New blog posts promoted per scheduled run. The workflow's cron slots times
+# this is the daily ceiling for blog promotion.
+NEW_POSTS_PER_SLOT = 1
+
+
+def _url_is_live(url: str) -> bool:
+    """One quick liveness probe. Unlike social_core's verify_url_live, a miss
+    here costs nothing: the post just waits for the next slot."""
+    try:
+        resp = requests.get(url, allow_redirects=True, timeout=10)
+        return 200 <= resp.status_code < 300
+    except requests.RequestException:
+        return False
+
+
+def select_for_slot(
+    due: list[str],
+    state: State,
+    max_retries: int,
+    url_is_live=_url_is_live,
+    limit: int = NEW_POSTS_PER_SLOT,
+) -> list[str]:
+    """Throttle social_core's due list to what this slot should post.
+
+    - Posts already started on some platform (a partial failure being retried)
+      always pass through: social_core skips their posted platforms, so this
+      finishes the job rather than starting new promotion.
+    - Of the posts not yet posted anywhere, the oldest-dated `limit` whose page
+      is live go through. The rest wait for a later slot.
+    - A post with no social copy, or one social_core has given up on, never
+      takes a slot.
+
+    The due window (max_age_days) still applies, so a backlog bigger than the
+    slots in that window ages out; the run log says when a post is deferred.
+    """
+    retries: list[str] = []
+    fresh: list[tuple[object, str]] = []
+    for filepath in due:
+        if not Path(filepath).exists():
+            continue
+        slug = _slug_from_path(filepath)
+        if is_abandoned(state, slug, max_retries):
+            retries.append(filepath)  # social_core logs the give-up line
+            continue
+        meta = frontmatter.load(filepath).metadata
+        copies = _social_copy(meta)
+        if not copies:
+            continue
+        if any(is_posted(state, slug, p) for p in PLATFORM_KEYS.values()):
+            retries.append(filepath)
+            continue
+        fresh.append((normalize_date(meta.get("date")), filepath))
+
+    fresh.sort(key=lambda t: (t[0] is None, t[0] or "", t[1]))
+    picked: list[str] = []
+    for d, filepath in fresh:
+        if len(picked) >= limit:
+            print(f"  Deferring {filepath} (date {d}): slot limit of {limit} reached")
+            continue
+        url = _post_url_from_path(filepath)
+        if not url_is_live(url):
+            print(f"  Deferring {filepath} (date {d}): {url} not live yet")
+            continue
+        picked.append(filepath)
+    return retries + picked
+
+
+def _throttled_build_entries(cfg: SchedulerConfig):
+    """build_entries for the scheduled path, limited by select_for_slot.
+
+    run_schedule (social_core v0.2.0) has no due-list hook, so the throttle
+    sits in front of build_entries. State is loaded the same way run_schedule
+    loads it (aborting on S3 errors), so both see the same posted set.
+    """
+    def _build(due: list[str]) -> list[PostEntry]:
+        state = load_state(cfg)
+        selected = select_for_slot(due, state, cfg.max_retries)
+        return build_entries(selected)
+    return _build
 
 
 # --- config assembly --------------------------------------------------------
@@ -270,4 +368,5 @@ if __name__ == "__main__":
     elif args.post:
         sys.exit(run_post_file(cfg, args.post, platforms_filter=args.platform))
     else:
+        cfg.build_entries = _throttled_build_entries(cfg)
         sys.exit(run_schedule(cfg))

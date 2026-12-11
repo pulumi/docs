@@ -1,13 +1,22 @@
 name: Schedule social media posts
 on:
-  # Fire after Build and deploy finishes on master so posts only go out
-  # after the blog page is actually live. Posting on `push: master` raced
-  # the deploy and produced 404 link cards (especially sticky on Bluesky,
-  # which caches the first fetch of the og:image).
-  workflow_run:
-    workflows: ["Build and deploy"]
-    types: [completed]
-    branches: [master]
+  # Fixed posting slots instead of firing after every deploy. Running on each
+  # "Build and deploy" posted blog promotion whenever a post happened to merge,
+  # so two posts merged half an hour apart went out half an hour apart
+  # (2026-12-11). Each slot posts at most one new blog post (NEW_POSTS_PER_SLOT
+  # in scripts/social/schedule-posts.py); anything else due waits for the next
+  # slot, so these two crons cap blog promotion at two posts a day, ~3h apart.
+  #
+  # Deploy races (the reason this used to be workflow_run): a post whose page
+  # isn't live yet is deferred to the next slot without counting as a failure,
+  # and social_core's own liveness check still guards the post itself.
+  #
+  # Off-hour minutes dodge GHA's top-of-hour congestion. GHA crons are fixed
+  # UTC, so ET times drift an hour across DST. Kept clear of pulumi/social's
+  # event-post slot (14:17 UTC) so the two repos don't post back to back.
+  schedule:
+    - cron: '17 16 * * *'  # ~11:17 ET (EST) / 12:17 ET (EDT)
+    - cron: '17 19 * * *'  # ~14:17 ET (EST) / 15:17 ET (EDT)
   workflow_dispatch:
     inputs:
       dry_run:
@@ -26,9 +35,7 @@ concurrency:
 
 jobs:
   schedule-social:
-    if: |
-      github.repository == 'pulumi/docs' &&
-      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    if: github.repository == 'pulumi/docs'
     name: Schedule social media posts
     runs-on: ubuntu-latest
     environment: production
@@ -44,9 +51,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          # On workflow_run, pin to the SHA the deploy actually built. Default
-          # ref under workflow_run is master HEAD, which may have moved on.
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
