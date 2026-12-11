@@ -34,9 +34,9 @@ the [official Doppler documentation](https://docs.doppler.com/docs/service-accou
 
 To create a new service account, in the navigation pane of the [Doppler dashboard](https://dashboard.doppler.com):
 
-1. Select **Team**, **Service Accounts** and then click **New Service Account**.
+1. Select **Team**, **Service Accounts** and then select **New Service Account**.
 2. Provide a name for your service account (ex: `pulumi-esc-oidc-app`).
-3. Click **Create**.
+3. Select **Create**.
 4. Select a **Role** for the service account or manually grant project access.
 
 ## Add an Identity (OIDC Authentication)
@@ -44,12 +44,12 @@ To create a new service account, in the navigation pane of the [Doppler dashboar
 To add an identity to a service account:
 
 1. Navigate to the service account from **Team**, **Service Accounts**
-2. Click **New Identity**.
+2. Select **New Identity**.
 3. Fill in the form fields as follows:
     * **Discovery URL:** `https://api.pulumi.com/oidc`.
     * **Audience:** This is different between Pulumi deployments and ESC. For Deployments this is only the name of your Pulumi organization. For ESC this is the name of your Pulumi organization prefixed with `doppler:` (e.g. `doppler:{org}`).
     * **Subject:** `pulumi:environments:org:<your-pulumi-org>:env:<your-project>/<your-environment>` (see more examples at the end of this section).
-4. Click **Create Identity**.
+4. Select **Create Identity**.
 {{< notes type="info" >}}
 For environments in the `default` project the audience will use just the Pulumi organization name. This is to
 prevent regressions for legacy environments.
@@ -59,14 +59,14 @@ After the Identity has been created, take note of the Identity ID. This value wi
 
 ## Configure ESC for OIDC
 
-To configure OIDC for Pulumi ESC, create a new environment in the [Pulumi Console](https://app.pulumi.com/signin). Make sure
+To configure OIDC for Pulumi ESC, create a new environment in the [Pulumi Cloud console](https://app.pulumi.com/signin). Make sure
 that you have the correct organization selected in the left-hand navigation menu. Then:
 
-1. Click the **Environments** link.
-2. Click the **Create environment** button.
+1. Select the **Environments** link.
+2. Select the **Create environment** button.
 3. Provide a project to create your new environment in and a name for your environment.
     * This should be the same as the identifier provided in the subject claim of your federated credentials.
-4. Click the  **Create environment** button.
+4. Select the  **Create environment** button.
 5. You will be presented with a split-pane view. Delete the default placeholder content in the editor and replace it
    with the following code:
 
@@ -82,7 +82,7 @@ that you have the correct organization selected in the left-hand navigation menu
     ```
 
 6. Replace `<your-identity-id>` with the value from the previous steps.
-7. Click **Save**.
+7. Select **Save**.
 
 You can validate that your configuration is working by running either of the following:
 
@@ -106,7 +106,7 @@ organization, project, and environment file respectively. You should see output 
 ```
 
 To learn more about how to set up and use the various providers in Pulumi ESC, please refer to
-the [relevant Pulumi documentation](/docs/esc/integrations/)
+the [relevant Pulumi documentation](/docs/esc/providers/)
 
 ## Subject claim customization
 
