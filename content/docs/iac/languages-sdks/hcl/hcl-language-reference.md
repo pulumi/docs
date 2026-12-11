@@ -123,7 +123,7 @@ resource "aws_instance" "web" {
 
 ## Resources
 
-`resource` blocks declare managed infrastructure. The first label is the resource type (Terraform-style, for example `aws_instance`); the second label is the logical name; the body contains the resource's input properties. The part of the type before the first `_` names the provider, so the type also decides which provider the resource uses.
+`resource` blocks declare managed infrastructure. The first label is the resource type (Terraform-style, for example `aws_instance`); the second label is the logical name; the body contains the resource's input properties. The part of the type before the first `_` is the name of the provider (e.g., `aws`), so the type also determines which provider the resource uses.
 
 ```hcl
 resource "aws_instance" "web" {
@@ -153,7 +153,7 @@ A provider bridged from the OpenTofu registry, such as an unqualified `aws`, use
 | `azure-native:storage:StorageAccount` | `azure-native_storage_storage_account` |
 | `pulumiservice:index:Webhook` | `pulumiservice_webhook` |
 
-Property names follow the same rule: the camelCase schema property `cidrBlock` is `cidr_block` in HCL. Because the two forms of a provider name their resources differently, check which source a configuration declares before copying a resource block between programs.
+Property names follow the same rule: the camelCase schema property `cidrBlock` is `cidr_block` in HCL. Because resource names differ between the two forms of a provider, check which source a configuration declares before copying a resource block between programs.
 
 ### Meta-arguments
 
