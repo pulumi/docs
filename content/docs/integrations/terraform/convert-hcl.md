@@ -231,7 +231,7 @@ $ pulumi convert --from hcl --language typescript --out ./pulumi-converted
 
 The `pulumi convert` command would generate something like this:
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" / >}}
+{{< chooser language "typescript,python,go,csharp,java,yaml" / >}}
 
 {{% choosable language "typescript" %}}
 
@@ -1174,12 +1174,6 @@ outputs:
   publicIp: ${web.publicIp}
   websiteUrl: http://${web.publicIp}
 ```
-
-{{% /choosable %}}
-
-{{% choosable language "hcl" %}}
-
-HCL doesn't need a conversion step: the original `.tf` files run as they are. Add a `Pulumi.yaml` with `runtime: hcl` next to them, then run `pulumi install` and `pulumi up`. See the [HCL docs](/docs/iac/languages-sdks/hcl/).
 
 {{% /choosable %}}
 

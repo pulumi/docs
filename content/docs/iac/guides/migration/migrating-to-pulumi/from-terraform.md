@@ -14,7 +14,7 @@ aliases:
 - /docs/iac/adopting-pulumi/migrating-to-pulumi/from-terraform/
 ---
 
-If your infrastructure was provisioned with Terraform or the CDK for Terraform (CDKTF), there are several options that will help you adopt Pulumi. Not every option involves converting code: you can put your Terraform state under Pulumi Cloud's management, or run your existing [HCL](/docs/iac/languages-sdks/hcl/) on the Pulumi engine, without rewriting anything.
+If your infrastructure was provisioned with Terraform or the CDK for Terraform (CDKTF), there are several options that will help you adopt Pulumi. Not every option involves converting code: you can put your Terraform state under Pulumi Cloud's management, or run your existing [HCL](/docs/iac/languages-sdks/hcl/) on the Pulumi engine, with little to no rewriting.
 
 **Keep your Terraform code:**
 
@@ -36,7 +36,7 @@ Converting is not a prerequisite for getting value from Pulumi. Two options let 
 
 ### Keep writing HCL {#keep-your-code-in-hcl}
 
-[HCL](/docs/iac/languages-sdks/hcl/) is one of Pulumi's languages. A project is a `Pulumi.yaml` with `runtime: hcl` alongside ordinary `.tf` files, so an existing HCL codebase runs on the Pulumi engine unchanged. `module` blocks [work as they do in Terraform](/docs/iac/languages-sdks/hcl/hcl-language-reference/#modules), and you can package reusable configuration as [HCL components](/docs/iac/languages-sdks/hcl/hcl-component-reference/). You can stay in HCL for as long as it suits your team, or convert part or all of the code to another Pulumi language later with [`pulumi convert`](#converting-terraform-hcl-to-pulumi).
+[HCL](/docs/iac/languages-sdks/hcl/) is fully supported in Pulumi. To run an existing HCL codebase on the Pulumi engine, add a `Pulumi.yaml` with `runtime: hcl` to the folder that holds your `.tf` files and run `pulumi up`. You don't have to rewrite anything. `module` blocks [work as they do in Terraform](/docs/iac/languages-sdks/hcl/hcl-language-reference/#modules), and you can package reusable configuration as [HCL components](/docs/iac/languages-sdks/hcl/hcl-component-reference/). You can stay in HCL for as long as it suits your team, or convert part or all of the code to another Pulumi language later with [`pulumi convert`](#converting-terraform-hcl-to-pulumi).
 
 Pulumi does not reuse a Terraform state file in place -- state lives in whichever backend `pulumi login` points at -- so bring your existing resources across with:
 
@@ -299,16 +299,40 @@ To help make migration from Terraform and CDKTF more approachable, we've prepare
 
 ### Using Terraform modules directly
 
-Pulumi allows you to use existing Terraform modules directly in your Pulumi programs without converting or rewriting them. In [HCL](/docs/iac/languages-sdks/hcl/), a `module` block works the way it does in Terraform, with no extra setup; see [Modules](/docs/iac/languages-sdks/hcl/hcl-language-reference/#modules). The steps below are for programs in the other Pulumi languages. This feature is particularly useful for:
+Pulumi allows you to use existing Terraform modules directly in your Pulumi programs without converting or rewriting them. This feature is particularly useful for:
 
 * Organizations with significant investment in custom Terraform modules
 * Teams that want to leverage the vast ecosystem of modules in the Terraform Registry
 * Gradual migration scenarios where some teams continue using Terraform while others adopt Pulumi
 * Maintaining consistency across infrastructure while transitioning between tools
 
+#### Using a module in HCL
+
+If your program is written in [HCL](/docs/iac/languages-sdks/hcl/), you don't need `pulumi package add` or any other setup. Use a `module` block the way you would in Terraform, and Pulumi fetches the module when the program runs:
+
+```hcl
+module "vpc" {
+  source  = "terraform-aws-modules/vpc/aws"
+  version = "5.19.0"
+
+  name               = "pulumi-vpc"
+  cidr               = "10.0.0.0/16"
+  azs                = ["us-west-2a", "us-west-2b", "us-west-2c"]
+  private_subnets    = ["10.0.1.0/24", "10.0.2.0/24", "10.0.3.0/24"]
+  public_subnets     = ["10.0.101.0/24", "10.0.102.0/24", "10.0.103.0/24"]
+  enable_nat_gateway = true
+}
+
+output "vpc_id" {
+  value = module.vpc.vpc_id
+}
+```
+
+See [Modules](/docs/iac/languages-sdks/hcl/hcl-language-reference/#modules) in the HCL language reference for the supported module sources.
+
 #### Adding a Terraform module to your Pulumi project
 
-To use a Terraform module in Pulumi, you can add it to your project using the `pulumi package add` command:
+In TypeScript, Python, Go, or C#, add the module to your project with the `pulumi package add` command:
 
 ```bash
 pulumi package add hcl module <module-source> [<version>]
@@ -322,7 +346,7 @@ pulumi package add hcl module terraform-aws-modules/vpc/aws 5.19.0
 
 This will generate a local SDK in your programming language that you can import into your Pulumi program. You can then use this module like any other Pulumi package:
 
-{{< chooser language "typescript,python,go,csharp,hcl" >}}
+{{< chooser language "typescript,python,go,csharp" >}}
 
 {{% choosable language typescript %}}
 
@@ -437,30 +461,6 @@ class MyStack : Stack
 
     [Output]
     public Output<string> VpcId { get; set; }
-}
-```
-
-{{% /choosable %}}
-
-{{% choosable language hcl %}}
-
-In HCL, skip `pulumi package add` and use a `module` block as you would in Terraform:
-
-```hcl
-module "vpc" {
-  source  = "terraform-aws-modules/vpc/aws"
-  version = "5.19.0"
-
-  name               = "pulumi-vpc"
-  cidr               = "10.0.0.0/16"
-  azs                = ["us-west-2a", "us-west-2b", "us-west-2c"]
-  private_subnets    = ["10.0.1.0/24", "10.0.2.0/24", "10.0.3.0/24"]
-  public_subnets     = ["10.0.101.0/24", "10.0.102.0/24", "10.0.103.0/24"]
-  enable_nat_gateway = true
-}
-
-output "vpc_id" {
-  value = module.vpc.vpc_id
 }
 ```
 
