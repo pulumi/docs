@@ -147,7 +147,7 @@ Pulumi identifies the folder as a component package and follows the same steps a
 
 ### Pulumi packages with pre-published SDKs
 
-Some Pulumi packages have pre-generated SDKs published for each language, allowing consumers to install them directly via their native package manager without running `pulumi package add`. Because the SDK is already compiled and published, no additional runtime is required beyond your own language toolchain. Pulumi-published packages such as [AWSx](/registry/packages/awsx/) are distributed this way. Your organization may also opt to publish SDKs for each language.
+Some Pulumi packages have pre-generated SDKs published for each language, allowing consumers to install them directly via their native package manager without running `pulumi package add`. Because the SDK is already compiled and published, no additional runtime is required beyond your own language toolchain. Pulumi-published packages such as [AWSx](/registry/packages/awsx/) are distributed this way. Your organization may also opt to publish SDKs for each language; see [Pre-publishing SDKs](/docs/iac/guides/building-extending/packages/pre-publishing-sdks/).
 
 Add the package to your project using your native package manager:
 

@@ -117,6 +117,45 @@ def test_act_spends_a_confirmed_plan_so_a_second_confirm_runs_nothing():
         assert again.returncode == 2 and "no pending plan" in again.stderr, again.stderr
 
 
+def test_a_plain_execute_spends_the_plan_and_a_dry_run_does_not():
+    with tempfile.TemporaryDirectory() as td:
+        p = _plan(Path(td))
+        cmd = [sys.executable, str(HERE / "act.py"), "--in", str(Path(td) / "none.json"), "--backend", "snapshot",
+               "--snapshot-dir", td, "--execute", str(p)]
+        dry = subprocess.run(cmd + ["--dry-run"], capture_output=True, text=True)
+        assert dry.returncode == 0 and p.exists(), dry.stdout + dry.stderr
+        real = subprocess.run(cmd, capture_output=True, text=True)
+        assert real.returncode == 0, real.stdout + real.stderr
+        assert not p.exists() and p.with_suffix(".executed.json").exists()
+
+
+def test_planning_refuses_to_overwrite_a_fresh_plan_that_has_not_run():
+    import act  # noqa: PLC0415
+    with tempfile.TemporaryDirectory() as td:
+        p = _plan(Path(td))
+        try:
+            act.refuse_pending_plan(p)
+        except act.ActError as exc:
+            assert "hasn't run" in str(exc) and relay.plan_digest(p) in str(exc) and "--plan-out" in str(exc)
+        else:
+            raise AssertionError("a fresh unrun plan was not protected")
+        before = p.read_bytes()
+        cli = subprocess.run([sys.executable, str(HERE / "act.py"), "--in", str(Path(td) / "none.json"),
+                              "--plan-out", str(p), "--stamp", "1"], capture_output=True, text=True)
+        assert cli.returncode == 2 and "hasn't run" in cli.stderr, cli.stderr
+        assert p.read_bytes() == before, "a refused run leaves the pending plan alone"
+        _plan(Path(td), created=datetime.now(timezone.utc) - timedelta(seconds=relay.MAX_AGE_S + 60))
+        act.refuse_pending_plan(p)
+        p.write_text("not json")
+        act.refuse_pending_plan(p)
+        p.unlink()
+        act.refuse_pending_plan(p)
+
+
+def test_the_relay_cannot_replace_a_pending_plan():
+    _raises(lambda: relay.parse("pr-review relay: plan\n/pr-review --act --stamp 1 --replace-plan"), "--replace-plan")
+
+
 def test_the_cli_prints_json_or_refuses():
     ok = subprocess.run([sys.executable, str(HERE / "relay.py"), "parse"], input="pr-review relay: refresh",
                         capture_output=True, text=True)

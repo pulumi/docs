@@ -1,4 +1,6 @@
-permissions: write-all # Equivalent to default permissions + id-token: write
+permissions:
+  contents: read
+  id-token: write # ESC fetches secrets over OIDC
 name: "Scheduled jobs: Lighthouse CI"
 on:
   schedule:
@@ -12,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Run Lighthouse
-        uses: treosh/lighthouse-ci-action@v12
+        uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # 12.6.2
         with:
           urls: |
             https://www.pulumi.com/
@@ -31,9 +33,9 @@ jobs:
     steps:
       - name: Fetch secrets from ESC
         id: esc-secrets
-        uses: pulumi/esc-action@v3
+        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
       - name: Slack Notification
-        uses: docker://sholung/action-slack-notify:v2.3.0
+        uses: docker://sholung/action-slack-notify@sha256:9a2504d760da48e43e20b584245f362d19ae41158373e1e26e96e244ba99ee3b # v2.3.0
         env:
           SLACK_CHANNEL: docs-ops
           SLACK_COLOR: "#F54242"

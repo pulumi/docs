@@ -87,16 +87,20 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      pull-requests: read
     outputs:
       fire: ${{ steps.command-gate.outputs.fire }}
       reason: ${{ steps.command-gate.outputs.reason }}
       # accept | approve | none: a command the worker answers by code gets a
       # sparse checkout and no tool install (see "Checkout repository").
       quick: ${{ steps.shape.outputs.quick }}
+      has_write_access: ${{ steps.check-access.outputs.has_write_access }}
+      author: ${{ steps.check-access.outputs.author }}
+      same_repo: ${{ steps.fork.outputs.allowed }}
     steps:
       - name: Checkout command gate (default branch, sparse)
         if: github.event_name != 'workflow_dispatch'
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 1
@@ -136,9 +140,117 @@ jobs:
             echo "quick=none" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Check repository write access
+        id: check-access
+        if: steps.command-gate.outputs.fire == 'true'
+        run: |
+          # A dispatch needs no lookup: GitHub only lets people with write
+          # access dispatch a workflow, and the auto-refresh job in
+          # claude-code-review.yml dispatches only for PRs from a branch in
+          # this repo. AUTHOR is who the review credits for the run.
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            if [ "${{ github.event.inputs.auto }}" = "true" ]; then
+              AUTHOR="auto-refresh"
+            else
+              AUTHOR="${{ github.actor }}"
+            fi
+            echo "has_write_access=true" >> $GITHUB_OUTPUT
+            echo "author=$AUTHOR" >> $GITHUB_OUTPUT
+            echo "✓ workflow_dispatch by $AUTHOR — write access implied by dispatch permissions"
+            exit 0
+          fi
+
+          # Ask about the repo this run belongs to rather than a hardcoded
+          # pulumi/docs. GITHUB_TOKEN can only see this repo, so a hardcoded
+          # name would deny everyone when the workflow runs from a copy of the
+          # repo (a test fork or a transferred repo).
+          REPO_FULL="${{ github.repository }}"
+
+          # The person who typed the command (for `issues`, who opened the issue).
+          if [ "${{ github.event_name }}" = "issue_comment" ]; then
+            AUTHOR="${{ github.event.comment.user.login }}"
+          elif [ "${{ github.event_name }}" = "pull_request_review_comment" ]; then
+            AUTHOR="${{ github.event.comment.user.login }}"
+          elif [ "${{ github.event_name }}" = "pull_request_review" ]; then
+            AUTHOR="${{ github.event.review.user.login }}"
+          elif [ "${{ github.event_name }}" = "issues" ]; then
+            AUTHOR="${{ github.event.issue.user.login }}"
+          else
+            AUTHOR="unknown"
+          fi
+
+          # Bots trusted to run /update-review. Passing this check lets the
+          # worker job open the repo's secrets and push commits to the PR
+          # branch as pulumi-bot. GitHub reports a bot as having no access to
+          # the repo, so trusted bots are listed by name:
+          #   - github-copilot: GitHub's Copilot coding agent, which opens PRs here.
+          #   - eon-pulumi-agent, eon-pulumi: Pulumi's Eon agent (old and new
+          #     app names), which opens PRs here.
+          #   - workprentice: Joe Duffy's docs automation agent, which opens
+          #     PRs and asks for a refresh after it fixes review findings.
+          # Each bot appears twice because a comment names it `name[bot]` and
+          # `gh pr view` names it `app/name`. test_workflow_sanity.py fails if
+          # this list differs from the one in claude-new.yml,
+          # claude-code-review.yml or claude-triage.yml.
+          if [[ "$AUTHOR" == "github-copilot[bot]" || "$AUTHOR" == "app/github-copilot" \
+             || "$AUTHOR" == "eon-pulumi-agent[bot]" || "$AUTHOR" == "app/eon-pulumi-agent" \
+             || "$AUTHOR" == "eon-pulumi[bot]" || "$AUTHOR" == "app/eon-pulumi" \
+             || "$AUTHOR" == "workprentice[bot]" || "$AUTHOR" == "app/workprentice" ]]; then
+            echo "has_write_access=true" >> $GITHUB_OUTPUT
+            echo "author=$AUTHOR" >> $GITHUB_OUTPUT
+            echo "✓ Bot $AUTHOR is whitelisted for review refreshes"
+            exit 0
+          fi
+
+          # Everyone else needs write or admin access to the repo.
+          PERMISSION=$(curl -s \
+            -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$REPO_FULL/collaborators/$AUTHOR/permission" \
+            | jq -r '.permission // "none"')
+
+          if [[ "$PERMISSION" == "admin" || "$PERMISSION" == "write" ]]; then
+            echo "has_write_access=true" >> $GITHUB_OUTPUT
+            echo "author=$AUTHOR" >> $GITHUB_OUTPUT
+            echo "✓ User $AUTHOR has $PERMISSION access to $REPO_FULL"
+          else
+            echo "has_write_access=false" >> $GITHUB_OUTPUT
+            echo "author=$AUTHOR" >> $GITHUB_OUTPUT
+            echo "::notice::/update-review ignored: $AUTHOR has $PERMISSION access to $REPO_FULL, and the review refresh needs write access."
+          fi
+
+      # Prevent PRs from forks from reaching the worker job, so that code
+      # from outside this repo never runs alongside its secrets. The worker
+      # runs the PR's code, so this holds even when a maintainer is the one
+      # asking.
+      - name: Refuse fork heads
+        id: fork
+        if: steps.check-access.outputs.has_write_access == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.inputs.pr_number || github.event.pull_request.number || (github.event.issue.pull_request && github.event.issue.number) || '' }}
+        run: |
+          if [ -z "$PR" ]; then
+            echo "allowed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          CROSS=$(gh pr view "$PR" --repo "${{ github.repository }}" --json isCrossRepository --jq .isCrossRepository)
+          if [ "$CROSS" = "false" ]; then
+            echo "allowed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "allowed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::/update-review ignored: PR #$PR comes from a fork. The review refresh runs only on PRs from a branch in this repo."
+          fi
+
   claude-update:
     needs: gate
-    if: needs.gate.outputs.fire == 'true'
+    # This job opens the repo's secrets and runs the PR's code, so it runs
+    # only when the gate found that the person asking has write access to the
+    # repo and that the PR comes from a branch in this repo, not a fork.
+    if: |
+      needs.gate.outputs.fire == 'true' &&
+      needs.gate.outputs.has_write_access == 'true' &&
+      needs.gate.outputs.same_repo == 'true'
     # One update per PR at a time; a newer trigger (another push through the
     # auto-refresh gate, or a fresh /update-review comment) cancels the
     # in-flight run — the newest head wins. Also the once-per-push dedup for
@@ -222,13 +334,13 @@ jobs:
       - name: Fetch secrets from ESC
         id: esc-secrets
         if: steps.head.outputs.superseded != 'true'
-        uses: pulumi/esc-action@v3
+        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
 
       - name: Checkout repository
         if: |
           steps.head.outputs.superseded != 'true' &&
           needs.gate.outputs.quick != 'accept' && needs.gate.outputs.quick != 'approve'
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
           ref: ${{ steps.head.outputs.sha }}
@@ -243,7 +355,7 @@ jobs:
         if: |
           steps.head.outputs.superseded != 'true' &&
           (needs.gate.outputs.quick == 'accept' || needs.gate.outputs.quick == 'approve')
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
           ref: ${{ steps.head.outputs.sha }}
@@ -259,92 +371,21 @@ jobs:
         if: |
           steps.head.outputs.superseded != 'true' &&
           needs.gate.outputs.quick != 'accept' && needs.gate.outputs.quick != 'approve'
-        uses: jdx/mise-action@v4
+        uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
         with:
           cache: true
 
-      - name: Check repository write access
+      # The access check itself is in the gate job. This step copies its
+      # result so later steps can keep reading steps.check-access.outputs.
+      - name: Copy the gate's access result
         id: check-access
         if: steps.head.outputs.superseded != 'true'
+        env:
+          HAS_WRITE_ACCESS: ${{ needs.gate.outputs.has_write_access }}
+          AUTHOR: ${{ needs.gate.outputs.author }}
         run: |
-          # workflow_dispatch runs skip the collaborator-permission lookup:
-          # triggering a dispatch already requires write access (humans via
-          # the Actions UI) or comes from the auto-refresh gate in
-          # claude-code-review.yml, which only fires for same-repo branches
-          # (pushable only with write access). There is no mention author;
-          # auto-gated runs attribute to "auto-refresh", manual dispatches
-          # to the dispatching actor.
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            if [ "${{ github.event.inputs.auto }}" = "true" ]; then
-              AUTHOR="auto-refresh"
-            else
-              AUTHOR="${{ github.actor }}"
-            fi
-            echo "has_write_access=true" >> $GITHUB_OUTPUT
-            echo "author=$AUTHOR" >> $GITHUB_OUTPUT
-            echo "✓ workflow_dispatch by $AUTHOR — write access implied by dispatch permissions"
-            exit 0
-          fi
-
-          # Use the actual repository the workflow is running in, not a hardcoded
-          # upstream name. The GITHUB_TOKEN is only scoped to this repo, so a
-          # hardcoded owner/repo would always return "none" in fork-based testing
-          # and in repo transfers.
-          REPO_FULL="${{ github.repository }}"
-
-          # Determine the author based on event type
-          if [ "${{ github.event_name }}" = "issue_comment" ]; then
-            AUTHOR="${{ github.event.comment.user.login }}"
-          elif [ "${{ github.event_name }}" = "pull_request_review_comment" ]; then
-            AUTHOR="${{ github.event.comment.user.login }}"
-          elif [ "${{ github.event_name }}" = "pull_request_review" ]; then
-            AUTHOR="${{ github.event.review.user.login }}"
-          elif [ "${{ github.event_name }}" = "issues" ]; then
-            AUTHOR="${{ github.event.issue.user.login }}"
-          else
-            AUTHOR="unknown"
-          fi
-
-          # GitHub App bots are not collaborators, so the permission API
-          # below returns "none" for them. Trusted bots that drive review
-          # refreshes on this repo are whitelisted by name instead.
-          # `workprentice` is Joe Duffy's docs-automation identity (the Docs
-          # Groundskeeper agent) and is trusted like an internal author: it
-          # opens PRs, addresses the pinned-review findings, and then comments
-          # `/update-review` to re-verify them — which is exactly what
-          # this workflow does. Without this, that comment hits the
-          # collaborator lookup, resolves to "none", and the refresh silently
-          # no-ops. The author string differs by source: this workflow reads
-          # the comment/review/issue `user.login` (`workprentice[bot]`) while
-          # claude-code-review.yml reads `gh pr view` (`app/workprentice`), so
-          # both forms are listed. Keep this list in sync with the matching
-          # checks in claude-code-review.yml and claude-triage.yml.
-          if [[ "$AUTHOR" == "github-copilot[bot]" || "$AUTHOR" == "app/github-copilot" \
-             || "$AUTHOR" == "eon-pulumi-agent[bot]" || "$AUTHOR" == "app/eon-pulumi-agent" \
-             || "$AUTHOR" == "workprentice[bot]" || "$AUTHOR" == "app/workprentice" ]]; then
-            echo "has_write_access=true" >> $GITHUB_OUTPUT
-            echo "author=$AUTHOR" >> $GITHUB_OUTPUT
-            echo "✓ Bot $AUTHOR is whitelisted for review refreshes"
-            exit 0
-          fi
-
-          # Get user's permission level (admin, write, read, or none)
-          PERMISSION=$(curl -s \
-            -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
-            -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/$REPO_FULL/collaborators/$AUTHOR/permission" \
-            | jq -r '.permission // "none"')
-
-          # Allow admin or write access
-          if [[ "$PERMISSION" == "admin" || "$PERMISSION" == "write" ]]; then
-            echo "has_write_access=true" >> $GITHUB_OUTPUT
-            echo "author=$AUTHOR" >> $GITHUB_OUTPUT
-            echo "✓ User $AUTHOR has $PERMISSION access to $REPO_FULL"
-          else
-            echo "has_write_access=false" >> $GITHUB_OUTPUT
-            echo "author=$AUTHOR" >> $GITHUB_OUTPUT
-            echo "✗ User $AUTHOR has $PERMISSION access to $REPO_FULL (insufficient permissions)"
-          fi
+          echo "has_write_access=$HAS_WRITE_ACCESS" >> "$GITHUB_OUTPUT"
+          echo "author=$AUTHOR" >> "$GITHUB_OUTPUT"
 
       - name: Resolve PR context
         id: pr-context
@@ -443,7 +484,7 @@ jobs:
         if: |
           steps.check-access.outputs.has_write_access == 'true' &&
           steps.pr-context.outputs.is_pr == 'true'
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 1
@@ -523,7 +564,7 @@ jobs:
 
       - name: Install mise-managed tools (quick fell back to the model)
         if: steps.full-checkout.outcome == 'success'
-        uses: jdx/mise-action@v4
+        uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
         with:
           cache: true
 
@@ -741,7 +782,7 @@ jobs:
           steps.pr-context.outputs.retry_initial != 'true' &&
           steps.quick.outputs.mode != 'reply' && steps.quick.outputs.mode != 'accept'
         id: claude
-        uses: anthropics/claude-code-action@v1
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           # Use bot token so pushes trigger downstream workflows (e.g., social review)
@@ -756,8 +797,8 @@ jobs:
           # workprentice is also listed so that its own `/update-review`
           # comments (issue_comment events whose actor is the
           # bot) reach the action. Without it, those comments clear this
-          # workflow's own check-access whitelist (the workprentice[bot]
-          # branch above) and then get bounced by claude-code-action's
+          # workflow's trusted-bot list (the gate job's check-access step)
+          # and then get bounced by claude-code-action's
           # independent bot guard. The trust decision is already made for the
           # sibling review workflows — see the matching allowed_bots in
           # claude-code-review.yml and claude-social-review.yml. Both the bare
@@ -866,7 +907,7 @@ jobs:
           steps.pr-context.outputs.surface == 'v3' &&
           steps.quick.outputs.mode != 'reply' && steps.quick.outputs.mode != 'accept'
         id: claude-v3
-        uses: anthropics/claude-code-action@v1
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           github_token: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
@@ -890,7 +931,7 @@ jobs:
             - `promote` (id, to: author-answer|outstanding, reason) — upward only.
             - `add` (bucket: `outstanding` | `author-answer` | `reviewer-check`, file, lines, text) — a NEW problem in the pushed lines only.
             - `retext` (id, text[, detail: {why, fix[, keep]}]) — sharpen a finding that stays open on its own merits; the cell stays ONE line (claim quote + verdict), any new action goes in `detail.fix`.
-            Findings you have nothing to say about get no entry — they carry forward unchanged. Include `history_summary` (one line, ≤120 chars). Read the author card's italic one-sentence summary under the header: if it names open items, counts, or anything "only you can confirm" that your actions change, include `summary` — a replacement sentence (≤300 chars) that describes the PR and what the review checked, with no open-item counts; omit `summary` when the existing sentence stays true. The file's exact envelope — these four top-level keys plus `summary` when you send one (omit the key otherwise; never write it empty), the list under `findings`, nothing else is accepted:
+            Findings you have nothing to say about get no entry — they carry forward unchanged. Include `history_summary` (one line, ≤120 chars). Read the author card's italic one-sentence summary under the header: if it names open items, counts, or anything "only you can confirm" that your actions change, include `summary` — a replacement sentence (≤300 chars) that describes the PR and what the review checked, with no open-item counts; omit `summary` when the existing sentence stays true. Then compare the brief's "What this PR changes" bullets with the PR's current diff: if a bullet describes something the PR no longer does, or the PR now makes a change that no bullet covers, include `changes` — the full replacement list, one line per change (≤240 chars each), with every bullet that is still true copied unchanged, including a ` _(not in the PR description)_` marker that still applies; omit `changes` when the bullets still describe the diff. The file's exact envelope — these four top-level keys plus `summary` and `changes` when you send them (omit a key you don't send; never write one empty), the list under `findings`, nothing else is accepted:
             {"schema": 1, "case": "fix-response|dispute|re-verify|mixed", "history_summary": "<one line>", "findings": [{"id": "F1", "action": "resolve", "annotation": "fixed in <sha7>"}, {"id": "F2", "action": "concede", "reason": "…"}]}
             Write the file and stop. Dispute adjudication defaults: domain-knowledge dispute from a write-access author → concede; verifiable claim → verify before holding, and hold only with evidence. An item the mention ANSWERS (a ❓'s source named, a 🚨 disputed) must end as `concede` or `hold` — never `retext` with the reply folded in; the author card promised the author their answer unblocks them.
           claude_args: |
@@ -916,7 +957,7 @@ jobs:
         id: aws-creds
         if: steps.adjudicated.outputs.ready == 'true'
         continue-on-error: true
-        uses: aws-actions/configure-aws-credentials@v6
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: arn:aws:iam::388588623842:role/ContinuousDelivery
           role-session-name: claude-update-v3
@@ -924,7 +965,7 @@ jobs:
       - name: Install Pulumi CLI
         if: steps.adjudicated.outputs.ready == 'true'
         continue-on-error: true
-        uses: pulumi/actions@v7
+        uses: pulumi/actions@0ce33695f880624d4f27bd6db25e680c7df4d551 # v7.2.0
       - name: Resolve evidence buckets
         id: buckets
         if: steps.adjudicated.outputs.ready == 'true'
@@ -1103,7 +1144,7 @@ jobs:
       - name: Upload evidence artifact (v3)
         if: steps.adjudicated.outputs.ready == 'true' && always()
         continue-on-error: true
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: review-evidence-pr${{ steps.pr-context.outputs.pr_number }}-run${{ github.run_id }}
           path: |
@@ -1490,7 +1531,7 @@ jobs:
       - name: Checkout usage recorder (default branch)
         if: always() && steps.head.outputs.superseded != 'true'
         continue-on-error: true
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.repository.default_branch }}
           path: .review-telemetry-tools
@@ -1531,7 +1572,7 @@ jobs:
       - name: Upload usage rows
         if: always() && steps.head.outputs.superseded != 'true'
         continue-on-error: true
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: docs-agent-usage-${{ github.job }}-attempt${{ github.run_attempt }}
           path: .docs-agent-usage/

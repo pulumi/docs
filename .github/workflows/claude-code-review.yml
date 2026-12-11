@@ -113,7 +113,7 @@ jobs:
       # it can't make, falls through to the stale transition below. Scripts
       # from the BASE ref, never the PR head.
       - name: Checkout review scripts (base ref)
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.base.ref }}
           fetch-depth: 1
@@ -216,7 +216,7 @@ jobs:
       # decision to spend model budget must not be steerable by the PR
       # under review. Sparse checkout: this job only needs the scripts.
       - name: Checkout gate scripts (base ref)
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.base.ref }}
           fetch-depth: 1
@@ -397,6 +397,46 @@ jobs:
           echo "noop=$NOOP" >> "$GITHUB_OUTPUT"
           echo "autofire-gate: PR #$PR noop=$NOOP"
 
+  # The review job checks out the PR head and runs its scripts with an OIDC
+  # token in reach, so a fork's head must never get there. A workflow_run
+  # only names same-repo PRs, but a dispatch takes any PR number, so look
+  # it up. /new-review and /update-review refuse forks before dispatching;
+  # this catches every other dispatcher.
+  head-gate:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      same_repo: ${{ steps.fork.outputs.same_repo }}
+    steps:
+      - name: Refuse fork heads
+        id: fork
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.inputs.pr_number }}
+          REPO: ${{ github.repository }}
+        run: |
+          case "$PR" in
+            ''|*[!0-9]*) echo "::error::pr_number is not numeric"; exit 1 ;;
+          esac
+          CROSS=unknown
+          for delay in 0 5 15 30; do
+            sleep "$delay"
+            CROSS=$(gh pr view "$PR" --repo "$REPO" --json isCrossRepository --jq .isCrossRepository) && break
+            CROSS=unknown
+          done
+          if [ "$CROSS" = "false" ]; then
+            echo "same_repo=true" >> "$GITHUB_OUTPUT"
+          elif [ "$CROSS" = "true" ]; then
+            echo "same_repo=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Review skipped: PR #$PR comes from a fork. Reviews run only on PRs from a branch in this repo."
+          else
+            echo "same_repo=false" >> "$GITHUB_OUTPUT"
+            echo "::error::Review skipped: couldn't tell whether PR #$PR comes from a fork."
+            exit 1
+          fi
+
   claude-review:
     # Fire only for workflow_run events from Claude Triage that were
     # themselves triggered by a pull_request AND completed successfully.
@@ -412,13 +452,15 @@ jobs:
       (github.event_name == 'workflow_run' &&
        github.event.workflow_run.event == 'pull_request' &&
        github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
        github.event.workflow_run.pull_requests != null &&
        github.event.workflow_run.pull_requests[0] != null) ||
-      github.event_name == 'workflow_dispatch')
-    # autofire-gate is skipped on workflow_dispatch. A status function
-    # (!cancelled) keeps that skip from skipping this job; the event checks
-    # above still decide.
-    needs: autofire-gate
+      (github.event_name == 'workflow_dispatch' &&
+       needs.head-gate.outputs.same_repo == 'true'))
+    # autofire-gate is skipped on workflow_dispatch, and head-gate on
+    # workflow_run. A status function (!cancelled) keeps either skip from
+    # skipping this job; the event checks above still decide.
+    needs: [autofire-gate, head-gate]
 
     # A run autofire-gate proved will skip gets a group of its own, so it
     # can't cancel the review in flight (see autofire-gate).
@@ -488,7 +530,7 @@ jobs:
       # Without this, Vale below ran against base prose and produced
       # empty findings.
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.event.inputs.head_sha }}
           fetch-depth: 1
@@ -497,7 +539,7 @@ jobs:
       # step below has the pinned vale binary on PATH. Cache speeds up
       # subsequent runs.
       - name: Install mise-managed tools
-        uses: jdx/mise-action@v4
+        uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
         with:
           cache: true
 
@@ -792,6 +834,7 @@ jobs:
           # claude-triage.yml and claude-update.yml.
           if [[ "$AUTHOR" == "github-copilot[bot]" || "$AUTHOR" == "app/github-copilot" \
              || "$AUTHOR" == "eon-pulumi-agent[bot]" || "$AUTHOR" == "app/eon-pulumi-agent" \
+             || "$AUTHOR" == "eon-pulumi[bot]" || "$AUTHOR" == "app/eon-pulumi" \
              || "$AUTHOR" == "app/workprentice" || "$AUTHOR" == "workprentice[bot]" ]]; then
             echo "has_write_access=true" >> $GITHUB_OUTPUT
             echo "✓ Bot $AUTHOR is whitelisted for Claude reviews"
@@ -1121,7 +1164,7 @@ jobs:
           steps.pr-context.outputs.head_repo == github.repository
         id: impl-read
         continue-on-error: true
-        uses: pulumi/esc-action@v3
+        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
         with:
           keys: PULUMI_SERVICE_READ_TOKEN
         env:
@@ -1162,7 +1205,7 @@ jobs:
         if: always() && steps.pr-context.outputs.pr_number != '' && steps.pr-context.outputs.skip_reason == ''
         # Observability only — an upload hiccup must not fail the review.
         continue-on-error: true
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: review-claims-pr${{ steps.pr-context.outputs.pr_number }}-run${{ github.run_id }}
           path: |
@@ -1371,6 +1414,8 @@ jobs:
           # explicitly against '1' everywhere — vars.UNSET != '0' is TRUE,
           # so a negated compare on an unset variable silently flips a gate.
           REVIEW_V3: ${{ steps.pr-context.outputs.v3 == 'true' && '1' || '' }}
+          HEAD_REPO: ${{ steps.pr-context.outputs.head_repo }}
+          HEAD_BRANCH: ${{ steps.pr-context.outputs.head_branch }}
         run: |
           # v3 surface: the composer emits the author card, the reviewer
           # brief, and the machine-owned evidence base instead of the v2
@@ -1434,8 +1479,8 @@ jobs:
               --hugo-build .hugo-build.json \
               --fetched-urls .fetched-urls.json \
               --readthrough .readthrough-findings.json \
-              --head-repo "${{ steps.pr-context.outputs.head_repo }}" \
-              --head-branch "${{ steps.pr-context.outputs.head_branch }}" \
+              --head-repo "$HEAD_REPO" \
+              --head-branch "$HEAD_BRANCH" \
               --routed-team "${{ steps.routing.outputs.team_display }}" \
             || {
               printf '%s\n' \
@@ -1494,7 +1539,7 @@ jobs:
         # re-failed. Keep in sync with STEP_BUDGET_S in the
         # classify-outcome step.
         timeout-minutes: 18
-        uses: anthropics/claude-code-action@v1
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Expose ANTHROPIC_API_KEY in the step env so Bash sub-shells (e.g.
@@ -1960,7 +2005,7 @@ jobs:
 
       - name: Upload v3 handoff artifact
         if: steps.v3-build.outputs.ready == 'true'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: review-v3-handoff-pr${{ steps.pr-context.outputs.pr_number }}
           path: |
@@ -2009,7 +2054,7 @@ jobs:
       # ignore keeps the step harmless when the action died before writing.
       - name: Upload Claude execution log
         if: always() && steps.review-start.outputs.epoch != ''
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: claude-execution-pr${{ steps.pr-context.outputs.pr_number }}-run${{ github.run_id }}
           path: ${{ runner.temp }}/claude-execution-output.json
@@ -2027,7 +2072,7 @@ jobs:
       - name: Checkout usage recorder (default branch)
         if: always() && steps.pr-context.outputs.pr_number != ''
         continue-on-error: true
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.repository.default_branch }}
           path: .review-telemetry-tools
@@ -2066,7 +2111,7 @@ jobs:
       - name: Upload usage rows
         if: always() && steps.pr-context.outputs.pr_number != ''
         continue-on-error: true
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: docs-agent-usage-${{ github.job }}-attempt${{ github.run_attempt }}
           path: .docs-agent-usage/
@@ -2082,7 +2127,7 @@ jobs:
       # reproducing the run.
       - name: Upload post-edit chain debug artifacts
         if: always() && steps.review-start.outputs.epoch != ''
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: post-edit-debug-pr${{ steps.pr-context.outputs.pr_number }}-run${{ github.run_id }}
           path: |
@@ -2471,7 +2516,7 @@ jobs:
       # bucket outputs). A new step that reaches outside them needs its path
       # added here.
       - name: Checkout review scripts (default branch)
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 1
@@ -2482,7 +2527,7 @@ jobs:
             infrastructure
 
       - name: Download v3 handoff artifact
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: review-v3-handoff-pr${{ needs.claude-review.outputs.pr_number }}
 
@@ -2602,19 +2647,19 @@ jobs:
         if: steps.current.outputs.superseded == 'false'
         id: esc-secrets
         continue-on-error: true
-        uses: pulumi/esc-action@v3
+        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
 
       - name: Configure AWS Credentials
         if: steps.current.outputs.superseded == 'false'
         continue-on-error: true
-        uses: aws-actions/configure-aws-credentials@v6
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: arn:aws:iam::388588623842:role/ContinuousDelivery
           role-session-name: review-v3-publish
           aws-region: us-west-2
 
       - if: steps.current.outputs.superseded == 'false'
-        uses: pulumi/actions@v7
+        uses: pulumi/actions@0ce33695f880624d4f27bd6db25e680c7df4d551 # v7.2.0
 
       # Both buckets resolve from stack outputs, retried — a transient flake
       # must not drop the evidence record (the content-review lesson). The
@@ -2666,7 +2711,7 @@ jobs:
 
       - name: Upload evidence record artifact
         if: steps.current.outputs.superseded == 'false'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: review-v3-evidence-pr${{ needs.claude-review.outputs.pr_number }}-run${{ github.run_id }}
           path: .pr-review-evidence/
@@ -2927,7 +2972,7 @@ jobs:
       actions: write # gh workflow run claude-code-review.yml
     steps:
       - name: Checkout guard script (default branch)
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 1

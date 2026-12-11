@@ -54,8 +54,9 @@
 # Menu group headers (`menu:` below) are defined in config/_default/menus.yml.
 #
 # `feature:` is the data/pulumi_editions.yaml feature id that decides which edition
-# the generated pages' Pulumi Cloud callout names. Pulumi Best Practices is the only
-# section here on Essentials and above; the compliance frameworks are Enterprise.
+# the generated pages' Pulumi Cloud callout names. Pulumi Best Practices and
+# Post-Quantum Cryptography Readiness are on Essentials and above; the compliance
+# frameworks are Enterprise.
 
 org: pulumi
 
@@ -249,6 +250,54 @@ sections:
         h1: PCI DSS v4.0.1 - Google Cloud
         metaDesc: Complete list of PCI DSS v4.0.1 compliance policies for Google Cloud.
         weight: 3
+
+  - id: post-quantum
+    menu: reference-pre-built-policy-packs-post-quantum
+    feature: pre-built-policy-packs
+    framework: Post-Quantum Cryptography Readiness
+    packs:
+      - pack: post-quantum-aws
+        source: packs/post-quantum/aws
+        slug: aws
+        title: AWS
+        h1: Post-Quantum Cryptography Readiness - AWS
+        metaDesc: Complete list of Post-Quantum Cryptography Readiness policies for AWS.
+        weight: 1
+      - pack: post-quantum-azure
+        source: packs/post-quantum/azurenative
+        slug: azure
+        title: Azure
+        h1: Post-Quantum Cryptography Readiness - Azure
+        metaDesc: Complete list of Post-Quantum Cryptography Readiness policies for Azure.
+        weight: 2
+      - pack: post-quantum-google-cloud
+        source: packs/post-quantum/gcp
+        slug: google-cloud
+        title: Google Cloud
+        h1: Post-Quantum Cryptography Readiness - Google Cloud
+        metaDesc: Complete list of Post-Quantum Cryptography Readiness policies for Google Cloud.
+        weight: 3
+      - pack: post-quantum-kubernetes
+        source: packs/post-quantum/kubernetes
+        slug: kubernetes
+        title: Kubernetes
+        h1: Post-Quantum Cryptography Readiness - Kubernetes
+        metaDesc: Complete list of Post-Quantum Cryptography Readiness policies for Kubernetes.
+        weight: 4
+      - pack: post-quantum-oci
+        source: packs/post-quantum/oci
+        slug: oci
+        title: Oracle Cloud Infrastructure
+        h1: Post-Quantum Cryptography Readiness - Oracle Cloud Infrastructure
+        metaDesc: Complete list of Post-Quantum Cryptography Readiness policies for Oracle Cloud Infrastructure.
+        weight: 5
+      - pack: post-quantum-cloudflare
+        source: packs/post-quantum/cloudflare
+        slug: cloudflare
+        title: Cloudflare
+        h1: Post-Quantum Cryptography Readiness - Cloudflare
+        metaDesc: Complete list of Post-Quantum Cryptography Readiness policies for Cloudflare.
+        weight: 6
 
   - id: pulumi-best-practices
     menu: reference-pre-built-policy-packs-pulumi-best-practices

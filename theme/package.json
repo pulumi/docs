@@ -8,11 +8,11 @@
         "@algolia/autocomplete-js": "^1.19.13",
         "@algolia/autocomplete-plugin-tags": "^1.19.13",
         "@algolia/autocomplete-theme-classic": "^1.19.13",
-        "@algolia/client-search": "^5.65.0",
+        "@algolia/client-search": "^5.65.1",
         "@growthbook/growthbook": "^1.8.0",
         "@pulumi/design-tokens": "github:pulumi/pulumi-design-system#v0.6.1",
         "@types/marked": "^4.0.8",
-        "algoliasearch": "^5.65.0",
+        "algoliasearch": "^5.65.1",
         "clipboard-polyfill": "^3.0.3",
         "gsap": "^3.15.1",
         "marked": "^4.3.0",
@@ -32,7 +32,7 @@
         "prettier": "2.8.8",
         "sass": "^1.108.2",
         "sass-loader": "^16.0.8",
-        "shiki": "^4.6.0",
+        "shiki": "^4.6.1",
         "tailwindcss": "^4",
         "terser-webpack-plugin": "^5.6.1",
         "ts-loader": "^9.6.2",
@@ -47,7 +47,6 @@
         "start": "yarn run concurrently 'yarn --cwd stencil run start' 'yarn run webpack --watch' --raw --kill-others",
         "lint": "prettier --check .",
         "lint-fix": "prettier --write .",
-        "test-ts": "tsc -p tsconfig.test.json && node ../scripts/check-test-suites-compiled.js src/ts bin-test theme/tsconfig.test.json --recursive && node --test \"bin-test/**/*.test.js\"",
-        "test-support-form": "yarn test-ts"
+        "test-ts": "tsc -p tsconfig.test.json && node ../scripts/check-test-suites-compiled.js src/ts bin-test theme/tsconfig.test.json --recursive && node --test \"bin-test/**/*.test.js\""
     }
 }

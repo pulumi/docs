@@ -13,18 +13,17 @@ aliases:
 - /docs/intro/pulumi-service/billing-managers/
 - /docs/intro/pulumi-cloud/billing-managers/
 - /docs/administration/organizations-teams/billing-managers/
-pulumi_cloud_feature: billing-managers
 ---
 
 The billing manager role gives customers the ability to have someone in their Pulumi organization manage billing operations without granting them any additional permissions to view or modify your stacks, policies, or other organizational settings.
 
 Any organization admin can view, invite, and remove billing managers from their organization.
 
-The Essentials, Pro, and Enterprise editions allow unlimited billing managers. Organizations still on the legacy Team Pro plan are limited to one billing manager at a time.
+Billing managers are available in the Pro and Enterprise editions, with no limit on how many. The Free and Essentials editions, and the legacy Team plans, don't have billing managers.
 
 ## Inviting a billing manager to an organization
 
-Billing manager invitations work much the same way member invitations do, but they are managed on the Billing and Usage page.
+You invite a billing manager the same way you invite a member, with the `Billing Manager` role.
 
 {{% notes type="info" %}}
 Billing managers, like members, must be members of the [organization identity provider](/docs/administration/concepts/identity-providers/) in order to gain access to the Pulumi organization.
@@ -32,18 +31,18 @@ Billing managers, like members, must be members of the [organization identity pr
 
 To invite a new billing manager:
 
-1. Select **Settings**.
-1. Select **Billing & usage**.
-1. To invite a new billing manager using their email address, select **Invite Billing Managers**. After the new billing manager is invited, they will receive an email allowing them to accept the invite.
-1. To invite a new billing manager by sharing a link, select **Copy Billing Manager invite link**. This will copy a link to your clipboard that you can share directly.
+1. Navigate to **Settings** > **Access management** and select the **Members** tab.
+1. Select **Invite members**.
+1. Enter the billing manager's email address and choose the `Billing Manager` role.
+1. Send the invite. The new billing manager receives an email that lets them accept it, and you can also copy the invite link and share it directly.
 
-As with member invitation links, new billing manager invitation links never expire and may only be used one time.
+As with member invitation links, billing manager invitation links may only be used one time.
 
 Billing managers are not included in an organization's member count. For example, if your organization has one admin, two members, and a billing manager, the total member count will be three, not four.
 
 ## Viewing billing managers
 
-Billing managers and pending billing manager invitations can be viewed by going to the organization's Settings page, then selecting Billing & usage from the menu. As with the Members page, this table displays all billing managers belonging to your organization, their email address, and when they accepted the invite. For pending billing manager invitations, the invitation status column will include the date an invitation was sent, and will note if a potential billing manager encountered an error while attempting to accept an invitation.
+Billing managers are listed with the organization's members, on the **Members** tab under **Settings** > **Access management**, with the `Billing Manager` role. Pending invitations are listed in the **Invite members** panel.
 
 Pending invites and billing manager emails and invite status are only viewable by organization admins. Billing managers will be able to see other billing managers, but only their names.
 
@@ -51,10 +50,9 @@ Pending invites and billing manager emails and invite status are only viewable b
 
 Billing managers can be removed by any organization admin at any time. The steps are similar to removing a member:
 
-1. Select **Settings**.
-1. Select **Billing & usage**.
-1. Select the ellipsis button next to the billing manager you wish to remove.
-1. Choose **Remove Billing Manager**. You will be prompted in a dialog to confirm your choice.
+1. Navigate to **Settings** > **Access management** and select the **Members** tab.
+1. Open the actions menu at the end of the billing manager's row.
+1. Choose **Remove** and confirm.
 
 ## Billing manager permissions
 

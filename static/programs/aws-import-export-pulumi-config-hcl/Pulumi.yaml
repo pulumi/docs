@@ -1,0 +1,3 @@
+name: aws-import-export-pulumi-config-hcl
+runtime: hcl
+description: An example that reads configuration values and exports them as stack outputs.

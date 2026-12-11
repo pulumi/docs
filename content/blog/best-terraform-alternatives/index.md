@@ -82,6 +82,10 @@ For platform teams, Pulumi adds built-in guardrails that Terraform typically req
 
 At scale, Pulumi customers report concrete outcomes. BMW's Software Factory manages more than 20,000 cloud resources with Python-based infrastructure code. Wiz manages more than a million cloud resources through Pulumi's Automation API and Kubernetes operator, pushing hundreds of thousands of daily infrastructure updates across hundreds of data centers. Supabase scaled from a single region to 16 regions and roughly 80,000 resources. Atlassian's Bitbucket team reported a 50% reduction in infrastructure maintenance time after adopting Pulumi.
 
+{{< blog/cta-card title="Deploy your first Pulumi project" >}}
+Choose a language, including HCL, and a cloud. The get-started guide takes you from installing the Pulumi CLI to your first deployment.
+{{< /blog/cta-card >}}
+
 ## OpenTofu
 
 [OpenTofu](/topics/infrastructure-as-code/opentofu-vs-terraform/) is an open-source fork of Terraform, governed by the Linux Foundation rather than a single vendor. It emerged directly from HashiCorp's August 2023 license change: a group of Terraform users and vendors forked the last MPL-licensed Terraform release and committed to keeping the fork under a permissive open-source license going forward.
@@ -171,6 +175,8 @@ If your team is already running Kubernetes as its platform layer and wants infra
 If you're deep in Terraform today, comfortable with HCL, and your primary concern is licensing and governance rather than language or workflow, OpenTofu is the lowest-friction path: same syntax, same providers, community governance instead of vendor governance.
 
 If your team is investing in AI coding agents as part of its engineering workflow, wants multi-cloud reach without maintaining separate tools per provider, and values real testing, packaging, and code review practices for infrastructure the same way it does for application code, Pulumi is built specifically for that combination. It's also the most direct path for teams on the now-archived CDKTF who need an actively maintained general-purpose-language platform, and, for teams on Terraform who aren't ready to leave HCL, it's the only option here that lets you keep writing `.tf` files while gaining that platform underneath them.
+
+If Pulumi is your pick, the [get-started guide](/up/) walks you through a first deployment in the language and cloud you choose.
 
 ## Frequently asked questions
 

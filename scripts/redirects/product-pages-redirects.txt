@@ -11,9 +11,6 @@ crossguard/index.html|/product/discovery-governance/
 # The Hugo /product/secrets-management page (and its older /esc alias).
 esc/index.html|/product/secrets-management/
 
-# The Hugo /product/internal-developer-platforms page (and its older /solutions/platforms alias).
-solutions/platforms/index.html|/product/internal-developer-platforms/
-
 # The Hugo /product/neo page, now /product/agents (and its older /copilot and Pulumi Copilot docs aliases).
 neo/index.html|/product/agents/
 gads/neo/index.html|/product/agents/

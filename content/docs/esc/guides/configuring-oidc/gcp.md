@@ -1,6 +1,6 @@
 ---
 title_tag: Configure OpenID Connect for Google Cloud | Pulumi ESC
-meta_desc: This page describes how to configure OIDC token exchange in Google Cloud for use with Pulumi ESC
+meta_desc: Give Pulumi ESC environments short-lived Google Cloud credentials with OIDC, limited to your Pulumi organization and the environments you choose.
 title: Google Cloud
 h1: Configuring OpenID Connect for Google Cloud
 menu:
@@ -14,183 +14,361 @@ aliases:
   - /docs/esc/concepts/providers/login/oidc-setup/gcp/
 ---
 
-This document outlines the steps required to configure Pulumi to use OpenID Connect to authenticate with Google Cloud. OIDC in Google Cloud uses [workload identity federation](https://cloud.google.com/iam/docs/workload-identity-federation) to allow access to resources. Access to the resources is authorized using attribute conditions that validate the contents of the OIDC token issued by Pulumi Cloud.
+The [`gcp-login`](/docs/esc/providers/login/gcp-login/) provider gives a Pulumi ESC environment short-lived Google Cloud credentials through OpenID Connect (OIDC) and [workload identity federation](https://cloud.google.com/iam/docs/workload-identity-federation).
+No service account key is created or stored.
+This guide shows how to set up the trust in Google Cloud, configure the environment, and keep access limited to your Pulumi organization and to the environments you choose.
+
+## How it works
+
+When an environment that uses `fn::open::gcp-login` is opened:
+
+1. Pulumi ESC issues an OIDC token signed by `https://api.pulumi.com/oidc`.
+   Its audience is `gcp:<your-org>`, and its claims name the organization, the environment, and the user who opened it.
+   See [Default token claim](/docs/esc/guides/configuring-oidc/#default-token-claim) for the full list.
+1. Pulumi ESC exchanges the token with Google's Security Token Service.
+   A **workload identity pool provider** checks the issuer, the audience, and an optional attribute condition, then maps the token's claims to a federated identity.
+1. Pulumi ESC uses the federated identity to impersonate a **service account**.
+   Google allows this only if the service account grants `roles/iam.workloadIdentityUser` to that identity.
+1. The environment returns the service account's access token.
+
+Three settings decide who can get credentials:
+
+| Setting | Where | What it controls |
+|:--------|:------|:-----------------|
+| Allowed audience | Provider | Only tokens for `gcp:<your-org>` are accepted. Pulumi Cloud sets the audience from the organization that opens the environment, so another organization can't request it. |
+| Attribute condition | Provider | Which tokens the pool accepts at all. This guide requires the `org` claim to be your organization. |
+| `roles/iam.workloadIdentityUser` binding | Service account | Which environments can act as the service account. This is the main authorization decision. |
 
 ## Prerequisites
 
-* You must create a [Google Cloud project with the required APIs enabled](https://cloud.google.com/iam/docs/workload-identity-federation-with-other-providers#configure)
+* A Google Cloud project to hold the workload identity pool and the service accounts, and `roles/owner` on it.
+  The service accounts can be granted roles on other projects too.
+* The IAM, IAM Service Account Credentials, and Security Token Service APIs (`iam.googleapis.com`, `iamcredentials.googleapis.com`, and `sts.googleapis.com`) enabled in that project.
+* If your Google Cloud organization enforces the `constraints/iam.workloadIdentityPoolProviders` org policy, add `https://api.pulumi.com/oidc` to its allowed issuer URIs.
 
 {{< notes type="warning" >}}
-Please note that this guide provides step-by-step instructions based on the official provider documentation which is subject to change. For the most current and precise information, always refer to the official [Google Cloud documentation](https://cloud.google.com/iam/docs/workload-identity-federation-with-other-providers).
+This guide follows Google Cloud's documentation, which can change.
+For the current details, see Google Cloud's [workload identity federation with other providers](https://cloud.google.com/iam/docs/workload-identity-federation-with-other-providers) and [best practices for workload identity federation](https://cloud.google.com/iam/docs/best-practices-for-using-workload-identity-federation).
 {{< /notes >}}
 
-## Automated setup with the Pulumi CLI
+## Set up with a Pulumi program
 
-{{< experimental-feature />}}
-
-If you would rather not walk through the Google Cloud console by hand, the [`pulumi env setup gcp`](/docs/iac/cli/commands/pulumi_env_setup_gcp/) command (Pulumi CLI v3.261.0 and later) creates the workload identity pool and provider, a service account, and the IAM bindings that let Pulumi Cloud impersonate it, then creates the ESC environment that uses it. It authenticates with Google Application Default Credentials, so run `gcloud auth application-default login` first if you have not already, then log in to Pulumi Cloud with `pulumi login` and run:
+The [Google Cloud OIDC example](/dev/examples/gcp-ts-oidc-provider-pulumi-cloud/) is a Pulumi program that sets up everything in this guide, including the ESC environments: one for Pulumi programs, with `roles/editor` by default, and a read-only one for [Discovery](/docs/discovery-governance/).
+To use it, create a project from the example, which prompts for the Google Cloud project to use, and deploy it:
 
 ```bash
-pulumi env setup gcp --policy roles/editor
+pulumi new https://github.com/pulumi/examples/tree/master/gcp-ts-oidc-provider-pulumi-cloud
+pulumi up
 ```
 
-Pass `--project-id` to target one or more specific GCP projects. Use `--policy roles/viewer` instead of `roles/editor` if the environment is only needed for [Discovery](/docs/discovery-governance/); `roles/editor` is required for [Deployments](/docs/deployments/). Add `--yes` to skip confirmation prompts once you are comfortable with what the command creates.
+The example's README lists its configuration, such as the target projects, the roles, and the credential lifetime.
 
-Reach for the manual steps below instead when you already have a workload identity pool you want to reuse, when your project provisions IAM bindings through its own infrastructure as code, or when you need attribute conditions the command does not yet expose.
+## Set up with the gcloud CLI
 
-## Create a Workload Identity Pool and Provider
+These commands create the same trust as the Pulumi program, for one service account and one environment.
+Replace the placeholders:
 
-1. Navigate to the [Workload Identity Pools page](https://console.cloud.google.com/projectselector2/iam-admin/workload-identity-pools) in the Google Cloud console.
-2. Select your Google Cloud project.
-3. Click the **Create Pool** button.
-4. Provide a name and an optional description. then click **Continue**
-5. In the **Add a provider to pool** dropdown, select **OpenID Connect (OIDC)**.
-6. Provide a name for the provider.
-7. In the **Issuer** field, enter `https://api.pulumi.com/oidc`.
-8. In the **Audiences** section, select the **Allowed audiences** radio button. The value for this field is different between Pulumi Deployments and ESC. For Deployments enter just the name of your Pulumi organization. For ESC enter the name of your Pulumi organization prefixed with `gcp:` (e.g. `gcp:{org}`). Then click **Continue**.
-  {{< notes type="info" >}}
-  For environments in the `default` project the audience will use just the Pulumi organization name. This is to prevent regressions for legacy environments.
-  {{< /notes >}}
-9. In the **Configure provider attributes** section, provide the value of `assertion.sub` in the **OIDC 1** field. Then click **Save**.
+* `<org>`: your Pulumi organization.
+* `<esc-project>/<environment>`: the ESC project and environment that will hold the login, such as `gcp/prod`.
+* `<project-id>` and `<project-number>`: the Google Cloud project that holds the pool and the service account.
+  Find the number with `gcloud projects describe <project-id> --format="value(projectNumber)"`.
 
-## Configure a Service Account
+1. Create the workload identity pool:
 
-Once you have created your workload identity pool and provider, you will be directed to the pool details page. If you already have an appropriate service account created, skip ahead to the steps found in the [Grant access to the service account](#grant-access-to-the-service-account) section. Otherwise, continue through the steps below to create a new one.
+    ```bash
+    gcloud iam workload-identity-pools create pulumi-esc \
+      --project <project-id> --location global
+    ```
 
-### Create a new service account
+1. Create the provider:
 
-1. Navigate to the [Service Accounts](https://console.cloud.google.com/projectselector2/iam-admin/serviceaccounts) page.
-2. Select your Google Cloud project.
-3. Click "Create Service Account".
-4. Enter a value for the **Service account name** field. Then click **Create And Continue**
-    * The **Service account ID** field will auto-populate based on this value.
-5. In the **Grant this service account access to project** section, select the role(s) that provides the relevant access to Pulumi Cloud. Then click **Continue**.
-6. Leave the values in the next section blank and click **Done**.
+    ```bash
+    gcloud iam workload-identity-pools providers create-oidc pulumi-esc \
+      --project <project-id> --location global \
+      --workload-identity-pool pulumi-esc \
+      --issuer-uri https://api.pulumi.com/oidc \
+      --allowed-audiences gcp:<org> \
+      --attribute-mapping "google.subject=assertion.trigger_user + '@' + assertion.current_env,attribute.env=assertion.current_env" \
+      --attribute-condition "assertion.org == '<org>'"
+    ```
 
-### Grant access to the service account
+    The attribute mapping does two things:
 
-1. In your workload identity pool's details page, click the **Grant Access** button.
-2. In the **Select service account** dropdown, select the desired service account to associate with the pool.
-3. Under the **Select principals** section, click the **Only identities matching the filter** radio button.
-4. In the **Attribute name** dropdown, select **Subject**.
-5. In the **Attribute value** field, provide a valid subject claim (see [Subject claim customization](#subject-claim-customization) below for how the subject is composed). Then click **Save**.
+    * `attribute.env` is the environment that defines `fn::open::gcp-login`, even when another environment imports it.
+      The service account binding in step 4 matches on it.
+    * `google.subject` names the user and the environment, so Cloud Audit Logs record both.
+      See [Audit logs](#audit-logs).
 
-Make a note of the project number, project ID, workload identity pool ID, provider ID, and service account email address from the previous steps. These will be necessary to enable OIDC for your service.
+1. Create the service account and grant it roles on each project it manages:
 
-## Configure ESC for OIDC
+    ```bash
+    gcloud iam service-accounts create pulumi-esc --project <project-id>
 
-To configure OIDC for Pulumi ESC, create a new environment in the [Pulumi Cloud console](https://app.pulumi.com/signin). Make sure that you have the correct organization selected in the left-hand navigation menu. Then:
+    gcloud projects add-iam-policy-binding <project-id> \
+      --member serviceAccount:pulumi-esc@<project-id>.iam.gserviceaccount.com \
+      --role roles/editor
+    ```
 
-1. Click the **Environments** link.
-2. Click the **Create environment** button.
-3. Provide a project to create your new environment in and a name for your environment.
-    * This should be the same as the identifier provided in the subject claim of your federated credentials.
-4. Click the **Create environment** button.
-5. You will be presented with a split-pane document and table view. Delete the default placeholder content in the editor and replace it with the following code:
+    For which roles to grant, see [Choosing roles](#choosing-roles).
+
+1. Let the environment impersonate the service account:
+
+    ```bash
+    gcloud iam service-accounts add-iam-policy-binding \
+      pulumi-esc@<project-id>.iam.gserviceaccount.com \
+      --project <project-id> \
+      --role roles/iam.workloadIdentityUser \
+      --member "principalSet://iam.googleapis.com/projects/<project-number>/locations/global/workloadIdentityPools/pulumi-esc/attribute.env/<esc-project>/<environment>"
+    ```
+
+    Run this once for each environment that should use the service account.
+
+1. Create the environment.
+   In the [Pulumi Cloud console](https://app.pulumi.com/), or with [`pulumi env init`](/docs/iac/cli/commands/pulumi_env_init/), create `<esc-project>/<environment>` with this definition:
 
     ```yaml
     values:
       gcp:
         login:
           fn::open::gcp-login:
-            project: <your-project-number>
+            project: <project-number>
             oidc:
-              workloadPoolId: <your-pool-id>
-              providerId: <your-provider-id>
-              serviceAccount: <your-service-account>
+              workloadPoolId: pulumi-esc
+              providerId: pulumi-esc
+              serviceAccount: pulumi-esc@<project-id>.iam.gserviceaccount.com
+      pulumiConfig:
+        gcp:project: <project-id>
       environmentVariables:
-        GOOGLE_PROJECT: <your-project-id>
+        GOOGLE_PROJECT: <project-id>
+        GOOGLE_CLOUD_PROJECT: <project-id>
+        CLOUDSDK_CORE_PROJECT: <project-id>
         GOOGLE_OAUTH_ACCESS_TOKEN: ${gcp.login.accessToken}
         CLOUDSDK_AUTH_ACCESS_TOKEN: ${gcp.login.accessToken}
     ```
 
-6. Replace `<your-project-number>`, `<your-project-id>`, `<your-pool-id>`, `<your-provider-id>`, and `<your-service-account>` with the values from the previous steps.
-    * `gcp-login` takes the numeric project number, but `GOOGLE_PROJECT` takes the project ID (e.g. `my-project-12345`), because some Google Cloud APIs, such as Artifact Registry, reject a project number.
-7. Click **Save**.
+    For what each value does, see [`gcp-login`](/docs/esc/providers/login/gcp-login/).
 
-You can validate that your configuration is working by running the following:
+1. Check that the environment returns credentials:
 
-* The [`pulumi env open`](/docs/iac/cli/commands/pulumi_env_open/) command of the Pulumi CLI: `pulumi env open <your-org>/<your-project>/<your-environment>`. If you don't have the CLI yet, see the [installation guide](/docs/install/).
+    ```bash
+    pulumi env open <org>/<esc-project>/<environment>
+    ```
 
-Make sure to replace `<your-org>`, `<your-project>`, and `<your-environment>` with the values of your Pulumi organization, project, and environment file respectively. You should see output similar to the following:
+    IAM changes can take a few minutes to take effect.
+    Until then, this fails with a [permission denied error](#permission-denied-when-getting-an-access-token).
+
+## Set up with the Pulumi CLI
+
+{{< experimental-feature />}}
+
+The [`pulumi env setup gcp`](/docs/iac/cli/commands/pulumi_env_setup_gcp/) command (Pulumi CLI v3.261.0 and later) creates a workload identity pool and provider, a service account with the role you choose, and an ESC environment that uses it, in each project you select.
+It authenticates with Google Application Default Credentials, so run `gcloud auth application-default login` first, then log in to Pulumi Cloud with `pulumi login` and run:
 
 ```bash
-{
-  "environmentVariables": {
-    "GOOGLE_PROJECT": "my-project-12345",
-    "CLOUDSDK_AUTH_ACCESS_TOKEN": "ya29...."
-  },
-  "gcp": {
-    "login": {
-      "accessToken": "ya29.....",
-      "expiry": "2023-11-09T11:12:41Z",
-      "project": 111111111111,
-      "tokenType": "Bearer"
+pulumi env setup gcp --policy roles/editor
+```
+
+`--policy` accepts any role.
+Use `roles/editor` for an environment that Pulumi programs use, `roles/owner` if those programs manage IAM, and `roles/viewer` for one that only [Discovery](/docs/discovery-governance/) uses; see [Choosing roles](#choosing-roles).
+Pass `--project-id` to choose the Google Cloud projects, and `--yes` to skip the confirmation prompts.
+
+The command binds the service account to the environment's exact subject rather than to `attribute.env`, and sets `subjectAttributes: [currentEnvironment.name]` in the environment so the subject matches.
+It doesn't set an attribute condition or a credential lifetime longer than one hour.
+
+## Use the credentials
+
+To use the credentials in a Pulumi program, add the environment to the stack's configuration file, `Pulumi.<stack>.yaml`.
+The Pulumi Google Cloud provider then uses the environment's project and access token:
+
+```yaml
+environment:
+  - <esc-project>/<environment>
+```
+
+To run a CLI such as `gcloud` or `kubectl` with the credentials, use [`pulumi env run`](/docs/iac/cli/commands/pulumi_env_run/):
+
+```bash
+pulumi env run <org>/<esc-project>/<environment> -- gcloud storage buckets list
+```
+
+## Credential lifetime
+
+The access token lasts one hour by default.
+A Pulumi operation that runs longer fails once the token expires, so set the `oidc.tokenLifetime` input of [`gcp-login`](/docs/esc/providers/login/gcp-login/#inputs) to cover your longest operation, such as `2h`.
+
+Google Cloud allows up to 12 hours, but only for service accounts listed in the `constraints/iam.allowServiceAccountCredentialLifetimeExtension` org policy.
+To allow it on the project that holds the service account, save this policy as `lifetime-policy.yaml`:
+
+```yaml
+name: projects/<project-id>/policies/iam.allowServiceAccountCredentialLifetimeExtension
+spec:
+  rules:
+    - values:
+        allowedValues:
+          - pulumi-esc@<project-id>.iam.gserviceaccount.com
+```
+
+Then apply it:
+
+```bash
+gcloud org-policies set-policy lifetime-policy.yaml
+```
+
+Setting an org policy requires `roles/orgpolicy.policyAdmin`, which Google Cloud grants only at the organization level, and a project that belongs to a Google Cloud organization.
+The policy replaces any existing policy for this constraint on the project.
+
+## Choosing roles
+
+* **For Pulumi programs that don't manage IAM**, use `roles/editor`.
+  It can create and manage most resources, but it has no `setIamPolicy` permissions, so it can't grant roles.
+* **For Pulumi programs that manage IAM**, such as granting a role on a bucket, a service account, or a Cloud Run service, use `roles/owner`.
+  It's the only basic role with the `setIamPolicy` permissions that requires.
+  Because the service account can grant itself any access, control who can open the environment as you would any other owner credential.
+* **For Discovery scans and other read-only tools**, use `roles/viewer`, in an environment of its own with a service account of its own.
+
+You can grant narrower predefined roles instead of `roles/editor` or `roles/owner`, but then every new resource type a program manages can need another role, and its updates fail until someone grants it.
+
+## Security considerations
+
+* **Limit the pool to your organization.**
+  The allowed audience already limits tokens to your organization.
+  The attribute condition `assertion.org == '<org>'` states the same rule in the pool itself, so it still holds if you later add audiences for your other Pulumi organizations.
+* **Bind each service account to specific environments.**
+  Bind `roles/iam.workloadIdentityUser` to `principalSet://…/attribute.env/<esc-project>/<environment>` for each environment.
+  A binding to `principalSet://…/workloadIdentityPools/<pool>/*` lets every token the pool accepts impersonate the service account.
+* **Control who can open those environments.**
+  Anyone who can open an environment can act as its service account, and so can anyone who can open an environment that [imports](/docs/esc/concepts/imports/) it, because `current_env` names the environment that defines the login.
+  Control access with [Pulumi Cloud role-based access control](/docs/administration/concepts/rbac/).
+* **Add bindings without replacing them.**
+  In a Pulumi program, grant roles with `gcp.serviceaccount.IAMMember` and `gcp.projects.IAMMember`, which each add one member.
+  `IAMBinding` owns every member of a role and `IAMPolicy` owns the whole policy, so stacks that use them overwrite each other's bindings.
+* **Use one pool per Pulumi organization.**
+  A provider's allowed audiences are one list, and Google [recommends one provider per pool](https://cloud.google.com/iam/docs/best-practices-for-using-workload-identity-federation).
+  To trust another Pulumi organization, create another pool and provider.
+
+## Audit logs
+
+With the attribute mapping in this guide, Cloud Audit Logs record the federated identity, `<user>@<esc-project>/<environment>`, on every change made with the credentials.
+Admin Activity audit logs are always on, so this needs no configuration.
+The entry's `protoPayload.authenticationInfo` names the service account and, in `serviceAccountDelegationInfo`, the identity behind it:
+
+```json
+"authenticationInfo": {
+  "principalEmail": "pulumi-esc@my-project-12345.iam.gserviceaccount.com",
+  "serviceAccountDelegationInfo": [
+    {
+      "principalSubject": "principal://iam.googleapis.com/projects/123456789012/locations/global/workloadIdentityPools/pulumi-esc/subject/alice@gcp/prod"
     }
-  },
-  "pulumiConfig": {
-    "gcp:accessToken": "ya29...."
-  }
+  ]
 }
 ```
 
-## Troubleshooting
+To list every change made through an environment:
 
-### Invalid audience errors with correct audience configuration
-
-If you encounter an error message about an invalid `audience` value despite having correctly configured the audience in your Workload Identity Pool:
-
-```
-oauth2/google: status code 400: {"error":"invalid_request","error_description":"Invalid value for \"audience\". This value should be the full resource name of the Identity Provider."}
+```bash
+gcloud logging read --project <project-id> \
+  'protoPayload.authenticationInfo.serviceAccountDelegationInfo.principalSubject:"@gcp/prod"'
 ```
 
-The root cause may be an incorrect `region` value in your ESC environment configuration. GCP Workload Identity Pools are global resources, so the `region` field (if specified) must be `global`, not a regional value like `us-central1`.
+Google limits the mapped subject to 127 bytes, so the user login, ESC project, and environment name together must stay under about 125 characters.
 
-Pulumi ESC uses the `region` field to construct the Workload Identity URL internally. When set to a regional value, the URL becomes invalid, resulting in misleading error messages about the audience.
+## Binding to the subject
 
-**Solution**: In your ESC environment configuration, ensure the `region` field is set to `global` or omit it entirely (as `global` is the default):
+Instead of `attribute.env`, you can bind a service account to the token's exact subject.
+`pulumi env setup gcp` sets up pools this way.
+It's no more secure than the `attribute.env` binding: both trust exactly one environment and the environments that import it.
+It has two drawbacks: audit logs show only the environment, not the user who opened it, and it leaves less room for the environment name.
+Use it only to match a pool that's already set up this way.
+To bind to the subject, use a principal like this one:
+
+```text
+principal://iam.googleapis.com/projects/<project-number>/locations/global/workloadIdentityPools/<pool-id>/subject/<subject>
+```
+
+Map `google.subject` to `assertion.sub`, and set `subjectAttributes` in the environment:
 
 ```yaml
 values:
   gcp:
     login:
       fn::open::gcp-login:
-        project: <your-project-number>
+        project: <project-number>
         oidc:
-          workloadPoolId: <your-pool-id>
-          providerId: <your-provider-id>
-          serviceAccount: <your-service-account>
-          region: global  # Explicitly set to global, or omit this line entirely
-```
-
-For more details about the `region` field, see the [gcp-login provider documentation](/docs/esc/providers/login/gcp-login/#inputs).
-
-## Subject claim customization
-
-You can customize the subject claim in the OIDC token to control which Pulumi environments or users are allowed to assume a given role. This allows for more granular access control than the default organization-level permissions. Use the `subjectAttributes` property in your login configuration; see [Custom token claim](/docs/esc/guides/configuring-oidc/#custom-token-claim) for the full list of available attributes and how the subject is composed.
-
-For example, consider the following environment:
-
-```yaml
-values:
-  gcp:
-    login:
-      fn::open::gcp-login:
-        oidc:
-          ...
+          workloadPoolId: <pool-id>
+          providerId: <provider-id>
+          serviceAccount: <service-account-email>
           subjectAttributes:
             - currentEnvironment.name
-            - pulumi.user.login
 ```
 
-The subject will be `pulumi:environments:pulumi.organization.login:contoso:currentEnvironment.name:project/development:pulumi.user.login:userLogin`. Note how the keys and values are appended along with the prefix.
+The subject is then `pulumi:environments:pulumi.organization.login:<org>:currentEnvironment.name:<esc-project>/<environment>`.
+For how attributes form the subject, see [Custom token claim](/docs/esc/guides/configuring-oidc/#custom-token-claim).
 
-### Subject claim examples
+Always set `subjectAttributes` when you bind to the subject.
+The default subject, `pulumi:environments:org:<org>:env:<esc-project>/<environment>`, names the environment that was *opened*, so it changes for every stack or environment that imports this one, and no single binding matches them all.
 
-{{< notes type="warning" >}}
+The fixed subject prefix uses about 70 bytes of Google's 127-byte limit, plus the organization name, which leaves less room for the environment name than the `attribute.env` binding does.
 
-If you are integrating Pulumi ESC with Pulumi IaC, the default subject identifier of the ESC environment will not work at this time. There is a [known issue](https://github.com/pulumi/pulumi/issues/14509) with the subject identifier's value sent to Google Cloud from Pulumi.
+## Troubleshooting
 
-Use 'subjectAttributes' to customize the subject identifier to work with Pulumi IaC. Alternatively, you can use this syntax: `pulumi:environments:org:contoso:env:<yaml>` when configuring the subject claim in your cloud provider account. Make sure to replace `contoso` with the name of your Pulumi organization and use the literal value of `<yaml>` as shown.
+### Credential rejected by the attribute condition
 
-{{< /notes >}}
+```text
+status code 400: {"error":"unauthorized_client","error_description":"The given credential is rejected by the attribute condition."}
+```
+
+The token's claims don't match the provider's attribute condition.
+Check that the organization in the condition matches the organization that owns the environment.
+If the condition checks `assertion.sub`, check that the environment sets the `subjectAttributes` it expects.
+
+### Permission denied when getting an access token
+
+```text
+generating impersonation token: status code 403: {
+  "error": {
+    "message": "Permission 'iam.serviceAccounts.getAccessToken' denied on resource (or it may not exist). ..."
+```
+
+The token exchange worked, but the service account doesn't trust this environment.
+
+* New bindings can take a few minutes to take effect.
+* Check the `roles/iam.workloadIdentityUser` binding on the service account against the environment name, or against the `Subject` that the error message prints if you bind to the subject.
+  Environment names are case-sensitive.
+
+### Token lifetime longer than one hour rejected
+
+```text
+Access tokens for service account <email> can not have lifetimes of more than 1 hour. Use the Org Policy Constraint constraints/iam.allowServiceAccountCredentialLifetimeExtension to allow up to 12 hours.
+```
+
+`tokenLifetime` is longer than one hour, and the org policy doesn't list the service account.
+See [Credential lifetime](#credential-lifetime).
+After you set the policy, it can take a few minutes to take effect.
+
+If `gcloud org-policies set-policy` fails because the Org Policy API requires a quota project, add `--billing-project <project-id>`.
+
+### Subject longer than 127 bytes
+
+```text
+status code 400: {"error":"invalid_request","error_description":"The size of mapped attribute google.subject exceeds the 127 bytes limit. ..."}
+```
+
+The subject that the attribute mapping produces is too long.
+Shorten the ESC project or environment name, or, if you set `subjectAttributes`, remove attributes such as `pulumi.user.login`.
+
+### Pool or provider not found
+
+```text
+status code 400: {"error":"invalid_target","error_description":"The target service indicated by the \"audience\" parameters is invalid. This might either be because the pool or provider is disabled or deleted or because it doesn't exist."}
+```
+
+Check that `project` is the number of the project that holds the pool, and that `workloadPoolId` and `providerId` match the pool and provider.
+
+### Invalid audience
+
+```text
+status code 400: {"error":"invalid_request","error_description":"Invalid value for \"audience\". This value should be the full resource name of the Identity Provider. ..."}
+```
+
+The environment sets `oidc.region` to something other than `global`.
+Workload identity pools are global, so remove `oidc.region` or set it to `global`; see [`gcp-login`](/docs/esc/providers/login/gcp-login/#inputs).

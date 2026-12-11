@@ -27,6 +27,7 @@
         "specification": "Enable and retain audit logs for all security-relevant actions and events.",
         "version": "1.0"
       },
+      "id": "aws-api-gateway-access-logging",
       "message": "",
       "name": "api-gateway-access-logging",
       "remediationSteps": "## Fix: Enable Access Logging for API Gateway Stage\n\nConfigure the `accessLogSettings` property with a CloudWatch Log Group ARN to enable comprehensive audit logging:\n\n```typescript\nconst logGroup = new aws.cloudwatch.LogGroup(\"api-logs\", {\n    retentionInDays: 30,\n});\n\nconst stage = new aws.apigateway.Stage(\"my-stage\", {\n    restApi: api.id,\n    stageName: \"prod\",\n    deployment: deployment.id,\n    accessLogSettings: { // Enable access logging\n        destinationArn: logGroup.arn, // Specify CloudWatch Log Group\n        format: \"$context.requestId\",\n    },\n});\n```",
@@ -68,6 +69,7 @@
         "specification": "Require secure protocols (e.g., TLS) for all data in transit to prevent interception or tampering.",
         "version": "1.0"
       },
+      "id": "aws-api-gateway-ssl-certificate-required",
       "message": "",
       "name": "api-gateway-ssl-certificate-required",
       "remediationSteps": "## Fix: Configure Client Certificate for API Gateway Stage\n\nFirst, create a client certificate:\n\n```typescript\nimport * as aws from \"@pulumi/aws\";\n\n// Create a client certificate for SSL/TLS authentication\nconst clientCert = new aws.apigateway.ClientCertificate(\"api-client-cert\", {\n    description: \"Client certificate for API Gateway SSL authentication\",\n});\n```\n\nThen, associate the certificate with your API Gateway stage:\n\n```typescript\nconst stage = new aws.apigateway.Stage(\"api-stage\", {\n    restApi: restApi.id,\n    deployment: deployment.id,\n    stageName: \"production\",\n    clientCertificateId: clientCert.id, // Add this property to enable SSL certificate validation\n});\n```\n",
@@ -97,6 +99,7 @@
         "specification": "Enable and retain audit logs for all security-relevant actions and events.",
         "version": "1.0"
       },
+      "id": "aws-api-gateway-v2-access-logging",
       "message": "",
       "name": "api-gateway-v2-access-logging",
       "remediationSteps": "## Fix: Enable Access Logging for API Gateway V2 Stage\n\nConfigure the `accessLogSettings` property with a CloudWatch Log Group ARN to enable comprehensive audit logging:\n\n```typescript\nconst logGroup = new aws.cloudwatch.LogGroup(\"api-v2-logs\", {\n    retentionInDays: 30,\n});\n\nconst stage = new aws.apigatewayv2.Stage(\"my-stage\", {\n    apiId: api.id,\n    name: \"prod\",\n    accessLogSettings: { // Enable access logging\n        destinationArn: logGroup.arn, // Specify CloudWatch Log Group\n        format: \"$context.requestId\",\n    },\n});\n```",
@@ -144,6 +147,7 @@
         "specification": "Enable and retain audit logs for all security-relevant actions and events.",
         "version": "1.0"
       },
+      "id": "aws-cloudtrail-enabled",
       "message": "",
       "name": "cloudtrail-enabled",
       "remediationSteps": "## Fix: Enable CloudTrail for audit logging\n\nCreate a CloudTrail trail to capture API activity and management events:\n\n```typescript\nimport * as aws from \"@pulumi/aws\";\n\n// Create an S3 bucket for CloudTrail logs\nconst trailBucket = new aws.s3.Bucket(\"cloudtrail-logs\", {\n    forceDestroy: true, // Only for demo - remove in production\n});\n\n// Create CloudTrail trail\nconst trail = new aws.cloudtrail.Trail(\"main-trail\", {\n    s3BucketName: trailBucket.bucket,\n    isMultiRegionTrail: true, // Enable for all regions\n    includeGlobalServiceEvents: true,\n    enableLogFileValidation: true, // Ensure log integrity\n});\n```\n\nKey configuration:\n- Set `isMultiRegionTrail: true` to capture events across all AWS regions\n- Enable `includeGlobalServiceEvents` to capture IAM and STS events\n- Use `enableLogFileValidation` to ensure log integrity",
@@ -194,6 +198,7 @@
         "specification": "Enable and retain audit logs for all security-relevant actions and events.",
         "version": "1.0"
       },
+      "id": "aws-cloudwatch-log-retention",
       "message": "",
       "name": "cloudwatch-log-retention",
       "remediationSteps": "## Fix: Configure CloudWatch Log Group Retention Period\n\nSet the `retentionInDays` property to at least 365 days to meet audit record retention requirements.\n\n```typescript\nimport * as aws from \"@pulumi/aws\";\n\nconst logGroup = new aws.cloudwatch.LogGroup(\"my-log-group\", {\n    name: \"/aws/lambda/my-function\",\n    retentionInDays: 365, // Set retention to at least 365 days for compliance\n});\n```",
@@ -236,6 +241,7 @@
         "specification": "Prohibit direct public exposure of resources unless explicitly approved and required.",
         "version": "1.0"
       },
+      "id": "aws-dms-no-public-access",
       "message": "",
       "name": "dms-no-public-access",
       "remediationSteps": "## Fix: Disable Public Accessibility\n\n```typescript\nconst replicationInstance = new aws.dms.ReplicationInstance(\"my-replication-instance\", {\n    replicationInstanceClass: \"dms.t3.micro\",\n    publiclyAccessible: false,  // Set to false to prevent public access\n    // ... other config\n});\n```",
@@ -328,6 +334,7 @@
         "specification": "Encrypt all stored data using approved encryption mechanisms to protect against unauthorized access.",
         "version": "1.0"
       },
+      "id": "aws-dynamodb-kms-encryption-enabled",
       "message": "",
       "name": "dynamodb-kms-encryption-enabled",
       "remediationSteps": "## Fix: Enable Customer-Managed KMS Encryption for DynamoDB Table\n\nConfigure the DynamoDB table with a customer-managed KMS key for encryption at rest:\n\n```typescript\nimport * as aws from \"@pulumi/aws\";\n\n// Create or reference a customer-managed KMS key\nconst kmsKey = new aws.kms.Key(\"table-encryption-key\", {\n    description: \"KMS key for DynamoDB table encryption\",\n    deletionWindowInDays: 10,\n});\n\nconst table = new aws.dynamodb.Table(\"my-table\", {\n    // ... other configuration ...\n    serverSideEncryption: {\n        enabled: true,  // Enable encryption\n        kmsKeyArn: kmsKey.arn,  // Use customer-managed KMS key (not AWS-managed)\n    },\n});\n```",
@@ -357,6 +364,7 @@
         "specification": "Define and enforce timeouts, quotas, and capacity limits to prevent resource exhaustion.",
         "version": "1.0"
       },
+      "id": "aws-dynamodb-streams-enabled",
       "message": "",
       "name": "dynamodb-streams-enabled",
       "remediationSteps": "## Fix: Enable DynamoDB Streams\n\nSet the `streamEnabled` property to true on your DynamoDB table:\n\n```typescript\nconst table = new aws.dynamodb.Table(\"my-table\", {\n    name: \"my-table\",\n    attributes: [\n        { name: \"id\", type: \"S\" },\n    ],\n    hashKey: \"id\",\n    streamEnabled: true, // Enable DynamoDB Streams\n    billingMode: \"PAY_PER_REQUEST\",\n});\n```",
@@ -415,6 +423,7 @@
         "specification": "Prohibit direct public exposure of resources unless explicitly approved and required.",
         "version": "1.0"
       },
+      "id": "aws-ec2-instance-disallow-public-ip",
       "message": "",
       "name": "ec2-instance-disallow-public-ip",
       "remediationSteps": "## Fix: Disable Public IP Address Assignment\n\nSet `associatePublicIpAddress` to `false` to prevent the instance from receiving a public IP address:\n\n```typescript\nconst instance = new ec2.Instance(\"my-instance\", {\n    instanceType: \"t3.micro\",\n    ami: \"ami-12345678\",\n    associatePublicIpAddress: false, // Disable public IP assignment\n    subnetId: privateSubnet.id,\n});\n```",
@@ -444,6 +453,7 @@
         "specification": "Encrypt all stored data using approved encryption mechanisms to protect against unauthorized access.",
         "version": "1.0"
       },
+      "id": "aws-ec2-instance-disallow-unencrypted-block-device",
       "message": "",
       "name": "ec2-instance-disallow-unencrypted-block-device",
       "remediationSteps": "## Fix: Enable Encryption for EBS Block Devices\n\nSet the `encrypted` property to `true` for all EBS block devices attached to EC2 instances:\n\n```typescript\nconst instance = new aws.ec2.Instance(\"my-instance\", {\n    ami: \"ami-12345678\",\n    instanceType: \"t3.micro\",\n    ebsBlockDevices: [{\n        deviceName: \"/dev/sdf\",\n        volumeSize: 20,\n        encrypted: true, // Enable encryption for the EBS volume\n    }],\n});\n```",
@@ -473,6 +483,7 @@
         "specification": "Encrypt all stored data using approved encryption mechanisms to protect against unauthorized access.",
         "version": "1.0"
       },
+      "id": "aws-ec2-instance-disallow-unencrypted-root-block-device",
       "message": "",
       "name": "ec2-instance-disallow-unencrypted-root-block-device",
       "remediationSteps": "## Fix: Enable Encryption for Root Block Device\n\nSet the `encrypted` property to true in the `rootBlockDevice` configuration:\n\n```typescript\nconst instance = new aws.ec2.Instance(\"my-instance\", {\n    instanceType: \"t3.micro\",\n    ami: \"ami-12345678\",\n    rootBlockDevice: {\n        encrypted: true, // Enable encryption for root volume\n    },\n});\n```",
@@ -502,6 +513,7 @@
         "specification": "Ensure all identities and services have only the minimum permissions required to perform their tasks.",
         "version": "1.0"
       },
+      "id": "aws-ec2-instance-no-admin-access",
       "message": "",
       "name": "ec2-instance-no-admin-access",
       "remediationSteps": "## Fix: Launch with a Role Holding a Scoped Policy\n\nAttach a policy scoped to the workload's job to the instance profile's role, instead of AdministratorAccess, and launch the instance with that profile's name in `iamInstanceProfile`:\n\n```typescript\nconst role = new aws.iam.Role(\"app\", {\n    assumeRolePolicy: aws.iam.assumeRolePolicyForPrincipal({ Service: \"ec2.amazonaws.com\" }),\n});\n\nnew aws.iam.RolePolicyAttachment(\"app-read-only\", {\n    role: role.name,\n    policyArn: aws.iam.ManagedPolicy.ReadOnlyAccess,\n});\n\nconst profile = new aws.iam.InstanceProfile(\"app\", { role: role.name });\n```",
@@ -531,6 +543,7 @@
         "specification": "Encrypt all stored data using approved encryption mechanisms to protect against unauthorized access.",
         "version": "1.0"
       },
+      "id": "aws-ec2-launch-configuration-disallow-unencrypted-block-device",
       "message": "",
       "name": "ec2-launch-configuration-disallow-unencrypted-block-device",
       "remediationSteps": "## Fix: Enable EBS Block Device Encryption\n\nSet the `encrypted` property to `true` for all EBS block devices in the Launch Configuration:\n\n```typescript\nconst launchConfig = new aws.ec2.LaunchConfiguration(\"my-launch-config\", {\n    imageId: \"ami-12345678\",\n    instanceType: \"t3.medium\",\n    ebsBlockDevices: [{\n        deviceName: \"/dev/sdf\",\n        volumeSize: 100,\n        encrypted: true, // Enable encryption for all EBS block devices\n    }],\n});\n```",
@@ -560,6 +573,7 @@
         "specification": "Encrypt all stored data using approved encryption mechanisms to protect against unauthorized access.",
         "version": "1.0"
       },
+      "id": "aws-ec2-launch-template-disallow-unencrypted-block-device",
       "message": "",
       "name": "ec2-launch-template-disallow-unencrypted-block-device",
       "remediationSteps": "## Fix: Enable EBS Volume Encryption in Launch Template\n\nSet the `encrypted` property to \"true\" for all block device mappings in the Launch Template:\n\n```typescript\nconst launchTemplate = new aws.ec2.LaunchTemplate(\"my-template\", {\n    imageId: \"ami-12345678\",\n    instanceType: \"t3.micro\",\n    blockDeviceMappings: [{\n        deviceName: \"/dev/sda1\",\n        ebs: {\n            encrypted: \"true\", // Enable encryption for the EBS volume\n            volumeSize: 20,\n            volumeType: \"gp3\",\n        },\n    }],\n});\n```",
@@ -708,6 +722,7 @@
         "specification": "Enforce standardized resource tags for ownership, environment, and compliance tracking.",
         "version": "1.0"
       },
+      "id": "aws-environment-separation-tagging",
       "message": "",
       "name": "environment-separation-tagging",
       "remediationSteps": "## Fix: Add Environment Tag to Resource\n\nAdd an \"Environment\" tag to the resource with a valid environment value (e.g., production, development, staging, testing):\n\n```typescript\nconst instance = new aws.ec2.Instance(\"web-server\", {\n    instanceType: \"t3.micro\",\n    ami: \"ami-12345678\",\n    tags: {\n        \"Environment\": \"production\", // Add environment tag for proper separation\n        \"Name\": \"web-server\",\n    },\n});\n```",
@@ -737,6 +752,7 @@
         "specification": "Ensure all identities and services have only the minimum permissions required to perform their tasks.",
         "version": "1.0"
       },
+      "id": "aws-iam-group-policy-attachment-no-admin-access",
       "message": "",
       "name": "iam-group-policy-attachment-no-admin-access",
       "remediationSteps": "## Fix: Attach a Scoped Policy Instead of AdministratorAccess\n\nAttach an AWS managed policy scoped to the group's job, or a customer-managed policy granting only the actions it needs:\n\n```typescript\nnew aws.iam.GroupPolicyAttachment(\"readers-read-only\", {\n    group: group.name,\n    policyArn: aws.iam.ManagedPolicy.ReadOnlyAccess,\n});\n```",
@@ -766,6 +782,7 @@
         "specification": "Ensure all identities and services have only the minimum permissions required to perform their tasks.",
         "version": "1.0"
       },
+      "id": "aws-iam-group-policy-attachments-exclusive-no-admin-access",
       "message": "",
       "name": "iam-group-policy-attachments-exclusive-no-admin-access",
       "remediationSteps": "## Fix: Attach a Scoped Policy Instead of AdministratorAccess\n\nAttach an AWS managed policy scoped to the group's job, or a customer-managed policy granting only the actions it needs:\n\n```typescript\nnew aws.iam.GroupPolicyAttachmentsExclusive(\"readers-policies\", {\n    groupName: group.name,\n    policyArns: [aws.iam.ManagedPolicy.ReadOnlyAccess],\n});\n```",
@@ -795,6 +812,7 @@
         "specification": "Ensure all identities and services have only the minimum permissions required to perform their tasks.",
         "version": "1.0"
       },
+      "id": "aws-iam-group-policy-least-privilege",
       "message": "",
       "name": "iam-group-policy-least-privilege",
       "remediationSteps": "## Fix: Replace Wildcard Permissions with Specific Actions and Resources\n\nReplace wildcard actions and resources with explicit, scoped permissions:\n\n```typescript\nconst listPolicy = new aws.iam.Policy(\"my-list-policy\", {\n    policy: JSON.stringify({\n        Version: \"2012-10-17\",\n        Statement: [{\n            Effect: \"Allow\",\n            Action: [\n                \"s3:ListBucket\",         // Specify exact actions needed\n            ],\n            Resource: [\n                \"arn:aws:s3:::my-bucket\",  // Scope to specific resources\n            ],\n        }],\n    }),\n});\n\nnew aws.iam.GroupPolicyAttachment(\"my-group-list-policy\", {\n    group: myGroup.name,\n    policyArn: listPolicy.arn,\n});\n```",
@@ -824,6 +842,7 @@
         "specification": "Ensure all identities and services have only the minimum permissions required to perform their tasks.",
         "version": "1.0"
       },
+      "id": "aws-iam-instance-profile-no-admin-access",
       "message": "",
       "name": "iam-instance-profile-no-admin-access",
       "remediationSteps": "## Fix: Give the Profile's Role a Scoped Policy\n\nAttach a policy scoped to the workload's job to the role, instead of AdministratorAccess:\n\n```typescript\nconst role = new aws.iam.Role(\"app\", {\n    assumeRolePolicy: aws.iam.assumeRolePolicyForPrincipal({ Service: \"ec2.amazonaws.com\" }),\n});\n\nnew aws.iam.RolePolicyAttachment(\"app-read-only\", {\n    role: role.name,\n    policyArn: aws.iam.ManagedPolicy.ReadOnlyAccess,\n});\n\nconst profile = new aws.iam.InstanceProfile(\"app\", { role: role.name });\n```",
@@ -853,6 +872,7 @@
         "specification": "Ensure all identities and services have only the minimum permissions required to perform their tasks.",
         "version": "1.0"
       },
+      "id": "aws-iam-policy-attachment-no-admin-access",
       "message": "",
       "name": "iam-policy-attachment-no-admin-access",
       "remediationSteps": "## Fix: Attach a Scoped Policy Instead of AdministratorAccess\n\nAttach an AWS managed policy scoped to the job, or a customer-managed policy granting only the actions needed:\n\n```typescript\nnew aws.iam.PolicyAttachment(\"app-read-only\", {\n    roles: [role.name],\n    policyArn: aws.iam.ManagedPolicy.ReadOnlyAccess,\n});\n```",
@@ -882,6 +902,7 @@
         "specification": "Ensure all identities and services have only the minimum permissions required to perform their tasks.",
         "version": "1.0"
       },
+      "id": "aws-iam-policy-least-privilege",
       "message": "",
       "name": "iam-policy-least-privilege",
       "remediationSteps": "## Fix: Replace Wildcard Permissions with Specific Actions and Resources\n\nReplace wildcard actions and resources with explicit, scoped permissions that grant only the minimum required access:\n\n```typescript\nconst policy = new aws.iam.Policy(\"my-policy\", {\n    policy: JSON.stringify({\n        Version: \"2012-10-17\",\n        Statement: [{\n            Effect: \"Allow\",\n            Action: [\n                \"s3:GetObject\",        // Specify exact actions needed\n                \"s3:PutObject\",\n            ],\n            Resource: [\n                \"arn:aws:s3:::my-bucket/*\",  // Scope to specific resources\n            ],\n        }],\n    }),\n});\n```",
@@ -911,6 +932,7 @@
         "specification": "Ensure all identities and services have only the minimum permissions required to perform their tasks.",
         "version": "1.0"
       },
+      "id": "aws-iam-role-least-privilege",
       "message": "",
       "name": "iam-role-least-privilege",
       "remediationSteps": "## Fix: Replace Wildcard Permissions with Specific Actions and Resources\n\nReplace wildcard actions and resources with explicit, scoped permissions in a managed policy attached to the role:\n\n```typescript\nconst role = new aws.iam.Role(\"my-role\", {\n    assumeRolePolicy: assumePolicyDoc,\n});\n\nconst tablePolicy = new aws.iam.Policy(\"my-table-policy\", {\n    policy: JSON.stringify({\n        Version: \"2012-10-17\",\n        Statement: [{\n            Effect: \"Allow\",\n            Action: [\n                \"dynamodb:GetItem\",    // Specify exact actions needed\n                \"dynamodb:PutItem\",\n            ],\n            Resource: [\n                \"arn:aws:dynamodb:us-east-1:123456789012:table/MyTable\",  // Scope to specific resources\n            ],\n        }],\n    }),\n});\n\nnew aws.iam.RolePolicyAttachment(\"my-role-table-policy\", {\n    role: role.name,\n    policyArn: tablePolicy.arn,\n});\n```",
@@ -940,6 +962,7 @@
         "specification": "Ensure all identities and services have only the minimum permissions required to perform their tasks.",
         "version": "1.0"
       },
+      "id": "aws-iam-role-managed-policy-arns-no-admin-access",
       "message": "",
       "name": "iam-role-managed-policy-arns-no-admin-access",
       "remediationSteps": "## Fix: Attach a Scoped Policy Instead of AdministratorAccess\n\nList an AWS managed policy scoped to the role's job, or a customer-managed policy granting only the actions it needs:\n\n```typescript\nconst role = new aws.iam.Role(\"app\", {\n    assumeRolePolicy: aws.iam.assumeRolePolicyForPrincipal({ Service: \"ec2.amazonaws.com\" }),\n    managedPolicyArns: [aws.iam.ManagedPolicy.ReadOnlyAccess],\n});\n```",
@@ -969,6 +992,7 @@
         "specification": "Ensure all identities and services have only the minimum permissions required to perform their tasks.",
         "version": "1.0"
       },
+      "id": "aws-iam-role-policy-attachment-no-admin-access",
       "message": "",
       "name": "iam-role-policy-attachment-no-admin-access",
       "remediationSteps": "## Fix: Attach a Scoped Policy Instead of AdministratorAccess\n\nAttach an AWS managed policy scoped to the role's job, or a customer-managed policy granting only the actions it needs:\n\n```typescript\nnew aws.iam.RolePolicyAttachment(\"app-read-only\", {\n    role: role.name,\n    policyArn: aws.iam.ManagedPolicy.ReadOnlyAccess,\n});\n```",
@@ -998,6 +1022,7 @@
         "specification": "Ensure all identities and services have only the minimum permissions required to perform their tasks.",
         "version": "1.0"
       },
+      "id": "aws-iam-role-policy-attachments-exclusive-no-admin-access",
       "message": "",
       "name": "iam-role-policy-attachments-exclusive-no-admin-access",
       "remediationSteps": "## Fix: Attach a Scoped Policy Instead of AdministratorAccess\n\nAttach an AWS managed policy scoped to the role's job, or a customer-managed policy granting only the actions it needs:\n\n```typescript\nnew aws.iam.RolePolicyAttachmentsExclusive(\"app-policies\", {\n    roleName: role.name,\n    policyArns: [aws.iam.ManagedPolicy.ReadOnlyAccess],\n});\n```",
@@ -1027,6 +1052,7 @@
         "specification": "Ensure all identities and services have only the minimum permissions required to perform their tasks.",
         "version": "1.0"
       },
+      "id": "aws-iam-role-policy-least-privilege",
       "message": "",
       "name": "iam-role-policy-least-privilege",
       "remediationSteps": "## Fix: Replace Wildcard Permissions with Specific Actions and Resources\n\nReplace wildcard actions and resources with explicit, scoped permissions in a managed policy attached to the role:\n\n```typescript\nconst instancePolicy = new aws.iam.Policy(\"my-instance-policy\", {\n    policy: JSON.stringify({\n        Version: \"2012-10-17\",\n        Statement: [{\n            Effect: \"Allow\",\n            Action: [\n                \"ec2:DescribeInstances\",   // Specify exact actions needed\n                \"ec2:StartInstances\",\n                \"ec2:StopInstances\",\n            ],\n            Resource: [\n                \"arn:aws:ec2:us-east-1:123456789012:instance/*\",  // Scope to specific resources\n            ],\n        }],\n    }),\n});\n\nnew aws.iam.RolePolicyAttachment(\"my-role-instance-policy\", {\n    role: myRole.name,\n    policyArn: instancePolicy.arn,\n});\n```",
@@ -1056,6 +1082,7 @@
         "specification": "Ensure all identities and services have only the minimum permissions required to perform their tasks.",
         "version": "1.0"
       },
+      "id": "aws-iam-user-policy-attachment-no-admin-access",
       "message": "",
       "name": "iam-user-policy-attachment-no-admin-access",
       "remediationSteps": "## Fix: Attach a Scoped Policy Instead of AdministratorAccess\n\nGrant the user a scoped policy through a group rather than attaching `AdministratorAccess`:\n\n```typescript\nconst group = new aws.iam.Group(\"readers\");\nnew aws.iam.GroupPolicyAttachment(\"readers-read-only\", {\n    group: group.name,\n    policyArn: aws.iam.ManagedPolicy.ReadOnlyAccess,\n});\nnew aws.iam.UserGroupMembership(\"user-readers\", {\n    user: user.name,\n    groups: [group.name],\n});\n```",
@@ -1085,6 +1112,7 @@
         "specification": "Ensure all identities and services have only the minimum permissions required to perform their tasks.",
         "version": "1.0"
       },
+      "id": "aws-iam-user-policy-attachments-exclusive-no-admin-access",
       "message": "",
       "name": "iam-user-policy-attachments-exclusive-no-admin-access",
       "remediationSteps": "## Fix: Attach a Scoped Policy Instead of AdministratorAccess\n\nGrant the user a scoped policy through a group rather than attaching `AdministratorAccess`:\n\n```typescript\nconst group = new aws.iam.Group(\"readers\");\nnew aws.iam.GroupPolicyAttachment(\"readers-read-only\", {\n    group: group.name,\n    policyArn: aws.iam.ManagedPolicy.ReadOnlyAccess,\n});\nnew aws.iam.UserGroupMembership(\"user-readers\", {\n    user: user.name,\n    groups: [group.name],\n});\n```",
@@ -1114,6 +1142,7 @@
         "specification": "Ensure all identities and services have only the minimum permissions required to perform their tasks.",
         "version": "1.0"
       },
+      "id": "aws-iam-user-policy-least-privilege",
       "message": "",
       "name": "iam-user-policy-least-privilege",
       "remediationSteps": "## Fix: Replace Wildcard Permissions with Specific Actions and Resources\n\nReplace wildcard actions and resources with explicit, scoped permissions:\n\n```typescript\nconst listPolicy = new aws.iam.Policy(\"my-list-policy\", {\n    policy: JSON.stringify({\n        Version: \"2012-10-17\",\n        Statement: [{\n            Effect: \"Allow\",\n            Action: [\n                \"s3:ListBucket\",         // Specify exact actions needed\n            ],\n            Resource: [\n                \"arn:aws:s3:::my-bucket\",  // Scope to specific resources\n            ],\n        }],\n    }),\n});\n\n// Grant it through a group rather than to the user directly\nconst readers = new aws.iam.Group(\"readers\");\nnew aws.iam.GroupPolicyAttachment(\"readers-list-policy\", {\n    group: readers.name,\n    policyArn: listPolicy.arn,\n});\nnew aws.iam.UserGroupMembership(\"my-user-readers\", {\n    user: myUser.name,\n    groups: [readers.name],\n});\n```",
@@ -1161,6 +1190,7 @@
         "specification": "Manage encryption keys securely and enforce periodic key rotation to reduce the risk of compromise.",
         "version": "1.0"
       },
+      "id": "aws-kms-key-creation",
       "message": "",
       "name": "kms-key-creation",
       "remediationSteps": "## Fix: Configure KMS Key with Proper Specifications\n\nAdd a description, configure an appropriate deletion window (7-30 days), and ensure key specifications match your security requirements:\n\n```typescript\nconst key = new aws.kms.Key(\"my-key\", {\n    description: \"Key for encrypting application data\", // Add clear description\n    customerMasterKeySpec: \"SYMMETRIC_DEFAULT\", // Use approved key spec\n    keyUsage: \"ENCRYPT_DECRYPT\", // Specify key usage\n    deletionWindowInDays: 30, // Set deletion window between 7-30 days\n    enableKeyRotation: true,\n});\n```",
@@ -1209,6 +1239,7 @@
         "specification": "Manage encryption keys securely and enforce periodic key rotation to reduce the risk of compromise.",
         "version": "1.0"
       },
+      "id": "aws-kms-key-deletion-lifecycle",
       "message": "",
       "name": "kms-key-deletion-lifecycle",
       "remediationSteps": "## Fix: Configure KMS Key Deletion Window and Lifecycle Management\n\nSet a `deletionWindowInDays` between 7 and 30 days, add descriptive tags, and provide a clear description for proper lifecycle management:\n\n```typescript\nconst kmsKey = new aws.kms.Key(\"my-key\", {\n    description: \"Encryption key for application data\",\n    deletionWindowInDays: 30, // Set deletion window between 7-30 days\n    tags: {\n        Environment: \"production\",\n        Owner: \"security-team\",\n        Purpose: \"data-encryption\",\n    },\n});\n```",
@@ -1346,6 +1377,7 @@
         "specification": "Ensure all asynchronous messaging systems are configured with a dead-letter queue to handle failures.",
         "version": "1.0"
       },
+      "id": "aws-lambda-dead-letter-queue-required",
       "message": "",
       "name": "lambda-dead-letter-queue-required",
       "remediationSteps": "## Fix: Configure Dead Letter Queue for Lambda Function\n\nAdd a `deadLetterConfig` property to your Lambda function with a target SQS queue or SNS topic ARN to capture failed invocations for incident analysis.\n\n```typescript\nimport * as aws from \"@pulumi/aws\";\n\n// Create a dead letter queue\nconst dlq = new aws.sqs.Queue(\"my-function-dlq\", {\n    messageRetentionSeconds: 1209600, // 14 days\n});\n\nconst lambdaFunction = new aws.lambda.Function(\"my-function\", {\n    runtime: \"nodejs18.x\",\n    handler: \"index.handler\",\n    role: lambdaRole.arn,\n    code: new pulumi.asset.AssetArchive({\n        \".\": new pulumi.asset.FileArchive(\"./function\"),\n    }),\n    // Add dead letter configuration to capture failed invocations\n    deadLetterConfig: {\n        targetArn: dlq.arn, // ARN of SQS queue or SNS topic\n    },\n});\n```",
@@ -1381,6 +1413,7 @@
         "specification": "Maintain up-to-date documentation of architectures, configurations, policies, and procedures to ensure clarity, consistency, and auditability.",
         "version": "1.0"
       },
+      "id": "aws-lambda-function-documentation",
       "message": "",
       "name": "lambda-function-documentation",
       "remediationSteps": "## Fix: Add Description to Lambda Function\n\nAdd a meaningful `description` attribute to your Lambda function that is at least 10 characters long:\n\n```typescript\nconst myFunction = new aws.lambda.Function(\"my-function\", {\n    code: new pulumi.asset.FileArchive(\"./function\"),\n    role: lambdaRole.arn,\n    handler: \"index.handler\",\n    runtime: \"nodejs20.x\",\n    description: \"Processes user authentication requests and validates credentials\", // Add descriptive documentation\n});\n```",
@@ -1416,6 +1449,7 @@
         "specification": "Define and enforce timeouts, quotas, and capacity limits to prevent resource exhaustion.",
         "version": "1.0"
       },
+      "id": "aws-limit-lambda-execution-time",
       "message": "",
       "name": "limit-lambda-execution-time",
       "remediationSteps": "## Fix: Configure Lambda Function Timeout\n\nSet the `timeout` property to limit function execution time (default maximum: 300 seconds):\n\n```typescript\nconst myFunction = new aws.lambda.Function(\"my-function\", {\n    runtime: \"nodejs20.x\",\n    handler: \"index.handler\",\n    role: lambdaRole.arn,\n    code: new pulumi.asset.AssetArchive({\n        \".\": new pulumi.asset.FileArchive(\"./app\"),\n    }),\n    timeout: 300, // Set timeout to prevent extended access (max 300 seconds by default)\n});\n```",
@@ -1445,6 +1479,7 @@
         "specification": "Prohibit direct public exposure of resources unless explicitly approved and required.",
         "version": "1.0"
       },
+      "id": "aws-neptune-clusterinstance-no-public-access",
       "message": "",
       "name": "neptune-clusterinstance-no-public-access",
       "remediationSteps": "## Fix: Disable Public Access for Neptune Cluster Instance\n\nSet the `publiclyAccessible` property to `false`:\n\n```typescript\nconst neptuneInstance = new aws.neptune.ClusterInstance(\"neptune-instance\", {\n    clusterIdentifier: neptuneCluster.id,\n    instanceClass: \"db.r5.large\",\n    engine: \"neptune\",\n    publiclyAccessible: false,  // Disable public access\n});\n```",
@@ -1474,6 +1509,7 @@
         "specification": "Ensure all identities and services have only the minimum permissions required to perform their tasks.",
         "version": "1.0"
       },
+      "id": "aws-pubsub-least-privilege-iam",
       "message": "",
       "name": "pubsub-least-privilege-iam",
       "remediationSteps": "## Fix: Use Specific Pub/Sub IAM Actions and Resource ARNs\n\nReplace wildcard permissions with specific actions and resource ARNs for Pub/Sub services:\n\n```typescript\nconst queuePolicy = new aws.iam.Policy(\"queue-policy\", {\n    policy: JSON.stringify({\n        Version: \"2012-10-17\",\n        Statement: [{\n            Effect: \"Allow\",\n            Action: [\n                \"sqs:SendMessage\",      // Use specific actions instead of sqs:*\n                \"sqs:ReceiveMessage\",\n                \"sqs:DeleteMessage\",\n            ],\n            Resource: \"arn:aws:sqs:us-east-1:123456789012:my-queue\", // Use specific ARN instead of *\n        }],\n    }),\n    tags: {\n        Environment: \"production\",\n    },\n});\n```",
@@ -1503,6 +1539,7 @@
         "specification": "Encrypt all stored data using approved encryption mechanisms to protect against unauthorized access.",
         "version": "1.0"
       },
+      "id": "aws-rds-cluster-disallow-unencrypted-storage",
       "message": "",
       "name": "rds-cluster-disallow-unencrypted-storage",
       "remediationSteps": "## Fix: Enable RDS Cluster Storage Encryption\n\nSet the `storageEncrypted` property to `true` to enable encryption at rest for the RDS cluster:\n\n```typescript\nconst cluster = new aws.rds.Cluster(\"my-cluster\", {\n    engine: \"aurora-mysql\",\n    engineVersion: \"8.0.mysql_aurora.3.02.0\",\n    masterUsername: \"admin\",\n    masterPassword: dbPassword,\n    storageEncrypted: true, // Enable storage encryption\n    databaseName: \"mydb\",\n    skipFinalSnapshot: true,\n});\n```",
@@ -1532,6 +1569,7 @@
         "specification": "Prohibit direct public exposure of resources unless explicitly approved and required.",
         "version": "1.0"
       },
+      "id": "aws-rds-cluster-instance-disallow-public-access",
       "message": "",
       "name": "rds-cluster-instance-disallow-public-access",
       "remediationSteps": "## Fix: Disable Public Access for RDS Cluster Instance\n\nSet the `publiclyAccessible` property to `false` to ensure the RDS Cluster Instance is not accessible from the public internet:\n\n```typescript\nconst clusterInstance = new aws.rds.ClusterInstance(\"my-cluster-instance\", {\n    clusterIdentifier: cluster.id,\n    instanceClass: \"db.r5.large\",\n    engine: \"aurora-postgresql\",\n    publiclyAccessible: false, // Disable public access\n});\n```",
@@ -1573,6 +1611,7 @@
         "specification": "Require secure protocols (e.g., TLS) for all data in transit to prevent interception or tampering.",
         "version": "1.0"
       },
+      "id": "aws-rds-clusterinstance-ssl-encryption",
       "message": "",
       "name": "rds-clusterinstance-ssl-encryption",
       "remediationSteps": "## Fix: Configure SSL/TLS Encryption for Aurora Cluster Instance\n\nAurora enforces TLS through the **DB cluster parameter group** attached to the cluster, not\nthrough a flag on the instance. The parameter name differs by engine family:\n`require_secure_transport` for MySQL-compatible engines, `rds.force_ssl` for\nPostgreSQL-compatible engines.\n\n```typescript\nconst clusterParamGroup = new aws.rds.ClusterParameterGroup(\"cluster-params\", {\n    family: \"aurora-postgresql14\",\n    parameters: [\n        {\n            name: \"rds.force_ssl\",\n            value: \"1\", // Enforce SSL/TLS for all connections\n        },\n    ],\n});\n\nconst cluster = new aws.rds.Cluster(\"my-cluster\", {\n    engine: \"aurora-postgresql\",\n    dbClusterParameterGroupName: clusterParamGroup.name, // Applies to every instance\n    // ...\n});\n\nconst clusterInstance = new aws.rds.ClusterInstance(\"my-cluster-instance\", {\n    clusterIdentifier: cluster.id,\n    instanceClass: \"db.r5.large\",\n    engine: cluster.engine,\n});\n```\n\nAn instance-level `aws.rds.ParameterGroup` attached through `dbParameterGroupName` — on the\ninstance itself or through the cluster's `dbInstanceParameterGroupName` — is accepted as well.",
@@ -1631,6 +1670,7 @@
         "specification": "Regularly back up critical data and systems, store backups securely, and test recovery procedures to ensure timely restoration after failures or disasters.",
         "version": "1.0"
       },
+      "id": "aws-rds-instance-enable-backup-retention",
       "message": "",
       "name": "rds-instance-enable-backup-retention",
       "remediationSteps": "## Fix: Enable Backup Retention for RDS Instance\n\nSet the `backupRetentionPeriod` to a value between 1 and 35 days to enable automated backups:\n\n```typescript\nconst dbInstance = new aws.rds.Instance(\"my-db\", {\n    engine: \"mysql\",\n    instanceClass: \"db.t3.micro\",\n    allocatedStorage: 20,\n    backupRetentionPeriod: 7, // Enable backup retention (1-35 days)\n    username: \"admin\",\n    password: dbPassword,\n});\n```",
@@ -1660,6 +1700,7 @@
         "specification": "Deploy resources in redundant, fault-tolerant configurations to ensure service continuity.",
         "version": "1.0"
       },
+      "id": "aws-rds-instance-high-availability",
       "message": "",
       "name": "rds-instance-high-availability",
       "remediationSteps": "## Fix: Enable Multi-AZ Deployment for RDS Instance\n\nSet the `multiAz` property to `true` to enable automatic failover to a standby replica in a different Availability Zone:\n\n```typescript\nconst dbInstance = new aws.rds.Instance(\"my-database\", {\n    allocatedStorage: 20,\n    engine: \"mysql\",\n    engineVersion: \"8.0\",\n    instanceClass: \"db.t3.micro\",\n    username: \"admin\",\n    password: dbPassword,\n    multiAz: true, // Enable Multi-AZ deployment for high availability\n    skipFinalSnapshot: true,\n});\n```",
@@ -1701,6 +1742,7 @@
         "specification": "Require secure protocols (e.g., TLS) for all data in transit to prevent interception or tampering.",
         "version": "1.0"
       },
+      "id": "aws-rds-instance-ssl-encryption",
       "message": "",
       "name": "rds-instance-ssl-encryption",
       "remediationSteps": "## Fix: Configure SSL/TLS Encryption for RDS Instance\n\nConfigure a parameter group to enforce SSL/TLS connections for your RDS instance. The parameter\nname differs by engine family: `require_secure_transport` for MySQL and MariaDB,\n`rds.force_ssl` for PostgreSQL and SQL Server.\n\n```typescript\nconst dbParamGroup = new aws.rds.ParameterGroup(\"db-params\", {\n    family: \"mysql8.0\",\n    parameters: [\n        {\n            name: \"require_secure_transport\",\n            value: \"1\", // Enforce SSL/TLS for all connections\n        },\n    ],\n});\n\nconst db = new aws.rds.Instance(\"my-database\", {\n    engine: \"mysql\",\n    instanceClass: \"db.t3.micro\",\n    allocatedStorage: 20,\n    parameterGroupName: dbParamGroup.name, // Attach parameter group with SSL enforcement\n    username: \"admin\",\n    manageMasterUserPassword: true,\n});\n```",
@@ -1730,6 +1772,7 @@
         "specification": "Prohibit direct public exposure of resources unless explicitly approved and required.",
         "version": "1.0"
       },
+      "id": "aws-rds-private-subnet-validation",
       "message": "",
       "name": "rds-private-subnet-validation",
       "remediationSteps": "## Fix: Deploy RDS DB Subnet Group in Private Subnets\n\nEnsure the DB subnet group only contains subnets that do not have routes to an Internet Gateway. Private subnets should route internet-bound traffic through a NAT Gateway instead:\n\n```typescript\nconst privateSubnetGroup = new aws.rds.SubnetGroup(\"db-subnet-group\", {\n    subnetIds: [\n        privateSubnet1.id,  // Private subnet without Internet Gateway route\n        privateSubnet2.id,  // Private subnet without Internet Gateway route\n    ],\n    tags: {\n        Name: \"Private DB Subnet Group\",\n    },\n});\n\nconst db = new aws.rds.Instance(\"database\", {\n    dbSubnetGroupName: privateSubnetGroup.name,\n    publiclyAccessible: false,\n    // ... other configuration\n});\n```,",
@@ -1831,6 +1874,7 @@
         "specification": "Enforce standardized resource tags for ownership, environment, and compliance tracking.",
         "version": "1.0"
       },
+      "id": "aws-resource-tagging",
       "message": "",
       "name": "resource-tagging",
       "remediationSteps": "## Fix: Add Required Tags to AWS Resources\n\nAdd a `tags` property with meaningful values to enable proper change tracking and documentation:\n\n```typescript\nconst instance = new aws.ec2.Instance(\"my-instance\", {\n    ami: \"ami-0c55b159cbfafe1f0\",\n    instanceType: \"t3.micro\",\n    tags: {\n        Environment: \"production\", // Add meaningful tags for change tracking\n        Owner: \"team-name\",\n        Application: \"web-app\",\n    },\n});\n```",
@@ -1860,6 +1904,7 @@
         "specification": "Enable and retain audit logs for all security-relevant actions and events.",
         "version": "1.0"
       },
+      "id": "aws-s3-bucket-access-logging",
       "message": "",
       "name": "s3-bucket-access-logging",
       "remediationSteps": "## Fix: Enable S3 Bucket Access Logging\n\nCreate a BucketLogging resource with a target bucket and prefix to enable access logging:\n\n```typescript\nconst myBucket = new aws.s3.Bucket(\"my-bucket\", {\n    // Bucket configuration\n});\n\nconst logBucket = new aws.s3.Bucket(\"log-bucket\", {\n    // Configure log bucket settings\n});\n\nconst bucketLogging = new aws.s3.BucketLogging(\"my-bucket-logging\", {\n    bucket: myBucket.id,\n    targetBucket: logBucket.id, // Specify target bucket for logs\n    targetPrefix: \"logs/my-bucket/\", // Specify prefix for organization\n});\n```\n\nThe target bucket must be a separate, dedicated logging bucket, and the target prefix keeps each\nsource bucket's logs separable. The deprecated inline `logging` / `loggings` block on the bucket\nitself is accepted too.",
@@ -1912,6 +1957,7 @@
         "specification": "Encrypt all stored data using approved encryption mechanisms to protect against unauthorized access.",
         "version": "1.0"
       },
+      "id": "aws-s3-bucket-encryption",
       "message": "",
       "name": "s3-bucket-encryption",
       "remediationSteps": "## Fix: Configure S3 Bucket Server-Side Encryption\n\nCreate a separate `BucketServerSideEncryptionConfiguration` resource for your S3 bucket with encryption rules. Use AES256 or KMS encryption:\n\n```typescript\nconst bucket = new aws.s3.Bucket(\"my-bucket\", {\n    bucket: \"my-secure-bucket\",\n});\n\n// Add encryption configuration resource\nconst bucketEncryption = new aws.s3.BucketServerSideEncryptionConfiguration(\"my-bucket-encryption\", {\n    bucket: bucket.id,\n    rules: [{\n        applyServerSideEncryptionByDefault: {\n            sseAlgorithm: \"aws:kms\", // Enable KMS encryption\n            kmsMasterKeyId: kmsKey.arn, // Specify customer-managed key\n        },\n        bucketKeyEnabled: true, // Enable bucket key for cost optimization\n    }],\n});\n```\n\nOn provider 6.x, use `aws.s3.BucketV2` with `aws.s3.BucketServerSideEncryptionConfigurationV2`; those and an inline encryption\nblock naming a customer-managed key are still accepted.",
@@ -1961,6 +2007,7 @@
         "specification": "Ensure all identities and services have only the minimum permissions required to perform their tasks.",
         "version": "1.0"
       },
+      "id": "aws-s3-bucket-least-privilege",
       "message": "",
       "name": "s3-bucket-least-privilege",
       "remediationSteps": "## Fix: Use Specific Actions, Resources, and Principals\n\nReplace wildcard (*) values in S3 bucket policy statements with specific, scoped permissions:\n\n```typescript\nconst bucketPolicy = new aws.s3.BucketPolicy(\"policy\", {\n    bucket: bucket.id,\n    policy: bucket.arn.apply(arn => JSON.stringify({\n        Version: \"2012-10-17\",\n        Statement: [{\n            Effect: \"Allow\",\n            Principal: {\n                AWS: \"arn:aws:iam::123456789012:role/specific-role\" // Specify exact principal ARN\n            },\n            Action: [\"s3:GetObject\", \"s3:PutObject\"], // Use specific S3 actions\n            Resource: `${arn}/*` // Scope to specific bucket\n        }]\n    }))\n});\n```",
@@ -1990,6 +2037,7 @@
         "specification": "Prohibit direct public exposure of resources unless explicitly approved and required.",
         "version": "1.0"
       },
+      "id": "aws-s3-bucket-public-access-block",
       "message": "",
       "name": "s3-bucket-public-access-block",
       "remediationSteps": "## Fix: Enable All Public Access Block Settings\n\nCreate a BucketPublicAccessBlock resource with all four settings set to `true`:\n\n```typescript\nconst myBucket = new aws.s3.Bucket(\"my-bucket\", {\n    // Bucket configuration\n});\n\nconst publicAccessBlock = new aws.s3.BucketPublicAccessBlock(\"my-bucket-public-access-block\", {\n    bucket: myBucket.id,\n    blockPublicAcls: true,       // Blocks new public ACLs\n    blockPublicPolicy: true,     // Blocks new public bucket policies\n    ignorePublicAcls: true,      // Ignores existing public ACLs\n    restrictPublicBuckets: true, // Restricts public access to buckets with public policies\n});\n```",
@@ -2037,6 +2085,7 @@
         "specification": "Regularly back up critical data and systems, store backups securely, and test recovery procedures to ensure timely restoration after failures or disasters.",
         "version": "1.0"
       },
+      "id": "aws-s3-bucket-replication",
       "message": "",
       "name": "s3-bucket-replication",
       "remediationSteps": "## Fix: Configure Replication for S3 Bucket\n\nCreate a `BucketReplicationConfig` resource with an IAM role and replication rules:\n\n```typescript\n// Create destination bucket\nconst destBucket = new aws.s3.Bucket(\"dest-bucket\", {\n    bucket: \"my-dest-bucket\",\n});\n\n// Create replication IAM role\nconst replicationRole = new aws.iam.Role(\"replication-role\", {\n    assumeRolePolicy: JSON.stringify({\n        Version: \"2012-10-17\",\n        Statement: [{\n            Effect: \"Allow\",\n            Principal: { Service: \"s3.amazonaws.com\" },\n            Action: \"sts:AssumeRole\",\n        }],\n    }),\n});\n\n// Enable versioning on source bucket (required for replication)\nconst sourceBucketVersioning = new aws.s3.BucketVersioning(\"source-versioning\", {\n    bucket: sourceBucket.id,\n    versioningConfiguration: { status: \"Enabled\" },\n});\n\n// Configure replication using BucketReplicationConfig\nconst replication = new aws.s3.BucketReplicationConfig(\"replication\", {\n    bucket: sourceBucket.id,\n    role: replicationRole.arn,\n    rules: [{\n        id: \"replicate-all\",\n        status: \"Enabled\",\n        destination: {\n            bucket: destBucket.arn,\n        },\n        filter: {},\n    }],\n}, { dependsOn: [sourceBucketVersioning] });\n```\n\nAt least one rule must have `status: \"Enabled\"` and name a destination bucket. The deprecated\ninline `replicationConfiguration` / `replicationConfigurations` block is accepted too.",
@@ -2079,6 +2128,7 @@
         "specification": "Regularly back up critical data and systems, store backups securely, and test recovery procedures to ensure timely restoration after failures or disasters.",
         "version": "1.0"
       },
+      "id": "aws-s3-bucket-versioning",
       "message": "",
       "name": "s3-bucket-versioning",
       "remediationSteps": "## Fix: Enable S3 Bucket Versioning\n\nCreate a `BucketVersioning` resource with status set to \"Enabled\" for each S3 bucket:\n\n```typescript\nconst bucket = new aws.s3.Bucket(\"my-bucket\", {\n    bucket: \"my-data-bucket\",\n});\n\nconst versioning = new aws.s3.BucketVersioning(\"my-bucket-versioning\", {\n    bucket: bucket.id,\n    versioningConfiguration: {\n        status: \"Enabled\", // Enable versioning for data integrity and recovery\n    },\n});\n```\n\nAny status other than \"Enabled\" -- including \"Suspended\" and \"Disabled\" -- leaves the bucket\nwithout version history. On provider 6.x, use `aws.s3.BucketV2` with `aws.s3.BucketVersioningV2`; those and\nthe inline blocks (`versioning: { enabled: true }` on `aws.s3.Bucket`, `versionings: [{ enabled: true }]` on\n`aws.s3.BucketV2`) are still accepted.",
@@ -2128,6 +2178,7 @@
         "specification": "Only allow required inbound and outbound traffic through network security groups, firewalls, or ACLs.",
         "version": "1.0"
       },
+      "id": "aws-security-group-default-deny",
       "message": "",
       "name": "security-group-default-deny",
       "remediationSteps": "## Fix: Replace Unrestricted CIDR Blocks with Specific IP Ranges\n\nReplace 0.0.0.0/0 (and ::/0) in ingress and egress rules with specific CIDR blocks or security group references to follow the default deny with explicit allow principle:\n\n```typescript\nconst webSecurityGroup = new aws.ec2.SecurityGroup(\"web-sg\", {\n    vpcId: vpc.id,\n    ingress: [{\n        protocol: \"tcp\",\n        fromPort: 443,\n        toPort: 443,\n        cidrBlocks: [\"10.0.0.0/16\"], // Use specific CIDR block instead of 0.0.0.0/0\n    }],\n    egress: [{\n        protocol: \"tcp\",\n        fromPort: 443,\n        toPort: 443,\n        cidrBlocks: [\"10.0.0.0/16\"], // Use specific CIDR block instead of 0.0.0.0/0\n    }],\n});\n\n// The same applies to rules declared as standalone resources:\nnew aws.vpc.SecurityGroupIngressRule(\"web-https\", {\n    securityGroupId: webSecurityGroup.id,\n    ipProtocol: \"tcp\",\n    fromPort: 443,\n    toPort: 443,\n    cidrIpv4: \"10.0.0.0/16\", // Not 0.0.0.0/0\n});\n```",
@@ -2157,6 +2208,7 @@
         "specification": "Only allow required inbound and outbound traffic through network security groups, firewalls, or ACLs.",
         "version": "1.0"
       },
+      "id": "aws-security-group-ssh-rdp",
       "message": "",
       "name": "security-group-ssh-rdp",
       "remediationSteps": "## Fix: Remove Public SSH and RDP Access\n\nRemove or restrict ingress rules that allow SSH (port 22) or RDP (port 3389) from 0.0.0.0/0. Use specific CIDR blocks for trusted networks or implement alternative secure access methods:\n\n```typescript\nconst securityGroup = new aws.ec2.SecurityGroup(\"my-sg\", {\n    vpcId: vpc.id,\n    ingress: [\n        {\n            fromPort: 22,\n            toPort: 22,\n            protocol: \"tcp\",\n            cidrBlocks: [\"10.0.0.0/16\"], // Restrict to specific network, not 0.0.0.0/0\n        },\n        {\n            fromPort: 3389,\n            toPort: 3389,\n            protocol: \"tcp\",\n            cidrBlocks: [\"10.0.0.0/16\"], // Restrict to specific network, not 0.0.0.0/0\n        },\n    ],\n});\n```",
@@ -2186,6 +2238,7 @@
         "specification": "Only allow required inbound and outbound traffic through network security groups, firewalls, or ACLs.",
         "version": "1.0"
       },
+      "id": "aws-security-group-strict",
       "message": "",
       "name": "security-group-strict",
       "remediationSteps": "## Fix: Configure Strict Security Group Rules\n\nRestrict ingress rules to specific CIDR blocks instead of allowing access from the entire internet (0.0.0.0/0). Use specific protocols and narrow port ranges:\n\n```typescript\nconst securityGroup = new aws.ec2.SecurityGroup(\"my-sg\", {\n    vpcId: vpc.id,\n    ingress: [\n        {\n            protocol: \"tcp\", // Use specific protocol, not \"-1\" (all)\n            fromPort: 443,\n            toPort: 443,\n            cidrBlocks: [\"10.0.0.0/8\"], // Restrict to internal network, not \"0.0.0.0/0\"\n        },\n    ],\n    egress: [\n        {\n            protocol: \"-1\",\n            fromPort: 0,\n            toPort: 0,\n            cidrBlocks: [\"0.0.0.0/0\"],\n        },\n    ],\n});\n```",
@@ -2215,6 +2268,7 @@
         "specification": "Ensure all asynchronous messaging systems are configured with a dead-letter queue to handle failures.",
         "version": "1.0"
       },
+      "id": "aws-sqs-dead-letter-queue",
       "message": "",
       "name": "sqs-dead-letter-queue",
       "remediationSteps": "## Fix: Configure Dead Letter Queue for SQS Queue\n\nSet the `redrivePolicy` with a `deadLetterTargetArn` pointing to a DLQ and specify `maxReceiveCount` to capture failed messages:\n\n```typescript\n// Create a dead letter queue first\nconst dlq = new aws.sqs.Queue(\"my-dlq\", {\n    messageRetentionSeconds: 1209600, // 14 days\n});\n\n// Configure the main queue with redrive policy\nconst queue = new aws.sqs.Queue(\"my-queue\", {\n    redrivePolicy: pulumi.interpolate`{\n        \"deadLetterTargetArn\": \"${dlq.arn}\",\n        \"maxReceiveCount\": 3\n    }`, // Configure DLQ to capture messages that fail processing\n    messageRetentionSeconds: 345600,\n});\n```",
@@ -2244,6 +2298,7 @@
         "specification": "Ensure all identities and services have only the minimum permissions required to perform their tasks.",
         "version": "1.0"
       },
+      "id": "aws-ssoadmin-managed-policy-attachment-no-admin-access",
       "message": "",
       "name": "ssoadmin-managed-policy-attachment-no-admin-access",
       "remediationSteps": "## Fix: Attach a Scoped Managed Policy to the Permission Set\n\nAttach an AWS managed policy scoped to the job the permission set grants, instead of AdministratorAccess:\n\n```typescript\nnew aws.ssoadmin.ManagedPolicyAttachment(\"read-only\", {\n    instanceArn: permissionSet.instanceArn,\n    permissionSetArn: permissionSet.arn,\n    managedPolicyArn: aws.iam.ManagedPolicy.ReadOnlyAccess,\n});\n```",
@@ -2280,12 +2335,13 @@
         "specification": "Enable and retain audit logs for all security-relevant actions and events.",
         "version": "1.0"
       },
+      "id": "aws-vpc-flow-logs",
       "message": "",
       "name": "vpc-flow-logs",
       "remediationSteps": "## Fix: Configure VPC Flow Logs with Approved Destination\n\nConfigure VPC Flow Logs to use one of the approved log destinations specified in the policy configuration:\n\n```typescript\nconst flowLog = new aws.ec2.FlowLog(\"vpc-flow-log\", {\n    vpcId: vpc.id,\n    trafficType: \"ALL\",\n    logDestination: \"arn:aws:s3:::approved-logging-bucket\", // Use approved destination\n    logDestinationType: \"s3\",\n});\n```",
       "severity": "medium"
     }
   ],
-  "version": 18,
-  "versionTag": "1.6.3"
+  "version": 19,
+  "versionTag": "1.6.4"
 }

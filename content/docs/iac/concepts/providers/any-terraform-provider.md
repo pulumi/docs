@@ -13,6 +13,12 @@ aliases:
   - /docs/iac/using-pulumi/pulumi-packages/terraform-provider/
 ---
 
+{{% notes type="warning" %}}
+
+**Security warning:** Due to a security incident [reported by HashiCorp](https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844), users of this feature are advised to pin any HashiCorp-based Terraform provider to a version released **before Dec 5, 2026**, and pause any automatic upgrades, until HashiCorp says the issue is remediated.
+
+{{% /notes %}}
+
 You can use any [Terraform](https://registry.terraform.io) or [OpenTofu](https://search.opentofu.org) provider directly in your Pulumi programs. Between them, those ecosystems cover thousands of providers spanning clouds, SaaS platforms, on-premises systems, and internal tooling, and the Any Terraform Provider feature makes them available to Pulumi.
 
 Reach for it when:
@@ -389,6 +395,8 @@ pulumi install
 This installs whatever is missing: the Terraform provider binary, and the generated SDK if the SDK directory isn't checked in. Provider binaries are cached in a shared location outside your project directory, so each one is downloaded only once per machine.
 
 Whether to check the generated SDK directory into source control is a tradeoff. See [Local SDKs](/docs/iac/guides/building-extending/packages/local-sdks/) for that decision, along with guidance on upgrading a provider and on team workflow.
+
+To share a provider across many projects or teams, you can instead generate its SDK once and publish it to your language's package registry, so other projects install it with their package manager and skip `pulumi package add`. See [Pre-publishing SDKs](/docs/iac/guides/building-extending/packages/pre-publishing-sdks/).
 
 ## Providers in the Pulumi Registry
 

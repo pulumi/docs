@@ -839,7 +839,7 @@ Hugo processes 46+ content directories:
 - `/content/docs/` → Documentation
 - `/content/blog/` → Blog posts
 
-> **Note:** content/registry.md is a single landing page file, not a content directory. The full registry application is served from the separate pulumi/registry repository via CloudFront origin routing. The homepage (`/`), `/dev` (tutorials, templates, community examples, glossary), `/customers` (the customer board and case studies), `/product` (the product overview and every remaining product page), and the `/enterprise`, `/pulumi-for-startups`, `/extend-trial`, `/confirmation`, and `/gads/infrastructure-as-code` landing pages, the `/try/` Google Ads landing pages, the `/subscribe` newsletter page, the `/agent-start` page and its `/onboard.md` prompt, the `/love` quote wall (the old `/testimonials/` URL redirects there), `/releases` (the releases list, changelog, and RSS/JSON feeds), `/whitepapers` (the whitepapers index and each paper, including the Pulumi Cloud security whitepaper), the `/state-of-agentic-infrastructure` survey report, the `/neo-force` game, the `/professional-services` page (the old `/proserv/` URLs redirect there), the `/about`, `/careers`, and `/newsroom` company pages (the old `/about/newsroom/` and `/awards/` URLs redirect there), and the `/contact`, `/request-a-demo`, and `/security` pages are served the same way, from pulumi/marketing-web. The two product pages with no marketing-web equivalent, `/product/github-actions` and `/product/packages`, were retired outright: marketing-web's CloudFront function 301s them to the docs guide and the registry that cover the same ground.
+> **Note:** content/registry.md is a single landing page file, not a content directory. The full registry application is served from the separate pulumi/registry repository via CloudFront origin routing. The homepage (`/`), `/dev` (tutorials, templates, community examples, glossary), `/customers` (the customer board and case studies), `/product` (the product overview and every remaining product page), and the `/enterprise`, `/pulumi-for-startups`, `/extend-trial`, `/confirmation`, and `/gads/infrastructure-as-code` landing pages, the `/try/` Google Ads landing pages, the `/subscribe` newsletter page, the `/agent-start` page and its `/onboard.md` prompt, the `/love` quote wall (the old `/testimonials/` URL redirects there), `/releases` (the releases list, changelog, and RSS/JSON feeds), `/whitepapers` (the whitepapers index and each paper, including the Pulumi Cloud security whitepaper), the `/state-of-agentic-infrastructure` survey report, the `/neo-force` game, the `/professional-services` page (the old `/proserv/` URLs redirect there), the `/about`, `/careers`, and `/newsroom` company pages (the old `/about/newsroom/` and `/awards/` URLs redirect there), the `/contact`, `/request-a-demo`, and `/security` pages, the `/support/new/` support request form (it still posts to this repo's `/api/support` Lambda), and the `/aws`, `/azure`, `/gcp`, `/partners`, `/kubernetes`, `/terraform`, `/automation`, and `/solutions` pages (the old `/cloudnative/` and retired `/solutions/` sub-page URLs redirect there) are served the same way, from pulumi/marketing-web. The two product pages with no marketing-web equivalent, `/product/github-actions` and `/product/packages`, were retired outright: marketing-web's CloudFront function 301s them to the docs guide and the registry that cover the same ground.
 
 Templates are in `/layouts/` with various shortcodes for:
 
@@ -1154,7 +1154,7 @@ Key points:
 
 **Triggers:** `workflow_run` when `Build and deploy` or `Build and deploy testing` completes successfully; manual `workflow_dispatch`.
 
-Checks key pages for HTTP 200 with a real body (a 200 that serves the 404 page counts as a failure), checks redirects, and checks the `/`, `/dev`, `/topics`, `/customers`, `/product`, `/enterprise`, `/pulumi-for-startups`, `/extend-trial`, `/confirmation`, `/gads/infrastructure-as-code`, the `/try/` Google Ads pages, `/subscribe`, `/agent-start`, `/onboard.md`, `/love`, `/releases`, `/whitepapers`, `/state-of-agentic-infrastructure`, `/neo-force`, `/professional-services`, `/about`, `/careers`, `/newsroom`, `/contact`, `/request-a-demo`, and `/security` proxy hops to pulumi/marketing-web, and that `/testimonials/` redirects to `/love/`, the old security whitepaper, a retired whitepaper, and the old whitepaper PDF redirect into `/whitepapers/` and `/assets/whitepapers/`, `/proserv/` redirects to `/professional-services/`, `/ai` redirects to `/product/agents/`, and `/deployments/` redirects to `/product/delivery/`. Posts to `#docs-ops` or `#docs-ops-test` on failure. See [Post-Deployment Health Checks](#post-deployment-health-checks).
+Checks key pages for HTTP 200 with a real body (a 200 that serves the 404 page counts as a failure), checks redirects, and checks the `/`, `/dev`, `/topics`, `/customers`, `/product`, `/enterprise`, `/pulumi-for-startups`, `/extend-trial`, `/confirmation`, `/gads/infrastructure-as-code`, the `/try/` Google Ads pages, `/subscribe`, `/agent-start`, `/onboard.md`, `/love`, `/releases`, `/whitepapers`, `/state-of-agentic-infrastructure`, `/neo-force`, `/professional-services`, `/about`, `/careers`, `/newsroom`, `/contact`, `/request-a-demo`, `/security`, `/support`, `/aws`, `/azure`, `/gcp`, `/partners`, `/kubernetes`, `/terraform`, `/automation`, and `/solutions` proxy hops to pulumi/marketing-web, and that `/testimonials/` redirects to `/love/`, `/cloudnative/` to `/kubernetes/`, `/awards/` to `/about/`, `/support/` to `/support/new/`, the old security whitepaper, a retired whitepaper, and the old whitepaper PDF redirect into `/whitepapers/` and `/assets/whitepapers/`, `/proserv/` redirects to `/professional-services/`, `/ai` redirects to `/product/agents/`, and `/deployments/` redirects to `/product/delivery/`. Posts to `#docs-ops` or `#docs-ops-test` on failure. See [Post-Deployment Health Checks](#post-deployment-health-checks).
 
 #### schedule-social.yml
 
@@ -1184,7 +1184,7 @@ Runs `make ci_update_search_index`, which indexes this repo's content and merges
 
 #### invalidate-marketing-web-cache.yml
 
-**Purpose:** Flush the pages pulumi/marketing-web serves (the homepage at `/`, the Dev Center at `/dev`, `/community`, `/pricing`, the `/up` getting-started wizard, `/topics`, `/customers`, `/product`, `/enterprise`, `/pulumi-for-startups`, `/extend-trial`, `/confirmation`, `/gads/infrastructure-as-code`, the `/try/` Google Ads pages, `/subscribe`, `/agent-start`, `/onboard.md`, `/love`, `/releases`, `/whitepapers`, `/state-of-agentic-infrastructure`, the `/neo-force` game, `/professional-services`, `/about`, `/careers`, `/newsroom`, `/contact`, `/request-a-demo`, and `/security`) from CloudFront when it deploys.
+**Purpose:** Flush the pages pulumi/marketing-web serves (the homepage at `/`, the Dev Center at `/dev`, `/community`, `/pricing`, the `/up` getting-started wizard, `/topics`, `/customers`, `/product`, `/enterprise`, `/pulumi-for-startups`, `/extend-trial`, `/confirmation`, `/gads/infrastructure-as-code`, the `/try/` Google Ads pages, `/subscribe`, `/agent-start`, `/onboard.md`, `/love`, `/releases`, `/whitepapers`, `/state-of-agentic-infrastructure`, the `/neo-force` game, `/professional-services`, `/about`, `/careers`, `/newsroom`, `/contact`, `/request-a-demo`, `/security`, `/support`, `/aws`, `/azure`, `/gcp`, `/partners`, `/kubernetes`, `/terraform`, `/automation`, and `/solutions`) from CloudFront when it deploys.
 
 **Triggers:** `repository_dispatch` (`dev-deployed`) from pulumi/marketing-web; manual `workflow_dispatch`.
 
@@ -1257,7 +1257,7 @@ To reproduce a failure locally: `ONLY_TEST="program-name" ./scripts/programs/tes
 | Workflow | Runs when a PR touches | What it does |
 |----------|------------------------|--------------|
 | `review-pipeline-tests.yml` | `scripts/content-review/`, `scripts/blog-review/`, `scripts/review-v3/`, `.claude/commands/docs-review/scripts/`, `.github/review-routing.yml`, and a few related paths | `make test-review-pipeline` |
-| `support-form-tests.yml` | `infrastructure/**` (except `versioned-docs/`), the support form TypeScript and page | Compiles and runs the support form, pricing API, and infrastructure test suites |
+| `support-form-tests.yml` | `infrastructure/**` (except `versioned-docs/`), the theme's TypeScript test suites | Compiles and runs the support API, theme client, pricing API, and infrastructure test suites |
 | `versioned-docs-check.yml` | `infrastructure/versioned-docs/**` | Typechecks the versioned-docs Pulumi program |
 
 If you add a script to a review pipeline outside the paths above, add its path to `review-pipeline-tests.yml`.
@@ -1539,7 +1539,7 @@ Every workflow in `.github/workflows/`, grouped by family.
 | `post-deployment-health-check.yml` | Ship | After a successful deploy, manual | Live-site smoke checks |
 | `schedule-social.yml` | Ship | After a successful production deploy, manual | Schedule blog social posts |
 | `update-search-index.yml` | Ship | Hourly, manual | Refresh Algolia |
-| `invalidate-marketing-web-cache.yml` | Ship | `repository_dispatch`, manual | Flush `/`, `/dev`, `/community`, `/pricing`, `/up`, `/topics`, `/customers`, `/product`, `/enterprise`, `/pulumi-for-startups`, `/extend-trial`, `/confirmation`, `/gads/infrastructure-as-code`, the `/try/` Google Ads pages, `/subscribe`, `/agent-start`, `/onboard.md`, `/love`, `/releases`, `/whitepapers`, `/state-of-agentic-infrastructure`, `/neo-force`, `/professional-services`, `/about`, `/careers`, `/newsroom`, `/contact`, `/request-a-demo`, and `/security` from CloudFront |
+| `invalidate-marketing-web-cache.yml` | Ship | `repository_dispatch`, manual | Flush `/`, `/dev`, `/community`, `/pricing`, `/up`, `/topics`, `/customers`, `/product`, `/enterprise`, `/pulumi-for-startups`, `/extend-trial`, `/confirmation`, `/gads/infrastructure-as-code`, the `/try/` Google Ads pages, `/subscribe`, `/agent-start`, `/onboard.md`, `/love`, `/releases`, `/whitepapers`, `/state-of-agentic-infrastructure`, `/neo-force`, `/professional-services`, `/about`, `/careers`, `/newsroom`, `/contact`, `/request-a-demo`, `/security`, `/support`, `/aws`, `/azure`, `/gcp`, `/partners`, `/kubernetes`, `/terraform`, `/automation`, and `/solutions` from CloudFront |
 | `bucket-cleanup.yml` | Ship | Daily | Delete old production buckets |
 | `bucket-cleanup-testing.yml` | Ship | Daily, manual | Delete old testing and preview buckets |
 | `pull-request.yml` | PR checks | Pull request | Lint, test, preview build and deploy |
@@ -1814,20 +1814,17 @@ Delivery: CloudWatch Logs infrastructure v2
 | /js/*.js | S3 Main | 1 year | Versioned assets |
 | /registry/* | Registry | 30 minutes | Dynamic content, origin-proxied |
 | /guides/* | Guides | 30 minutes | Dynamic content, origin-proxied |
-| Paths in `infrastructure/marketingWebPaths.ts` (/, /index.html, /index.md, /dev*, /assets*, /community, /pricing, /up, /topics*, /customers*, /pulumi-for-startups, /extend-trial, /confirmation*, /gads/infrastructure-as-code, the /try/ Google Ads pages, /subscribe, /agent-start, /onboard.md, /love, /enterprise, /releases*, /product*, /whitepapers*, /state-of-agentic-infrastructure*, /professional-services, /about*, /careers*, /newsroom*, /awards*, /contact*, /request-a-demo*, /security*) | pulumi/marketing-web | 30 minutes | Origin-proxied; cache key includes Accept for the origin's markdown negotiation |
+| Paths in `infrastructure/marketingWebPaths.ts` (every path listed there) | pulumi/marketing-web | 30 minutes | Origin-proxied; cache key includes Accept for the origin's markdown negotiation |
 | /neo-force* | pulumi/marketing-web's NEO FORCE stack (`neoForceStack`) | 30 minutes | Origin-proxied straight to the game's distribution, not through www-site |
 | /docs/* | S3 Main | 10 min | Content negotiation for Accept: text/markdown |
 | /docs/reference/pkg/dotnet/* | S3 Main | 10 min | CloudFront Function lowercases URI (viewer-request); Lambda@Edge handles redirects (origin-request) |
-| /ai | S3 Main | 1 week | 301 redirect to /product/agents/ (Lambda@Edge) |
-| /ai/* | S3 Main | 1 week | 410 Gone (Lambda@Edge) |
+| /ai* | S3 Main | 1 week | /ai 301s to /product/agents/, /ai/* returns 410 Gone, anything else passes through (Lambda@Edge) |
 | /uploads/* | Uploads | 1 hour | User uploads (legacy forwardedValues for CORS) |
 | /*/rss.xml | S3 Main | 10 min | Syndication feeds (legacy forwardedValues for CORS) |
 | /fonts/* | S3 Main | 1 year | Web fonts |
 | /icons/* | S3 Main | 1 hour | Icons |
-| /logos/brand/* | S3 Main | 30 minutes | Brand logos |
-| /logos/* | S3 Main | 1 hour | Logos |
+| /logos/* | S3 Main | 1 hour (browser: 30 minutes) | Logos, including brand logos |
 | /fingerprinted/* | S3 Main | 1 year (immutable) | Content-hashed assets |
-| /js/components*.js | S3 Main | 0 (no cache) | Web-component loaders, names change per build |
 | /metadata.json | S3 Main | 0 (no cache) | Build metadata |
 
 **Compression:** Enabled (gzip, brotli)
@@ -3962,7 +3959,7 @@ find static -type f \( -name "*.png" -o -name "*.jpg" \) -size +500k
 /css/bundle.*.css: 1 year
 /js/bundle.*.js: 1 year
 /js/search.*.js: 1 year
-/js/chunk-*.js: 1 year
+/js/chunk.*.js: 1 year
 /js/consent-manager.*.js: 1 year
 /js/algolia.*.js: 1 year
 /js/homepage.*.js: 1 year
@@ -3977,7 +3974,6 @@ Default (HTML): 10 minutes
 /guides/*: 30 minutes
 
 # No cache for build-specific files
-/js/components*.js: 0
 /metadata.json: 0
 ```
 

@@ -15,10 +15,8 @@ export const marketingWebPaths = [
     "/community/",
     "/community.md",
     "/community/puluminaries*",
-    // Exact paths: /pricing* would also take the /pricing/open-source-free-tier/ redirect off S3.
-    "/pricing",
-    "/pricing/",
-    "/pricing.md",
+    // marketing-web 301s the old /pricing/open-source-free-tier/ URL at its own CDN.
+    "/pricing*",
     // Exact paths: /up* would also take the /updateplans/ alias off S3. /up/* also matches /up/.
     "/up",
     "/up/*",
@@ -69,8 +67,19 @@ export const marketingWebPaths = [
     // Also takes the /careers/jobs/ redirect off S3.
     "/careers*",
     "/newsroom*",
-    // marketing-web has no /awards/ page; it 301s the old URL to /about/.
-    "/awards*",
     // marketing-web 301s the old /security/pulumi-cloud-security-whitepaper/ URL at its own CDN.
     "/security*",
+    // marketing-web 301s the old /awsx/, /aws-reinvent-2021/, /azure-resource-manager/, and /azure-infrastructure/ URLs at its own CDN.
+    "/aws*",
+    "/azure*",
+    // Wildcards so the .md twins match too; nothing on S3 shares these prefixes (/partner/ doesn't match /partners*).
+    // marketing-web 301s the retired /solutions/ sub-pages and /cloudnative/ at its own CDN.
+    "/solutions*",
+    "/gcp*",
+    "/partners*",
+    "/kubernetes*",
+    "/terraform*",
+    "/automation*",
+    // marketing-web 301s /support/ to /support/new/ at its own CDN, as the Hugo page's redirect_to did.
+    "/support*",
 ];

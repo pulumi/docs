@@ -107,7 +107,7 @@ jobs:
       is_holiday: ${{ steps.check.outputs.is_holiday }}
       feed_status: ${{ steps.check.outputs.feed_status }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: check
         env:
           ICS_URL: ${{ vars.BAMBOOHR_HOLIDAY_ICS_URL }}
@@ -156,9 +156,9 @@ jobs:
       # as pulumi-bot rather than github-actions[bot].
       - name: Fetch secrets from ESC
         id: esc-secrets
-        uses: pulumi/esc-action@v3
+        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
           # Selection reads git history (staleness clock: creation date and
@@ -188,7 +188,7 @@ jobs:
             echo "status=degraded" >> "$GITHUB_OUTPUT"
           fi
       - name: Install Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.x'
           cache: 'yarn'
@@ -202,7 +202,7 @@ jobs:
       # Vale (and other mise-pinned tools) for the skill's whole-file
       # prose-lint pre-step.
       - name: Install mise-managed tools
-        uses: jdx/mise-action@v4
+        uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
         with:
           cache: true
       - name: Install Python deps
@@ -216,13 +216,13 @@ jobs:
       # strategic tier + review age alone.
       - name: Configure AWS credentials
         continue-on-error: true
-        uses: aws-actions/configure-aws-credentials@v6
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: arn:aws:iam::388588623842:role/ContinuousDelivery
           role-session-name: content-review
           aws-region: us-west-2
       - name: Install Pulumi CLI
-        uses: pulumi/actions@v7
+        uses: pulumi/actions@0ce33695f880624d4f27bd6db25e680c7df4d551 # v7.2.0
 
       # The ledger bucket is a resource of OUR Pulumi stack, so resolve its name
       # from the stack output — the same pattern schedule-social.yml uses for

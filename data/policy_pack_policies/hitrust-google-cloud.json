@@ -38,6 +38,7 @@
         "specification": "Cryptographic controls shall be used in compliance with all relevant agreements, laws and regulations.",
         "version": "11.5"
       },
+      "id": "gcp-artifactregistry-customer-kms",
       "message": "",
       "name": "artifactregistry-customer-kms",
       "remediationSteps": "## Fix: Configure Customer-Managed KMS Key\n\n```typescript\nconst repository = new gcp.artifactregistry.Repository(\"my-repository\", {\n    repositoryId: \"my-repo\",\n    format: \"DOCKER\",\n    kmsKeyName: \"projects/my-project/locations/us-central1/keyRings/my-keyring/cryptoKeys/my-key\",  // Specify customer-managed KMS key\n    // ... other config\n});\n```",
@@ -81,6 +82,7 @@
         "specification": "There shall be restrictions on the installation of software by users. Controls shall be in place to restrict access to program source code.",
         "version": "11.5"
       },
+      "id": "gcp-artifactregistry-immutable-images",
       "message": "",
       "name": "artifactregistry-immutable-images",
       "remediationSteps": "## Fix: Enable Immutable Tags for Docker Repositories\n\n```typescript\nconst repository = new gcp.artifactregistry.Repository(\"my-repository\", {\n    repositoryId: \"my-repo\",\n    format: \"DOCKER\",\n    dockerConfig: {\n        immutableTags: true,  // Prevent tag overwrites to ensure image integrity\n    },\n    // ... other config\n});\n```",
@@ -166,6 +168,7 @@
         "specification": "Controls shall be in place to ensure the correct processing of information in applications.",
         "version": "11.5"
       },
+      "id": "gcp-bigtable-change-streams",
       "message": "",
       "name": "bigtable-change-streams",
       "remediationSteps": "## Fix: Enable Change Stream Retention\n\n```typescript\nconst bigtableTable = new gcp.bigtable.Table(\"my-table\", {\n    instanceName: \"my-bigtable-instance\",\n    changeStreamRetention: \"72h0m0s\",  // Enable change streams with 3-day retention\n    // ... other config\n});\n```",
@@ -195,6 +198,7 @@
         "specification": "Automated logging procedures shall be implemented to enable monitoring and detection of security events.",
         "version": "11.5"
       },
+      "id": "gcp-bucket-access-logging",
       "message": "",
       "name": "bucket-access-logging",
       "remediationSteps": "## Fix: Enable Access Logging\n\nSet `logging.logBucket` to the bucket that should receive the access logs. The other settings\nare not this policy's concern; they are here so the example also satisfies the sibling policies\nits packs register.\n\n```typescript\nconst bucket = new gcp.storage.Bucket(\"my-bucket\", {\n    location: \"US\",\n    logging: {\n        logBucket: \"my-logging-bucket\",  // Destination bucket for access logs\n        logObjectPrefix: \"bucket-logs/\", // Optional prefix for log objects\n    },\n    uniformBucketLevelAccess: true,\n    publicAccessPrevention: \"enforced\",\n    versioning: { enabled: true },\n    encryption: {\n        defaultKmsKeyName: \"projects/my-project/locations/us/keyRings/my-ring/cryptoKeys/my-key\",\n    },\n    lifecycleRules: [{\n        action: { type: \"SetStorageClass\", storageClass: \"NEARLINE\" },\n        condition: { age: 30 },\n    }],\n    labels: { environment: \"production\", team: \"platform\", owner: \"security\" },\n});\n```",
@@ -284,6 +288,7 @@
         "specification": "Covered information shall be protected against unauthorized disclosure, modification and destruction. For the purpose of this control, covered information includes protected health information, cardholder data, and other sensitive information.",
         "version": "11.5"
       },
+      "id": "gcp-bucket-dlp-access",
       "message": "",
       "name": "bucket-dlp-access",
       "remediationSteps": "## Fix: Grant DLP Service Account Access\n\n```typescript\nconst bucketIamPolicy = new gcp.storage.BucketIAMPolicy(\"bucket-iam\", {\n    bucket: bucket.name,\n    policyData: JSON.stringify({\n        bindings: [\n            {\n                role: \"roles/storage.objectViewer\",\n                members: [\n                    \"serviceAccount:service-{project-number}@dlp-api.iam.gserviceaccount.com\",  // Grant DLP service account access\n                ],\n            },\n            // ... other bindings\n        ],\n    }),\n});\n```",
@@ -313,6 +318,7 @@
         "specification": "Access to systems and applications shall be restricted in accordance with the access control policy.",
         "version": "11.5"
       },
+      "id": "gcp-bucket-iam-least-privilege",
       "message": "",
       "name": "bucket-iam-least-privilege",
       "remediationSteps": "## Fix: Use Specific Least Privilege Roles\n\n```typescript\n// Instead of overly broad roles like storage.admin or storage.objectAdmin\n// Use specific roles based on actual needs:\n\n// For read-only access\nconst viewerBinding = new gcp.storage.BucketIAMBinding(\"viewer-binding\", {\n    bucket: bucket.name,\n    role: \"roles/storage.objectViewer\",  // Read-only access to objects\n    members: [\"user:viewer@example.com\"],\n});\n\n// For write-only access\nconst creatorBinding = new gcp.storage.BucketIAMBinding(\"creator-binding\", {\n    bucket: bucket.name,\n    role: \"roles/storage.objectCreator\",  // Write-only access (no read)\n    members: [\"serviceAccount:app@project.iam.gserviceaccount.com\"],\n});\n\n// Avoid these overly broad roles:\n// - roles/storage.admin\n// - roles/storage.objectAdmin\n// - roles/owner\n// - roles/editor\n```",
@@ -342,6 +348,7 @@
         "specification": "Covered information shall be protected against unauthorized disclosure, modification and destruction. For the purpose of this control, covered information includes protected health information, cardholder data, and other sensitive information.",
         "version": "11.5"
       },
+      "id": "gcp-bucket-lifecycle",
       "message": "",
       "name": "bucket-lifecycle",
       "remediationSteps": "## Fix: Configure Lifecycle Rules\n\n```typescript\nconst bucket = new gcp.storage.Bucket(\"my-bucket\", {\n    location: \"US\",\n    lifecycleRules: [\n        {\n            action: {\n                type: \"Delete\",  // Delete old objects\n            },\n            condition: {\n                age: 365,  // After 365 days\n            },\n        },\n        {\n            action: {\n                type: \"SetStorageClass\",\n                storageClass: \"NEARLINE\",  // Archive to cheaper storage\n            },\n            condition: {\n                age: 90,  // After 90 days\n            },\n        },\n    ],\n    // ... other config\n});\n```",
@@ -371,6 +378,7 @@
         "specification": "Information security continuity shall be embedded in the organization's business continuity management systems.",
         "version": "11.5"
       },
+      "id": "gcp-bucket-multi-region",
       "message": "",
       "name": "bucket-multi-region",
       "remediationSteps": "## Fix: Configure Multi-Region Replication\n\n```typescript\n// Option 1: Use multi-region location\nconst bucket = new gcp.storage.Bucket(\"my-bucket\", {\n    location: \"US\",  // Multi-region location (US, EU, or ASIA)\n    // ... other config\n});\n\n// Option 2: Use dual-region location\nconst bucket = new gcp.storage.Bucket(\"my-bucket\", {\n    location: \"NAM4\",  // Dual-region location\n    // ... other config\n});\n\n// Option 3: Use custom placement with multiple data locations\nconst bucket = new gcp.storage.Bucket(\"my-bucket\", {\n    location: \"US\",\n    customPlacementConfig: {\n        dataLocations: [\"US-EAST1\", \"US-WEST1\"],  // Specify at least 2 regions\n    },\n    // ... other config\n});\n```",
@@ -458,6 +466,7 @@
         "specification": "Covered information shall be protected against unauthorized disclosure, modification and destruction. For the purpose of this control, covered information includes protected health information, cardholder data, and other sensitive information.",
         "version": "11.5"
       },
+      "id": "gcp-cloud-storage-bucket-versioning-enabled",
       "message": "",
       "name": "bucket-versioning",
       "remediationSteps": "Enable versioning on Cloud Storage buckets by setting versioning.enabled to true to protect against accidental deletion or modification.\n\nExample Pulumi TypeScript:\n```typescript\nimport * as gcp from \"@pulumi/gcp\";\n\nconst bucket = new gcp.storage.Bucket(\"versioned-bucket\", {\n    location: \"US\",\n    versioning: {\n        enabled: true,\n    },\n});\n```\n\nExample Pulumi TypeScript:\n```typescript\nimport * as gcp from \"@pulumi/gcp\";\n\nconst bucket = new gcp.storage.Bucket(\"my-bucket\", {\n    location: \"US\",\n    versioning: {\n        enabled: true,\n    },\n});\n```",
@@ -539,6 +548,7 @@
         "specification": "Publicly available information shall be protected against unauthorized modification or deletion.",
         "version": "11.5"
       },
+      "id": "gcp-cloud-build-logging",
       "message": "",
       "name": "cloud-build-logging",
       "remediationSteps": "## Fix: Configure Secure Logging\n\n```typescript\nconst trigger = new cloudbuild.Trigger(\"my-trigger\", {\n    build: {\n        logsBucket: \"gs://my-logs-bucket/build-logs\",  // Configure centralized logs bucket\n        options: {\n            logging: \"CLOUD_LOGGING_ONLY\",  // Use Cloud Logging for audit trails\n        },\n        // ... other config\n    },\n    // ... other config\n});\n```",
@@ -580,6 +590,7 @@
         "specification": "Networks shall be managed and controlled in order to protect the organization from threats and to maintain security for the systems and applications using the network, including information in transit.",
         "version": "11.5"
       },
+      "id": "gcp-cloud-cdn-armor",
       "message": "",
       "name": "cloud-cdn-armor",
       "remediationSteps": "## Fix: Attach Cloud Armor Security Policy to CDN\n\n```typescript\n// Create a Cloud Armor security policy\nconst securityPolicy = new gcp.compute.SecurityPolicy(\"cdn-security-policy\", {\n    rules: [{\n        action: \"deny(403)\",\n        priority: 1000,\n        match: {\n            versionedExpr: \"SRC_IPS_V1\",\n            config: {\n                srcIpRanges: [\"9.9.9.0/24\"],\n            },\n        },\n        description: \"Deny access to example IP range\",\n    }],\n});\n\n// For BackendService: attach security policy\nconst backendService = new gcp.compute.BackendService(\"cdn-backend\", {\n    enableCdn: true,\n    securityPolicy: securityPolicy.id,  // Attach Cloud Armor policy for DDoS protection\n    // ... other config\n});\n\n// For BackendBucket: attach edge security policy\nconst backendBucket = new gcp.compute.BackendBucket(\"cdn-bucket-backend\", {\n    enableCdn: true,\n    edgeSecurityPolicy: securityPolicy.id,  // Attach Cloud Armor policy for DDoS protection\n    // ... other config\n});\n```",
@@ -609,6 +620,7 @@
         "specification": "Cryptographic controls shall be used in compliance with all relevant agreements, laws and regulations.",
         "version": "11.5"
       },
+      "id": "gcp-cloud-cdn-origin-tls",
       "message": "",
       "name": "cloud-cdn-origin-tls",
       "remediationSteps": "## Fix: Enable HTTPS Protocol for CDN Backend Service\n\n```typescript\nconst backendService = new gcp.compute.BackendService(\"cdn-backend\", {\n    enableCdn: true,\n    protocol: \"HTTPS\",  // Use HTTPS for secure communication to origin\n    // ... other config\n});\n```",
@@ -646,6 +658,7 @@
         "specification": "Information security continuity shall be embedded in the organization's business continuity management systems.",
         "version": "11.5"
       },
+      "id": "gcp-cloud-tasks-retry-configuration",
       "message": "",
       "name": "cloud-tasks-retry-configuration",
       "remediationSteps": "## Fix: Configure Retry Policy with Max Attempts\n\n```typescript\nconst queue = new gcp.cloudtasks.Queue(\"my-queue\", {\n    retryConfig: {\n        maxAttempts: 10,  // Set reasonable max retry attempts\n        maxRetryDuration: \"3600s\",  // Set max retry duration (1 hour)\n        minBackoff: \"0.1s\",\n        maxBackoff: \"3600s\",\n    },\n    // ... other config\n});\n```",
@@ -710,6 +723,7 @@
         "specification": "Changes to systems, applications and supporting infrastructure shall be controlled.",
         "version": "11.5"
       },
+      "id": "gcp-cloudfunctions-documentation",
       "message": "",
       "name": "cloudfunctions-documentation",
       "remediationSteps": "## Fix: Add Function Documentation\n\n```typescript\nconst func = new gcp.cloudfunctions.Function(\"my-function\", {\n    description: \"Processes customer orders from Pub/Sub and stores results in BigQuery\",  // Add descriptive documentation\n    labels: {\n        purpose: \"order-processing\",  // Document function purpose\n        team: \"backend-team\",  // Document ownership\n        // ... other labels\n    },\n    // ... other config\n});\n```",
@@ -759,6 +773,7 @@
         "specification": "Connection times shall be limited to minimize the opportunity for unauthorized access.",
         "version": "11.5"
       },
+      "id": "gcp-cloudfunctions-execution-time",
       "message": "",
       "name": "cloudfunctions-execution-time",
       "remediationSteps": "## Fix: Limit Execution Timeout\n\n```typescript\nconst func = new gcp.cloudfunctions.Function(\"my-function\", {\n    timeout: 60,  // Set reasonable timeout in seconds (max 540)\n    // ... other config\n});\n\n// For Cloud Functions v2\nconst funcV2 = new gcp.cloudfunctionsv2.Function(\"my-function-v2\", {\n    serviceConfig: {\n        timeoutSeconds: 60,  // Set reasonable timeout in seconds (max 540)\n    },\n    // ... other config\n});\n```",
@@ -862,6 +877,7 @@
         "specification": "Messages shall be protected against unauthorized modification. Integrity controls shall be applied to detect unauthorized modification of information.",
         "version": "11.5"
       },
+      "id": "gcp-cloudfunctions-kms-env-vars",
       "message": "",
       "name": "cloudfunctions-kms-env-vars",
       "remediationSteps": "## Fix: Encrypt Environment Variables with KMS\n\n```typescript\nconst func = new gcp.cloudfunctions.Function(\"my-function\", {\n    environmentVariables: {\n        API_KEY: \"sensitive-value\",\n        DATABASE_URL: \"postgres://...\",\n    },\n    kmsKeyName: \"projects/my-project/locations/us-central1/keyRings/my-keyring/cryptoKeys/my-key\",  // Add KMS key for encryption\n    // ... other config\n});\n```",
@@ -930,6 +946,7 @@
         "specification": "Output data shall be validated to ensure that stored data is not corrupted as a result of processing errors or deliberate acts.",
         "version": "11.5"
       },
+      "id": "gcp-cloudfunctions-logging",
       "message": "",
       "name": "cloudfunctions-logging",
       "remediationSteps": "## Fix: Enable Logging Configuration\n\n```typescript\nconst func = new gcp.cloudfunctions.Function(\"my-function\", {\n    environmentVariables: {\n        LOG_FORMAT: \"json\",  // Enable structured logging\n        LOG_LEVEL: \"INFO\",  // Set appropriate log level\n    },\n    labels: {\n        \"log-sink\": \"cloud-logging\",  // Configure log sink\n    },\n    // ... other config\n});\n```",
@@ -1004,6 +1021,7 @@
         "specification": "There shall be restrictions on the installation of software by users. Controls shall be in place to restrict access to program source code.",
         "version": "11.5"
       },
+      "id": "gcp-cloudfunctions-runtime-versions",
       "message": "",
       "name": "cloudfunctions-runtime-versions",
       "remediationSteps": "## Fix: Use Approved Runtime Version\n\n```typescript\nconst func = new gcp.cloudfunctions.Function(\"my-function\", {\n    runtime: \"nodejs20\",  // Use current supported runtime (e.g., nodejs20, python311, go121)\n    // ... other config\n});\n```",
@@ -1033,6 +1051,7 @@
         "specification": "Information security continuity shall be embedded in the organization's business continuity management systems.",
         "version": "11.5"
       },
+      "id": "gcp-cloudsql-backup",
       "message": "",
       "name": "cloudsql-backup",
       "remediationSteps": "## Fix: Enable Automated Backups\n\nSet `backupConfiguration.enabled` to true — an omitted flag is not an enabled backup. On\nPostgreSQL and SQL Server point-in-time recovery is `pointInTimeRecoveryEnabled`; on MySQL it is\n`binaryLogEnabled`. The other settings are not this policy's concern; they are here so the\nexample also satisfies the sibling policies its packs register.\n\n```typescript\nconst instance = new gcp.sql.DatabaseInstance(\"my-db-instance\", {\n    databaseVersion: \"POSTGRES_15\",\n    region: \"us-central1\",\n    deletionProtection: true,\n    settings: {\n        tier: \"db-f1-micro\",\n        availabilityType: \"REGIONAL\",\n        backupConfiguration: {\n            enabled: true,\n            pointInTimeRecoveryEnabled: true,\n        },\n        ipConfiguration: {\n            ipv4Enabled: false,\n            privateNetwork: \"projects/my-project/global/networks/my-vpc\",\n            sslMode: \"ENCRYPTED_ONLY\",\n        },\n        maintenanceWindow: { day: 7, hour: 3, updateTrack: \"stable\" },\n        userLabels: { environment: \"production\", team: \"platform\", owner: \"security\" },\n    },\n});\n```",
@@ -1062,6 +1081,7 @@
         "specification": "Information security continuity shall be embedded in the organization's business continuity management systems.",
         "version": "11.5"
       },
+      "id": "gcp-cloud-sql-high-availability",
       "message": "",
       "name": "cloudsql-high-availability",
       "remediationSteps": "Enable regional high availability for Cloud SQL instances by setting availabilityType to 'REGIONAL'. This provides automatic failover and data replication across zones within a region.\n\nExample Pulumi TypeScript:\n```typescript\nimport * as gcp from \"@pulumi/gcp\";\n\nconst instance = new gcp.sql.DatabaseInstance(\"my-db-instance\", {\n    databaseVersion: \"POSTGRES_15\",\n    region: \"us-central1\",\n    settings: {\n        tier: \"db-f1-micro\",\n        availabilityType: \"REGIONAL\",\n    },\n});\n```",
@@ -1109,6 +1129,7 @@
         "specification": "Change control procedures shall be established to ensure adequate assessment and authorization of all changes to information processing facilities.",
         "version": "11.5"
       },
+      "id": "gcp-cloudsql-patching",
       "message": "",
       "name": "cloudsql-patching",
       "remediationSteps": "## Fix: Configure Maintenance Window for Automatic Patching\n\n```typescript\nconst sqlInstance = new gcp.sql.DatabaseInstance(\"my-sql-instance\", {\n    databaseVersion: \"POSTGRES_15\",\n    settings: {\n        maintenanceWindow: {\n            updateTrack: \"stable\",  // Use stable update track for patching\n            day: 7,  // Saturday (1=Sunday, 7=Saturday)\n            hour: 3,  // 3 AM\n        },\n        // ... other config\n    },\n});\n```",
@@ -1138,6 +1159,7 @@
         "specification": "Networks shall be managed and controlled in order to protect the organization from threats and to maintain security for the systems and applications using the network, including information in transit.",
         "version": "11.5"
       },
+      "id": "gcp-cloud-sql-instance-not-publicly-accessible",
       "message": "",
       "name": "cloudsql-private-ip",
       "remediationSteps": "Disable public IP by setting ipv4Enabled to false and configure privateNetwork in ipConfiguration. Remove authorized networks that allow 0.0.0.0/0 access.\n\nExample Pulumi TypeScript:\n```typescript\nimport * as gcp from \"@pulumi/gcp\";\n\nconst instance = new gcp.sql.DatabaseInstance(\"my-db-instance\", {\n    databaseVersion: \"POSTGRES_15\",\n    region: \"us-central1\",\n    settings: {\n        tier: \"db-f1-micro\",\n        ipConfiguration: {\n            ipv4Enabled: false,\n            privateNetwork: \"projects/my-project/global/networks/my-vpc\",\n        },\n    },\n});\n```",
@@ -1196,6 +1218,7 @@
         "specification": "Cryptographic controls shall be used in compliance with all relevant agreements, laws and regulations.",
         "version": "11.5"
       },
+      "id": "gcp-cloudsql-ssl",
       "message": "",
       "name": "cloudsql-ssl",
       "remediationSteps": "## Fix: Require SSL/TLS for All Connections\n\n```typescript\nconst sqlInstance = new gcp.sql.DatabaseInstance(\"my-sql-instance\", {\n    databaseVersion: \"POSTGRES_15\",\n    settings: {\n        ipConfiguration: {\n            sslMode: \"ENCRYPTED_ONLY\",  // Require SSL/TLS for all connections\n            // ... other config\n        },\n    },\n});\n```",
@@ -1225,6 +1248,7 @@
         "specification": "Covered information shall be protected against unauthorized disclosure, modification and destruction. For the purpose of this control, covered information includes protected health information, cardholder data, and other sensitive information.",
         "version": "11.5"
       },
+      "id": "gcp-compute-instance-encrypted-attached-disk",
       "message": "",
       "name": "compute-instance-encrypted-attached-disk",
       "remediationSteps": "## Fix: Encrypt Attached Disks with CMEK\n\n```typescript\nconst instance = new compute.Instance(\"my-instance\", {\n    attachedDisks: [{\n        source: myDisk.selfLink,\n        kmsKeySelfLink: \"projects/my-project/locations/us-central1/keyRings/my-keyring/cryptoKeys/my-key\",  // Use CMEK for attached disk encryption\n    }],\n    // ... other config\n});\n```",
@@ -1254,6 +1278,7 @@
         "specification": "Covered information shall be protected against unauthorized disclosure, modification and destruction. For the purpose of this control, covered information includes protected health information, cardholder data, and other sensitive information.",
         "version": "11.5"
       },
+      "id": "gcp-compute-instance-encrypted-boot-disk",
       "message": "",
       "name": "compute-instance-encrypted-boot-disk",
       "remediationSteps": "## Fix: Enable Boot Disk Encryption with CMEK\n\n```typescript\nconst instance = new compute.Instance(\"my-instance\", {\n    bootDisk: {\n        initializeParams: {\n            image: \"debian-cloud/debian-11\",\n        },\n        kmsKeySelfLink: \"projects/my-project/locations/us-central1/keyRings/my-keyring/cryptoKeys/my-key\",  // Use customer-managed encryption key\n    },\n    // ... other config\n});\n```",
@@ -1283,6 +1308,7 @@
         "specification": "Networks shall be managed and controlled in order to protect the organization from threats and to maintain security for the systems and applications using the network, including information in transit.",
         "version": "11.5"
       },
+      "id": "gcp-compute-engine-instance-not-publicly-accessible",
       "message": "",
       "name": "compute-no-public-ip",
       "remediationSteps": "Remove accessConfigs from networkInterfaces to disable external IP assignment:\n\n```typescript\nnew gcp.compute.Instance(\"my-instance\", {\n  networkInterfaces: [{\n    network: \"my-vpc\",\n    subnetwork: \"my-subnet\",\n    // accessConfigs: [], // Remove or set to empty array\n  }],\n  canIpForward: false,\n});\n```\n\nUse Cloud NAT or load balancers for controlled external access.",
@@ -1327,6 +1353,7 @@
         "specification": "Vulnerabilities shall be identified and associated with risk levels. Technical vulnerabilities of information systems shall be managed in a timely fashion.",
         "version": "11.5"
       },
+      "id": "gcp-compute-osconfig-vulnerability",
       "message": "",
       "name": "compute-osconfig-vulnerability",
       "remediationSteps": "## Fix: Enable OS Config Agent\n\n```typescript\nconst instance = new compute.Instance(\"my-instance\", {\n    metadata: {\n        \"enable-osconfig\": \"TRUE\",  // Enable OS Config for vulnerability scanning\n        \"enable-guest-attributes\": \"TRUE\",  // Enable guest attributes for older agent versions\n    },\n    // ... other config\n});\n```",
@@ -1408,6 +1435,7 @@
         "specification": "Cryptographic controls shall be used in compliance with all relevant agreements, laws and regulations.",
         "version": "11.5"
       },
+      "id": "gcp-dataflow-kms",
       "message": "",
       "name": "dataflow-kms",
       "remediationSteps": "## Fix: Configure KMS Encryption for Dataflow\n\n```typescript\nconst job = new dataflow.Job(\"my-job\", {\n    kmsKeyName: \"projects/my-project/locations/us-central1/keyRings/my-keyring/cryptoKeys/my-key\",  // Use CMEK for data encryption\n    // ... other config\n});\n\n// For Dataflow Pipeline\nconst pipeline = new dataflow.Pipeline(\"my-pipeline\", {\n    workload: {\n        dataflowFlexTemplateRequest: {\n            launchParameter: {\n                environment: {\n                    kmsKeyName: \"projects/my-project/locations/us-central1/keyRings/my-keyring/cryptoKeys/my-key\",  // Use CMEK for data encryption\n                },\n            },\n        },\n    },\n    // ... other config\n});\n```",
@@ -1454,6 +1482,7 @@
         "specification": "Segregation of test, development and operational environments shall be maintained to ensure that the test and development environments do not adversely impact the operational environment.",
         "version": "11.5"
       },
+      "id": "gcp-environment-label",
       "message": "",
       "name": "environment-label",
       "remediationSteps": "## Fix: Add Valid Environment Label\n\nAdd an environment label with a valid value (development, staging, or production). The provider\nkeeps the label bag in a different place per resource; these are the five this policy reads.\nThe `team` and `owner` labels are here because a sibling policy asks for them, not this one.\n\n```typescript\n// Most resources: a top-level labels map\nconst disk = new gcp.compute.Disk(\"my-disk\", {\n    labels: { environment: \"production\", team: \"platform\", owner: \"security\" },\n    diskEncryptionKey: { kmsKeySelfLink: \"projects/my-project/locations/us/keyRings/r/cryptoKeys/k\" },\n});\n\n// Cloud Run: the Knative metadata block\nconst service = new gcp.cloudrun.Service(\"my-service\", {\n    location: \"us-central1\",\n    metadata: { labels: { environment: \"production\", team: \"platform\", owner: \"security\" } },\n});\n\n// Monitoring alert policies: top-level userLabels\nconst alert = new gcp.monitoring.AlertPolicy(\"my-alert\", {\n    displayName: \"my-alert\",\n    combiner: \"OR\",\n    conditions: [{\n        displayName: \"cpu\",\n        conditionThreshold: {\n            filter: `metric.type=\"compute.googleapis.com/instance/cpu/utilization\"`,\n            duration: \"60s\",\n            comparison: \"COMPARISON_GT\",\n        },\n    }],\n    userLabels: { environment: \"production\", team: \"platform\", owner: \"security\" },\n});\n\n// Cloud SQL nests them under settings, GKE calls them resourceLabels\nconst sqlSettings: gcp.types.input.sql.DatabaseInstanceSettings = {\n    tier: \"db-f1-micro\",\n    userLabels: { environment: \"staging\", team: \"platform\", owner: \"security\" },\n};\nconst clusterLabels: gcp.container.ClusterArgs[\"resourceLabels\"] = {\n    environment: \"development\", team: \"platform\", owner: \"security\",\n};\n```",
@@ -1523,6 +1552,7 @@
         "specification": "Information security continuity shall be embedded in the organization's business continuity management systems.",
         "version": "11.5"
       },
+      "id": "gcp-firestore-pitr",
       "message": "",
       "name": "firestore-pitr",
       "remediationSteps": "## Fix: Enable Point-In-Time Recovery\n\n```typescript\nconst firestoreDb = new gcp.firestore.Database(\"my-firestore-db\", {\n    name: \"my-database\",\n    locationId: \"us-central\",\n    type: \"FIRESTORE_NATIVE\",\n    pointInTimeRecoveryEnablement: \"POINT_IN_TIME_RECOVERY_ENABLED\",  // Enable PITR\n    // ... other config\n});\n```",
@@ -1566,6 +1596,7 @@
         "specification": "Networks shall be managed and controlled in order to protect the organization from threats and to maintain security for the systems and applications using the network, including information in transit.",
         "version": "11.5"
       },
+      "id": "gcp-firewall-no-http-ingress",
       "message": "",
       "name": "firewall-no-http-ingress",
       "remediationSteps": "## Fix: Use HTTPS Instead of HTTP\n\n```typescript\nconst firewallRule = new gcp.compute.Firewall(\"allow-https\", {\n    network: network.id,\n    direction: \"INGRESS\",\n    allows: [{\n        protocol: \"tcp\",\n        ports: [\"443\"],  // Use HTTPS (port 443) instead of HTTP (port 80)\n    }],\n    sourceRanges: [\"0.0.0.0/0\"],\n    // ... other config\n});\n```",
@@ -1609,6 +1640,7 @@
         "specification": "Networks shall be managed and controlled in order to protect the organization from threats and to maintain security for the systems and applications using the network, including information in transit.",
         "version": "11.5"
       },
+      "id": "gcp-firewall-no-public-ingress",
       "message": "",
       "name": "firewall-no-public-ingress",
       "remediationSteps": "## Fix: Use Private Network Ranges or Source Tags\n\n```typescript\nconst firewallRule = new gcp.compute.Firewall(\"allow-private-ingress\", {\n    network: network.id,\n    direction: \"INGRESS\",\n    allows: [{\n        protocol: \"tcp\",\n        ports: [\"443\"],\n    }],\n    sourceRanges: [\"10.0.0.0/8\", \"192.168.0.0/16\"],  // Use private ranges instead of 0.0.0.0/0\n    // Or use source tags for internal traffic control:\n    // sourceTags: [\"web-tier\"],\n    // ... other config\n});\n```",
@@ -1725,6 +1757,7 @@
         "specification": "Covered information shall be protected against unauthorized disclosure, modification and destruction. For the purpose of this control, covered information includes protected health information, cardholder data, and other sensitive information.",
         "version": "11.5"
       },
+      "id": "gcp-gke-secrets-encryption",
       "message": "",
       "name": "gke-secrets-encryption",
       "remediationSteps": "## Fix: Enable Application-layer Secrets Encryption\n\n```typescript\nconst cluster = new gcp.container.Cluster(\"my-cluster\", {\n    databaseEncryption: {\n        state: \"ENCRYPTED\",  // Enable secrets encryption\n        keyName: \"projects/my-project/locations/us-central1/keyRings/my-keyring/cryptoKeys/my-key\",  // Specify KMS key\n    },\n    // ... other config\n});\n```",
@@ -1762,6 +1795,7 @@
         "specification": "Covered information shall be protected against unauthorized disclosure, modification and destruction. For the purpose of this control, covered information includes protected health information, cardholder data, and other sensitive information.",
         "version": "11.5"
       },
+      "id": "gcp-hardcoded-secrets",
       "message": "",
       "name": "hardcoded-secrets",
       "remediationSteps": "## Fix: Remove Hardcoded Secrets\n\nRemove hardcoded secrets from resource configuration.\n\n## Example Violations\n\n**Compute Instance with hardcoded secrets:**\n```typescript\nconst instance = new gcp.compute.Instance(\"my-instance\", {\n    machineType: \"e2-medium\",\n    bootDisk: { /* ... */ },\n    networkInterfaces: [{ /* ... */ }],\n    metadataStartupScript: `#!/bin/bash\nexport DATABASE_PASSWORD=\"mySecretPassword123\"\nexport API_KEY=\"AIzaSyAbc123def456ghi789jkl012mno345pqr678\"\nmysql -u admin -p\"hardcodedPassword\" -h db.example.com\n`,\n});\n```\n\n**Cloud Function with hardcoded environment variables:**\n```typescript\nconst cloudFunction = new gcp.cloudfunctions.Function(\"my-function\", {\n    runtime: \"nodejs20\",\n    environmentVariables: {\n        \"DATABASE_PASSWORD\": \"mySecretPassword123\",\n        \"API_KEY\": \"AIzaSyAbc123def456ghi789jkl012mno345pqr678\",\n    },\n});\n```\n\n**Cloud SQL with hardcoded root password:**\n```typescript\nconst sqlInstance = new gcp.sql.DatabaseInstance(\"my-db\", {\n    databaseVersion: \"POSTGRES_15\",\n    rootPassword: \"myHardcodedPassword123\",\n});\n```",
@@ -1928,6 +1962,7 @@
         "specification": "Networks shall be managed and controlled in order to protect the organization from threats and to maintain security for the systems and applications using the network, including information in transit.",
         "version": "11.5"
       },
+      "id": "gcp-managed-instance-group-launch-template-public-ip-disabled",
       "message": "",
       "name": "instance-template-no-public-ip",
       "remediationSteps": "Disable public IP in instance template:\n\n```typescript\nnew gcp.compute.InstanceTemplate(\"my-template\", {\n  networkInterfaces: [{\n    network: \"my-vpc\",\n    subnetwork: \"my-subnet\",\n    accessConfigs: [], // Empty array disables public IP\n  }],\n  // ... other config\n});\n```\n\nThis prevents unintended public accessibility.",
@@ -1976,6 +2011,7 @@
         "specification": "Cryptographic controls shall be used in compliance with all relevant agreements, laws and regulations.",
         "version": "11.5"
       },
+      "id": "gcp-kms-key-configuration",
       "message": "",
       "name": "kms-key-configuration",
       "remediationSteps": "## Fix: Configure KMS Key with Version Template\n\n```typescript\nconst cryptoKey = new gcp.kms.CryptoKey(\"my-crypto-key\", {\n    name: \"my-key\",\n    keyRing: keyRing.id,\n    versionTemplate: {\n        algorithm: \"GOOGLE_SYMMETRIC_ENCRYPTION\",  // Specify cryptographic algorithm\n        protectionLevel: \"HSM\",  // Set protection level (SOFTWARE, HSM, EXTERNAL, EXTERNAL_VPC)\n    },\n    rotationPeriod: \"7776000s\",  // Optional: Configure 90-day rotation period\n    purpose: \"ENCRYPT_DECRYPT\",  // Optional: Explicitly set key purpose\n    // ... other config\n});\n```",
@@ -2019,6 +2055,7 @@
         "specification": "A privilege management process shall be implemented and include the allocation of different levels of access privileges, the authorization process for such privileges, and the maintenance of all privileges on a system.",
         "version": "11.5"
       },
+      "id": "gcp-kms-key-iam",
       "message": "",
       "name": "kms-key-iam",
       "remediationSteps": "## Fix: Use Least-Privilege IAM Roles\n\n```typescript\n// Use specific roles instead of overprivileged roles\nconst cryptoKeyBinding = new gcp.kms.CryptoKeyIAMBinding(\"key-access\", {\n    cryptoKeyId: cryptoKey.id,\n    role: \"roles/cloudkms.cryptoKeyEncrypterDecrypter\",  // Use specific role\n    members: [\n        \"serviceAccount:my-service@project.iam.gserviceaccount.com\",  // Use specific service accounts\n        \"group:security-team@example.com\",  // Or specific groups\n    ],\n    // Avoid: roles/owner, roles/editor, roles/cloudkms.admin\n    // Avoid: allUsers, allAuthenticatedUsers, domain-wide access\n    // ... other config\n});\n```",
@@ -2075,6 +2112,7 @@
         "specification": "Cryptographic controls shall be used in compliance with all relevant agreements, laws and regulations.",
         "version": "11.5"
       },
+      "id": "gcp-kms-key-lifecycle",
       "message": "",
       "name": "kms-key-lifecycle",
       "remediationSteps": "## Fix: Configure Key Lifecycle Management\n\n```typescript\nconst cryptoKey = new kms.CryptoKey(\"my-crypto-key\", {\n    name: \"my-key\",\n    keyRing: keyRing.id,\n    destroyScheduledDuration: \"2592000s\",  // Set 30-day scheduled destruction period\n    skipInitialVersionCreation: false,  // Create initial key version\n    versionTemplate: {\n        algorithm: \"GOOGLE_SYMMETRIC_ENCRYPTION\",\n        protectionLevel: \"SOFTWARE\",\n    },\n    // ... other config\n});\n```",
@@ -2140,6 +2178,7 @@
         "specification": "Information security continuity shall be embedded in the organization's business continuity management systems.",
         "version": "11.5"
       },
+      "id": "gcp-load-balancer-health-checks",
       "message": "",
       "name": "load-balancer-health-checks",
       "remediationSteps": "## Fix: Configure Health Checks for Backend Service\n\n```typescript\n// Create a health check\nconst healthCheck = new gcp.compute.HealthCheck(\"backend-health-check\", {\n    httpHealthCheck: {\n        port: 80,\n        requestPath: \"/health\",\n    },\n    checkIntervalSec: 10,\n    timeoutSec: 5,\n});\n\n// Attach health check to backend service\nconst backendService = new gcp.compute.BackendService(\"my-backend\", {\n    healthChecks: [healthCheck.id],  // Configure health checks for monitoring\n    backends: [/* ... */],\n    // ... other config\n});\n```",
@@ -2169,6 +2208,7 @@
         "specification": "Publicly available information shall be protected against unauthorized modification or deletion.",
         "version": "11.5"
       },
+      "id": "gcp-load-balancer-logging-enabled",
       "message": "",
       "name": "load-balancer-logging",
       "remediationSteps": "Enable logging on backend services by configuring `logConfig.enable: true` and set `logConfig.sampleRate` (1.0 for full logging, lower values for sampling). Ensure logs are retained in Cloud Logging for security analysis and troubleshooting.\n\n**Pulumi TypeScript Example:**\n\n```typescript\nimport * as gcp from \"@pulumi/gcp\";\n\n// For global backend service\nconst backendService = new gcp.compute.BackendService(\"my-backend\", {\n    logConfig: {\n        enable: true,\n        sampleRate: 1.0  // 1.0 = 100% logging, 0.5 = 50% sampling\n    },\n    // ... other configuration\n});\n\n// For regional backend service\nconst regionBackendService = new gcp.compute.RegionBackendService(\"my-region-backend\", {\n    logConfig: {\n        enable: true,\n        sampleRate: 1.0\n    },\n    // ... other configuration\n});\n```",
@@ -2210,6 +2250,7 @@
         "specification": "Information security continuity shall be embedded in the organization's business continuity management systems.",
         "version": "11.5"
       },
+      "id": "gcp-load-balancer-multi-zone",
       "message": "",
       "name": "load-balancer-multi-zone",
       "remediationSteps": "## Fix: Configure Backends Across Multiple Zones\n\n```typescript\n// Create instance groups in multiple zones\nconst instanceGroup1 = new gcp.compute.InstanceGroup(\"backend-zone-a\", {\n    zone: \"us-central1-a\",\n    instances: [/* ... */],\n});\n\nconst instanceGroup2 = new gcp.compute.InstanceGroup(\"backend-zone-b\", {\n    zone: \"us-central1-b\",\n    instances: [/* ... */],\n});\n\n// Configure backend service with multi-zone backends\nconst backendService = new gcp.compute.BackendService(\"multi-zone-backend\", {\n    backends: [\n        { group: instanceGroup1.id },  // Backend in zone A\n        { group: instanceGroup2.id },  // Backend in zone B for high availability\n    ],\n    // ... other config\n});\n```",
@@ -2239,6 +2280,7 @@
         "specification": "Cryptographic controls shall be used in compliance with all relevant agreements, laws and regulations.",
         "version": "11.5"
       },
+      "id": "gcp-load-balancer-tls-https-listeners-only",
       "message": "",
       "name": "load-balancer-tls",
       "remediationSteps": "Configure forwarding rules to use port 443 for HTTPS traffic. Use `TargetHttpsProxy` instead of `TargetHttpProxy`. For HTTP listeners, ensure they redirect to HTTPS via URL map configuration. Remove standalone HTTP listeners without HTTPS redirection.\n\n**Pulumi TypeScript Example:**\n\n```typescript\nimport * as gcp from \"@pulumi/gcp\";\n\n// Create SSL certificate (or use existing)\nconst sslCert = new gcp.compute.ManagedSslCertificate(\"my-cert\", {\n    managed: {\n        domains: [\"example.com\"]\n    }\n});\n\n// Create HTTPS target proxy\nconst httpsProxy = new gcp.compute.TargetHttpsProxy(\"https-proxy\", {\n    urlMap: urlMap.id,\n    sslCertificates: [sslCert.id]\n});\n\n// Create forwarding rule on port 443\nconst httpsForwardingRule = new gcp.compute.GlobalForwardingRule(\"https-rule\", {\n    target: httpsProxy.id,\n    portRange: \"443\",\n    ipProtocol: \"TCP\",\n    loadBalancingScheme: \"EXTERNAL\"\n});\n\n// Optional: HTTP to HTTPS redirect\nconst httpProxy = new gcp.compute.TargetHttpProxy(\"http-proxy\", {\n    urlMap: redirectUrlMap.id  // URL map configured for redirect\n});\n\nconst httpForwardingRule = new gcp.compute.GlobalForwardingRule(\"http-rule\", {\n    target: httpProxy.id,\n    portRange: \"80\",\n    ipProtocol: \"TCP\",\n    loadBalancingScheme: \"EXTERNAL\"\n});\n```",
@@ -2325,6 +2367,7 @@
         "specification": "Access to systems and applications shall be restricted in accordance with the access control policy.",
         "version": "11.5"
       },
+      "id": "gcp-private-service-connect",
       "message": "",
       "name": "private-service-connect",
       "remediationSteps": "## Fix: Configure Secure Private Service Connect\n\n```typescript\n// Create Service Attachment with manual connection approval\nconst serviceAttachment = new gcp.compute.ServiceAttachment(\"psc-service\", {\n    connectionPreference: \"ACCEPT_MANUAL\",  // Require manual approval for connections\n    consumerAcceptLists: [{\n        projectIdOrNum: \"consumer-project-123\",\n        connectionLimit: 10,  // Limit connections to minimize attack surface\n    }],\n    targetService: backendService.id,\n    // ... other config\n});\n\n// Create Forwarding Rule for PSC with internal load balancing\nconst forwardingRule = new gcp.compute.ForwardingRule(\"psc-endpoint\", {\n    network: network.id,  // Specify network for proper isolation\n    loadBalancingScheme: \"INTERNAL\",  // Use internal scheme for private connectivity\n    target: serviceAttachment.id,\n    // ... other config\n});\n```",
@@ -2362,6 +2405,7 @@
         "specification": "Information security continuity shall be embedded in the organization's business continuity management systems.",
         "version": "11.5"
       },
+      "id": "gcp-pubsub-dead-letter-queue",
       "message": "",
       "name": "pubsub-dead-letter-queue",
       "remediationSteps": "## Fix: Configure Dead Letter Queue\n\n```typescript\nconst deadLetterTopic = new gcp.pubsub.Topic(\"dead-letter-topic\", {});\n\nconst subscription = new gcp.pubsub.Subscription(\"my-subscription\", {\n    topic: topic.name,\n    deadLetterPolicy: {\n        deadLetterTopic: deadLetterTopic.id,  // Specify dead letter topic\n        maxDeliveryAttempts: 5,  // Set max delivery attempts before moving to DLQ\n    },\n    // ... other config\n});\n```",
@@ -2391,6 +2435,7 @@
         "specification": "Covered information shall be protected against unauthorized disclosure, modification and destruction. For the purpose of this control, covered information includes protected health information, cardholder data, and other sensitive information.",
         "version": "11.5"
       },
+      "id": "gcp-pubsub-encrypted-kms",
       "message": "",
       "name": "pubsub-encryption",
       "remediationSteps": "Configure kmsKeyName property when creating Pub/Sub topics to use customer-managed encryption keys (CMEK) for enhanced security and key management control.\n\nExample - Pub/Sub Topic with Customer-Managed Encryption:\n```typescript\nimport * as gcp from \"@pulumi/gcp\";\n\n// Create KMS KeyRing and CryptoKey for encryption\nconst keyRing = new gcp.kms.KeyRing(\"pubsub-keyring\", {\n    name: \"pubsub-keyring\",\n    location: \"us-central1\"\n});\n\nconst cryptoKey = new gcp.kms.CryptoKey(\"pubsub-key\", {\n    name: \"pubsub-encryption-key\",\n    keyRing: keyRing.id,\n    rotationPeriod: \"7776000s\"  // 90 days\n});\n\n// Grant Pub/Sub service account access to the key\nconst binding = new gcp.kms.CryptoKeyIAMBinding(\"pubsub-key-binding\", {\n    cryptoKeyId: cryptoKey.id,\n    role: \"roles/cloudkms.cryptoKeyEncrypterDecrypter\",\n    members: [\"serviceAccount:service-PROJECT_NUMBER@gcp-sa-pubsub.iam.gserviceaccount.com\"]\n});\n\n// COMPLIANT: Topic with customer-managed encryption key\nconst topicCompliant = new gcp.pubsub.Topic(\"encrypted-topic\", {\n    name: \"secure-topic\",\n    kmsKeyName: cryptoKey.id,  // Compliant: CMEK configured\n    messageRetentionDuration: \"86400s\"\n});\n\n// NON-COMPLIANT: Topic without CMEK (uses Google-managed keys)\nconst topicNonCompliant = new gcp.pubsub.Topic(\"default-topic\", {\n    name: \"insecure-topic\"\n    // Missing kmsKeyName - uses default Google-managed encryption\n});\n```",
@@ -2428,6 +2473,7 @@
         "specification": "Covered information shall be protected against unauthorized disclosure, modification and destruction. For the purpose of this control, covered information includes protected health information, cardholder data, and other sensitive information.",
         "version": "11.5"
       },
+      "id": "gcp-pubsub-message-retention",
       "message": "",
       "name": "pubsub-message-retention",
       "remediationSteps": "## Fix: Configure Message Retention Duration\n\n```typescript\nconst subscription = new gcp.pubsub.Subscription(\"my-subscription\", {\n    topic: topic.name,\n    messageRetentionDuration: \"604800s\",  // Set retention to 7 days (in seconds)\n    // ... other config\n});\n```",
@@ -2478,6 +2524,7 @@
         "specification": "The allocation and use of privileges shall be restricted and controlled. The use of privileged utility programs shall be restricted and tightly controlled.",
         "version": "11.5"
       },
+      "id": "gcp-pubsub-subscription-iam-least-privilege",
       "message": "",
       "name": "pubsub-subscription-iam-least-privilege",
       "remediationSteps": "## Fix: Use Least Privilege IAM Roles\n\n```typescript\nconst subscriptionIamBinding = new gcp.pubsub.SubscriptionIAMBinding(\"subscription-subscriber-binding\", {\n    subscription: subscription.id,\n    role: \"roles/pubsub.subscriber\",  // Use specific role instead of admin/owner/editor\n    members: [\n        \"serviceAccount:app-service@project.iam.gserviceaccount.com\",  // Use specific service accounts instead of allUsers\n    ],\n});\n```",
@@ -2528,6 +2575,7 @@
         "specification": "The allocation and use of privileges shall be restricted and controlled. The use of privileged utility programs shall be restricted and tightly controlled.",
         "version": "11.5"
       },
+      "id": "gcp-pubsub-topic-iam-least-privilege",
       "message": "",
       "name": "pubsub-topic-iam-least-privilege",
       "remediationSteps": "## Fix: Use Least Privilege IAM Roles\n\n```typescript\nconst topicIamBinding = new gcp.pubsub.TopicIAMBinding(\"topic-publisher-binding\", {\n    topic: topic.id,\n    role: \"roles/pubsub.publisher\",  // Use specific role instead of admin/owner/editor\n    members: [\n        \"serviceAccount:app-service@project.iam.gserviceaccount.com\",  // Use specific service accounts instead of allUsers\n    ],\n});\n```",
@@ -2587,6 +2635,7 @@
         "specification": "Changes to systems, applications and supporting infrastructure shall be controlled.",
         "version": "11.5"
       },
+      "id": "gcp-resource-labeling",
       "message": "",
       "name": "resource-labeling",
       "remediationSteps": "## Fix: Add Required Labels for Change Tracking\n\nAdd the required labels (environment, team, owner) to your GCP resources:\n\n```typescript\nconst instance = new gcp.compute.Instance(\"my-instance\", {\n    labels: {\n        environment: \"production\",  // Required: environment label\n        team: \"platform\",           // Required: team label\n        owner: \"john-doe\",          // Required: owner label\n        // ... other labels\n    },\n    // ... other config\n});\n\n// For Cloud SQL instances, use userLabels within settings\nconst sqlInstance = new gcp.sql.DatabaseInstance(\"my-database\", {\n    settings: {\n        userLabels: {\n            environment: \"production\",  // Required: environment label\n            team: \"data\",               // Required: team label\n            owner: \"jane-smith\",        // Required: owner label\n        },\n        // ... other settings\n    },\n    // ... other config\n});\n\n// For GKE clusters, use resourceLabels\nconst cluster = new gcp.container.Cluster(\"my-cluster\", {\n    resourceLabels: {\n        environment: \"production\",  // Required: environment label\n        team: \"infrastructure\",     // Required: team label\n        owner: \"ops-team\",          // Required: owner label\n    },\n    // ... other config\n});\n```",
@@ -2676,6 +2725,7 @@
         "specification": "Secure logon procedures shall be implemented to prevent unauthorized access. Where password authentication is used, the system shall enforce a secure password policy.",
         "version": "11.5"
       },
+      "id": "gcp-service-account-key",
       "message": "",
       "name": "service-account-key",
       "remediationSteps": "## Fix: Use Strong Key Algorithm and Avoid Default Service Accounts\n\n```typescript\nconst serviceAccount = new gcp.serviceaccount.Account(\"app-service-account\", {\n    accountId: \"webapp-backend\",  // Use application-specific service account\n    displayName: \"Web App Backend Service Account\",\n});\n\nconst serviceAccountKey = new gcp.serviceaccount.Key(\"app-key\", {\n    serviceAccountId: serviceAccount.name,\n    keyAlgorithm: \"KEY_ALG_RSA_2048\",  // Use RSA_2048 or RSA_4096 for strong encryption\n    // Avoid creating keys for default service accounts like:\n    // - {project-number}-compute@developer.gserviceaccount.com\n    // - {project-id}@appspot.gserviceaccount.com\n});\n```",
@@ -2731,6 +2781,7 @@
         "specification": "There shall be a formal user registration and de-registration procedure in place governing the allocation of access rights to all information systems and services.",
         "version": "11.5"
       },
+      "id": "gcp-service-account-restricted-names",
       "message": "",
       "name": "service-account-restricted-names",
       "remediationSteps": "## Fix: Use Descriptive Service Account Names\n\n```typescript\nconst serviceAccount = new gcp.serviceaccount.Account(\"backend-service-account\", {\n    accountId: \"webapp-backend\",  // Use specific, descriptive names (6-30 chars)\n    displayName: \"Web Application Backend Service Account\",\n    // Avoid generic/prohibited names like: default, admin, root, system, compute\n    // Use names that describe the service purpose: webapp-backend, data-processor, etc.\n});\n```",
@@ -2765,6 +2816,7 @@
         "specification": "Segregation of test, development and operational environments shall be maintained to ensure that the test and development environments do not adversely impact the operational environment.",
         "version": "11.5"
       },
+      "id": "gcp-single-environment-stack",
       "message": "",
       "name": "single-environment-stack",
       "remediationSteps": "## Fix: Separate Resources into Environment-Specific Stacks\n\nCreate separate Pulumi stacks for each environment to ensure proper separation:\n\n```typescript\n// Create separate stacks for each environment\n// Stack: dev-stack\nconst devInstance = new gcp.compute.Instance(\"dev-instance\", {\n    labels: {\n        environment: \"development\",  // All resources in this stack use \"development\"\n        // ... other labels\n    },\n    // ... other config\n});\n\n// Stack: prod-stack\nconst prodInstance = new gcp.compute.Instance(\"prod-instance\", {\n    labels: {\n        environment: \"production\",  // All resources in this stack use \"production\"\n        // ... other labels\n    },\n    // ... other config\n});\n```",
@@ -2794,12 +2846,13 @@
         "specification": "Publicly available information shall be protected against unauthorized modification or deletion.",
         "version": "11.5"
       },
+      "id": "gcp-vpc-flow-logs-enabled",
       "message": "",
       "name": "subnetwork-flow-logs",
       "remediationSteps": "Enable VPC Flow Logs on subnets by configuring `logConfig` with `aggregationInterval` (e.g., INTERVAL_5_SEC) and `flowSampling` (0.5 for 50% or 1.0 for 100%). Ensure `flowSampling` is greater than 0 to collect traffic logs.\n\n**Pulumi TypeScript Example:**\n\n```typescript\nimport * as gcp from \"@pulumi/gcp\";\n\nconst subnet = new gcp.compute.Subnetwork(\"my-subnet\", {\n    ipCidrRange: \"10.0.0.0/24\",\n    network: network.id,\n    region: \"us-central1\",\n    logConfig: {\n        aggregationInterval: \"INTERVAL_5_SEC\",  // or INTERVAL_30_SEC, INTERVAL_1_MIN, etc.\n        flowSampling: 1.0,  // 1.0 = 100% sampling, 0.5 = 50%\n        metadata: \"INCLUDE_ALL_METADATA\"\n    },\n    privateIpGoogleAccess: true\n});\n```\n\nValid `aggregationInterval` values: INTERVAL_5_SEC, INTERVAL_30_SEC, INTERVAL_1_MIN, INTERVAL_5_MIN, INTERVAL_10_MIN, INTERVAL_15_MIN",
       "severity": "low"
     }
   ],
-  "version": 11,
-  "versionTag": "2.3.2"
+  "version": 13,
+  "versionTag": "2.3.4"
 }

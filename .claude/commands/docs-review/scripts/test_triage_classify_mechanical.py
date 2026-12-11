@@ -635,3 +635,15 @@ def test_fence_parity_seeded_from_file(tmp_path) -> None:
     assert tc.classify_file(p, d, repo_root=tmp_path)["has_code_block_change"] is True
     # Wrong checkout (lines don't match) → None → diff-only fallback, unchanged.
     assert tc.classify_file(p, d, repo_root=tmp_path / "nope")["has_code_block_change"] is False
+
+
+def test_open_fence_follows_commonmark_not_a_parity_count() -> None:
+    # A fence closes only on the same character, at least as long, with
+    # nothing after it (review of the Sentinel fence-seed change).
+    assert tc._open_fence_after(["~~~", "```", "~~~"]) == ("", 0)
+    assert tc._open_fence_after(["~~~", "```"]) == ("~", 3)
+    assert tc._open_fence_after(["````md", "```", "```"]) == ("`", 4)
+    assert tc._open_fence_after(["````md", "```", "````"]) == ("", 0)
+    assert tc._open_fence_after(["```py", "``` not a closer"]) == ("`", 3)
+    assert tc._open_fence_after(["```inline `code` here"]) == ("", 0)
+    assert tc._open_fence_after(["  ```", "x", "  ```"]) == ("", 0)

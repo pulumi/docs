@@ -35,6 +35,9 @@ type FeatureInfo struct {
 
 	LaunchDarklyChecks    []ldCheck // Direct LaunchDarkly checks of this flag outside features.go
 	DirectLaunchDarklyOff bool      // A direct check defaults to false, so it's off on self-hosted
+
+	EnvVar      string   // Environment variable that makes the feature available and on (selfHostedPreferences)
+	FlagEnvVars []string // Environment variables that force on the flags its direct checks read
 }
 
 type MarketingFeature struct {
@@ -42,9 +45,10 @@ type MarketingFeature struct {
 	MarketingName string
 	ETA           string
 	Notes         string
-	Summary       string // Internal description of the feature on self-hosted
-	Status        string // "Y", "N", "Y (has toggle)", "Y (needs config)"
-	History       string // Git history: PR link and related issues
+	Summary       string   // Internal description of the feature on self-hosted
+	Status        string   // "Y", "N", "Y (has toggle)", "Y (needs config)"
+	History       string   // Git history: PR link and related issues
+	EnvVars       []string // Environment variables the installation sets to turn the feature on
 }
 
 type FeatureMetadata struct {
@@ -101,6 +105,18 @@ func loadFeatureConfig() *FeatureConfig {
 		fmt.Fprintf(os.Stderr, "Error parsing %s: %v\n", metadataPath, err)
 		os.Exit(1)
 	}
+
+	// Entries and flag lists may still use the legacy LDKey... names
+	canonical := make(map[string]FeatureMetadata, len(config.Features))
+	for name, metadata := range config.Features {
+		for _, keys := range [][]string{metadata.FeatureKeys, metadata.DependsOn} {
+			for i := range keys {
+				keys[i] = canonicalFlag(keys[i])
+			}
+		}
+		canonical[canonicalFlag(name)] = metadata
+	}
+	config.Features = canonical
 
 	return &config
 }
@@ -191,6 +207,7 @@ func main() {
 const (
 	featuresFile      = "cmd/service/api/features/features.go"
 	metadataFile      = "cmd/service/api/features/self-hosted-parity.json"
+	envFile           = "cmd/service/config/env.go"
 	publishConfigFile = "scripts/self-hosted-feature-parity/feature-publish-config.json"
 	generatedDir      = "scripts/self-hosted-feature-parity/generated"
 )
@@ -224,7 +241,99 @@ func parseFeatures(servicePath string) map[string]*FeatureInfo {
 		os.Exit(1)
 	}
 
+	envVars := parseBooleanEnvVars(servicePath)
+	for key, field := range parseSelfHostedOverrides(node) {
+		envVar, ok := envVars[field]
+		if !ok {
+			fmt.Fprintf(os.Stderr, "Error: selfHostedPreferences turns on %s with %s, which isn't read from an environment variable in %s\n", key, field, envFile)
+			os.Exit(1)
+		}
+		feature, ok := features[key]
+		if !ok {
+			fmt.Fprintf(os.Stderr, "Error: selfHostedPreferences turns on %s, which isn't in pulumiFeaturesByKey\n", key)
+			os.Exit(1)
+		}
+		feature.EnvVar = envVar
+	}
+
 	return features
+}
+
+var booleanEnvVar = regexp.MustCompile(`\bs\.(\w+)\s*=\s*checkBooleanEnvVar\(\s*env\s*,\s*"([A-Z0-9_]+)"`)
+
+// parseBooleanEnvVars maps each boolean setting in the service config to the environment variable it's read from.
+func parseBooleanEnvVars(servicePath string) map[string]string {
+	data, err := os.ReadFile(filepath.Join(servicePath, envFile))
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error reading the service's environment variables: %v\n", err)
+		os.Exit(1)
+	}
+	envVars := make(map[string]string)
+	for _, m := range booleanEnvVar.FindAllStringSubmatch(string(data), -1) {
+		envVars[m[1]] = m[2]
+	}
+	return envVars
+}
+
+// parseSelfHostedOverrides reads selfHostedPreferences in features.go, which makes a feature available and on
+// when a boolean setting is true, such as PULUMI_ENABLE_DELIVERY for Delivery. It maps each feature key to that
+// setting. Any statement in it this doesn't recognize is an error, so an override can't be missed.
+func parseSelfHostedOverrides(file *ast.File) map[string]string {
+	overrides := make(map[string]string)
+	for _, decl := range file.Decls {
+		fn, ok := decl.(*ast.FuncDecl)
+		if !ok || fn.Name.Name != "selfHostedPreferences" || fn.Body == nil {
+			continue
+		}
+		for _, stmt := range fn.Body.List {
+			if _, ok := stmt.(*ast.ReturnStmt); ok {
+				continue
+			}
+			key, field := parseSelfHostedOverride(stmt)
+			if key == "" {
+				fmt.Fprintf(os.Stderr, "Error: selfHostedPreferences in %s has a statement the generator doesn't recognize; it expects `if key == apitype.PulumiFeatureX && setting { return ...{Available: true, Default: true} }`\n", featuresFile)
+				os.Exit(1)
+			}
+			overrides[key] = field
+		}
+	}
+	return overrides
+}
+
+func parseSelfHostedOverride(stmt ast.Stmt) (key, field string) {
+	ifStmt, ok := stmt.(*ast.IfStmt)
+	if !ok || ifStmt.Init != nil || ifStmt.Else != nil || len(ifStmt.Body.List) != 1 {
+		return "", ""
+	}
+	cond, ok := ifStmt.Cond.(*ast.BinaryExpr)
+	if !ok || cond.Op != token.LAND {
+		return "", ""
+	}
+	cmp, ok := cond.X.(*ast.BinaryExpr)
+	setting, ok2 := cond.Y.(*ast.Ident)
+	if !ok || !ok2 || cmp.Op != token.EQL {
+		return "", ""
+	}
+	switch k := cmp.Y.(type) {
+	case *ast.SelectorExpr:
+		key = k.Sel.Name
+	case *ast.Ident:
+		key = k.Name
+	}
+	ret, ok := ifStmt.Body.List[0].(*ast.ReturnStmt)
+	if !ok || len(ret.Results) != 1 {
+		return "", ""
+	}
+	prefs, ok := ret.Results[0].(*ast.CompositeLit)
+	if !ok {
+		return "", ""
+	}
+	var result FeatureInfo
+	parseSelfHostedPreferences(prefs, &result)
+	if !strings.HasPrefix(key, "PulumiFeature") || !result.Available || !result.Default {
+		return "", ""
+	}
+	return key, setting.Name
 }
 
 func parseFeatureMap(comp *ast.CompositeLit, features map[string]*FeatureInfo) {
@@ -422,6 +531,9 @@ func generateRawContent(features map[string]*FeatureInfo) string {
 		} else {
 			selfHosted = "N"
 		}
+		if f.EnvVar != "" {
+			selfHosted += fmt.Sprintf(" (Y with `%s=true`)", f.EnvVar)
+		}
 
 		var defaultOn string
 		if f.Default {
@@ -462,10 +574,10 @@ func generateRawContent(features map[string]*FeatureInfo) string {
 		}
 	}
 	sort.Slice(checked, func(i, j int) bool {
-		return strings.TrimPrefix(checked[i].FeatureFlagKey, "featureflag.") < strings.TrimPrefix(checked[j].FeatureFlagKey, "featureflag.")
+		return flagName(checked[i].FeatureFlagKey) < flagName(checked[j].FeatureFlagKey)
 	})
 	for _, f := range checked {
-		key := strings.TrimPrefix(f.FeatureFlagKey, "featureflag.")
+		key := flagName(f.FeatureFlagKey)
 		var defaults, locations []string
 		seen := make(map[string]bool)
 		for _, c := range f.LaunchDarklyChecks {
@@ -482,6 +594,8 @@ func generateRawContent(features map[string]*FeatureInfo) string {
 		status := "On"
 		if f.DirectLaunchDarklyOff {
 			status = "Off"
+		} else if len(f.FlagEnvVars) > 0 {
+			status = fmt.Sprintf("On with `%s=true`", strings.Join(f.FlagEnvVars, "=true`, `"))
 		} else if len(defaults) == 0 {
 			status = "Ignored"
 		} else if !seen["true"] {
@@ -518,7 +632,69 @@ func generateRawContent(features map[string]*FeatureInfo) string {
 	return sb.String()
 }
 
-var ldKeyDefinition = regexp.MustCompile(`(?m)^\s*(LDKey[A-Za-z0-9]+)\s+LDKey\s*=\s*"([^"]+)"`)
+// Flag constants are named PulumiFeatureGate... and live in pkg/apitype. Before that they were
+// LDKey... in pkg/featureflags/flags.go. The generator reads either layout and canonicalizes the old
+// names to the new ones, so self-hosted-parity.json can be keyed by either until it's migrated.
+const (
+	flagPrefix       = "PulumiFeatureGate"
+	legacyFlagPrefix = "LDKey"
+)
+
+var flagDefinition = regexp.MustCompile(`(?m)^\s*((?:LDKey|PulumiFeatureGate)[A-Za-z0-9]+)(?:\s+(?:LDKey|PulumiFeatureGate))?\s*=\s*"([^"]+)"`)
+
+func isFlagConst(name string) bool {
+	return strings.HasPrefix(name, flagPrefix) || strings.HasPrefix(name, legacyFlagPrefix)
+}
+
+// canonicalFlag renames a legacy LDKey... constant to its PulumiFeatureGate... name.
+func canonicalFlag(name string) string {
+	if rest, ok := strings.CutPrefix(name, legacyFlagPrefix); ok {
+		return flagPrefix + rest
+	}
+	return name
+}
+
+// flagName turns a flag as features.go writes it (featureflag.LDKeyX, apitype.PulumiFeatureGateX,
+// or a bare string) into its canonical name.
+func flagName(ref string) string {
+	ref = strings.TrimPrefix(ref, "featureflag.")
+	ref = strings.TrimPrefix(ref, "apitype.")
+	return canonicalFlag(ref)
+}
+
+// flagConstName returns the canonical name of a flag constant that expr references, or "".
+func flagConstName(expr ast.Expr) string {
+	switch v := expr.(type) {
+	case *ast.SelectorExpr:
+		if isFlagConst(v.Sel.Name) {
+			return canonicalFlag(v.Sel.Name)
+		}
+	case *ast.Ident:
+		if isFlagConst(v.Name) {
+			return canonicalFlag(v.Name)
+		}
+	}
+	return ""
+}
+
+// readFlagDefinitions returns the source that declares the flag constants: pkg/apitype's generated
+// pulumi_feature_gate files, or the older pkg/featureflags/flags.go.
+func readFlagDefinitions(servicePath string) string {
+	paths, _ := filepath.Glob(filepath.Join(servicePath, "pkg/apitype/pulumi_feature_gate*.go"))
+	paths = append(paths, filepath.Join(servicePath, "pkg/featureflags/flags.go"))
+	var sb strings.Builder
+	for _, path := range paths {
+		if data, err := os.ReadFile(path); err == nil {
+			sb.Write(data)
+			sb.WriteString("\n")
+		}
+	}
+	if sb.Len() == 0 {
+		fmt.Fprintf(os.Stderr, "Error reading LaunchDarkly keys: found neither pkg/apitype/pulumi_feature_gate*.go nor pkg/featureflags/flags.go in %s\n", servicePath)
+		os.Exit(1)
+	}
+	return sb.String()
+}
 
 // ldCheckMethods are the methods that read a flag: the LaunchDarkly client's, and the wrappers on
 // organizations and elsewhere that pass the flag through to it. The value says whether the method
@@ -555,6 +731,7 @@ type ldCheck struct {
 	defaultValue string // What the offline client returns: "false", "true", or a non-boolean default
 	location     string // File and line of the check
 	ignored      bool   // Named by an ignore_checks entry, so it doesn't count toward the row's status
+	forcedBy     string // Environment variable that makes the offline client return true instead
 }
 
 // addLaunchDarklyOnlyFeatures finds LaunchDarkly flags that pulumi-service checks directly in
@@ -564,16 +741,12 @@ type ldCheck struct {
 // already uses mark that entry as off.
 func addLaunchDarklyOnlyFeatures(servicePath string, features map[string]*FeatureInfo) {
 	flagDir := filepath.Join(servicePath, "pkg/featureflags")
-	data, err := os.ReadFile(filepath.Join(flagDir, "flags.go"))
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error reading LaunchDarkly keys: %v\n", err)
-		os.Exit(1)
-	}
-	flagValues := make(map[string]string) // LDKey constant -> flag name
+	flagValues := make(map[string]string) // Flag constant -> flag name
 	keysByValue := make(map[string]string)
-	for _, m := range ldKeyDefinition.FindAllStringSubmatch(string(data), -1) {
-		flagValues[m[1]] = m[2]
-		keysByValue[m[2]] = m[1]
+	for _, m := range flagDefinition.FindAllStringSubmatch(readFlagDefinitions(servicePath), -1) {
+		key := canonicalFlag(m[1])
+		flagValues[key] = m[2]
+		keysByValue[m[2]] = key
 	}
 
 	// Service-wide helpers such as SkipGitHubAppCheck() wrap getBool(key, context, default, subject)
@@ -585,15 +758,10 @@ func addLaunchDarklyOnlyFeatures(servicePath string, features map[string]*Featur
 	}
 
 	flagKey := func(expr ast.Expr) string {
+		if key := flagConstName(expr); key != "" {
+			return key
+		}
 		switch v := expr.(type) {
-		case *ast.SelectorExpr:
-			if strings.HasPrefix(v.Sel.Name, "LDKey") {
-				return v.Sel.Name
-			}
-		case *ast.Ident:
-			if strings.HasPrefix(v.Name, "LDKey") {
-				return v.Name
-			}
 		case *ast.BasicLit:
 			value := strings.Trim(v.Value, `"`)
 			if key, ok := keysByValue[value]; ok {
@@ -686,12 +854,18 @@ func addLaunchDarklyOnlyFeatures(servicePath string, features map[string]*Featur
 
 	ignoreChecks(checks, loadFeatureConfig())
 
+	for key, envVar := range parseForcedOnFlags(flagDir, parseBooleanEnvVars(servicePath)) {
+		for i := range checks[key] {
+			checks[key][i].forcedBy = envVar
+		}
+	}
+
 	// Flags already attached to a features.go entry
 	featureByFlag := make(map[string]*FeatureInfo)
 	for _, f := range features {
 		if f.FeatureFlagKey != "" {
-			// features.go names the flag either by its LDKey constant or by its string value
-			key := strings.TrimPrefix(f.FeatureFlagKey, "featureflag.")
+			// features.go names the flag either by its constant or by its string value
+			key := flagName(f.FeatureFlagKey)
 			if constant, ok := keysByValue[key]; ok {
 				key = constant
 			}
@@ -701,14 +875,21 @@ func addLaunchDarklyOnlyFeatures(servicePath string, features map[string]*Featur
 
 	for key, found := range checks {
 		off := false
+		var flagEnvVars []string
 		for _, c := range found {
-			if c.defaultValue == "false" && !c.ignored {
+			if c.defaultValue != "false" || c.ignored {
+				continue
+			}
+			if c.forcedBy != "" {
+				flagEnvVars = appendUnique(flagEnvVars, c.forcedBy)
+			} else {
 				off = true
 			}
 		}
 		if f, ok := featureByFlag[key]; ok {
 			f.LaunchDarklyChecks = found
 			f.DirectLaunchDarklyOff = off
+			f.FlagEnvVars = flagEnvVars
 			continue
 		}
 		name := flagValues[key]
@@ -724,8 +905,105 @@ func addLaunchDarklyOnlyFeatures(servicePath string, features map[string]*Featur
 			LaunchDarklyOnly:      true,
 			LaunchDarklyChecks:    found,
 			DirectLaunchDarklyOff: off,
+			FlagEnvVars:           flagEnvVars,
 		}
 	}
+}
+
+// parseForcedOnFlags reads forcedOnFlags in launch_darkly.go, which turns flags on in the offline client when a
+// setting is true: PULUMI_ENABLE_DELIVERY forces Delivery's flags on. It maps each forced flag to that setting's
+// environment variable. A shape it doesn't recognize is an error, so a forced flag can't be missed.
+func parseForcedOnFlags(flagDir string, envVars map[string]string) map[string]string {
+	fset := token.NewFileSet()
+	pkgs, err := parser.ParseDir(fset, flagDir, func(fi os.FileInfo) bool { return !strings.HasSuffix(fi.Name(), "_test.go") }, 0)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error parsing %s: %v\n", flagDir, err)
+		os.Exit(1)
+	}
+	funcs := make(map[string]*ast.FuncDecl)
+	for _, pkg := range pkgs {
+		for _, file := range pkg.Files {
+			for _, decl := range file.Decls {
+				if fn, ok := decl.(*ast.FuncDecl); ok && fn.Body != nil {
+					funcs[fn.Name.Name] = fn
+				}
+			}
+		}
+	}
+	fn, ok := funcs["forcedOnFlags"]
+	if !ok {
+		return nil
+	}
+
+	fail := func() {
+		fmt.Fprintf(os.Stderr, "Error: forcedOnFlags in %s has changed shape; the generator expects `if !c.configProvider.Setting() { return nil }; return Flags()`\n", flagDir)
+		os.Exit(1)
+	}
+	if len(fn.Body.List) != 2 {
+		fail()
+	}
+	ifStmt, ok := fn.Body.List[0].(*ast.IfStmt)
+	if !ok {
+		fail()
+	}
+	not, ok := ifStmt.Cond.(*ast.UnaryExpr)
+	if !ok || not.Op != token.NOT {
+		fail()
+	}
+	guard, ok := not.X.(*ast.CallExpr)
+	if !ok {
+		fail()
+	}
+	method, ok := guard.Fun.(*ast.SelectorExpr)
+	if !ok {
+		fail()
+	}
+	// The config provider's DeliveryEnabled() returns the deliveryEnabled setting
+	setting := strings.ToLower(method.Sel.Name[:1]) + method.Sel.Name[1:]
+	envVar, ok := envVars[setting]
+	if !ok {
+		fmt.Fprintf(os.Stderr, "Error: forcedOnFlags is guarded by %s, which isn't read from an environment variable in %s\n", method.Sel.Name, envFile)
+		os.Exit(1)
+	}
+	ret, ok := fn.Body.List[1].(*ast.ReturnStmt)
+	if !ok || len(ret.Results) != 1 {
+		fail()
+	}
+	call, ok := ret.Results[0].(*ast.CallExpr)
+	if !ok {
+		fail()
+	}
+	listFn, ok := call.Fun.(*ast.Ident)
+	if !ok || funcs[listFn.Name] == nil {
+		fail()
+	}
+
+	forced := make(map[string]string)
+	ast.Inspect(funcs[listFn.Name].Body, func(n ast.Node) bool {
+		if id, ok := n.(*ast.Ident); ok && strings.HasPrefix(id.Name, "LDKey") && id.Name != "LDKey" {
+			forced[id.Name] = envVar
+		}
+		return true
+	})
+	if len(forced) == 0 {
+		fail()
+	}
+	return forced
+}
+
+func appendUnique(list []string, values ...string) []string {
+	for _, v := range values {
+		found := false
+		for _, existing := range list {
+			if existing == v {
+				found = true
+			}
+		}
+		if !found {
+			list = append(list, v)
+		}
+	}
+	return list
 }
 
 // ignoreChecks marks the checks that ignore_checks entries name. An entry applies to its own key,
@@ -795,8 +1073,8 @@ func parseLaunchDarklyHelpers(path string) map[string]ldHelper {
 				return true
 			}
 			if sel, ok := call.Fun.(*ast.SelectorExpr); ok && strings.HasPrefix(sel.Sel.Name, "get") && len(call.Args) >= 3 {
-				if key, ok := call.Args[0].(*ast.Ident); ok && strings.HasPrefix(key.Name, "LDKey") {
-					helpers[name] = ldHelper{key: key.Name, defaultValue: exprSource(call.Args[2]), numArgs: numArgs}
+				if key := flagConstName(call.Args[0]); key != "" {
+					helpers[name] = ldHelper{key: key, defaultValue: exprSource(call.Args[2]), numArgs: numArgs}
 				}
 			}
 			return true
@@ -984,6 +1262,9 @@ func buildMarketingFeatures(features map[string]*FeatureInfo, existing map[strin
 		hasDefault := false
 		hasUnavailable := false
 		ldGated := false
+		// The row needs configuration if every available feature in it needs an environment variable
+		needsEnvVar := true
+		var envVars []string
 
 		internalKeys := []string{}
 		for _, f := range featureList {
@@ -997,6 +1278,10 @@ func buildMarketingFeatures(features map[string]*FeatureInfo, existing map[strin
 				if states[f.Key].enabledByDefault {
 					hasDefault = true
 				}
+				if len(states[f.Key].envVars) == 0 {
+					needsEnvVar = false
+				}
+				envVars = appendUnique(envVars, states[f.Key].envVars...)
 			} else {
 				hasUnavailable = true
 			}
@@ -1010,6 +1295,11 @@ func buildMarketingFeatures(features map[string]*FeatureInfo, existing map[strin
 		} else {
 			status = "Y (has toggle)"
 		}
+		if status != "N" && needsEnvVar {
+			status = "Y (needs config)"
+		} else {
+			envVars = nil
+		}
 
 		// Use feature_keys order when given so enrichment picks the same primary key every run
 		if metadata != nil && len(metadata.FeatureKeys) > 0 {
@@ -1022,6 +1312,7 @@ func buildMarketingFeatures(features map[string]*FeatureInfo, existing map[strin
 			InternalKey:   strings.Join(internalKeys, ", "),
 			MarketingName: marketingName,
 			Status:        status,
+			EnvVars:       envVars,
 		}
 
 		applyMetadata(mf, metadata, existing)
@@ -1038,9 +1329,10 @@ func buildMarketingFeatures(features map[string]*FeatureInfo, existing map[strin
 }
 
 type selfHostedState struct {
-	available        bool // SelfHosted.Available in features.go
-	enabledByDefault bool // On without an explicit license toggle
-	blocked          bool // A dependency is unavailable on self-hosted
+	available        bool     // SelfHosted.Available in features.go
+	enabledByDefault bool     // On without an explicit license toggle
+	blocked          bool     // A dependency is unavailable on self-hosted
+	envVars          []string // Environment variables it or a dependency needs set to be available
 }
 
 // resolveSelfHostedStates mirrors how the service evaluates a feature on self-hosted:
@@ -1063,8 +1355,12 @@ func resolveSelfHostedStates(features map[string]*FeatureInfo, featureToMetadata
 		}
 		visiting[key] = true
 
-		available := feature.Available && !feature.DirectLaunchDarklyOff
-		s := selfHostedState{available: available, enabledByDefault: available && feature.Default}
+		available := (feature.Available || feature.EnvVar != "") && !feature.DirectLaunchDarklyOff
+		s := selfHostedState{available: available, enabledByDefault: available && (feature.Default || feature.EnvVar != "")}
+		if !feature.Available && feature.EnvVar != "" {
+			s.envVars = appendUnique(s.envVars, feature.EnvVar)
+		}
+		s.envVars = appendUnique(s.envVars, feature.FlagEnvVars...)
 		deps := feature.FeatureDependencies
 		if metadata := featureToMetadata[key]; metadata != nil {
 			deps = append(append([]string{}, deps...), metadata.DependsOn...)
@@ -1074,6 +1370,7 @@ func resolveSelfHostedStates(features map[string]*FeatureInfo, featureToMetadata
 				continue
 			}
 			d := resolve(dep)
+			s.envVars = appendUnique(s.envVars, d.envVars...)
 			if d.blocked || !d.available {
 				s.blocked = true
 			} else if !d.enabledByDefault {
@@ -1232,11 +1529,14 @@ func getFeatureHistory(servicePath, featureKey string) string {
 	// --reverse shows commits in chronological order (oldest first)
 	// -S searches for commits that add or remove the search string
 	// LaunchDarkly-only gates are defined with the other flag keys rather than in features.go
-	sourceFile := "cmd/service/api/features/features.go"
-	if strings.HasPrefix(featureKey, "LDKey") {
-		sourceFile = "cmd/service/services/featureflag/launch_darkly.go"
+	sourceFiles := []string{"cmd/service/api/features/features.go"}
+	search := featureKey
+	if strings.HasPrefix(featureKey, flagPrefix) {
+		sourceFiles = []string{"cmd/service/services/featureflag/launch_darkly.go", "pkg/featureflags/flags.go", "pkg/apitype/pulumi_feature_gate*.go"}
+		// The constant was LDKey... before it was PulumiFeatureGate...
+		search = "(" + legacyFlagPrefix + "|" + flagPrefix + ")" + strings.TrimPrefix(featureKey, flagPrefix) + `\b`
 	}
-	cmd := exec.Command("git", "log", "-S", featureKey, "--reverse", "--all", "--pretty=format:%H", "--", sourceFile)
+	cmd := exec.Command("git", append([]string{"log", "-G", search, "--reverse", "--all", "--pretty=format:%H", "--"}, sourceFiles...)...)
 	cmd.Dir = servicePath
 	output, err := cmd.Output()
 	if err != nil {
@@ -1379,6 +1679,21 @@ func generatePublicDoc(features map[string]*FeatureInfo) {
 		os.Exit(1)
 	}
 
+	// Details are hand-written, so make sure they tell readers how to turn on a feature that needs an environment variable
+	var unexplained []string
+	for _, f := range publicFeatures {
+		for _, envVar := range f.EnvVars {
+			if !strings.Contains(publishConfig.Features[f.MarketingName].PublicNotes, envVar) {
+				unexplained = append(unexplained, fmt.Sprintf("%s (%s)", f.MarketingName, envVar))
+			}
+		}
+	}
+	if len(unexplained) > 0 {
+		sort.Strings(unexplained)
+		fmt.Fprintf(os.Stderr, "Error: published rows that need an environment variable their public_notes don't name: %s\n", strings.Join(unexplained, ", "))
+		os.Exit(1)
+	}
+
 	// Generate public content
 	content := generatePublicContent(publicFeatures, publishConfig)
 
@@ -1422,6 +1737,13 @@ func generatePublicContent(features []*MarketingFeature, publishConfig *FeatureP
 	sb.WriteString("    identifier: administration-self-hosted-feature-parity\n")
 	sb.WriteString("pulumi_cloud_feature: self-hosting\n")
 	sb.WriteString("---\n\n")
+
+	sb.WriteString("<!--\n")
+	sb.WriteString("  Generated by scripts/update-feature-parity.go from pulumi-service, and regenerated\n")
+	sb.WriteString("  nightly, so edits made here are overwritten. To change a row's name, link, or Details,\n")
+	sb.WriteString("  edit scripts/self-hosted-feature-parity/feature-publish-config.json. To add a row or\n")
+	sb.WriteString("  change its status, see scripts/self-hosted-feature-parity/README.md.\n")
+	sb.WriteString("-->\n\n")
 
 	sb.WriteString("{{< self-hosting-trial-note />}}\n\n")
 	sb.WriteString("The table below shows whether selected Pulumi Cloud features are available in self-hosted Pulumi Cloud, and what they need. It isn't a complete list of Pulumi Cloud features: to check one that isn't listed, [contact us](/contact/). The [status key](#status-key) below the table explains what each status means.\n\n")

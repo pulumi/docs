@@ -53,7 +53,7 @@ theme/stencil/src/components.d.ts
 /static/js/marketing.*.js
 /static/js/homepage.*.js
 /static/js/hero-animation.*.js
-/static/js/chunk-*.js
+/static/js/chunk.*.js
 
 # Ignore webpack-generated JS manifest for Hugo.
 /data/js_manifest.json
@@ -63,7 +63,7 @@ theme/stencil/src/components.d.ts
 static/css/styles.*.css
 static/js/bundle.min.*.js
 static/js/bundle.*.js
-static/js/chunk-*.js
+static/js/chunk.*.js
 static/js/algolia.*.js
 static/js/homepage.*.js
 static/js/marketing.*.js
@@ -160,6 +160,7 @@ _vendor/
 /.pr-review-judgments.json
 /.pr-review-plan.json
 /.pr-review-plan.executed.json
+/.pr-review-plan.*.json
 /.pr-review-preview.txt
 /.pr-review-last-run.txt
 /.pr-review-board.html
