@@ -16,22 +16,22 @@
     ]
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1179.0",
+    "@aws-sdk/client-s3": "^3.1186.0",
     "@growthbook/growthbook": "^1.8.0",
     "@octokit/rest": "^21.1.1",
     "@resvg/resvg-js": "^2.6.2",
-    "algoliasearch": "^5.65.0",
-    "axios": "^1.21.1",
+    "algoliasearch": "^5.65.1",
+    "axios": "^1.22.0",
     "axios-retry": "^4.5.0",
     "broken-link-checker": "^0.7.8",
     "cheerio": "^1.2.0",
-    "concurrently": "^10.0.7",
+    "concurrently": "^10.1.0",
     "cssnano": "^7.1.9",
     "cypress": "^15.21.2",
-    "glob": "^15.0.0",
+    "glob": "^15.0.2",
     "gray-matter": "^4.0.3",
     "http-server": "^14.1.1",
-    "js-yaml": "^5.5.0",
+    "js-yaml": "^5.5.1",
     "jsdom": "^25.0.1",
     "markdown-it": "^14.3.3",
     "markdownlint": "^0.42.2",
@@ -39,7 +39,7 @@
     "parse-diff": "^0.14.0",
     "postcss": "^8.5.34",
     "postcss-cli": "^11.0.0",
-    "satori": "^0.63.2",
+    "satori": "^0.64.3",
     "sitemapper": "^4.1.6",
     "turndown": "^7.2.5",
     "typedoc": "^0.28.20",
@@ -52,6 +52,6 @@
     "lighthouse": "^12.6.0",
     "lint-staged": "^16.4.0",
     "prettier": "^2.8.8",
-    "simple-icons": "^16.38.1"
+    "simple-icons": "^16.40.0"
   }
 }
