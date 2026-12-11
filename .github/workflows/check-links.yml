@@ -302,7 +302,6 @@ jobs:
                 "https://github.com/$REPO.git"
           fi
 
-          # At most 10 issues, each in a pulumi/ repo with a one-line title.
           if [ -f "$H/.broken-links-issues.json" ]; then
             jq -c '[.[]? | select(type == "object")
                      | select((.repo | type) == "string" and (.repo | test("^pulumi/[A-Za-z0-9._-]+$")))

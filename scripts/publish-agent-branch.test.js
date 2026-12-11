@@ -1,5 +1,3 @@
-// Tests for scripts/publish-agent-branch.sh against throwaway local repos.
-
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { execFileSync, spawnSync } = require("node:child_process");

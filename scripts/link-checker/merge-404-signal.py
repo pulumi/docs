@@ -218,7 +218,6 @@ def self_test() -> int:
     check("cap keeps the highest-hit paths",
           merged["internal"][0]["hits"] == 1000 + MAX_APPENDED + 9)
 
-    # Path-shape filter: only plain lower-case docs paths are appended.
     odd = {
         "/docs/ok/": 500,
         "/Docs/Upper/": 500,
