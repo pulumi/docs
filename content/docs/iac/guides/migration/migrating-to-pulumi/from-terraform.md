@@ -14,35 +14,45 @@ aliases:
 - /docs/iac/adopting-pulumi/migrating-to-pulumi/from-terraform/
 ---
 
-If your infrastructure was provisioned with Terraform or the CDK for Terraform (CDKTF), there are a number of options that will help you adopt Pulumi. Not all of them involve converting code: you can put your Terraform state under Pulumi Cloud's management, or run your existing HCL on the Pulumi engine, without rewriting anything.
+If your infrastructure was provisioned with Terraform or the CDK for Terraform (CDKTF), there are several options that will help you adopt Pulumi. Not every option involves converting code: you can put your Terraform state under Pulumi Cloud's management, or run your existing [HCL](/docs/iac/languages-sdks/hcl/) on the Pulumi engine, with little to no rewriting.
 
-**Adopt Pulumi without converting your code:**
+**Keep your Terraform code:**
 
 * **[Use Pulumi Cloud as your state backend](/docs/integrations/terraform/state-backend/)** and keep running the Terraform or OpenTofu CLI, adding a standard `backend "remote"` block and nothing else.
 * **[Keep writing HCL](/docs/iac/languages-sdks/hcl/)** with `runtime: hcl`, which runs your `.tf` files on the Pulumi engine.
 * **[Use Terraform modules](/docs/integrations/terraform/modules/)** directly within your Pulumi programs.
 * **Coexist** with resources provisioned by Terraform or CDKTF by referencing a `.tfstate` file.
 
-**Convert to a Pulumi program:**
+**Convert to another Pulumi language:**
 
 * **[Neo](/product/neo/) (Recommended)**: Use Neo to automatically convert your Terraform code and import existing resources with zero downtime
 * **State-first migration**: Use [`pulumi-terraform-migrate`](https://github.com/pulumi/pulumi-tool-terraform-migrate) to translate your Terraform state to Pulumi state, then use an LLM agent to convert your code.
 * **Import** existing resources into Pulumi [in the usual way](/docs/iac/guides/migration/import/) or using `pulumi convert --from terraform` along with `pulumi import --from terraform` to adopt all resources from an existing `.tfstate` file.
-* **Convert** any Terraform HCL to Pulumi code using `pulumi convert --from terraform`.
+* **Convert** any Terraform HCL to TypeScript, Python, or another Pulumi language using `pulumi convert --from terraform`.
 
 ## Adopting Pulumi without converting your code
 
-Converting is not a prerequisite for getting value from Pulumi. Two options let a team keep its existing Terraform investment as-is.
+Converting is not a prerequisite for getting value from Pulumi. Two options let a team keep its existing Terraform investment as-is: keep writing HCL on the Pulumi engine, or keep the Terraform CLI and move only the state.
+
+### Keep writing HCL {#keep-your-code-in-hcl}
+
+[HCL](/docs/iac/languages-sdks/hcl/) is fully supported in Pulumi. To run an existing HCL codebase on the Pulumi engine, add a `Pulumi.yaml` with `runtime: hcl` to the folder that holds your `.tf` files and run `pulumi up`. You don't have to rewrite anything. `module` blocks [work as they do in Terraform](/docs/iac/languages-sdks/hcl/hcl-language-reference/#modules), and you can package reusable configuration as [HCL components](/docs/iac/languages-sdks/hcl/hcl-component-reference/). You can stay in HCL for as long as it suits your team, or convert part or all of the code to another Pulumi language later with [`pulumi convert`](#converting-terraform-hcl-to-pulumi).
+
+Pulumi does not reuse a Terraform state file in place -- state lives in whichever backend `pulumi login` points at -- so bring your existing resources across with:
+
+```bash
+$ pulumi import --from hcl terraform.tfstate
+```
+
+This reads a Terraform or OpenTofu state file and imports every managed resource in the root module into your stack. Resources nested inside modules are skipped with a warning; import those [in the usual way](/docs/iac/guides/migration/import/).
+
+`--from hcl` reads your `.tf` files alongside the state file, so run it from the project directory. If you have converted to another Pulumi language and no longer have `.tf` files on disk, use [`--from terraform`](#importing-resources) instead.
 
 ### Pulumi Cloud as your Terraform state backend
 
 [Pulumi Cloud implements the Terraform remote backend API](/docs/integrations/terraform/state-backend/), so pointing an existing project at it means adding a standard `backend "remote"` block. Your resource code and day-to-day workflow are unchanged, and the guide covers migrating state from HCP Terraform, Amazon S3, Azure Blob Storage, Google Cloud Storage, and local files.
 
 Terraform state held in Pulumi Cloud gets encrypted storage, update history, state locking, RBAC, audit policies, and unified visibility in [Resource Search](/docs/discovery-governance/guides/search-resources/). Root module outputs surface as Pulumi [stack outputs](/docs/iac/concepts/stacks/#stackreferences), so Pulumi stacks can consume them directly. Stacks created through the Terraform or OpenTofu CLI also [run their plans and applies on Pulumi Cloud](/docs/integrations/terraform/remote-execution/) by default.
-
-### Writing Pulumi programs in HCL
-
-[Pulumi HCL](/docs/iac/languages-sdks/hcl/) is a supported Pulumi language. A project is a `Pulumi.yaml` with `runtime: hcl` alongside ordinary `.tf` files, so an existing HCL codebase moves onto the Pulumi engine without a rewrite. A general-purpose language is still the recommended destination, since that is where language-native testing, package management, and IDE tooling live, but it becomes a later decision rather than a precondition.
 
 ## Pulumi Neo (recommended)
 
@@ -89,20 +99,6 @@ Continue reading below for manual migration approaches if Neo doesn't fit your s
 ## Alternative migration paths
 
 If Neo doesn't support your specific use case, or if you prefer manual control over the migration process, the options below provide flexibility to coexist with or migrate from Terraform at your own pace.
-
-### Keep your code in HCL
-
-If your configuration is fine as it stands and it's the platform you want to change, you don't have to convert anything. Set `runtime: hcl` in `Pulumi.yaml` and Pulumi runs your existing `.tf` files unchanged. See the [HCL language docs](/docs/iac/languages-sdks/hcl/) for details.
-
-State migration still applies. Pulumi does not reuse a Terraform state file in place — state lives in whichever backend `pulumi login` points at — so bring your existing resources across with:
-
-```bash
-$ pulumi import --from hcl terraform.tfstate
-```
-
-This reads a Terraform or OpenTofu state file and imports every managed resource in the root module into your stack. Resources nested inside modules are skipped with a warning; import those [in the usual way](/docs/iac/guides/migration/import/).
-
-`--from hcl` reads your `.tf` files alongside the state file, so run it from the project directory. If you have converted to a general-purpose language and no longer have `.tf` files on disk, use [`--from terraform`](#importing-resources) instead.
 
 ### State-first migration with pulumi-terraform-migrate
 
@@ -204,9 +200,9 @@ The following code reads VPC and subnet IDs from a local `terraform.tfstate` fil
 
 {{< example-program path="tf-state-ref" >}}
 
-### Converting Terraform HCL to Pulumi
+### Converting Terraform HCL to another Pulumi language {#converting-terraform-hcl-to-pulumi}
 
-The Pulumi CLI can convert existing Terraform source code written in the HashiCorp Configuration Language (HCL) into Pulumi source code using the `pulumi convert` command.
+If you want to move your Terraform source code to TypeScript, Python, Go, C#, Java, or YAML, the Pulumi CLI can convert it with the `pulumi convert` command. You don't need to convert to run your `.tf` files on Pulumi; see [Keep writing HCL](#keep-your-code-in-hcl).
 
 If you're coming to Pulumi from CDKTF, you can generate the HCL for the stacks in your project with `cdktf synth`:
 
@@ -220,7 +216,7 @@ This produces a single HCL file for each stack at `./cdktf.out/stacks/<stack-nam
 
 To use the converter, first [install Pulumi](/docs/install/), then change to a folder containing the HCL source files you'd like to convert.  Next, run `pulumi convert --from terraform` from within that folder:
 
-{{< chooser language "typescript,python,go,csharp" >}}
+{{< chooser language "typescript,python,go,csharp,hcl" >}}
 {{% choosable language typescript %}}
 
 ```bash
@@ -247,6 +243,11 @@ pulumi convert --from terraform --language go
 ```bash
 pulumi convert --from terraform --language csharp
 ```
+
+{{% /choosable %}}
+{{% choosable language hcl %}}
+
+Pulumi runs your `.tf` files without conversion. Add a `Pulumi.yaml` with `runtime: hcl` to the folder, then run `pulumi install` and `pulumi up`. See [Keep writing HCL](#keep-your-code-in-hcl).
 
 {{% /choosable %}}
 {{< /chooser >}}
@@ -305,9 +306,33 @@ Pulumi allows you to use existing Terraform modules directly in your Pulumi prog
 * Gradual migration scenarios where some teams continue using Terraform while others adopt Pulumi
 * Maintaining consistency across infrastructure while transitioning between tools
 
+#### Using a module in HCL
+
+If your program is written in [HCL](/docs/iac/languages-sdks/hcl/), you don't need `pulumi package add` or any other setup. Use a `module` block the way you would in Terraform, and Pulumi fetches the module when the program runs:
+
+```hcl
+module "vpc" {
+  source  = "terraform-aws-modules/vpc/aws"
+  version = "5.19.0"
+
+  name               = "pulumi-vpc"
+  cidr               = "10.0.0.0/16"
+  azs                = ["us-west-2a", "us-west-2b", "us-west-2c"]
+  private_subnets    = ["10.0.1.0/24", "10.0.2.0/24", "10.0.3.0/24"]
+  public_subnets     = ["10.0.101.0/24", "10.0.102.0/24", "10.0.103.0/24"]
+  enable_nat_gateway = true
+}
+
+output "vpc_id" {
+  value = module.vpc.vpc_id
+}
+```
+
+See [Modules](/docs/iac/languages-sdks/hcl/hcl-language-reference/#modules) in the HCL language reference for the supported module sources.
+
 #### Adding a Terraform module to your Pulumi project
 
-To use a Terraform module in Pulumi, you can add it to your project using the `pulumi package add` command:
+In TypeScript, Python, Go, or C#, add the module to your project with the `pulumi package add` command:
 
 ```bash
 pulumi package add hcl module <module-source> [<version>]

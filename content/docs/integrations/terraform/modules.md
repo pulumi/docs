@@ -19,6 +19,10 @@ aliases:
 
 This guide will walk you through the process of using existing Terraform modules directly in your Pulumi programs, allowing you to leverage the vast Terraform module ecosystem.
 
+{{< notes type="tip" >}}
+If you write your Pulumi program in [HCL](/docs/iac/languages-sdks/hcl/), you don't need any of the setup below: a `module` block works the way it does in Terraform, from a local path, Git, or the Terraform Registry. See [Modules](/docs/iac/languages-sdks/hcl/hcl-language-reference/#modules) in the HCL language reference, and the HCL tab in the [example](#example-aws-s3-bucket-module) below. The rest of this guide covers Pulumi's other languages.
+{{< /notes >}}
+
 {{< notes type="info" >}}
 **Prerequisites:**
 
@@ -136,7 +140,7 @@ The module creates AWS resources, so the stack needs an AWS region. If `AWS_REGI
 $ pulumi config set aws:region us-west-2
 ```
 
-{{% chooser language "typescript,python,go,csharp,java,yaml" %}}
+{{% chooser language "typescript,python,go,csharp,java,yaml,hcl" %}}
 
 {{% choosable language typescript %}}
 
@@ -332,6 +336,35 @@ packages:
 
 {{% /choosable %}}
 
+{{% choosable language hcl %}}
+
+In HCL, skip `pulumi package add`. Use a `module` block as you would in Terraform, and Pulumi fetches the module when the program runs:
+
+**Example:** `main.tf`
+
+```hcl
+module "my_bucket" {
+  source  = "terraform-aws-modules/s3-bucket/aws"
+  version = "4.1.2"
+
+  bucket_prefix = "my-example-bucket"
+
+  tags = {
+    Environment = "dev"
+  }
+}
+
+output "bucketArn" {
+  value = module.my_bucket.s3_bucket_arn
+}
+
+output "bucketId" {
+  value = module.my_bucket.s3_bucket_id
+}
+```
+
+{{% /choosable %}}
+
 {{% /chooser %}}
 
 In the above code, the imported Terraform module works the same as any other Pulumi code. Outputs are returned, and resource state is stored in your Pulumi state storage, alongside all your other Pulumi-native resources. This also means that resource dependencies work as expected between Pulumi-native resources and resources created by Terraform modules.
@@ -494,7 +527,7 @@ outputs:
 
 ## Compare with Terraform
 
-The same functionality in Terraform would look like:
+The same functionality in Terraform would look like the following. The same block also runs unchanged as an [HCL](/docs/iac/languages-sdks/hcl/) program:
 
 ```hcl
 # Terraform equivalent

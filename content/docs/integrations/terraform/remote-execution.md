@@ -326,7 +326,7 @@ Not currently. Use environment variables through an [ESC environment](#provide-c
 
 ### Is drift detection available?
 
-Not currently for Terraform-managed stacks. You can run `terraform plan` on a schedule via CI/CD to detect drift manually, or [convert your Terraform code to Pulumi](/docs/integrations/terraform/convert-hcl/) (including [Pulumi HCL](/docs/iac/languages-sdks/hcl/)) and use Pulumi's built-in [drift detection](/docs/deployments/concepts/drift/).
+Not currently for Terraform-managed stacks. You can run `terraform plan` on a schedule via CI/CD to detect drift manually, or [convert your Terraform code to Pulumi](/docs/integrations/terraform/convert-hcl/) (or run it as [HCL](/docs/iac/languages-sdks/hcl/) on Pulumi) and use Pulumi's built-in [drift detection](/docs/deployments/concepts/drift/).
 
 ### How are resources priced?
 
