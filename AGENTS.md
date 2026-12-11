@@ -8,6 +8,8 @@
 
 > **Never push directly to `master`.** Always create a branch and open a PR. Direct pushes to `master` bypass review and CI checks. (Branch protection on `master` requires the build and Sentinel checks, but it exempts repo admins, so it won't stop an admin's direct push.)
 
+> **Never open a PR or issue in `pulumi/docs-private`.** It's a one-way mirror of this repo: it merges `pulumi/docs` `master` and nothing is ever merged into it, so a PR there gets closed unmerged. This file is mirrored there too, so check `git remote get-url origin`. If it points at `pulumi/docs-private`, don't push a branch, open a PR, or file an issue against it; make the change against `pulumi/docs`. If you can't reach `pulumi/docs`, stop and tell the user rather than falling back to the mirror.
+
 Agents must use these exact commands:
 
 - Install deps: `make ensure`
