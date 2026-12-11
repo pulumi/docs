@@ -138,7 +138,7 @@ When you open the environment after a rotation, you should see output similar to
 | Rotation fails with a permissions or authentication error | The `managingUser` may lack the privileges needed to change the rotated users' passwords. | Grant the managing user the privileges described in [database user setup](/docs/esc/operations/rotation/db-user-setup/), then rotate again. |
 | Applications fail to authenticate after a rotation | Apps may be reading the `previous` credentials, or rotation may run more frequently than apps refresh their configuration. | Configure applications to read `current`, and ensure the rotation schedule is less frequent than the application configuration refresh interval. |
 
-## Related
+## Learn more
 
 - [Rotators](/docs/esc/concepts/rotators/) - How credential rotation works in Pulumi ESC
 - [Rotation connectors](/docs/esc/operations/rotation/) - Reach databases in a private network
