@@ -1,10 +1,10 @@
 ---
 title: "Fargate vs EC2: How to Choose for ECS and EKS"
 date: 2024-11-18T08:42:34-05:00
-updated: 2026-11-26
+updated: 2026-12-11
 draft: false
 meta_desc: Fargate or EC2 for ECS and EKS? Compare cost, GPU and Spot support, startup time, and ops burden, with current pricing and Pulumi code for each.
-faq_schema: true
+feature_image: feature.png
 authors:
     - adam-gordon-bell
 tags:
@@ -23,15 +23,15 @@ Choose AWS Fargate when you want AWS to run the servers: spiky or isolated workl
 The same choice shows up on Amazon ECS and Amazon EKS. Either way you decide how your containers will actually run: on EC2 instances you manage or through Fargate's one-task-at-a-time approach. The differences can be pretty dramatic in practice. I'm setting up a demo EKS cluster right now using Pulumi, so let me show you what I mean. Later sections cover the ECS version of the same decision.
 
 1. [Bin Packing](/blog/fargate-vs-ec2/#bin-packing)
-2. [Pros and Cons](/blog/fargate-vs-ec2/#pros-and-cons)
-3. [Workload Example: Static Analysis](/blog/fargate-vs-ec2/#workload-example-static-analysis)
-4. [Example: Go Services for E-commerce](/blog/fargate-vs-ec2/#example-go-services-for-e-commerce)
-5. [Fargate vs EC2 Pricing](/blog/fargate-vs-ec2/#fargate-vs-ec2-pricing)
-6. [Misconceptions About Fargate](/blog/fargate-vs-ec2/#misconceptions-about-fargate)
-7. [Fargate vs EC2 on Amazon ECS](/blog/fargate-vs-ec2/#fargate-vs-ec2-on-amazon-ecs)
-8. [Managing Container Orchestration with Pulumi](/blog/fargate-vs-ec2/#managing-container-orchestration-with-pulumi)
-9. [Frequently Asked Questions](/blog/fargate-vs-ec2/#frequently-asked-questions)
-10. [Why Not Both](/blog/fargate-vs-ec2/#why-not-both)
+1. [Pros and Cons](/blog/fargate-vs-ec2/#pros-and-cons)
+1. [Fargate vs EC2 at a glance](/blog/fargate-vs-ec2/#fargate-vs-ec2-at-a-glance)
+1. [Workload Example: Static Analysis](/blog/fargate-vs-ec2/#workload-example-static-analysis)
+1. [Example: Go Services for E-commerce](/blog/fargate-vs-ec2/#example-go-services-for-e-commerce)
+1. [Fargate vs EC2 Pricing](/blog/fargate-vs-ec2/#fargate-vs-ec2-pricing)
+1. [Misconceptions About Fargate](/blog/fargate-vs-ec2/#misconceptions-about-fargate)
+1. [Fargate vs EC2 on Amazon ECS](/blog/fargate-vs-ec2/#fargate-vs-ec2-on-amazon-ecs)
+1. [Managing Container Orchestration with Pulumi](/blog/fargate-vs-ec2/#managing-container-orchestration-with-pulumi)
+1. [Why Not Both](/blog/fargate-vs-ec2/#why-not-both)
 
 Here is my Fargate cluster:
 
@@ -79,7 +79,7 @@ Now, there are only two nodes, with the pods distributed among them. Those are m
 
 ![k9s eks demo](k9s-eks.gif)
 
-So when should you use Fargate, and when EC2? Well, it really all relates to what we are seeing here with the number and size of nodes.
+When should you use Fargate, and when EC2? Well, it really all relates to what we are seeing here with the number and size of nodes.
 
 Let me explain.
 
@@ -128,17 +128,19 @@ Since each pod is treated as a standalone instance, you lose out on the cost eff
 
 Both EC2 and Fargate work with Kubernetes' Horizontal Pod Autoscaling (HPA), which adds or removes pods based on metrics like CPU usage. The difference? With EC2, you need enough nodes available to handle new pods. With Fargate, AWS automatically provisions resources for each new pod - though you'll face that 30-60 second startup delay and potential VPC limits since each pod needs its own network interface.
 
-Here is how the two compare. Details are for Linux on-demand capacity and reflect AWS documentation as of November 2026.
+## Fargate vs EC2 at a glance
+
+Here is how the two compare. Details are for Linux on-demand capacity and reflect AWS documentation as of December 2026.
 
 | | Fargate | EC2 |
 |---|---|---|
-| Cost model | Pay per vCPU and GB for each task or pod, billed per second with a one-minute minimum | Pay per instance, whether or not it is full |
+| Cost model | Pay per vCPU and GB for each task or pod, billed per second with a one-minute minimum | Pay per instance, full or not |
 | Ops burden | No nodes to patch, size, or scale | You choose instance types, patch or replace AMIs, and scale node groups |
 | GPU support | None | Yes, on GPU instance types |
 | Spot support | Fargate Spot on ECS only, up to 70% off. Not available on EKS | EC2 Spot on ECS and EKS, up to 90% off |
 | Scaling | Capacity appears per task or pod | Needs spare node capacity or a node autoscaler |
 | Startup time | Typically 30-60 seconds | Near instant on a node with room |
-| Max size | Up to 16 vCPU and 120 GB per task or pod | Whatever the instance type offers |
+| Max size | Up to 32 vCPU and 244 GB per ECS task; 16 vCPU and 120 GB per EKS pod | Whatever the instance type offers |
 | DaemonSets and privileged containers | Not supported on EKS | Supported |
 | Storage | 20 GiB ephemeral by default, EFS supported. EKS pods cannot mount EBS | EBS, instance store, and EFS |
 | Arm (Graviton) | ECS only | ECS and EKS |
@@ -180,21 +182,14 @@ So, for lightweight micro-services that can share resources, EC2 nodes with many
 Fargate can excel with long-running event-driven and bursty workloads, where you need compute resources briefly or unpredictably. Think file processing jobs that trigger on uploads, or batch processing that runs sporadically. When jobs are intermittent, Fargate's ability to scale from zero and its isolated resources can outweigh its higher per-pod cost and startup delay. Just ensure your workload can tolerate the 30-60 second cold start.
 
 {{% notes type="info" %}}
-Fargate has some hard limitations that might rule it out for your use case. On EKS:
-
-- No DaemonSets, privileged containers, HostPort, or HostNetwork
-- Maximum of 16 vCPU and 120 GB memory per pod
-- 20 GiB of ephemeral storage by default, up to 175 GiB. EFS volumes work, EBS volumes do not
-- No GPU, Arm, or Windows support
-- No Fargate Spot
-
+Beyond the limits in the table above, Fargate on EKS doesn't support HostPort, HostNetwork, or Windows containers, and ephemeral storage tops out at 175 GiB.
 {{% /notes %}}
 
 ## Fargate vs EC2 Pricing
 
-Ok, EC2 costs less than Fargate on a pure cost-of-compute basis. These numbers use the us-east-1 on-demand rates published by AWS in November 2026 for Linux on x86. Fargate charges $0.04048 per vCPU-hour and $0.004445 per GB-hour. A `t3.medium` (2 vCPU, 4 GiB) costs $0.0416 per hour. The same 2 vCPU and 4 GB on Fargate costs about $0.099 per hour, roughly 2.4 times as much for the same raw capacity.
+Ok, EC2 costs less than Fargate on a pure cost-of-compute basis. These numbers use the us-east-1 on-demand rates published by AWS as of December 2026 for Linux on x86. Fargate charges $0.04048 per vCPU-hour and $0.004445 per GB-hour. A `t3.medium` (2 vCPU, 4 GiB) costs $0.0416 per hour. The same 2 vCPU and 4 GB on Fargate costs about $0.099 per hour, roughly 2.4 times as much for the same raw capacity.
 
-The gap grows or shrinks with packing. If a `t3.medium` reliably runs 6-8 small pods, that works out to $0.005-0.007 per pod-hour. A comparable Fargate pod (0.5 vCPU, 1 GB) costs about $0.025 per hour on ECS. On EKS, Fargate adds 256 MB to every pod's memory request for the Kubernetes components, so that same pod rounds up to 0.5 vCPU and 2 GB, about $0.029 per hour. That is roughly 3.5 to 5 times the per-pod cost of well-packed EC2 nodes.
+The gap grows or shrinks with packing. Take small pods that request 0.25 vCPU and 0.5 GB each. If a `t3.medium` reliably runs 6-8 of them, that works out to $0.005-0.007 per pod-hour. The same pod costs about $0.012 per hour on Fargate for ECS. On EKS, Fargate adds 256 MB to every pod's memory request for the Kubernetes components, so that pod rounds up to 0.25 vCPU and 1 GB, about $0.015 per hour. That is roughly 2 to 3 times the per-pod cost of well-packed EC2 nodes.
 
 Headroom and packing change this math. If EC2 nodes sit half empty, the gap closes. Fargate is more expensive unless your containers fit the sizes Fargate offers and your load is intermittent, so you stop paying when tasks stop.
 
@@ -275,43 +270,16 @@ With Pulumi, you get:
 - [Infrastructure testing capabilities](/docs/iac/guides/testing/) to validate your cluster configuration before deployment
 - [Automation APIs](/docs/iac/concepts/automation-api/) for programmatic infrastructure management and custom tooling
 
-Ready to streamline your EKS infrastructure management?
-
-{{< blog/cta-button "Try Pulumi for Free" "/up/" >}}
-
-## Frequently Asked Questions
-
-### Is Fargate cheaper than EC2?
-
-Usually not per unit of compute. At current us-east-1 on-demand rates, 2 vCPU and 4 GB on Fargate costs about 2.4 times a t3.medium with the same capacity. Fargate can still cost less overall for intermittent workloads, because you pay only while tasks run, while idle EC2 nodes keep billing.
-
-### Can Fargate run GPU workloads?
-
-No. Fargate does not offer GPUs, Inferentia, or Windows containers on EKS. For machine learning or video workloads, use EC2 GPU instances, EKS Auto Mode, or Amazon ECS Managed Instances, which supports GPU instance types.
-
-### Does EKS on Fargate support Spot?
-
-No. Fargate Spot is available only for Amazon ECS tasks, where it offers up to 70% off regular Fargate prices. On EKS, run interruption-tolerant pods on EC2 Spot nodes, which can be discounted by up to 90%.
-
-### Can I use Fargate and EC2 in the same cluster?
-
-Yes. On EKS, a Fargate profile selects which namespaces or labeled pods run on Fargate, and everything else lands on your node groups. On ECS, a service can use the Fargate and EC2 capacity providers in the same cluster.
-
-### How fast do Fargate tasks and pods start?
-
-Expect roughly 30 to 60 seconds, since AWS provisions capacity for each task or pod. Pods on an EC2 node with spare room start in a few seconds, limited mostly by image pull time. If your scaling needs fast bursts, keep warm EC2 capacity.
-
-### Do I still manage servers if I run containers on EC2?
-
-You manage nodes: instance types, AMI updates, node group scaling, and bin packing. With immutable, replaceable nodes this is lighter than managing pets, but it is still work that Fargate, EKS Auto Mode, and ECS Managed Instances take off your plate to different degrees.
-
 ## Why Not Both
 
 I hope my examples point to a pragmatic approach: use EC2 as your foundation for efficient microservices that can share resources, like our Go e-commerce setup. Add Fargate when you need isolation or flexible scaling - like for the static analysis workload. Better yet, combine both approaches in the same cluster, for cost-efficiency and isolation where needed.
 
-With `pulumi_eks`, that is one cluster with EC2 nodes as the default and a Fargate profile for the namespace that holds the bursty work:
+With Pulumi, that is the EC2-backed cluster from earlier plus a separate Fargate profile for the namespace that holds the bursty work. (Setting `fargate` on `eks.Cluster` itself would skip the default node group and put everything on Fargate.)
 
 ```python
+import json
+import pulumi_aws as aws
+
 eks_cluster = eks.Cluster("eks-cluster",
     vpc_id=eks_vpc.vpc_id,
     private_subnet_ids=eks_vpc.private_subnet_ids,
@@ -319,14 +287,36 @@ eks_cluster = eks.Cluster("eks-cluster",
     desired_capacity=2,
     min_size=1,
     max_size=4,
-    fargate=eks.FargateProfileArgs(
-        selectors=[aws.eks.FargateProfileSelectorArgs(namespace="batch")],
-    ),
+)
+
+pod_execution_role = aws.iam.Role("fargate-pod-execution-role",
+    assume_role_policy=json.dumps({
+        "Version": "2012-10-17",
+        "Statement": [{
+            "Effect": "Allow",
+            "Principal": {"Service": "eks-fargate-pods.amazonaws.com"},
+            "Action": "sts:AssumeRole",
+        }],
+    }),
+)
+
+aws.iam.RolePolicyAttachment("fargate-pod-execution-policy",
+    role=pod_execution_role.name,
+    policy_arn="arn:aws:iam::aws:policy/AmazonEKSFargatePodExecutionRolePolicy",
+)
+
+aws.eks.FargateProfile("batch",
+    cluster_name=eks_cluster.eks_cluster.name,
+    pod_execution_role_arn=pod_execution_role.arn,
+    subnet_ids=eks_vpc.private_subnet_ids,
+    selectors=[aws.eks.FargateProfileSelectorArgs(namespace="batch")],
 )
 ```
 
 Pods in the `batch` namespace get their own right-sized Fargate capacity, and everything else shares your EC2 nodes.
 
-If you're interested in using Pulumi to manage EKS infra, here's a [practical EKS setup guide](/docs/iac/clouds/aws/guides/eks/) guide to get your started.
+If you're interested in using Pulumi to manage EKS infra, here's a [practical EKS setup guide](/docs/iac/clouds/aws/guides/eks/) to get you started.
+
+{{< blog/cta-button "Try Pulumi for Free" "/up/" >}}
 
 Now, back to getting this demo cluster up and working!
