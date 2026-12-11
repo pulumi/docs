@@ -267,9 +267,10 @@ jobs:
       - name: Fetch secrets from ESC
         id: esc-secrets
         uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
-      - name: Checkout repository
+      - name: Checkout the base the model started from
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.fix.outputs.base }}
           persist-credentials: false
       - name: Download the result
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -289,6 +290,17 @@ jobs:
           H=.handoff
           BRANCH="fix/broken-links-$DATE"
           ISSUES=$(mktemp)
+
+          PR_URL=""
+          if [ -f "$H/branch.bundle" ]; then
+            AUTH=$(printf 'x-access-token:%s' "$BOT_TOKEN" | base64 -w0)
+            echo "::add-mask::$AUTH"
+            GIT_CONFIG_COUNT=1 \
+            GIT_CONFIG_KEY_0="http.https://github.com/.extraheader" \
+            GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $AUTH" \
+              ./scripts/publish-agent-branch.sh "$H/branch.bundle" "$BRANCH" "$BASE" "$ALLOW" \
+                "https://github.com/$REPO.git"
+          fi
 
           # At most 10 issues, each in a pulumi/ repo with a one-line title.
           if [ -f "$H/.broken-links-issues.json" ]; then
@@ -311,15 +323,7 @@ jobs:
             fi
           done < "$ISSUES"
 
-          PR_URL=""
           if [ -f "$H/branch.bundle" ]; then
-            AUTH=$(printf 'x-access-token:%s' "$BOT_TOKEN" | base64 -w0)
-            echo "::add-mask::$AUTH"
-            GIT_CONFIG_COUNT=1 \
-            GIT_CONFIG_KEY_0="http.https://github.com/.extraheader" \
-            GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $AUTH" \
-              ./scripts/publish-agent-branch.sh "$H/branch.bundle" "$BRANCH" "$BASE" "$ALLOW" \
-                "https://github.com/$REPO.git"
             if [ -f "$H/.broken-links-pr.md" ]; then
               cp "$H/.broken-links-pr.md" pr-body.md
             else

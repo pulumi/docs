@@ -93,7 +93,7 @@ def load_not_found(signals_file: Path) -> dict[str, int]:
     for path, row in section["paths"].items():
         try:
             hits = int(float((row or {}).get("hits", 0)))
-        except (TypeError, ValueError, AttributeError):
+        except (TypeError, ValueError, AttributeError, OverflowError):
             continue
         if hits > 0:
             p = norm_path(str(path))
@@ -247,6 +247,9 @@ def self_test() -> int:
     check("missing not_found section -> {}", load_not_found_from({"signals": {}}) == {})
     check("garbage rows skipped", load_not_found_from(
         {"signals": {"not_found": {"paths": {"/x/": "nope", "/y/": {"hits": "abc"},
+                                             "/z/": {"hits": 60}}}}}) == {"/z/": 60})
+    check("non-finite hits skipped", load_not_found_from(
+        {"signals": {"not_found": {"paths": {"/i/": {"hits": "inf"}, "/n/": {"hits": "nan"},
                                              "/z/": {"hits": 60}}}}}) == {"/z/": 60})
 
     if failures:

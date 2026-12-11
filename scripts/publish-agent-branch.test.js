@@ -58,8 +58,8 @@ function bundle(env, branch, base = env.base) {
     return file;
 }
 
-function publish(env, bundleFile, branch, base = env.base) {
-    return spawnSync("bash", [SCRIPT, bundleFile, branch, base, ALLOW, env.origin], { cwd: env.publisher, encoding: "utf8", env: ENV });
+function publish(env, bundleFile, branch, base = env.base, allow = ALLOW) {
+    return spawnSync("bash", [SCRIPT, bundleFile, branch, base, allow, env.origin], { cwd: env.publisher, encoding: "utf8", env: ENV });
 }
 
 test("pushes an in-scope branch and prints its tip", () => {
@@ -127,4 +127,22 @@ test("never force-pushes over a remote branch that moved", () => {
     const r = publish(env, file, "fix/x");
     assert.notEqual(r.status, 0);
     assert.equal(git(env.origin, "rev-parse", "refs/heads/fix/x"), theirs);
+});
+
+test("refuses an empty allowlist", () => {
+    const env = setup();
+    commitOnBranch(env.agent, "fix/x", { "content/a.md": "b\n" });
+    const r = publish(env, bundle(env, "fix/x"), "fix/x", env.base, "");
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /empty allowlist/);
+    assert.throws(() => git(env.origin, "rev-parse", "--verify", "refs/heads/fix/x"));
+});
+
+test("refuses an invalid allowlist pattern", () => {
+    const env = setup();
+    commitOnBranch(env.agent, "fix/x", { "content/a.md": "b\n" });
+    const r = publish(env, bundle(env, "fix/x"), "fix/x", env.base, "^(content");
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /invalid allowlist pattern/);
+    assert.throws(() => git(env.origin, "rev-parse", "--verify", "refs/heads/fix/x"));
 });

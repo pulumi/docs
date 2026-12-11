@@ -24,6 +24,8 @@ BUNDLE=$1 BRANCH=$2 BASE=$3 ALLOW=$4 REMOTE=$5
 
 fail() { echo "publish-agent-branch: $*" >&2; exit 1; }
 
+[ -n "$ALLOW" ] || fail "empty allowlist"
+
 git check-ref-format "refs/heads/$BRANCH" || fail "invalid branch name: $BRANCH"
 git cat-file -e "$BASE^{commit}" 2>/dev/null || fail "base $BASE is not in this checkout"
 git bundle verify -q "$BUNDLE" >/dev/null || fail "bundle does not verify against this checkout"
@@ -41,7 +43,10 @@ git merge-base --is-ancestor "$BASE" "$TIP" || fail "branch does not descend fro
 
 CHANGED=$(git diff --no-renames --name-only "$BASE" "$TIP")
 [ -n "$CHANGED" ] || fail "branch changes no files"
-BAD=$(printf '%s\n' "$CHANGED" | grep -Ev -- "$ALLOW" || true)
+# grep exits 1 when every path matches and 2 on a bad pattern.
+RC=0
+BAD=$(printf '%s\n' "$CHANGED" | grep -Ev -- "$ALLOW") || RC=$?
+[ "$RC" -le 1 ] || fail "invalid allowlist pattern: $ALLOW"
 [ -z "$BAD" ] || fail "branch touches paths outside the allowlist:"$'\n'"$BAD"
 # --raw lines are ":<old mode> <new mode> ..."; 120000 is a symlink, 160000 a submodule.
 MODES=$(git diff --no-renames --raw "$BASE" "$TIP" | awk '{print $2}')
