@@ -1,6 +1,6 @@
 ---
 title: "Deploy AWS Lambda Web Functions with Pulumi AWSx"
-date: 2026-12-10
+date: 2026-12-11
 draft: false
 meta_desc: "Deploy Node.js web apps to AWS Lambda Web Functions with Pulumi AWSx using WebFunction and WebFunctionEndpoint for HTTPS, canary routing, and multi-Region."
 feature_image: feature.png
