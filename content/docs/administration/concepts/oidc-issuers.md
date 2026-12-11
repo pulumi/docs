@@ -56,7 +56,8 @@ A policy has the following parts:
 
 - **Decision**: allow or deny.
 - **Rules**: claims that the incoming ID token must match. A rule can target a top-level claim such as `sub` or `aud`, or a nested claim by its path, such as `"kubernetes.io".pod.name`. Quote any object key that contains a dot.
-- **Token type**: the kind of Pulumi access token the policy applies to and, for team, personal, and deployment runner tokens, which team, user, or runner it acts as. An allow policy issues this kind of token. A policy, allow or deny, only matches exchange requests for its own token type, team, user, or runner.
+- **Token type**: the kind of Pulumi access token the policy applies to and, for team, personal, and deployment runner tokens, which team, user, or runner it acts as. An allow policy issues this kind of token. A policy, allow or deny, only matches exchange requests for its own token type, team, user, or runner. The console offers only the token types your edition includes.
+- **Role**: for organization tokens, what the issued token can do. In the Pro and Enterprise editions, choose any built-in or custom role. In the Essentials edition, the field is **Organization-wide permissions**: choose **Admin**, **Write**, or **Read**.
 
 Claim values and team scopes support wildcards: `*` matches zero or more characters, `?` matches zero or one character, and `.` matches exactly one character. For example, a rule of `runner-*` on a pod-name claim matches every pod whose name begins with `runner-`.
 
@@ -69,13 +70,13 @@ The token type on an allow policy determines what the issued access token can do
 | Token type | Issued token acts as | Policy names | Available in |
 |---|---|---|---|
 | Personal | the named user, with that user's permissions | the user | {{< pulumi-cloud-editions "oidc" >}} |
-| Organization | an [organization access token](/docs/administration/concepts/access-tokens/#creating-an-organization-access-token) | nothing further | {{< pulumi-cloud-editions "org-team-access-tokens" >}} |
+| Organization | an [organization access token](/docs/administration/concepts/access-tokens/#creating-an-organization-access-token) with the policy's role or permission | the role or permission | {{< pulumi-cloud-editions "org-team-access-tokens" >}} |
 | Team | a [team access token](/docs/administration/concepts/access-tokens/#team-access-tokens), with that team's permissions | the team | {{< pulumi-cloud-editions "teams" >}} |
 | Deployment runner | a [customer-managed workflow runner](/docs/administration/concepts/customer-managed-runners/) | the runner | {{< pulumi-cloud-editions "customer-managed-runners" >}} |
 
 When requesting a team or personal token, the workload names the same team or user in the exchange request's scope (`team:<team-name>` or `user:<user-login>`), and Pulumi Cloud issues the token only if an allow policy grants it.
 
-Tokens issued through OIDC exchange don't receive admin privileges unless the exchange explicitly requests the admin scope. See [OIDC issued tokens](/docs/administration/concepts/access-tokens/#oidc-issued-tokens).
+An organization token issued through OIDC exchange gets exactly the role or permission its policy names. In organizations on the permissive [permission mode](/docs/administration/concepts/rbac/permission-modes/), a policy for organization tokens can have no role; see [OIDC issued tokens](/docs/administration/concepts/access-tokens/#oidc-issued-tokens).
 
 ## Token lifetime
 
