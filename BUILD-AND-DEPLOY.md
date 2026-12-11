@@ -1084,7 +1084,6 @@ flowchart TD
   M --> TD["`testing-build-and-deploy.yml to www.pulumi-test.io`"]
   M --> PC["`pr-closed.yml deletes preview buckets`"]
   BD -->|workflow_run, success| HC["`post-deployment-health-check.yml`"]
-  BD -->|workflow_run, success| SO["`schedule-social.yml`"]
 ```
 
 Pushes to an open PR rebuild the preview, mark the pinned review `review:stale`, and re-score the Sentinel.
@@ -1098,7 +1097,7 @@ Pushes to an open PR rebuild the preview, mark the pinned review `review:stale`,
 **Triggers:**
 
 - Push to `master`
-- Scheduled: 11:17, 12:43, and 20:23 UTC (7:17 AM, 8:43 AM, and 4:23 PM Eastern during daylight saving time). The rebuilds publish future-dated content. The 12:43 run is a fallback in case GitHub drops the 11:17 one, and both land before scheduled social posts fire at 10 AM Eastern.
+- Scheduled: 11:17, 12:43, and 20:23 UTC (7:17 AM, 8:43 AM, and 4:23 PM Eastern during daylight saving time). The rebuilds publish future-dated content. The 12:43 run is a fallback in case GitHub drops the 11:17 one, and both land before the first blog social-post slot (16:17 UTC).
 - Manual: `workflow_dispatch`, with an optional `allow_out_of_order_publish` input (see below). A `guard` job runs first and fails the run unless the dispatched ref's commit is already on `master`, so an unmerged branch can't reach the `production` environment. Dispatching at an older ref that's on `master` (the rollback below) still works. The guard only covers refs that carry it: a dispatch runs the workflow file from the dispatched ref, so a branch cut before the guard existed doesn't have it. The `production` environment has no deployment-branch rule to fall back on, and can't take a master-only one, because PR workflows such as `claude-code-review.yml` use that environment for their secrets.
 
 **Environment:** Production (AWS account `388588623842`)
@@ -1160,14 +1159,15 @@ Checks key pages for HTTP 200 with a real body (a 200 that serves the 404 page c
 
 **Purpose:** Schedule social media posts (X, LinkedIn, Bluesky) for new blog content.
 
-**Triggers:** `workflow_run` when `Build and deploy` completes successfully (pulumi/docs only); manual `workflow_dispatch`. It used to run on push to `master`, which raced the deploy and produced link cards for pages that didn't exist yet. It checks out the exact SHA the deploy built.
+**Triggers:** scheduled at 16:17 and 19:17 UTC (pulumi/docs only); manual `workflow_dispatch`. It used to run after every successful `Build and deploy`, which posted whenever posts happened to merge, so posts merged close together went out minutes apart.
 
 **How it works:**
 
-1. Detects blog posts changed since the last processed commit (tracked in S3 state).
+1. Finds blog posts whose frontmatter `date` is due: today, or within the last two days, and not yet posted (per S3 state). Future-dated posts wait for their date.
 1. Reads `social.twitter`, `social.linkedin`, and `social.bluesky` from frontmatter.
-1. Posts dated today or earlier go out immediately; future-dated posts are scheduled for 10 AM Eastern.
-1. Posts older than two days are skipped.
+1. Posts at most one new blog post per slot (`NEW_POSTS_PER_SLOT` in `scripts/social/schedule-posts.py`), oldest date first, so blog promotion is capped at two posts a day. Other due posts wait for the next slot. A post partly posted in an earlier run (one platform failed) is always retried and doesn't take the slot.
+1. A post whose page isn't live yet (its deploy is still running) waits for the next slot instead of counting as a failure.
+1. Posts that age out of the two-day window without a slot are skipped, and the run log says so each time a post is deferred.
 1. State is tracked in S3 (`posted.json`) for idempotency. If the state can't be loaded, the script aborts rather than risk double-posting.
 
 **Required secrets (from ESC):** `UPLOAD_POST_API_KEY` (upload-post.com) and `PULUMI_ACCESS_TOKEN` (to read the `socialStateBucketName` stack output).
@@ -1537,7 +1537,7 @@ Every workflow in `.github/workflows/`, grouped by family.
 | `testing-build-and-deploy.yml` | Ship | Push to master, manual | Testing deploy; staging evidence for infra PRs |
 | `staging-hold.yml` | Ship | PR events, daily | Tells deploy PRs about `staging:hold`; announces and releases holds; daily `#docs-ops` reminder |
 | `post-deployment-health-check.yml` | Ship | After a successful deploy, manual | Live-site smoke checks |
-| `schedule-social.yml` | Ship | After a successful production deploy, manual | Schedule blog social posts |
+| `schedule-social.yml` | Ship | 2× daily, manual | Schedule blog social posts |
 | `update-search-index.yml` | Ship | Hourly, manual | Refresh Algolia |
 | `invalidate-marketing-web-cache.yml` | Ship | `repository_dispatch`, manual | Flush `/`, `/dev`, `/community`, `/pricing`, `/up`, `/topics`, `/customers`, `/product`, `/enterprise`, `/pulumi-for-startups`, `/extend-trial`, `/confirmation`, `/gads/infrastructure-as-code`, the `/try/` Google Ads pages, `/subscribe`, `/agent-start`, `/onboard.md`, `/love`, `/releases`, `/whitepapers`, `/state-of-agentic-infrastructure`, `/neo-force`, `/professional-services`, `/about`, `/careers`, `/newsroom`, `/contact`, `/request-a-demo`, `/security`, `/support`, `/aws`, `/azure`, `/gcp`, `/partners`, `/kubernetes`, `/terraform`, `/automation`, and `/solutions` from CloudFront |
 | `bucket-cleanup.yml` | Ship | Daily | Delete old production buckets |
