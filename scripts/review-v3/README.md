@@ -535,8 +535,11 @@ One optional config block still shapes what the Sentinel governs:
   `github-copilot[bot]`'s, `eon-pulumi-agent[bot]`'s, and `eon-pulumi[bot]`'s.
 
 `review:prose-flagged` (triage's Haiku + Vale pass on a short-circuited PR)
-demotes a mechanical PR to substantive inside the Sentinel — the bar is pure
-diff shape and cannot see labels.
+demotes a mechanical PR to substantive inside the Sentinel — the bar cannot
+see labels. It reads the diff shape plus, in the Sentinel only, the head
+version of each changed markdown file (fetched as data) to tell whether a hunk
+starts inside a code fence, as triage does from its checkout; `analyze.py` and
+`sla-sweep.py` read the diff alone, which errs toward substantive.
 The bar itself also refuses edition-feature rewrites Layer A cannot see:
 any change under `content/docs/support/faq/` or `content/what-is/`, and any
 added line naming an edition ("the Enterprise edition") or pairing
