@@ -1,0 +1,26 @@
+{
+    "protocol_version": "1.0",
+    "organization": {
+        "name": "Pulumi",
+        "domain": "www.pulumi.com",
+        "logo_uri": "https://www.pulumi.com/logos/brand/avatar-on-white.png"
+    },
+    "apis": [
+        {
+            "type": "mcp",
+            "url": "https://mcp.ai.pulumi.com/mcp",
+            "description": "Pulumi MCP server. Search the Pulumi Registry for provider and resource schemas, query Pulumi Cloud stacks and resources, review policy violations, generate infrastructure code, and delegate tasks to Pulumi Neo. Signs in with OAuth and a Pulumi access token. Setup: https://www.pulumi.com/docs/ai/guides/set-up-mcp-server/"
+        },
+        {
+            "type": "openapi",
+            "url": "https://api.pulumi.com/api/openapi/pulumi-spec.json",
+            "description": "Pulumi Cloud REST API: stacks, deployments, Pulumi ESC environments, organizations, and policies. Requests need a Pulumi access token. Docs: https://www.pulumi.com/docs/reference/cloud-rest-api/"
+        },
+        {
+            "type": "openapi",
+            "url": "https://www.pulumi.com/api/openapi/support-request.json",
+            "description": "File a ticket with the Pulumi support team. One JSON POST, no authentication; replies go by email. Docs: https://www.pulumi.com/docs/support/support-request-api/"
+        }
+    ],
+    "web": {}
+}

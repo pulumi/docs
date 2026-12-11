@@ -1,8 +1,8 @@
 ---
-title_tag: "Pulumi vs. CDKTF"
+title_tag: "Pulumi vs. CDKTF (CDK for Terraform)"
 faq_schema: true
 authors: ["joe-duffy"]
-meta_desc: "Compare Pulumi and CDK for Terraform (CDKTF, deprecated December 2025): language support, providers, state, secrets, and migration paths — side-by-side."
+meta_desc: "Compare Pulumi and CDK for Terraform (CDKTF, or Terraform CDK), deprecated December 2025: languages, providers, state, secrets, and migration steps."
 title: CDKTF
 h1: Pulumi vs. CDKTF
 menu:
@@ -16,7 +16,7 @@ aliases:
 ---
 
 {{% notes type="info" %}}
-As of December 2025, CDK for Terraform (CDKTF) has been [deprecated](/blog/cdktf-is-deprecated-whats-next-for-your-team/) and its [GitHub repository](https://github.com/hashicorp/terraform-cdk) has been archived. This page is preserved for teams evaluating migration paths.
+HashiCorp [deprecated](/blog/cdktf-is-deprecated-whats-next-for-your-team/) CDK for Terraform (CDKTF) on December 10, 2025, and its [GitHub repository](https://github.com/hashicorp/terraform-cdk) is archived. Existing CDKTF projects still run, but HashiCorp no longer updates the tool. This page is for teams evaluating migration paths. To go straight to them, see [Adoption](#adoption-coexistence-conversion-and-import).
 {{% /notes %}}
 
 Pulumi and CDK for Terraform (CDKTF, deprecated December 2025) are both infrastructure as code tools that let you author cloud resources in general-purpose programming languages. They differ in how programs are turned into provisioned infrastructure: Pulumi runs programs directly through its own deployment engine and supports any cloud or SaaS platform through the [Pulumi Registry](/registry/), while CDKTF transpiled programs into Terraform JSON for deployment by the Terraform CLI.
@@ -31,7 +31,7 @@ Many of Pulumi's most popular providers are derived from the same open-source Te
 
 ## What is CDKTF?
 
-CDK for Terraform (CDKTF) was a HashiCorp project, released in 2020 and [deprecated in December 2025](/blog/cdktf-is-deprecated-whats-next-for-your-team/), that let you define infrastructure in TypeScript, Python, Go, C#, and Java. CDKTF was a [transpiler](https://en.wikipedia.org/wiki/Source-to-source_compiler) (a.k.a. source-to-source compiler): `cdktf synth` produced Terraform JSON, which was then deployed by the Terraform CLI against the open-source Terraform provider ecosystem. The [GitHub repository](https://github.com/hashicorp/terraform-cdk) is archived and no longer receives updates.
+CDK for Terraform (CDKTF), also called Terraform CDK, was a HashiCorp project, released in 2020 and [deprecated in December 2025](/blog/cdktf-is-deprecated-whats-next-for-your-team/), that let you define infrastructure in TypeScript, Python, Go, C#, and Java. CDKTF was a [transpiler](https://en.wikipedia.org/wiki/Source-to-source_compiler) (a.k.a. source-to-source compiler): `cdktf synth` produced Terraform JSON, which was then deployed by the Terraform CLI against the open-source Terraform provider ecosystem. The [GitHub repository](https://github.com/hashicorp/terraform-cdk) is archived and no longer receives updates.
 
 ## Detailed comparison
 
@@ -93,7 +93,7 @@ The [Automation API](/docs/iac/concepts/automation-api/) lets a host application
 
 **Choose CDKTF when** you:
 
-1. Have an existing, working CDKTF deployment and are not yet ready to migrate. Because CDKTF is deprecated and unmaintained, the only durable choice in this case is to plan a migration — see [Adoption](#adoption-coexistence-conversion-and-import) below.
+1. Have an existing, working CDKTF deployment and aren't yet ready to migrate. HashiCorp's CDKTF no longer receives compatibility updates for new versions of Terraform or its providers.
 
 ## Adoption: coexistence, conversion, and import
 
@@ -101,25 +101,68 @@ There are several common paths for migrating from CDKTF to Pulumi, and they can 
 
 1. **Use Terraform/CDKTF state alongside Pulumi.** Pulumi can [reference local or remote Terraform state](/docs/iac/guides/migration/migrating-to-pulumi/from-terraform/) — including the state produced by a CDKTF deployment — from a Pulumi program. This lets you continue managing a subset of your infrastructure with CDKTF (or Terraform) while incrementally moving the rest to Pulumi.
 1. **Consume Terraform modules directly.** Pulumi can [reference Terraform modules directly](/docs/integrations/terraform/modules/) by generating language-specific SDKs on demand, so existing module investment is preserved.
-1. **Convert with `pulumi convert --from terraform`.** Run `cdktf synth` to produce Terraform JSON, then convert that JSON to Pulumi with `pulumi convert --from terraform`. For state, [`pulumi-terraform-migrate`](https://github.com/pulumi/pulumi-tool-terraform-migrate) translates Terraform state into Pulumi state.
+1. **Convert with `pulumi convert --from terraform`.** Run [`cdktf synth --hcl`](https://developer.hashicorp.com/terraform/cdktf/cli-reference/commands) to produce HCL, then convert that HCL to Pulumi with `pulumi convert --from terraform`. For state, [`pulumi-terraform-migrate`](https://github.com/pulumi/pulumi-tool-terraform-migrate) translates Terraform state into Pulumi state.
 1. **Import existing resources.** [`pulumi import`](/docs/iac/guides/migration/import/) and the [`import` resource option](/docs/iac/concepts/resources/options/import/) bring already-provisioned resources under Pulumi management and generate the corresponding code in your chosen language.
 1. **Automated migration with Pulumi Neo (recommended).** [Pulumi Neo](/product/neo/) automates code conversion and state migration, then runs `pulumi preview` to verify zero changes before you commit. See [Migrating from Terraform/CDKTF to Pulumi](/docs/iac/guides/migration/migrating-to-pulumi/from-terraform/).
 
-For a complete walkthrough, see [Migrating from Terraform or CDKTF to Pulumi](/docs/iac/guides/migration/migrating-to-pulumi/from-terraform/).
+### Steps to convert a CDKTF stack
+
+The following steps use the CLI to convert one CDKTF stack named `dev` to TypeScript and import its resources. They assume that the stack uses a local state file. Repeat them for each stack in the project.
+
+1. [Install the Pulumi CLI](/docs/install/), then run `pulumi login`. You can use the Free edition of [Pulumi Cloud](/docs/iac/concepts/pulumi-cloud/) or a [DIY backend](/docs/iac/concepts/state-and-backends/).
+1. In the CDKTF project, export the stacks to HCL:
+
+    ```bash
+    cdktf synth --hcl
+    ```
+
+1. Copy the HCL and state for one stack into a new directory:
+
+    ```bash
+    mkdir my-project && cd my-project
+    cp ../cdktf.out/stacks/dev/cdk.tf .
+    cp ../terraform.dev.tfstate .
+    ```
+
+1. Convert the HCL to a Pulumi program:
+
+    ```bash
+    pulumi convert --from terraform --language typescript
+    ```
+
+1. Create a Pulumi stack and import the existing resources into it:
+
+    ```bash
+    pulumi stack init dev
+    pulumi import --from terraform --out ./imported.ts ./terraform.dev.tfstate
+    ```
+
+1. Update the program to match the imported resources, using the generated `imported.ts` as a reference. [`pulumi import`](/docs/iac/cli/commands/pulumi_import/) marks resources as [protected](/docs/iac/concepts/resources/options/protect/) by default and writes the `protect` option into the generated code. Keep that option in your program, or the next preview shows a change.
+1. Run `pulumi preview`, and continue to adjust the program until it reports no changes.
+
+The [CDKTF to Pulumi example](https://github.com/pulumi/cdktf-to-pulumi-example) applies these steps to a two-stack AWS project. For more options, see [Migrating from Terraform or CDKTF to Pulumi](/docs/iac/guides/migration/migrating-to-pulumi/from-terraform/).
 
 ## Frequently asked questions
 
 ### Is CDKTF deprecated?
 
-Yes. HashiCorp [deprecated CDKTF in December 2025](/blog/cdktf-is-deprecated-whats-next-for-your-team/) and archived its [GitHub repository](https://github.com/hashicorp/terraform-cdk). The project no longer receives bug fixes, security updates, or new features.
+Yes. HashiCorp [deprecated CDKTF](https://developer.hashicorp.com/terraform/cdktf) on December 10, 2025, and archived its [GitHub repository](https://github.com/hashicorp/terraform-cdk). The project no longer receives bug fixes, security updates, or new features.
 
-### What is the recommended replacement for CDKTF?
+### Can I still use CDKTF?
 
-Pulumi is a direct replacement because it covers the same primary use case — defining infrastructure in TypeScript, Python, Go, .NET, or Java — without a transpilation step, and it supports the same Terraform providers and Terraform modules that CDKTF relied on. See [Migrating from Terraform or CDKTF to Pulumi](/docs/iac/guides/migration/migrating-to-pulumi/from-terraform/).
+Technically, yes. The code stays available under the Mozilla Public License 2.0, so existing projects still synthesize and deploy. HashiCorp doesn't update CDKTF for new versions of Terraform or its providers.
+
+### What are the alternatives to CDKTF?
+
+The main options for an existing CDKTF project are:
+
+- **Terraform with HCL.** HashiCorp recommends this path for projects that don't also use AWS CDK. `cdktf synth --hcl` generates the `.tf` files, which you then review and manage with the Terraform CLI. OpenTofu also runs HCL.
+- **AWS CDK.** HashiCorp suggests it for infrastructure that's already tightly integrated with AWS CDK. It deploys through CloudFormation, which doesn't read Terraform state. See [Pulumi vs. AWS CDK](/docs/iac/comparisons/aws-cdk/).
+- **Pulumi.** Pulumi covers the same primary use case, defining infrastructure in TypeScript, Python, Go, .NET, or Java, without a synthesis step, and supports the Terraform providers and modules that CDKTF relied on. It also runs [HCL](/docs/iac/languages-sdks/hcl/). See [Migrating from Terraform or CDKTF to Pulumi](/docs/iac/guides/migration/migrating-to-pulumi/from-terraform/).
 
 ### How do I migrate from CDKTF to Pulumi?
 
-You have several options that can be combined: use [Pulumi Neo](/product/neo/) for automated conversion and import; run `cdktf synth` to produce Terraform JSON and convert with [`pulumi convert --from terraform`](/docs/iac/guides/migration/migrating-to-pulumi/from-terraform/#converting-terraform-hcl-to-pulumi); migrate state with [`pulumi-terraform-migrate`](https://github.com/pulumi/pulumi-tool-terraform-migrate); or use [`pulumi import`](/docs/iac/guides/migration/import/) to bring resources under Pulumi management resource-by-resource.
+You have several options that can be combined: use [Pulumi Neo](/product/neo/) for automated conversion and import; run `cdktf synth --hcl` to produce HCL and convert it with [`pulumi convert --from terraform`](/docs/iac/guides/migration/migrating-to-pulumi/from-terraform/#converting-terraform-hcl-to-pulumi); migrate state with [`pulumi-terraform-migrate`](https://github.com/pulumi/pulumi-tool-terraform-migrate); or use [`pulumi import`](/docs/iac/guides/migration/import/) to bring resources under Pulumi management resource-by-resource. For the commands, see [Steps to convert a CDKTF stack](#steps-to-convert-a-cdktf-stack).
 
 ### Can I keep my Terraform state when migrating from CDKTF?
 
@@ -141,5 +184,6 @@ The Pulumi CLI and SDKs are open source under Apache 2.0 and free to use. [Pulum
 
 - [Get started with Pulumi](/up/)
 - [Pulumi vs. Terraform](/docs/iac/comparisons/terraform/)
+- [Pulumi vs. HCP Terraform (Terraform Cloud)](/docs/iac/comparisons/terraform-cloud/)
 - [Pulumi vs. AWS CDK](/docs/iac/comparisons/aws-cdk/)
 - [Migrating from Terraform or CDKTF to Pulumi](/docs/iac/guides/migration/migrating-to-pulumi/from-terraform/)

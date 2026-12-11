@@ -980,8 +980,8 @@ func parseForcedOnFlags(flagDir string, envVars map[string]string) map[string]st
 
 	forced := make(map[string]string)
 	ast.Inspect(funcs[listFn.Name].Body, func(n ast.Node) bool {
-		if id, ok := n.(*ast.Ident); ok && strings.HasPrefix(id.Name, "LDKey") && id.Name != "LDKey" {
-			forced[id.Name] = envVar
+		if id, ok := n.(*ast.Ident); ok && isFlagConst(id.Name) && id.Name != flagPrefix && id.Name != legacyFlagPrefix {
+			forced[canonicalFlag(id.Name)] = envVar
 		}
 		return true
 	})

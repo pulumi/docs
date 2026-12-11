@@ -12,11 +12,6 @@
               "name": "stack:cancel_update"
             },
             {
-              "defaultPermissionSet": null,
-              "description": "Create stack.",
-              "name": "stack:create"
-            },
-            {
               "defaultPermissionSet": "Stack Read",
               "description": "Decrypt stack.",
               "name": "stack:decrypt"
@@ -1194,11 +1189,6 @@
               "defaultRoles": [],
               "description": "Delete team access token.",
               "name": "team:delete_token"
-            },
-            {
-              "defaultRoles": [],
-              "description": "List teams.",
-              "name": "team:list"
             },
             {
               "defaultRoles": [],

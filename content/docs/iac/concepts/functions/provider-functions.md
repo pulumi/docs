@@ -369,20 +369,23 @@ YAML does not distinguish between direct and output forms at the language level 
 ```typescript
 import * as aws from "@pulumi/aws";
 
-// getAmiIds returns a Promise<GetAmiIdsResult>; await it to get a plain value.
-const candidates = await aws.ec2.getAmiIds({
-    owners: ["amazon"],
-    filters: [{ name: "name", values: ["al2023-ami-2023.*-x86_64"] }],
-});
-
-// Because candidates.ids is a plain string[], we can branch on it freely.
-// The instance is only added to the stack if a matching AMI was found.
-if (candidates.ids.length > 0) {
-    new aws.ec2.Instance("web", {
-        ami: candidates.ids[0],
-        instanceType: "t3.micro",
+// Exporting an async function lets the program use await. Pulumi runs the function and waits for it.
+export = async () => {
+    // getAmiIds returns a Promise<GetAmiIdsResult>; await it to get a plain value.
+    const candidates = await aws.ec2.getAmiIds({
+        owners: ["amazon"],
+        filters: [{ name: "name", values: ["al2023-ami-2023.*-x86_64"] }],
     });
-}
+
+    // Because candidates.ids is a plain string[], we can branch on it freely.
+    // The instance is only added to the stack if a matching AMI was found.
+    if (candidates.ids.length > 0) {
+        new aws.ec2.Instance("web", {
+            ami: candidates.ids[0],
+            instanceType: "t3.micro",
+        });
+    }
+};
 ```
 
 {{% /choosable %}}

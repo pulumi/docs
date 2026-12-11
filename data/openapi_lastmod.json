@@ -769,9 +769,12 @@
       "hash": "4bae8b0375f077c6d13193766961f4b84a6d0c8993a20be44b6254a2d17b857e",
       "lastmod": "2026-09-15"
     },
+    "AppSnapshotManualEditMetadataV1": {
+      "hash": "fb4d88672969cd1c01430b58609c335ceb934f9ef144511d2b33af6d3b121377"
+    },
     "AppSnapshotMetadataV1": {
-      "hash": "ad1f0f8c419bcc9d397207bc67c395a4880a3171009f8a8a3dd5345b69a0e483",
-      "lastmod": "2026-09-15"
+      "hash": "6a496a0b47addae6d1c355496acc22dc11ecef15adf4f384bb79a107728ba8d0",
+      "lastmod": "2026-12-11"
     },
     "AppSnippetV1": {
       "hash": "8df554a30efc446cd0ef28b7a850d154167ef2e4763080b42b1b3cfa693a8200",

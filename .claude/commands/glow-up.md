@@ -77,10 +77,10 @@ Then flag the file-specific issues the brand guide doesn't own:
 **HCL as a Pulumi language** (`AGENTS.md` §HCL as a Pulumi language):
 
 - Language lists that leave HCL out, or call Pulumi's languages "general-purpose" as if that were the whole set
-- Language choosers with no `hcl` tab where Pulumi HCL supports what the page shows
+- Language choosers with no `hcl` tab where HCL supports the feature the page is describing
 - Framing that treats HCL as the thing Pulumi frees readers from
 - Terraform and migration content that presents converting out of HCL as the only route
-- Blog posts that predate Pulumi HCL and need `{{% hcl-note %}}`
+- Blog posts that predate Pulumi's HCL support and need `{{% hcl-note %}}`
 
 **Front matter:**
 

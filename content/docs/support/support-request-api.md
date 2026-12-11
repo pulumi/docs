@@ -13,7 +13,8 @@ menu:
 
 <!--
 The contract on this page mirrors infrastructure/support-form/validation.ts and
-infrastructure/support-form/handler.ts. Change one and change the other in the
+infrastructure/support-form/handler.ts, and so does the OpenAPI description at
+static/api/openapi/support-request.json. Change one and change the others in the
 same PR, or this page documents an API that no longer exists.
 -->
 

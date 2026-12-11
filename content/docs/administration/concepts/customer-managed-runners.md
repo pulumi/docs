@@ -26,7 +26,7 @@ Common reasons to use customer-managed runners:
 - **Credentials and data stay in your network**: Cloud provider credentials, scan data, and policy evaluation results are processed on hardware you control.
 - **Your own environment**: Run on hardware of your choice and configure the runner image and environment you need. Linux and macOS are supported.
 - **Mix and match**: Keep using Pulumi-managed runners for some work, such as development stacks, while routing private-network work to your own pools.
-- **Scale on your terms**: Create multiple pools and add runners to a pool to increase concurrency, up to 150 concurrent workflows per organization.
+- **Scale on your terms**: Create multiple pools and add runners to a pool to increase capacity.
 
 To create, scale, and assign a runner pool, see the [customer-managed runners setup guide](/docs/administration/guides/customer-managed-runners/). The rest of this page explains what runs on customer-managed runners, how each kind of work picks a pool, the execution model, how to supply cloud credentials, and the full configuration reference.
 

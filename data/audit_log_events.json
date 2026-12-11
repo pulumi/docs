@@ -1985,6 +1985,16 @@
       "authenticationFailure": false,
       "category": "authentication",
       "deprecated": false,
+      "description": "A user asked to be logged into the Pulumi Trust Center and was granted or denied; the vouching organization also logs it.",
+      "displayName": "Trust Center Login",
+      "event": "trust-center-login",
+      "requiresOrgAdmin": false,
+      "requiresStackAdmin": false
+    },
+    {
+      "authenticationFailure": false,
+      "category": "authentication",
+      "deprecated": false,
       "description": "A user associated a new identity provider login with their Pulumi account.",
       "displayName": "User Added New Identity to Their Account",
       "event": "user-added-new-identity-to-their-account",
