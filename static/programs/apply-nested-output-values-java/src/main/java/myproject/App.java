@@ -24,7 +24,7 @@ public class App {
                     .validationMethod("DNS")
                     .build());
 
-            // Using apply to access nested output values
+            // Use apply to access nested output values
             var certValidation = new Record("certValidationApply",
                 RecordArgs.builder()
                     .name(cert.domainValidationOptions()
