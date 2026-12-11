@@ -91,7 +91,7 @@ jobs:
       - name: Install mise-managed tools
         uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
         with:
-          cache: true
+          cache: false
       # `make lint` runs node scripts/lint/lint-markdown.js and prettier, so the
       # skill's validation step needs node_modules. Without this it fails with
       # MODULE_NOT_FOUND and the agent has no way to self-remedy.
@@ -122,7 +122,9 @@ jobs:
 
       - name: Record base commit
         id: base
-        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          git status --porcelain=v1 -z > "$RUNNER_TEMP/status-before"
 
       - name: Run Claude Code
         id: claude
@@ -182,6 +184,12 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p .handoff
+          git status --porcelain=v1 -z > "$RUNNER_TEMP/status-after"
+          if ! cmp -s "$RUNNER_TEMP/status-before" "$RUNNER_TEMP/status-after"; then
+            echo "::error::the model left uncommitted changes; they would be lost"
+            git status --short
+            exit 1
+          fi
           if git rev-parse -q --verify "refs/heads/$BRANCH" >/dev/null \
              && [ "$(git rev-list --count "$BASE..refs/heads/$BRANCH")" -gt 0 ]; then
             git bundle create .handoff/branch.bundle "$BASE..refs/heads/$BRANCH"
@@ -189,6 +197,10 @@ jobs:
               if [ -f "$f" ]; then cp "$f" .handoff/; fi
             done
             echo "has_changes=true" >> "$GITHUB_OUTPUT"
+          elif [ -f .brand-sync-pr.md ]; then
+            echo "::error::the model wrote a PR description but made no commits on $BRANCH"
+            git branch --list
+            exit 1
           else
             echo "No commits on $BRANCH: mirror in sync, nothing to publish."
             echo "has_changes=false" >> "$GITHUB_OUTPUT"
@@ -215,10 +227,11 @@ jobs:
       - name: Fetch secrets from ESC
         id: esc-secrets
         uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
-      - name: Checkout the base the model started from
+      # Scripts come from this run's master commit, never from an open sync
+      # PR's branch; that branch's tip is fetched below only as git data.
+      - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.sync.outputs.base }}
           persist-credentials: false
       - name: Download the result
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -243,9 +256,11 @@ jobs:
             || { echo "::error::unexpected branch name: $BRANCH"; exit 1; }
           AUTH=$(printf 'x-access-token:%s' "$BOT_TOKEN" | base64 -w0)
           echo "::add-mask::$AUTH"
-          GIT_CONFIG_COUNT=1 \
-          GIT_CONFIG_KEY_0="http.https://github.com/.extraheader" \
-          GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $AUTH" \
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $AUTH"
+          git fetch -q --no-tags --depth=1 "https://github.com/$REPO.git" "$BASE"
+          COMMIT_MESSAGE="vale: sync brand-guide mirror ($DATE)" \
             ./scripts/publish-agent-branch.sh "$H/branch.bundle" "$BRANCH" "$BASE" \
               '^styles/Pulumi/' "https://github.com/$REPO.git"
           if [ -n "$EXISTING_PR" ]; then

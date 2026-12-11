@@ -158,7 +158,7 @@ docs/old/path/index.html|/docs/iac/new/path/
 - **Blog prose is editable only** to substitute a broken link for an equivalent-content replacement, and every such edit stamps `lastmod`. Blog links with no equivalent replacement are routed around with an alias/redirect/exclusion, never reworded.
 - Internal links use full root-relative paths, never `../`.
 - `make lint` and `make build` must both pass before you finish.
-- Commit only under `content/`, `data/`, `layouts/`, `static/`, `scripts/redirects/`, `scripts/link-checker/check-links.js`, and `config/_default/menus.yml`. The publish job discards a branch that touches any other path.
+- Commit only under `content/`, `data/`, `static/` (but never `static/programs/`), `scripts/redirects/`, `scripts/link-checker/check-links.js`, and `config/_default/menus.yml`. The publish job discards a branch that touches any other path. When the broken link lives in a template under `layouts/`, don't edit it: route around it with an alias or redirect if one fits, and list it in the PR description for a human to fix.
 
 ## Output
 

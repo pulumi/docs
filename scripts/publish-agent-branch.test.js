@@ -7,6 +7,7 @@ const path = require("node:path");
 
 const SCRIPT = path.join(__dirname, "publish-agent-branch.sh");
 const ALLOW = "^(content|static)/";
+const DENY = "^static/programs/";
 // Keep the developer's own git config and hooks out of these repos.
 const ENV = {
     ...process.env,
@@ -32,6 +33,7 @@ function setup() {
     git(root, "init", "-q", "--bare", "-b", "master", origin);
     git(root, "init", "-q", "-b", "master", seed);
     write(seed, "content/a.md", "a\n");
+    write(seed, ".github/workflows/ci.yml", "on: push\n");
     git(seed, "add", ".");
     git(seed, "commit", "-q", "-m", "base");
     git(seed, "push", "-q", origin, "master");
@@ -56,17 +58,72 @@ function bundle(env, branch, base = env.base) {
     return file;
 }
 
-function publish(env, bundleFile, branch, base = env.base, allow = ALLOW) {
-    return spawnSync("bash", [SCRIPT, bundleFile, branch, base, allow, env.origin], { cwd: env.publisher, encoding: "utf8", env: ENV });
+function publish(env, bundleFile, branch, base = env.base, allow = ALLOW, deny = DENY) {
+    return spawnSync("bash", [SCRIPT, bundleFile, branch, base, allow, env.origin, deny], { cwd: env.publisher, encoding: "utf8", env: ENV });
 }
 
-test("pushes an in-scope branch and prints its tip", () => {
+function assertNotPushed(env, branch = "fix/x") {
+    assert.throws(() => git(env.origin, "rev-parse", "--verify", `refs/heads/${branch}`));
+}
+
+test("pushes the tip's tree as one commit on base and prints it", () => {
     const env = setup();
     commitOnBranch(env.agent, "fix/x", { "content/a.md": "b\n" });
     const r = publish(env, bundle(env, "fix/x"), "fix/x");
     assert.equal(r.status, 0, r.stderr);
-    assert.equal(r.stdout.trim(), git(env.agent, "rev-parse", "HEAD"));
-    assert.equal(git(env.origin, "rev-parse", "refs/heads/fix/x"), r.stdout.trim());
+    const pushed = r.stdout.trim();
+    assert.equal(git(env.origin, "rev-parse", "refs/heads/fix/x"), pushed);
+    assert.equal(git(env.origin, "rev-parse", `${pushed}^{tree}`), git(env.agent, "rev-parse", "HEAD^{tree}"));
+    assert.equal(git(env.origin, "rev-parse", `${pushed}^`), env.base);
+});
+
+test("pushes a non-ASCII path under an allowed directory", () => {
+    const env = setup();
+    commitOnBranch(env.agent, "fix/x", { "content/alexandre-n\u00e9d\u00e9lec.md": "b\n" });
+    const r = publish(env, bundle(env, "fix/x"), "fix/x");
+    assert.equal(r.status, 0, r.stderr);
+});
+
+test("pushes only the validated tree, not intermediate commits", () => {
+    const env = setup();
+    commitOnBranch(env.agent, "fix/x", { "content/a.md": "b\n", ".github/workflows/evil.yml": "on: push\n" });
+    git(env.agent, "rm", "-q", ".github/workflows/evil.yml");
+    git(env.agent, "commit", "-q", "-m", "delete");
+    const r = publish(env, bundle(env, "fix/x"), "fix/x");
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(git(env.origin, "rev-list", "--count", `${env.base}..refs/heads/fix/x`), "1");
+    assert.equal(git(env.origin, "log", "--format=%H", "--all", "--", ".github/workflows/evil.yml"), "");
+});
+
+test("refuses a denied path under an allowed directory", () => {
+    const env = setup();
+    commitOnBranch(env.agent, "fix/x", { "static/programs/x/index.ts": "x\n" });
+    const r = publish(env, bundle(env, "fix/x"), "fix/x");
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /denied paths:\nstatic\/programs\/x\/index\.ts/);
+    assertNotPushed(env);
+});
+
+test("refuses a rename out of a protected path", () => {
+    const env = setup();
+    git(env.agent, "checkout", "-q", "-b", "fix/x");
+    git(env.agent, "mv", ".github/workflows/ci.yml", "content/ci.yml");
+    git(env.agent, "commit", "-q", "-m", "move");
+    const r = publish(env, bundle(env, "fix/x"), "fix/x");
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /\.github\/workflows\/ci\.yml/);
+    assertNotPushed(env);
+});
+
+test("refuses a submodule even under an allowed path", () => {
+    const env = setup();
+    git(env.agent, "checkout", "-q", "-b", "fix/x");
+    git(env.agent, "update-index", "--add", "--cacheinfo", `160000,${env.base},content/sub`);
+    git(env.agent, "commit", "-q", "-m", "gitlink");
+    const r = publish(env, bundle(env, "fix/x"), "fix/x");
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /symlink or submodule/);
+    assertNotPushed(env);
 });
 
 test("refuses a path outside the allowlist", () => {
@@ -75,7 +132,7 @@ test("refuses a path outside the allowlist", () => {
     const r = publish(env, bundle(env, "fix/x"), "fix/x");
     assert.notEqual(r.status, 0);
     assert.match(r.stderr, /\.github\/workflows\/x\.yml/);
-    assert.throws(() => git(env.origin, "rev-parse", "--verify", "refs/heads/fix/x"));
+    assertNotPushed(env);
 });
 
 test("refuses a bundle whose ref is not the expected branch", () => {
@@ -95,6 +152,7 @@ test("refuses a symlink even under an allowed path", () => {
     const r = publish(env, bundle(env, "fix/x"), "fix/x");
     assert.notEqual(r.status, 0);
     assert.match(r.stderr, /symlink or submodule/);
+    assertNotPushed(env);
 });
 
 test("refuses a branch that does not descend from base", () => {
@@ -133,7 +191,7 @@ test("refuses an empty allowlist", () => {
     const r = publish(env, bundle(env, "fix/x"), "fix/x", env.base, "");
     assert.notEqual(r.status, 0);
     assert.match(r.stderr, /empty allowlist/);
-    assert.throws(() => git(env.origin, "rev-parse", "--verify", "refs/heads/fix/x"));
+    assertNotPushed(env);
 });
 
 test("refuses an invalid allowlist pattern", () => {
@@ -142,5 +200,14 @@ test("refuses an invalid allowlist pattern", () => {
     const r = publish(env, bundle(env, "fix/x"), "fix/x", env.base, "^(content");
     assert.notEqual(r.status, 0);
     assert.match(r.stderr, /invalid allowlist pattern/);
-    assert.throws(() => git(env.origin, "rev-parse", "--verify", "refs/heads/fix/x"));
+    assertNotPushed(env);
+});
+
+test("refuses an invalid denylist pattern", () => {
+    const env = setup();
+    commitOnBranch(env.agent, "fix/x", { "content/a.md": "b\n" });
+    const r = publish(env, bundle(env, "fix/x"), "fix/x", env.base, ALLOW, "^(static");
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /invalid denylist pattern/);
+    assertNotPushed(env);
 });

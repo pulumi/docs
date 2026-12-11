@@ -160,12 +160,6 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.x'
-          cache: 'yarn'
-          cache-dependency-path: |
-            yarn.lock
-            infrastructure/yarn.lock
-            theme/yarn.lock
-            theme/stencil/yarn.lock
       - name: Install Hugo (version pinned in mise.toml)
         uses: ./.github/actions/setup-hugo
       - name: Install dependencies
@@ -177,7 +171,9 @@ jobs:
           path: .
       - name: Record base commit
         id: base
-        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          git status --porcelain=v1 -z > "$RUNNER_TEMP/status-before"
       # Follows the fix-broken-links skill: triage each link, commit fixes on
       # a local branch, and write the PR body, issues to file and Slack
       # summary to files. The publish job does every write.
@@ -209,8 +205,8 @@ jobs:
                stop. Otherwise, for the actionable (non-duplicate) links and hops:
             4. Create a local branch `fix/broken-links-${{ needs.check.outputs.date }}`
                and commit every fix to it. Only these paths are accepted:
-               `content/`, `data/`, `layouts/`, `static/`, `scripts/redirects/`,
-               `scripts/link-checker/check-links.js` and
+               `content/`, `data/`, `static/` (except `static/programs/`),
+               `scripts/redirects/`, `scripts/link-checker/check-links.js` and
                `config/_default/menus.yml`. A branch touching anything else is
                discarded.
             5. Triage and fix each broken link using the strategies in the skill
@@ -239,9 +235,19 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p .handoff
+          git status --porcelain=v1 -z > "$RUNNER_TEMP/status-after"
+          if ! cmp -s "$RUNNER_TEMP/status-before" "$RUNNER_TEMP/status-after"; then
+            echo "::error::the model left uncommitted changes; they would be lost"
+            git status --short
+            exit 1
+          fi
           if git rev-parse -q --verify "refs/heads/$BRANCH" >/dev/null \
              && [ "$(git rev-list --count "$BASE..refs/heads/$BRANCH")" -gt 0 ]; then
             git bundle create .handoff/branch.bundle "$BASE..refs/heads/$BRANCH"
+          elif [ -f .broken-links-pr.md ]; then
+            echo "::error::the model wrote a PR description but made no commits on $BRANCH"
+            git branch --list
+            exit 1
           fi
           for f in .broken-links-pr.txt .broken-links-pr.md .broken-links-issues.json; do
             if [ -f "$f" ]; then cp "$f" .handoff/; fi
@@ -277,14 +283,16 @@ jobs:
         with:
           name: broken-links-handoff
           path: .handoff
-      - name: Push branch, file issues, open PR
+      - name: Push branch, open PR, file issues
         env:
           BOT_TOKEN: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
           GH_TOKEN: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
           REPO: ${{ github.repository }}
           BASE: ${{ needs.fix.outputs.base }}
           DATE: ${{ needs.check.outputs.date }}
-          ALLOW: '^(content|data|layouts|static|scripts/redirects)/|^scripts/link-checker/check-links\.js$|^config/_default/menus\.ya?ml$'
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ALLOW: '^(content|data|static|scripts/redirects)/|^scripts/link-checker/check-links\.js$|^config/_default/menus\.ya?ml$'
+          DENY: '^static/programs/'
         run: |
           set -euo pipefail
           H=.handoff
@@ -298,15 +306,31 @@ jobs:
             GIT_CONFIG_COUNT=1 \
             GIT_CONFIG_KEY_0="http.https://github.com/.extraheader" \
             GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $AUTH" \
+            COMMIT_MESSAGE="Fix broken links found on $DATE" \
               ./scripts/publish-agent-branch.sh "$H/branch.bundle" "$BRANCH" "$BASE" "$ALLOW" \
-                "https://github.com/$REPO.git"
+                "https://github.com/$REPO.git" "$DENY"
+            if [ -f "$H/.broken-links-pr.md" ]; then
+              cp "$H/.broken-links-pr.md" pr-body.md
+            else
+              echo "Automated broken-link fixes from the $DATE link check." > pr-body.md
+            fi
+            PR_URL=$(gh pr create --repo "$REPO" --base master --head "$BRANCH" \
+                       --title "Fix broken links found on $DATE" --body-file pr-body.md)
+            echo "opened $PR_URL"
           fi
 
+          # Issues go only to other repos: an issue here as pulumi-bot can
+          # trigger this repo's own agent workflows. @ is neutralized so the
+          # text can't mention people or teams.
           if [ -f "$H/.broken-links-issues.json" ]; then
-            jq -c '[.[]? | select(type == "object")
-                     | select((.repo | type) == "string" and (.repo | test("^pulumi/[A-Za-z0-9._-]+$")))
-                     | select((.title | type) == "string" and (.title | length) > 0 and (.title | length) <= 200 and (.title | test("\n") | not))
-                     | {repo, title, body: ((.body // "") | tostring | .[0:20000])}][0:10][]' \
+            jq -c --arg self "$REPO" '
+                def defang: gsub("@"; "@​");
+                [.[]? | select(type == "object")
+                 | select((.repo | type) == "string" and (.repo | test("^pulumi/[A-Za-z0-9._-]+$")))
+                 | select((.repo | ascii_downcase) as $r
+                          | [$self, "pulumi/docs", "pulumi/docs-private"] | map(ascii_downcase) | index($r) | not)
+                 | select((.title | type) == "string" and (.title | length) > 0 and (.title | length) <= 200 and (.title | test("\n") | not))
+                 | {repo, title: (.title | defang), body: ((.body // "") | tostring | .[0:20000] | defang)}][0:10][]' \
               "$H/.broken-links-issues.json" > "$ISSUES" \
               || echo "::warning::.broken-links-issues.json is not valid JSON; filing no issues"
           fi
@@ -321,29 +345,21 @@ jobs:
               echo "::warning::could not file issue: $(jq -r '.repo + ": " + .title' <<<"$row")"
             fi
           done < "$ISSUES"
-
-          if [ -f "$H/branch.bundle" ]; then
-            if [ -f "$H/.broken-links-pr.md" ]; then
-              cp "$H/.broken-links-pr.md" pr-body.md
-            else
-              echo "Automated broken-link fixes from the $DATE link check." > pr-body.md
-            fi
-            if [ -n "$FILED" ]; then
-              printf '\n### Issues filed by this run\n\n%s' "$FILED" >> pr-body.md
-            fi
-            PR_URL=$(gh pr create --repo "$REPO" --base master --head "$BRANCH" \
-                       --title "Fix broken links found on $DATE" --body-file pr-body.md)
-            echo "opened $PR_URL"
+          if [ -n "$PR_URL" ] && [ -n "$FILED" ]; then
+            printf '\n### Issues filed by this run\n\n%s' "$FILED" >> pr-body.md
+            gh pr edit "$PR_URL" --body-file pr-body.md \
+              || echo "::warning::could not add the filed issues to the PR body"
           fi
 
-          # Slack text: the model's one-liner, with the PR link filled in and
-          # any broadcast mentions (<!channel>, <!here>, ...) removed.
           if [ -f "$H/.broken-links-pr.txt" ]; then
             SUMMARY=$(head -c 3000 "$H/.broken-links-pr.txt")
           elif [ -n "$PR_URL" ]; then
             SUMMARY=":link: Fixed broken links — {PR_URL}"
           else
             SUMMARY=""
+          fi
+          if [ -z "$PR_URL" ] && [[ "$SUMMARY" == *"{PR_URL}"* ]]; then
+            SUMMARY=":warning: The link fix reported a PR, but none was opened. Run: {RUN_URL}"
           fi
           if [ -n "$SUMMARY" ]; then
             if [ -n "$PR_URL" ] && [[ "$SUMMARY" != *"{PR_URL}"* ]]; then
@@ -352,8 +368,9 @@ jobs:
             if [ -z "$PR_URL" ] && [ -n "$FILED" ]; then
               SUMMARY+=$'\n'"Filed: $FILED"
             fi
-            jq -rn --arg s "$SUMMARY" --arg u "$PR_URL" \
-              '$s | gsub("<![^>]*>"; "") | gsub("\\{PR_URL\\}"; $u)' > .broken-links-pr.txt
+            jq -rn --arg s "$SUMMARY" --arg u "$PR_URL" --arg r "$RUN_URL" \
+              '$s | gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;")
+                  | gsub("\\{RUN_URL\\}"; $r) | gsub("\\{PR_URL\\}"; $u)' > .broken-links-pr.txt
           fi
       # Post the PR link to #docs-ops. Gated on the summary the step above
       # writes, so a run that produced nothing stays silent.
