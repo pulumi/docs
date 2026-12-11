@@ -25,20 +25,22 @@ Pulumi Cloud's capabilities for teams include [Pulumi Deployments](/docs/deploym
 
 ## What is HCP Terraform?
 
-HCP Terraform is HashiCorp's managed service for running Terraform. It stores Terraform state, runs `terraform plan` and `terraform apply` remotely through CLI-driven, VCS-driven, or API-driven workflows, and organizes infrastructure into workspaces grouped by project. It includes a private registry for modules and providers, policy enforcement with Sentinel or Open Policy Agent, dynamic provider credentials for AWS, Azure, Google Cloud, and other platforms, and self-hosted agents for running operations inside private networks. [Terraform Enterprise](https://developer.hashicorp.com/terraform/enterprise) is the self-hosted distribution of the same product.
+[HCP Terraform](https://developer.hashicorp.com/terraform/cloud-docs/overview) is HashiCorp's managed service for running Terraform. It stores Terraform state, runs `terraform plan` and `terraform apply` remotely through CLI-driven, VCS-driven, or API-driven workflows, and organizes infrastructure into workspaces grouped by project. It includes a private registry for modules and providers, [policy enforcement](https://developer.hashicorp.com/terraform/cloud-docs/policy-enforcement) with Sentinel, Open Policy Agent, or HCL-based Terraform policy, dynamic provider credentials for AWS, Azure, Google Cloud, and other platforms, and self-hosted agents for running operations inside private networks. [Terraform Enterprise](https://developer.hashicorp.com/terraform/enterprise) is the self-hosted distribution of the same product.
 
 HCP Terraform is priced by Resources Under Management (RUM), the number of resources tracked in the state files it manages. Its Free tier covers up to 500 managed resources per organization; HashiCorp retired the older user-based Free plan on March 31, 2026. <!-- verified: 2026-08 -->
+
+HCP Terraform has four plans: Free, Essentials, Standard, and Premium. HashiCorp's [plan documentation](https://developer.hashicorp.com/terraform/cloud-docs/overview) lists the limits that differ by plan. For example, Free includes one concurrent remote run, and [health assessments](https://developer.hashicorp.com/terraform/cloud-docs/workspaces/health), which include drift detection, are available in Standard and Premium. <!-- verified: 2026-11 -->
 
 ## Detailed comparison
 
 | Feature | Pulumi Cloud | HCP Terraform |
 | --- | --- | --- |
 | Languages | {{< pulumi-languages "general-purpose" >}}, YAML, and [HCL](/docs/iac/languages-sdks/hcl/) (`runtime: hcl`), which runs valid Terraform and OpenTofu configurations with a [short list of documented exceptions](/docs/iac/languages-sdks/hcl/#terraform-compatibility) | HCL |
-| Terraform and OpenTofu CLI support | [Implements the Terraform remote backend API](/docs/integrations/terraform/state-backend/), so the `terraform` and `tofu` CLIs can store state in Pulumi Cloud and [run plans and applies remotely](/docs/integrations/terraform/remote-execution/) on it | Native backend and runner for the `terraform` CLI |
+| Terraform and OpenTofu CLI support | [Implements the Terraform remote backend API](/docs/integrations/terraform/state-backend/), so the `terraform` and `tofu` CLIs can store state in Pulumi Cloud and [run plans and applies remotely](/docs/integrations/terraform/remote-execution/) on it; remote runs use OpenTofu as the engine | Native backend and runner for the `terraform` CLI |
 | State management | Managed state for Pulumi stacks and for Terraform and OpenTofu stacks, with update history, locking, and encryption | Managed state per workspace, with state versions and locking |
 | Remote execution | [Pulumi Deployments](/docs/deployments/): Git-push, API, schedule, and click-to-deploy triggers; [review stacks](/docs/deployments/concepts/review-stacks/) per pull request; Pulumi-managed or [customer-managed runners](/docs/administration/concepts/customer-managed-runners/) | CLI-driven, VCS-driven, and API-driven runs; speculative plans on pull requests; HashiCorp-managed workers or self-hosted agents |
-| Drift detection | [Scheduled drift detection](/docs/deployments/concepts/drift/) through Pulumi Deployments, with optional remediation | Health assessments detect drift and evaluate continuous validation checks on eligible plans |
-| Policy as code | [Pulumi Policies](/docs/discovery-governance/concepts/policy-as-code/), written in Python, TypeScript, or OPA Rego; enforced on Pulumi previews and updates and, for [remotely executed](/docs/integrations/terraform/remote-execution/) Terraform stacks, against Terraform plans; audit policies can scan existing resources | Sentinel or OPA policy sets, evaluated as a step in each run with advisory, soft-mandatory, or hard-mandatory enforcement |
+| Drift detection | [Scheduled drift detection](/docs/deployments/concepts/drift/) through Pulumi Deployments, with optional remediation, for Pulumi stacks (including Pulumi HCL); [not available for stacks managed with the Terraform or OpenTofu CLI](/docs/integrations/terraform/remote-execution/#is-drift-detection-available) | Health assessments detect drift and evaluate continuous validation checks in the Standard and Premium plans |
+| Policy as code | [Pulumi Policies](/docs/discovery-governance/concepts/policy-as-code/), written in Python, TypeScript, or OPA Rego; enforced on Pulumi previews and updates and, for [remotely executed](/docs/integrations/terraform/remote-execution/) Terraform stacks, against Terraform plans; audit policies can scan existing resources | Sentinel, OPA, or Terraform policy sets, evaluated as a step in each run; Sentinel offers advisory, soft-mandatory, and hard-mandatory enforcement, and OPA offers advisory and mandatory |
 | Secrets and configuration | [Pulumi ESC](/docs/esc/) manages secrets and configuration for infrastructure and applications, and can pull from external stores such as AWS Secrets Manager and HashiCorp Vault; stack secrets are encrypted in state | Sensitive workspace variables and variable sets; HashiCorp Vault is a separate product for centralized secrets |
 | Dynamic cloud credentials | OIDC-based credentials through [Pulumi ESC](/docs/esc/) and Pulumi Deployments | Dynamic provider credentials for AWS, Azure, Google Cloud, Kubernetes, and Vault |
 | Module and package registry | Private registry for [Pulumi packages and components](/docs/iac/concepts/packages/) and for [Terraform modules](/docs/integrations/terraform/module-registry/), with a publish API compatible with HCP Terraform's | Private registry for Terraform modules and providers, including no-code-ready modules |
@@ -59,13 +61,15 @@ Pulumi Cloud runs Pulumi programs, which can be written in general-purpose langu
 
 ### Running Terraform on Pulumi Cloud
 
-Pulumi Cloud can manage Terraform and OpenTofu configurations without converting them. It implements the Terraform remote backend API, so an existing project moves to it by adding a `backend "remote"` block and running `terraform init -migrate-state`. From there:
+Pulumi Cloud can manage Terraform and OpenTofu configurations without converting them. It implements the Terraform remote backend API, so an existing project moves to it by adding a `backend "remote"` block and migrating its state. Most backends migrate with `terraform init -migrate-state`; HCP Terraform workspaces use a [manual export and push](#steps-to-move-an-hcp-terraform-workspace). From there:
 
 * Stacks created through the CLI [run plans and applies on Pulumi Cloud](/docs/integrations/terraform/remote-execution/) by default. VCS-triggered applies pause after the plan and wait for **Confirm** or **Discard** in the console. Stacks that predate remote execution stay on local execution until you set the `terraform:execution-mode` stack tag to `remote`.
 * Access is governed by the same [RBAC](/docs/administration/concepts/rbac/) as other Pulumi Cloud stacks.
 * Backend configuration and OIDC credentials can come from [Pulumi ESC](/docs/esc/), and root module outputs are exposed as stack outputs for other stacks to consume.
 * [Preventative policies](/docs/discovery-governance/concepts/policy-as-code/) run against the Terraform plan on remotely executed stacks and can block a non-compliant apply.
 * Terraform-managed resources appear in [Pulumi Discovery](/docs/discovery-governance/) alongside Pulumi-managed ones, and [Neo](/docs/ai/concepts/neo/code-reviews/) can review Terraform and OpenTofu pull requests.
+
+Remote runs of Terraform configurations on Pulumi Cloud have some limits. The engine is always OpenTofu, at a version that Pulumi Cloud manages, whichever CLI you use locally. Drift detection, customer-managed runners, and the `-var` flag aren't supported for these runs. See [Remote execution for Terraform and OpenTofu](/docs/integrations/terraform/remote-execution/) for details and workarounds. <!-- verified: 2026-11 -->
 
 Pulumi programs in any language can also [consume Terraform modules](/docs/integrations/terraform/modules/) with `pulumi package add hcl module <source> [version]`, resolving from the Terraform Registry, a private registry, or a local path.
 
@@ -77,7 +81,7 @@ Pulumi organizes infrastructure into projects and stacks. [Pulumi Deployments](/
 
 ### Policy as code
 
-HCP Terraform evaluates Sentinel or OPA policy sets as a step in each run, after the plan and before the apply. Policies can be advisory, soft-mandatory (can be overridden), or hard-mandatory.
+HCP Terraform evaluates policy sets as a step in each run, after the plan and before the apply. You can write policies with Sentinel, OPA, or [Terraform policy](https://developer.hashicorp.com/terraform/cloud-docs/policy-enforcement), an HCL-based framework that requires Terraform 1.17 or later. <!-- verified: 2026-11 --> Sentinel policies can be advisory, soft-mandatory (can be overridden), or hard-mandatory. OPA policies can be [advisory or mandatory](https://developer.hashicorp.com/terraform/cloud-docs/policy-enforcement/manage-policy-sets), and users with the override permission can override a mandatory failure.
 
 [Pulumi Policies](/docs/discovery-governance/concepts/policy-as-code/) are written in Python, TypeScript, or OPA Rego. Preventative policies run during `pulumi preview` and `pulumi up` and block non-compliant changes; audit policies scan resources that already exist, including resources found by Pulumi Discovery. For Terraform stacks executed remotely on Pulumi Cloud, preventative policies evaluate the Terraform plan. The policy SDK is open source; centralized management and enforcement across an organization are Pulumi Cloud features.
 
@@ -89,7 +93,7 @@ HCP Terraform stores variables per workspace or in variable sets shared across w
 
 ### Pricing models
 
-HCP Terraform charges by Resources Under Management: cost scales with the number of resources tracked in state across the organization. Its Free tier covers up to 500 managed resources. <!-- verified: 2026-08 -->
+HCP Terraform charges by Resources Under Management: cost scales with the number of resources tracked in state across the organization. Its Free tier covers up to 500 managed resources, and the paid plans are metered per resource per hour. <!-- verified: 2026-11 -->
 
 Pulumi Cloud sells editions with a monthly base price and Pulumi Credits, a shared unit consumed by managed IaC resources beyond an edition's included amount, Deployments minutes, ESC, and Neo. Both models charge for the resources you manage; the difference is whether other platform features draw from the same allowance. Current rates are on the [Pulumi pricing page](/pricing/) and [HashiCorp's pricing page](https://www.hashicorp.com/pricing).
 
@@ -109,7 +113,8 @@ Terraform has the largest public ecosystem of providers and modules of any infra
 **Choose HCP Terraform when** you:
 
 1. Have standardized on Terraform and HCL and don't expect to author infrastructure in other languages.
-1. Rely on HCP Terraform features without a Pulumi Cloud equivalent, such as Sentinel policies.
+1. Rely on HCP Terraform features without a Pulumi Cloud equivalent, such as Sentinel policies or drift detection for configurations that run on the Terraform CLI.
+1. Need remote runs that use the Terraform engine instead of OpenTofu.
 1. Already use other HashiCorp products, such as Vault, and want to consolidate on one vendor.
 1. Prefer resource-count pricing for your workload.
 
@@ -123,6 +128,47 @@ These paths can be taken independently or combined, and none require the ones af
 1. **Write projects in HCL on the Pulumi engine.** Use [Pulumi HCL](/docs/iac/languages-sdks/hcl/) with `runtime: hcl` and your existing `.tf` files. Requires Pulumi CLI 3.256.0 or later.
 1. **Convert to a general-purpose language.** [`pulumi convert --from terraform`](/docs/iac/guides/migration/migrating-to-pulumi/from-terraform/) translates HCL into a Pulumi program as a starting point for review, and [`pulumi import`](/docs/iac/guides/migration/import/) brings existing resources under Pulumi management without recreating them.
 1. **Run both side by side.** Pulumi programs can read outputs from Terraform state, so Terraform and Pulumi can manage different parts of the same environment during a gradual migration.
+
+### Steps to move an HCP Terraform workspace
+
+To move a workspace from HCP Terraform, you export its state and push it to Pulumi Cloud; `terraform init -migrate-state` doesn't cover this case. These steps move one workspace and leave your resource code unchanged:
+
+1. [Create a Pulumi Cloud account](https://app.pulumi.com/signup), and stop new runs in the HCP Terraform workspace so that its state doesn't change during the move.
+1. Back up the state with the Terraform version that the workspace uses, because [`terraform state pull`](https://developer.hashicorp.com/terraform/cli/commands/state/pull) upgrades its output to the state format of the local version:
+
+    ```bash
+    terraform state pull > hcp_state_backup.tfstate
+    ```
+
+1. Remove the `cloud` block from your configuration, delete the local `.terraform` directory, and add a backend that points at Pulumi Cloud:
+
+    ```hcl
+    terraform {
+      backend "remote" {
+        hostname     = "tf.pulumi.com"
+        organization = "<your-pulumi-org>"
+
+        workspaces {
+          name = "<project>_<stack>"
+        }
+      }
+    }
+    ```
+
+    The workspace name maps to a Pulumi project and stack, joined by an underscore. For example, `networking_prod` creates a stack named `prod` in the `networking` project.
+
+1. Authenticate, initialize the backend, and push the state:
+
+    ```bash
+    terraform login tf.pulumi.com
+    terraform init
+    terraform state push hcp_state_backup.tfstate
+    ```
+
+1. If you use remote execution, move workspace variables and cloud credentials to the stack's [linked ESC environment](/docs/integrations/terraform/remote-execution/#provide-credentials-with-esc).
+1. Run `terraform plan` and confirm that it reports no changes.
+
+For OpenTofu commands, CI/CD changes, and error handling, see [Migrate from HCP Terraform](/docs/integrations/terraform/state-backend/#migrate-from-hcp-terraform-terraform-cloud).
 
 ## Frequently asked questions
 
