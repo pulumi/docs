@@ -71,6 +71,7 @@
     events:
       - authorization-policy-updated
       - saml-configuration-updated
+      - trust-center-login
       - user-added-new-identity-to-their-account
       - user-login
       - user-login-failed
