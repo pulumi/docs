@@ -17,6 +17,10 @@ If you need to access and use multiple outputs together, the `all` function acts
 
 This can be used to compute an entirely new output value, such as creating a new string by adding or concatenating outputs from two different resources together, or by creating a new data structure that uses their values. Just like with `apply`, the result of `all` is itself an Output<T>.
 
+{{% notes type="info" %}}
+The `all` function doesn't apply to HCL. In an HCL program, reference the attributes of several resources directly in one expression, such as `"Server=tcp:${azurerm_mssql_server.sql_server.name}.database.windows.net;"`, and Pulumi resolves the value once they're all known. For this reason, the examples on this page don't include HCL.
+{{% /notes %}}
+
 {{< notes type="warning" >}}
 Creating resources inside an `all` callback should be avoided whenever possible. Resources created inside `all` will not appear in `pulumi preview` unless all output values are already known. This means the preview output may not match the actual changes when `pulumi up` is run, making it difficult to understand what changes will be made to your infrastructure.
 
@@ -51,7 +55,7 @@ Server=tcp:<YourServerName>.database.windows.net;initial catalog=<YourDatabaseNa
 
 In the following example, you provide the name of the server and the name of the database as arguments to `all()`. Those arguments are made available to the {{< pulumi-apply >}} function and subsequently used to create the database connection string:
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{< chooser language "typescript,python,go,csharp,java,yaml" >}}
 
 {{% choosable language typescript %}}
 
@@ -151,18 +155,6 @@ variables:
 
 {{% /choosable %}}
 
-{{% choosable language hcl %}}
-
-HCL doesn't have the `Apply` or `All` functions either. Reference the resources' attributes directly in an expression, and Pulumi resolves them once they're known.
-
-```hcl
-locals {
-  connection_string = "Server=tcp:${azurerm_mssql_server.sql_server.name}.database.windows.net;initial catalog=${azurerm_mssql_database.database.name};"
-}
-```
-
-{{% /choosable %}}
-
 {{< /chooser >}}
 
 The `all` function works by returning an output that represents the combination of multiple outputs. Based on the example output values provided above, the final value of the generated connection string will resemble the following:
@@ -188,7 +180,7 @@ In addition to strings, the `all` function can also be used to create new data s
 
 Using the same example server and database resources and their corresponding output values, you can see this demonstrated in the example below:
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{< chooser language "typescript,python,go,csharp,java,yaml" >}}
 
 {{% choosable language typescript %}}
 
@@ -320,27 +312,6 @@ variables:
   connectionDetails2:
     - ${sqlServer.ipAddress}
     - ${database.port}
-```
-
-{{% /choosable %}}
-
-{{% choosable language hcl %}}
-
-HCL doesn't have the `Apply` or `All` functions. Build the map or list directly from the resources' attributes.
-
-```hcl
-locals {
-  # An example of creating a map
-  connection_details = {
-    server_name   = azurerm_mssql_server.sql_server.name
-    database_name = azurerm_mssql_database.database.name
-  }
-  # An example of creating a list
-  connection_details_2 = [
-    azurerm_mssql_server.sql_server.name,
-    azurerm_mssql_database.database.name,
-  ]
-}
 ```
 
 {{% /choosable %}}

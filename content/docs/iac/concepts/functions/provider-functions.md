@@ -262,13 +262,15 @@ Bridged providers, which take a Terraform provider as an underlying dependency, 
 
 Provider functions are exposed in each language as regular functions, in two variations.
 
-In most languages, the two variations take the form of **two separately named functions** rather than overloads of a single function. For example, the AWS function `aws.ec2.getAmi` has a corresponding output form named `aws.ec2.getAmiOutput`. Java's naming convention is inverted: `Ec2Functions.getAmi()` is the _output_ form, while `Ec2Functions.getAmiPlain()` is the direct form. YAML has no direct/output distinction at all: every provider function is invoked using `fn::invoke`. HCL has none either: every provider function is a `data` block.
+In most languages, the two variations take the form of **two separately named functions** rather than overloads of a single function. For example, the AWS function `aws.ec2.getAmi` has a corresponding output form named `aws.ec2.getAmiOutput`. Java's naming convention is inverted: `Ec2Functions.getAmi()` is the _output_ form, while `Ec2Functions.getAmiPlain()` is the direct form.
+
+YAML and HCL have only one form. In YAML, every provider function is invoked with `fn::invoke`. In HCL, a `data` block calls a provider function, and its results are read as `data.<type>.<name>.<attribute>`.
 
 ### Direct form
 
 The **direct form** accepts plain arguments (for example, `string`, as opposed to `pulumi.Input<string>`):
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{< chooser language "typescript,python,go,csharp,java" >}}
 
 {{% choosable language typescript %}}
 
@@ -300,25 +302,13 @@ The direct form returns a `CompletableFuture<T>`. These functions are typically 
 
 {{% /choosable %}}
 
-{{% choosable language yaml %}}
-
-YAML does not distinguish between direct and output forms; both are invoked using `fn::invoke`.
-
-{{% /choosable %}}
-
-{{% choosable language hcl %}}
-
-HCL does not distinguish between direct and output forms; both are invoked with a `data` block.
-
-{{% /choosable %}}
-
 {{< /chooser >}}
 
 ### Output form
 
 The **output form** accepts Pulumi Inputs (or plain values) as arguments and returns a Pulumi Output as a result. For more information on these types, see [Inputs and Outputs](/docs/iac/concepts/inputs-outputs/).
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{< chooser language "typescript,python,go,csharp,java" >}}
 
 {{% choosable language typescript %}}
 
@@ -347,18 +337,6 @@ The output form returns an `Output<T>`. These functions are typically named `Get
 {{% choosable language java %}}
 
 The output form returns an `Output<T>`. These functions are typically named `ModuleFunctions.getX()`.
-
-{{% /choosable %}}
-
-{{% choosable language yaml %}}
-
-YAML does not distinguish between direct and output forms; both are invoked using `fn::invoke`.
-
-{{% /choosable %}}
-
-{{% choosable language hcl %}}
-
-HCL does not distinguish between direct and output forms; both are invoked with a `data` block.
 
 {{% /choosable %}}
 

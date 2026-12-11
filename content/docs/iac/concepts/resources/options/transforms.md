@@ -20,11 +20,15 @@ Each transform is a callback that the Pulumi engine invokes. It receives the res
 
 {{< resource-option-scope "transforms" >}}
 
+{{% notes type="info" %}}
+The `transforms` resource option doesn't apply to YAML or HCL programs, so the examples on this page don't include them.
+{{% /notes %}}
+
 ## VPC example
 
 This example looks for all VPC and Subnet resources in a component's child hierarchy and adds an option to ignore any changes to their `tags` property (for example, because you manage all VPC and Subnet tags outside of Pulumi):
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{< chooser language "typescript,python,go,csharp,java" >}}
 
 {{% choosable language typescript %}}
 
@@ -106,20 +110,6 @@ var vpc = new MyVpcComponent("vpc", new ComponentResourceOptions
 The Java SDK does not yet have the `transforms` option. Use the `resourceTransformations` option of `ComponentResourceOptions` instead, which applies a callback to a resource and its children. See the Java example in [Transformations](/docs/iac/concepts/resources/options/transformations/).
 
 {{% /choosable %}}
-{{% choosable language yaml %}}
-
-```yaml
-# Pulumi YAML does not support transforms
-```
-
-{{% /choosable %}}
-{{% choosable language hcl %}}
-
-```hcl
-# HCL programs don't support transforms
-```
-
-{{% /choosable %}}
 
 {{< /chooser >}}
 
@@ -127,7 +117,7 @@ The Java SDK does not yet have the `transforms` option. Use the `resourceTransfo
 
 To apply a transform in bulk to many or all resources in a stack, use a stack transform. A stack transform applies to all future resources constructed in the stack.
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{< chooser language "typescript,python,go,csharp,java" >}}
 
 {{% choosable language typescript %}}
 
@@ -249,20 +239,6 @@ return await Deployment.RunAsync(async () =>
 {{% choosable language java %}}
 
 The Java SDK does not yet have stack-level `transforms`. Use the `resourceTransformations` option of `StackOptions` instead. See the Java example in [Stack transformations](/docs/iac/concepts/resources/options/transformations/#stack-transformations).
-
-{{% /choosable %}}
-{{% choosable language yaml %}}
-
-```yaml
-# Pulumi YAML does not support transforms
-```
-
-{{% /choosable %}}
-{{% choosable language hcl %}}
-
-```hcl
-# HCL programs don't support transforms
-```
 
 {{% /choosable %}}
 

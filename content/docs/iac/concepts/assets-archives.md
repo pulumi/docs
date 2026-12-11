@@ -542,8 +542,6 @@ resource "aws_s3_bucket_object" "index-html" {
 }
 ```
 
-Asset inputs belong to native Pulumi providers, so this example declares the `pulumi/aws` source. Under that source, `aws:s3:BucketObject` is spelled `aws_s3_bucket_object` (see [type names for native Pulumi providers](/docs/iac/languages-sdks/hcl/hcl-language-reference/#type-names-for-native-pulumi-providers)). The bridged `hashicorp/aws` provider you'd get without the declaration expects a file path string in `aws_s3_object.source` instead of an asset.
-
 {{% /choosable %}}
 
 {{< /chooser >}}
