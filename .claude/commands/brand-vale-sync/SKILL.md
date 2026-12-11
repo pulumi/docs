@@ -87,3 +87,8 @@ edit the brand guide side of anything (that's `pulumi/marketing-web`).
      human call, and the required approval from a review team is where it
      gets made.
    - Never push to `master` directly.
+   - **In CI** (the brand-style-sync workflow) you have no write access.
+     Commit to the branch the workflow prompt names, write the PR body to
+     `.brand-sync-pr.md` and `pass` or `fail` to `.brand-sync-validation`;
+     the workflow pushes, then opens the PR (ready on `pass`, draft
+     otherwise) or updates the open sync PR's body.

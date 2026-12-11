@@ -1,0 +1,130 @@
+// Tests for scripts/publish-agent-branch.sh against throwaway local repos.
+
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { execFileSync, spawnSync } = require("node:child_process");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+
+const SCRIPT = path.join(__dirname, "publish-agent-branch.sh");
+const ALLOW = "^(content|static)/";
+// Keep the developer's own git config and hooks out of these repos.
+const ENV = {
+    ...process.env,
+    GIT_CONFIG_GLOBAL: "/dev/null",
+    GIT_CONFIG_NOSYSTEM: "1",
+    GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t",
+};
+
+function git(cwd, ...args) {
+    return execFileSync("git", args, { cwd, encoding: "utf8", env: ENV }).trim();
+}
+
+function write(dir, rel, text) {
+    fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
+    fs.writeFileSync(path.join(dir, rel), text);
+}
+
+// origin (bare) <- seed; "agent" clones and commits; "publisher" is a fresh clone at base.
+function setup() {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "publish-agent-branch-"));
+    const origin = path.join(root, "origin.git");
+    const seed = path.join(root, "seed");
+    git(root, "init", "-q", "--bare", "-b", "master", origin);
+    git(root, "init", "-q", "-b", "master", seed);
+    write(seed, "content/a.md", "a\n");
+    git(seed, "add", ".");
+    git(seed, "commit", "-q", "-m", "base");
+    git(seed, "push", "-q", origin, "master");
+    const base = git(seed, "rev-parse", "HEAD");
+    const agent = path.join(root, "agent");
+    const publisher = path.join(root, "publisher");
+    git(root, "clone", "-q", origin, agent);
+    git(root, "clone", "-q", origin, publisher);
+    return { root, origin, agent, publisher, base };
+}
+
+function commitOnBranch(agent, branch, files) {
+    git(agent, "checkout", "-q", "-b", branch);
+    for (const [rel, text] of Object.entries(files)) write(agent, rel, text);
+    git(agent, "add", "-A");
+    git(agent, "commit", "-q", "-m", "change");
+}
+
+function bundle(env, branch, base = env.base) {
+    const file = path.join(env.root, "out.bundle");
+    git(env.agent, "bundle", "create", "-q", file, `${base}..${branch}`);
+    return file;
+}
+
+function publish(env, bundleFile, branch, base = env.base) {
+    return spawnSync("bash", [SCRIPT, bundleFile, branch, base, ALLOW, env.origin], { cwd: env.publisher, encoding: "utf8", env: ENV });
+}
+
+test("pushes an in-scope branch and prints its tip", () => {
+    const env = setup();
+    commitOnBranch(env.agent, "fix/x", { "content/a.md": "b\n" });
+    const r = publish(env, bundle(env, "fix/x"), "fix/x");
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.stdout.trim(), git(env.agent, "rev-parse", "HEAD"));
+    assert.equal(git(env.origin, "rev-parse", "refs/heads/fix/x"), r.stdout.trim());
+});
+
+test("refuses a path outside the allowlist", () => {
+    const env = setup();
+    commitOnBranch(env.agent, "fix/x", { "content/a.md": "b\n", ".github/workflows/x.yml": "on: push\n" });
+    const r = publish(env, bundle(env, "fix/x"), "fix/x");
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /\.github\/workflows\/x\.yml/);
+    assert.throws(() => git(env.origin, "rev-parse", "--verify", "refs/heads/fix/x"));
+});
+
+test("refuses a bundle whose ref is not the expected branch", () => {
+    const env = setup();
+    commitOnBranch(env.agent, "other", { "content/a.md": "b\n" });
+    const r = publish(env, bundle(env, "other"), "fix/x");
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /expected refs\/heads\/fix\/x/);
+});
+
+test("refuses a symlink even under an allowed path", () => {
+    const env = setup();
+    git(env.agent, "checkout", "-q", "-b", "fix/x");
+    fs.symlinkSync("/etc/passwd", path.join(env.agent, "content", "link"));
+    git(env.agent, "add", "-A");
+    git(env.agent, "commit", "-q", "-m", "link");
+    const r = publish(env, bundle(env, "fix/x"), "fix/x");
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /symlink or submodule/);
+});
+
+test("refuses a branch that does not descend from base", () => {
+    const env = setup();
+    git(env.agent, "checkout", "-q", "--orphan", "fix/x");
+    git(env.agent, "rm", "-rq", "--cached", ".");
+    write(env.agent, "content/z.md", "z\n");
+    git(env.agent, "add", "content/z.md");
+    git(env.agent, "commit", "-q", "-m", "orphan");
+    const file = path.join(env.root, "out.bundle");
+    git(env.agent, "bundle", "create", "-q", file, "fix/x");
+    const r = publish(env, file, "fix/x");
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /does not descend/);
+});
+
+test("never force-pushes over a remote branch that moved", () => {
+    const env = setup();
+    commitOnBranch(env.agent, "fix/x", { "content/a.md": "b\n" });
+    const file = bundle(env, "fix/x");
+    // Someone else pushes an unrelated commit to the same branch name first.
+    git(env.publisher, "checkout", "-q", "-b", "fix/x");
+    write(env.publisher, "content/a.md", "other\n");
+    git(env.publisher, "commit", "-qam", "other");
+    git(env.publisher, "push", "-q", env.origin, "fix/x");
+    const theirs = git(env.publisher, "rev-parse", "HEAD");
+    git(env.publisher, "checkout", "-q", "master");
+    const r = publish(env, file, "fix/x");
+    assert.notEqual(r.status, 0);
+    assert.equal(git(env.origin, "rev-parse", "refs/heads/fix/x"), theirs);
+});

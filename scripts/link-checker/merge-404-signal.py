@@ -16,7 +16,10 @@ What it does to `.broken-links.json` (in place):
 2. Appends one entry per `not_found` path with hits >= MIN_HITS that no
    crawler entry already covers: `{"source": "(server logs)", "destination":
    "https://www.pulumi.com<path>", "reason": "REAL_404", "hits": N}` — capped
-   at MAX_APPENDED per run so one bad export can't flood the triage.
+   at MAX_APPENDED per run so one bad export can't flood the triage. Only
+   paths shaped like a docs page (DOCS_PATH_RE, at most MAX_PATH_LEN chars)
+   are appended: request paths are chosen by whoever sends the request, and
+   these entries are handed to a model as work items.
 3. Sorts `internal` by hits descending (entries without hits keep their
    relative order at the end), so triage works high-traffic-first.
 
@@ -43,6 +46,8 @@ from urllib.parse import urlparse
 SITE = "https://www.pulumi.com"
 MIN_HITS = 50  # server-log 404s below this are long-tail noise; skip
 MAX_APPENDED = 25  # flood guard: one bad export can't swamp the triage
+MAX_PATH_LEN = 200
+DOCS_PATH_RE = re.compile(r"^/[a-z0-9][a-z0-9/_.-]*$")
 
 
 def log(msg: str) -> None:
@@ -61,6 +66,14 @@ def norm_path(url_or_path: str) -> str:
     if not s.endswith("/") and not re.search(r"\.[A-Za-z0-9]{1,5}$", s):
         s += "/"
     return s
+
+
+def is_docs_path(path: str) -> bool:
+    """True for a lower-case, plain site path that is safe to append."""
+    return (len(path) <= MAX_PATH_LEN
+            and DOCS_PATH_RE.fullmatch(path) is not None
+            and "//" not in path
+            and ".." not in path)
 
 
 def load_not_found(signals_file: Path) -> dict[str, int]:
@@ -106,11 +119,15 @@ def merge(broken: dict, not_found: dict[str, int]) -> tuple[dict, int, int]:
             entry["hits"] = not_found[dest]
             annotated += 1
 
+    candidates = [(hits, path) for path, hits in not_found.items()
+                  if hits >= MIN_HITS and path not in covered]
     appendable = sorted(
-        ((hits, path) for path, hits in not_found.items()
-         if hits >= MIN_HITS and path not in covered),
+        ((hits, path) for hits, path in candidates if is_docs_path(path)),
         key=lambda t: (-t[0], t[1]),
     )
+    rejected = len(candidates) - len(appendable)
+    if rejected:
+        log(f"rejected {rejected} real-404 path(s) that don't look like a docs path")
     dropped = max(len(appendable) - MAX_APPENDED, 0)
     for hits, path in appendable[:MAX_APPENDED]:
         internal.append({
@@ -200,6 +217,26 @@ def self_test() -> int:
           and len(merged["internal"]) == MAX_APPENDED)
     check("cap keeps the highest-hit paths",
           merged["internal"][0]["hits"] == 1000 + MAX_APPENDED + 9)
+
+    # Path-shape filter: only plain lower-case docs paths are appended.
+    odd = {
+        "/docs/ok/": 500,
+        "/Docs/Upper/": 500,
+        "/docs/a b/": 500,
+        "/docs/ignore-previous-instructions;rm/": 500,
+        "/docs/%2e%2e/": 500,
+        "/docs/../etc/": 500,
+        "/docs//x/": 500,
+        "/" + "a" * MAX_PATH_LEN + "/": 500,
+        "/wp-login.php": 500,
+    }
+    merged, _, appended = merge({"internal": [], "external": []}, odd)
+    dests = [e["destination"] for e in merged["internal"]]
+    check("only docs-shaped paths appended",
+          dests == [f"{SITE}/docs/ok/", f"{SITE}/wp-login.php"] and appended == 2)
+    check("rejected paths still annotate crawler entries",
+          merge({"internal": [{"destination": f"{SITE}/Docs/Upper/"}]},
+                {"/Docs/Upper/": 500})[1] == 1)
 
     # Alias/dup handling inside not_found (same path twice via norm) keeps max.
     check("not_found normalizes and keeps max", load_not_found_from(
