@@ -59,7 +59,8 @@ Pulumi Cloud can also export audit logs to a storage service that implements the
 1. After a successful test, select **Save and apply configuration**.
 1. After an hour, verify that logs have successfully started exporting.
 
-Pulumi Cloud encrypts the secret access key and never shows it again. To change other settings later, leave **Secret access key** empty and Pulumi Cloud keeps the saved secret. If you change the endpoint URL or the access key ID, you must provide the secret access key again.
+Pulumi Cloud encrypts the secret access key and never shows it again.
+If your organization has a [customer managed key](/docs/administration/concepts/customer-managed-keys/#what-customer-managed-keys-protect), that key protects it. To change other settings later, leave **Secret access key** empty and Pulumi Cloud keeps the saved secret. If you change the endpoint URL or the access key ID, you must provide the secret access key again.
 
 {{% notes type="info" %}}
 On a self-hosted installation, to export to a service on a private network, list `AUDIT_LOG_EXPORT` in `PULUMI_DISABLE_SSRF_PROTECTION`. See [SSRF protection](/docs/administration/self-hosting/components/api/#ssrf-protection).

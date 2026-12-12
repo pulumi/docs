@@ -48,6 +48,8 @@ Pulumi supports two authentication methods depending on your Bitbucket plan:
 
 If your workspace does not support workspace access tokens, Pulumi Cloud prompts you to use personal OAuth for organization authentication instead.
 
+Pulumi Cloud stores a workspace access token encrypted, protected by your organization's [customer managed key](/docs/administration/concepts/customer-managed-keys/#what-customer-managed-keys-protect) if it has one.
+
 ### Individual user setup
 
 Separately from the org-level integration, individual users can complete an OAuth flow under **Settings** > **Version control** to grant Pulumi access to their Bitbucket account. The integration card shows your status: "Individual access is authorized for this account" once you've connected, or "Individual access is recommended for this account" with an **Add Individual Account** button if you haven't.

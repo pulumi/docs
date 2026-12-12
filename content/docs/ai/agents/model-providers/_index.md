@@ -74,6 +74,7 @@ When you save a provider, Pulumi sends a test request to each model with your se
 To rerun a successful connection test, open the provider and select **Test connection**. The results show whether each model is reachable and, when available, the model the endpoint reports serving. Save your changes before you test. The test does not change the default provider.
 
 To rotate a key, select **Replace credentials**, enter the new values, and select **Save**. If your endpoint uses multiple auth headers, enter the complete set. Pulumi stores the values encrypted and does not display them after saving.
+If your organization has a [customer managed key](/docs/administration/concepts/customer-managed-keys/#what-customer-managed-keys-protect), that key protects them.
 
 ## The default provider
 

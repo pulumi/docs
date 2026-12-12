@@ -63,7 +63,8 @@ All integrations connected to the organization are selected by default for Neo t
 
 ## Credential storage
 
-Pulumi Cloud encrypts the credentials with a key specific to your organization and uses them to authenticate requests to the connected tool. The language model does not receive the credentials, and they are not stored in the task's state.
+Pulumi Cloud encrypts the credentials with a key specific to your organization and uses them to authenticate requests to the connected tool.
+If your organization has a [customer managed key](/docs/administration/concepts/customer-managed-keys/#what-customer-managed-keys-protect), that key protects them. The language model does not receive the credentials, and they are not stored in the task's state.
 
 ## Disabling an integration
 

@@ -7,7 +7,7 @@ menu:
     administration:
         name: Least Privilege
         parent: administration-guides
-        weight: 6
+        weight: 100
         identifier: administration-guides-least-privilege
 aliases:
 - /docs/iac/operations/iac-least-privileges/
