@@ -218,8 +218,8 @@ def heads_ups(timeline: list[dict], bots: set[str]) -> list[tuple[datetime, int]
 # ---- comment copy -------------------------------------------------------
 #
 # These bodies are posted with a token whose comments DO trigger workflows, so
-# they must never contain a review command (`/update-review`, `/new-review`,
-# `/social-review`) or `@claude`: the comment-triggered workflows match on a
+# they must never contain a review command (`/update-review`, `/new-review`)
+# or `@claude`: the comment-triggered workflows match on a
 # bare substring. test_comment_bodies_trigger_nothing pins that.
 
 

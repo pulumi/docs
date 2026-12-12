@@ -8,7 +8,7 @@ Browse and export the review/state data our automated processes keep in S3:
 | Fact-check claims | `content-review-ledger-*/claims/` | content-review claim pipeline |
 | Blog known-issues index | `content-review-ledger-*/blog-review/` | blog-review-index workflow |
 | Signal health | `content-review-ledger-*/health/state.json` | signal-health check |
-| Social post state | `social-post-state-*/posted*.json` | schedule-social workflow |
+| Social post state | `social-post-state-*/posted*.json` | pulumi/social scheduler |
 
 None of this is human-browsable in the S3 console (one small JSON object at a
 time). This tool syncs everything into a local cache and then works offline.

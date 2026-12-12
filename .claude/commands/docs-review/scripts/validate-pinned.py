@@ -1784,7 +1784,7 @@ def check_trail_bucket_consistency(ctx: Context) -> list[Violation]:
             else:
                 what = "framing-drift finding (anchor value accurate, published meaning drifted from the source)"
                 place_hint = ("Place it in ⚠️ Low-confidence by default; promote to 🚨 Outstanding when the drifted "
-                              "phrasing also rides `social.*` frontmatter (auto-posted on merge) or materially misleads")
+                              "phrasing also rides `social.*` frontmatter (marketing publishes it) or materially misleads")
             violations.append(Violation(
                 rule_id="trail-verdict-bucket-promotion",
                 line_ref=ref,
