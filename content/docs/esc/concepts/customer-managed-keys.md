@@ -30,6 +30,9 @@ We are working on adding support for more KMS providers and expanding encryption
 have specific requirements, please [contact us](/contact/).
 {{% /notes %}}
 
+Customer managed keys don't encrypt stack secrets.
+To keep Pulumi Cloud from decrypting a stack's secrets, use a [client-side secrets provider](/docs/iac/concepts/secrets/secrets-providers/#who-can-decrypt-stack-secrets) instead.
+
 ## Why use customer managed keys?
 
 Customer managed keys (CMKs) give you control over the encryption of your secrets in Pulumi ESC. By using your

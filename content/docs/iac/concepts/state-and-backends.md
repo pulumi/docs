@@ -274,7 +274,7 @@ A Pulumi "secret" can be used to store sensitive configuration values like datab
 
 A secret can be created one of two ways: passing `--secret` to the `pulumi config set` command, or by [creating one programmatically](/docs/iac/concepts/secrets/#secrets). In both cases, the value is encrypted using your stack's chosen encryption provider. By default with Pulumi Cloud, a server-side HSM key is used, but you may customize the encryption provider if you'd like more control over keys, rotation, and so on.
 
-To learn more about available encryption providers and how to customize your stack's, see [Configuring secrets encryption](/docs/iac/concepts/secrets/#configuring-secrets-encryption).
+To learn more about available encryption providers and how to customize your stack's, see [Configuring secrets encryption](/docs/iac/concepts/secrets/secrets-providers/).
 
 ### Exporting and importing state
 

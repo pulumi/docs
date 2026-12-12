@@ -517,7 +517,7 @@ Use the `spec.retryMaxBackoffDurationSeconds` field to control the maximum backo
 To customize the retention of Update objects created by the Stack controller, use the `spec.updateTemplate` field to set labels, annotations, and TTL (time-to-live) policies. See the [Update CR documentation][pko-updates] for details.
 
 [iac-config]: https://www.pulumi.com/docs/iac/concepts/config/
-[iac-secrets-provider]: https://www.pulumi.com/docs/intro/concepts/secrets/#initializing-a-stack-with-alternative-encryption
+[iac-secrets-provider]: https://www.pulumi.com/docs/iac/concepts/secrets/secrets-providers/#initializing-a-stack-with-a-secrets-provider
 [pko-updates]: https://github.com/pulumi/pulumi-kubernetes-operator/blob/master/docs/updates.md
 
 ## Structured configuration
