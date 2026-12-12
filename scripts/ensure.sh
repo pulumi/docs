@@ -46,19 +46,26 @@ check_version "Hugo"     "hugo"  "hugo version | sed 's/hugo v\([0-9\.]*\).*$/\1
 # (yarnPath in .yarnrc.yml), so this checks the version that actually runs.
 check_version "Yarn"     "yarn"  "yarn -v | sed 's/v\([0-9\.]*\).*$/\1/'"            '^4\.'
 
-# Jobs that hold secrets restore Yarn's cache from GitHub's Actions cache, which any run
-# on master can write. Yarn 4 checks each archive it takes from the cache against the
-# checksum in yarn.lock, but platform-specific packages get no checksum there, so their
-# archives would be used unchecked. Those jobs set YARN_ENABLE_GLOBAL_CACHE=false, which
-# names every checksummed archive after its checksum and every unchecksummed one after
-# the bare cache key, so delete the latter and let Yarn fetch them fresh.
-# scripts/check-yarn-lockfiles.js (`make lint`) keeps every other entry checksummed.
+# Jobs that hold secrets restore Yarn's cache from GitHub's Actions cache. Yarn 4 checks
+# each archive it takes from the cache against the checksum in yarn.lock, but
+# platform-specific packages get no checksum there, so their archives would be used
+# unchecked. Delete those (the packages in scripts/yarn-conditional-packages.txt) and let
+# Yarn fetch them fresh. scripts/check-yarn-lockfiles.js (`make lint`) keeps every other
+# entry checksummed. The jobs use a project cache with YARN_ENABLE_MIRROR=false, or Yarn
+# would copy a deleted archive back from its mirror.
 if [ -n "${CI:-}" ] && [ "$(yarn config get enableGlobalCache)" = "false" ]; then
-    yarn_cache_key="$(sed -n 's/^  cacheKey: //p' yarn.lock)"
-    [ -n "$yarn_cache_key" ] || { echo "error: no cacheKey in yarn.lock" >&2; exit 1; }
+    if [ "$(yarn config get enableMirror)" != "false" ]; then
+        echo "error: a project yarn cache in CI needs YARN_ENABLE_MIRROR=false" >&2
+        exit 1
+    fi
     yarn_cache_dir="$(yarn config get cacheFolder)"
     if [ -d "$yarn_cache_dir" ]; then
-        find "$yarn_cache_dir" -maxdepth 1 -name "*-${yarn_cache_key}.zip" -delete
+        # Yarn names an archive after its package, with "@scope/name" written "@scope-name".
+        # The trailing slash makes find follow a cache folder that is a symlink.
+        sed -e '/^#/d' -e '/^$/d' -e 's#/#-#' scripts/yarn-conditional-packages.txt |
+            while read -r slug; do
+                find "$yarn_cache_dir/" -maxdepth 1 -name "${slug}-npm-*.zip" -delete
+            done
     fi
 fi
 
