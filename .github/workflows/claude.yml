@@ -23,6 +23,8 @@ on:
 
 jobs:
   claude:
+    # The model runs arbitrary code here, so it gets no Actions cache token to plant entries with.
+    cache-mode: none
     # Trigger requires:
     #   1. `@claude` mention.
     #   2. NEITHER `#update-review` NOR `#new-review` -- the retired review

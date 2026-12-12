@@ -438,6 +438,8 @@ jobs:
           fi
 
   claude-review:
+    # The model runs arbitrary code here, so it gets no Actions cache token to plant entries with.
+    cache-mode: none
     # Fire only for workflow_run events from Claude Triage that were
     # themselves triggered by a pull_request AND completed successfully.
     # The conclusion gate matters: triage is now skipped on draft opens

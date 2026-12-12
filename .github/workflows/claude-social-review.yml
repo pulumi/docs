@@ -99,6 +99,8 @@ jobs:
           fi
 
   social-review:
+    # The model runs arbitrary code here, so it gets no Actions cache token to plant entries with.
+    cache-mode: none
     needs: command
     concurrency:
       group: >-
