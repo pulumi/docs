@@ -23,6 +23,7 @@ Procedures for setting up and running a Pulumi Cloud organization. Each guide is
 
 - [Audit logs](/docs/administration/guides/audit-logs/) — download your organization's audit log on demand, or stream it to AWS S3 or Microsoft Sentinel.
 - [Customer managed keys](/docs/administration/guides/customer-managed-keys/) — set up an AWS KMS key for Pulumi Cloud, rotate it, or go back to Pulumi-managed keys.
+- [Secrets providers vs. customer managed keys](/docs/administration/guides/secrets-providers-vs-customer-managed-keys/) — choose how to limit what Pulumi Cloud can decrypt.
 - [Least privilege](/docs/administration/guides/least-privilege/) — apply least-privilege access across IaC, ESC, and CI/CD.
 
 ## Compute
