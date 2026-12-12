@@ -1,19 +1,15 @@
 name: Schedule social media posts
+# Automated social posting is stopped indefinitely (decided 2026-12-11).
+# Marketing writes and publishes social copy by hand. The automatic trigger is
+# gone, and a manual run only works as a dry run. Don't restore the trigger
+# without sign-off from marketing.
 on:
-  # Fire after Build and deploy finishes on master so posts only go out
-  # after the blog page is actually live. Posting on `push: master` raced
-  # the deploy and produced 404 link cards (especially sticky on Bluesky,
-  # which caches the first fetch of the og:image).
-  workflow_run:
-    workflows: ["Build and deploy"]
-    types: [completed]
-    branches: [master]
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Dry run — scan + show what would post, no posting / no state write"
+        description: "Dry run only. Posting is disabled; see the comment at the top of this file."
         type: boolean
-        default: false
+        default: true
 
 permissions:
   id-token: write
@@ -26,9 +22,7 @@ concurrency:
 
 jobs:
   schedule-social:
-    if: |
-      github.repository == 'pulumi/docs' &&
-      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    if: github.repository == 'pulumi/docs' && inputs.dry_run
     name: Schedule social media posts
     runs-on: ubuntu-latest
     environment: production

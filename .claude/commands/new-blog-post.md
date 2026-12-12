@@ -146,8 +146,8 @@ tags:
 category: category-id
 schema_type: auto
 
-# Social media copy — auto-posted to X, LinkedIn, and Bluesky when merged to master.
-# Character limits: X ~280, Bluesky 300, LinkedIn 3000. Leave blank to skip a platform.
+# Optional social copy, written by the author. Leave these blank: never generate social copy.
+# Marketing drafts copy where it's missing and handles the posting.
 social:
     twitter:
     linkedin:

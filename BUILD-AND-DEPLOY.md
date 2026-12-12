@@ -1084,7 +1084,6 @@ flowchart TD
   M --> TD["`testing-build-and-deploy.yml to www.pulumi-test.io`"]
   M --> PC["`pr-closed.yml deletes preview buckets`"]
   BD -->|workflow_run, success| HC["`post-deployment-health-check.yml`"]
-  BD -->|workflow_run, success| SO["`schedule-social.yml`"]
 ```
 
 Pushes to an open PR rebuild the preview, mark the pinned review `review:stale`, and re-score the Sentinel.
@@ -1158,21 +1157,9 @@ Checks key pages for HTTP 200 with a real body (a 200 that serves the 404 page c
 
 #### schedule-social.yml
 
-**Purpose:** Schedule social media posts (X, LinkedIn, Bluesky) for new blog content.
+**Status:** Automated posting is stopped indefinitely (decided 2026-12-11). The `workflow_run` trigger is gone, and a manual `workflow_dispatch` only runs as a dry run. The marketing team writes social copy where it's missing and posts it by hand. See [AGENTS.md](AGENTS.md#social-copy).
 
-**Triggers:** `workflow_run` when `Build and deploy` completes successfully (pulumi/docs only); manual `workflow_dispatch`. It used to run on push to `master`, which raced the deploy and produced link cards for pages that didn't exist yet. It checks out the exact SHA the deploy built.
-
-**How it works:**
-
-1. Detects blog posts changed since the last processed commit (tracked in S3 state).
-1. Reads `social.twitter`, `social.linkedin`, and `social.bluesky` from frontmatter.
-1. Posts dated today or earlier go out immediately; future-dated posts are scheduled for 10 AM Eastern.
-1. Posts older than two days are skipped.
-1. State is tracked in S3 (`posted.json`) for idempotency. If the state can't be loaded, the script aborts rather than risk double-posting.
-
-**Required secrets (from ESC):** `UPLOAD_POST_API_KEY` (upload-post.com) and `PULUMI_ACCESS_TOKEN` (to read the `socialStateBucketName` stack output).
-
-**Implementation:** `scripts/social/schedule-posts.py` (`PROD_MODE = True`)
+**Purpose (historical):** Posted the `social:` frontmatter copy of new blog posts to X, LinkedIn, and Bluesky after each successful production deploy, using `scripts/social/schedule-posts.py` with S3 state for idempotency.
 
 #### update-search-index.yml
 
@@ -1297,7 +1284,6 @@ flowchart TD
 | `claude-new.yml` | `/new-review` comment | Deletes the pinned review and re-dispatches `claude-code-review.yml` with `force=true`. For corrupted or deleted reviews. |
 | `claude.yml` | `@claude` in an issue or PR | Ad-hoc help from `claude-code-action` in tag mode. Stands down when the same comment runs `/update-review` or `/new-review`. |
 | `review-command-redirect.yml` | A comment in the retired `@claude … #update-review` / `#new-review` shape | Replies with the same request rewritten as a slash command. Runs nothing else. |
-| `claude-social-review.yml` | PRs touching `content/blog/*/index.md`; comments; `workflow_dispatch` | Reviews the social copy in blog frontmatter and posts a PASS/FAIL comment. Doesn't re-run when the copy is unchanged. |
 | `review-label-reconcile.yml` | Every 2 hours at :23 | Repairs `review:*` labels when a push fired no events (pushes with `GITHUB_TOKEN` or by the Copilot agent) and clears `review:in-progress` left by a run that died. |
 | `review-sla-sweep.yml` | Every 2 hours at :53, when `REVIEW_V3_SLA=1` | Reviewer-wait SLA escalations and author-staleness warnings and closes, per the `sla:` and `author_staleness:` blocks in `review-routing.yml`. |
 | `stale-pr-sweep.yml` | Daily at 14:41, when `STALE_PR_SWEEP=1` | Closes any open PR, drafts included, after 30 days without activity (90 with the `review:long-running` label), with a heads-up comment a week before, per the `stale_prs:` block in `review-routing.yml`. Runs as pulumi-bot so its closes fire `pr-closed.yml`. |
@@ -1537,7 +1523,7 @@ Every workflow in `.github/workflows/`, grouped by family.
 | `testing-build-and-deploy.yml` | Ship | Push to master, manual | Testing deploy; staging evidence for infra PRs |
 | `staging-hold.yml` | Ship | PR events, daily | Tells deploy PRs about `staging:hold`; announces and releases holds; daily `#docs-ops` reminder |
 | `post-deployment-health-check.yml` | Ship | After a successful deploy, manual | Live-site smoke checks |
-| `schedule-social.yml` | Ship | After a successful production deploy, manual | Schedule blog social posts |
+| `schedule-social.yml` | Ship | Manual, dry run only | Automated social posting, stopped indefinitely |
 | `update-search-index.yml` | Ship | Hourly, manual | Refresh Algolia |
 | `invalidate-marketing-web-cache.yml` | Ship | `repository_dispatch`, manual | Flush `/`, `/dev`, `/community`, `/pricing`, `/up`, `/topics`, `/customers`, `/product`, `/enterprise`, `/pulumi-for-startups`, `/extend-trial`, `/confirmation`, `/gads/infrastructure-as-code`, the `/try/` Google Ads pages, `/subscribe`, `/agent-start`, `/onboard.md`, `/love`, `/releases`, `/whitepapers`, `/state-of-agentic-infrastructure`, `/neo-force`, `/professional-services`, `/about`, `/careers`, `/newsroom`, `/contact`, `/request-a-demo`, `/security`, `/support`, `/aws`, `/azure`, `/gcp`, `/partners`, `/kubernetes`, `/terraform`, `/automation`, and `/solutions` from CloudFront |
 | `bucket-cleanup.yml` | Ship | Daily | Delete old production buckets |
@@ -1558,7 +1544,6 @@ Every workflow in `.github/workflows/`, grouped by family.
 | `claude-new.yml` | AI review | `/new-review` | Regenerate the pinned review |
 | `claude.yml` | AI review | `@claude` | Ad-hoc help |
 | `review-command-redirect.yml` | AI review | Comment in a retired `@claude #…-review` shape | Reply with the slash-command form |
-| `claude-social-review.yml` | AI review | Pull request (blog paths), comment, manual | Social copy review |
 | `review-sentinel.yml` | AI review | `pull_request_target`, reviews, after review lanes, manual | Merge gate check |
 | `review-label-reconcile.yml` | AI review | Every 2 h, manual | Repair `review:*` labels |
 | `review-sla-sweep.yml` | AI review | Every 2 h, manual | Review SLAs and stale PRs |

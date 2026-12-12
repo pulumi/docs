@@ -122,8 +122,8 @@ jobs:
       # checkout so the bot token can authenticate it — pushes made by
       # claude-code-action later in the workflow
       # then go out as pulumi-bot rather than github-actions[bot],
-      # which is what lets downstream workflows (build-and-deploy, social
-      # review, etc.) fire on those commits.
+      # which is what lets downstream workflows (build-and-deploy,
+      # etc.) fire on those commits.
       - name: Fetch secrets from ESC
         id: esc-secrets
         if: steps.fork.outputs.allowed == 'true'
@@ -174,7 +174,7 @@ jobs:
         uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
-          # Use bot token so pushes trigger downstream workflows (e.g., social review)
+          # Use bot token so pushes trigger downstream workflows (e.g., build-and-deploy)
           github_token: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
 
           # Optional setting that allows Claude to read CI results on PRs.

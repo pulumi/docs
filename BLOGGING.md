@@ -164,6 +164,10 @@ author_roles:
     adam-gordon-bell: "as told to"
 ```
 
+**Social copy**
+
+You're welcome, and encouraged, to suggest social copy for your post in the `social:` block (`twitter`, `linkedin`, `bluesky`), but it's optional. Nothing posts it automatically: the marketing team drafts copy where it's missing and handles the posting. Social copy must be written by a person. Don't use AI to generate it.
+
 ### Creating Author Profiles
 
 If you don't already have a [TOML](https://github.com/toml-lang/toml) file [in the `team` directory](https://github.com/pulumi/docs/tree/master/data/team/team) of the repo, create one now. For Pulumi employees, that file should look something like this (your `id` can be any string, but we recommend `firstname-lastname`):
