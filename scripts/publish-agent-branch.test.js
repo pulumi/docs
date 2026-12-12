@@ -308,6 +308,7 @@ for (const rel of [
     "static/x/tool.ts",
     "static/x/foo.config.json",
     "content/x/_content.gotmpl",
+    "content/x/_content.md",
     "content/x/page.tmpl",
 ]) {
     test(`refuses code or tool config at ${rel}`, () => {
