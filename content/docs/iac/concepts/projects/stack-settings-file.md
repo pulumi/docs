@@ -43,7 +43,7 @@ The `secretsprovider` attribute specifies which secrets provider to use for encr
 - `gcpkms://projects/my-project/locations/us-central1/keyRings/my-ring/cryptoKeys/my-key`: Uses Google Cloud KMS
 - `hashivault://my-secret-path`: Uses HashiCorp Vault
 
-For each provider's URL format and authentication options, see [Available encryption providers](/docs/iac/concepts/secrets/#available-encryption-providers).
+For each provider's URL format and authentication options, see [Available encryption providers](/docs/iac/concepts/secrets/secrets-providers/#available-secrets-providers).
 
 ### `encryptedkey`
 

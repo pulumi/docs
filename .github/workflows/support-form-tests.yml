@@ -1,13 +1,12 @@
 name: Support form tests
 
-# Runs the unit suites for the support form -- both halves -- and for the
-# /api/pricing endpoint (infrastructure/pricing-api/), which shares the support
-# form's shape: a Lambda behind a Function URL in the same Pulumi program. The server suite
-# covers the /api/support Lambda (payload validation, the handler's status
-# paths, the Intercom client); the client suite drives theme/src/ts/
-# support-form.ts against jsdom (draft recovery, query-param prefill,
-# validation, submission). They are separate packages with separate
-# toolchains, so they run as separate steps.
+# Runs the unit suites for the /api/support endpoint, for the theme's client
+# modules, and for the /api/pricing endpoint (infrastructure/pricing-api/),
+# which shares the support endpoint's shape: a Lambda behind a Function URL in
+# the same Pulumi program. The server suite covers the /api/support Lambda
+# (payload validation, the handler's status paths, the Intercom client); the
+# client suite runs the theme's jsdom suites. They are separate packages with
+# separate toolchains, so they run as separate steps.
 #
 # The suite existed before this workflow did, and nothing ran it: `make test`
 # covers only the example programs, and `make ci_pull_request` previews the
@@ -42,7 +41,6 @@ on:
       - '!infrastructure/versioned-docs/**'
       # The shared "did every suite actually run" guard, used by both halves.
       - 'scripts/check-test-suites-compiled.js'
-      - 'theme/src/ts/support-form.ts'
       # The OneTrust consent suites (client TS + the HubSpot form spec).
       - 'theme/src/ts/consent-media.ts'
       - 'theme/src/ts/consent-manager/**'
@@ -61,8 +59,6 @@ on:
       - 'theme/src/ts/**/*.test.ts'
       - 'theme/tsconfig.test.json'
       - 'theme/package.json'
-      # The client suite asserts the layout still provides the ids it binds to.
-      - 'layouts/page/support-new.html'
       - '.github/workflows/support-form-tests.yml'
 
 permissions:
@@ -112,7 +108,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          yarn --cwd theme test-support-form 2>&1 | tee /tmp/support-form-client-tests.log
+          yarn --cwd theme test-ts 2>&1 | tee /tmp/theme-client-tests.log
 
       # Only the consent spec: the full Stencil spec suite has unrelated failures.
       - name: Run HubSpot form consent spec
@@ -133,7 +129,7 @@ jobs:
       - name: Assert every suite actually ran
         shell: bash
         run: |
-          for suite in server:/tmp/support-form-tests.log client:/tmp/support-form-client-tests.log pricing-api:/tmp/pricing-api-tests.log gauge-export:/tmp/gauge-export-tests.log; do
+          for suite in server:/tmp/support-form-tests.log client:/tmp/theme-client-tests.log pricing-api:/tmp/pricing-api-tests.log gauge-export:/tmp/gauge-export-tests.log; do
             name=${suite%%:*}
             log=${suite#*:}
             count=$(grep -oP '^# tests \K\d+|^ℹ tests \K\d+' "$log" | tail -1)

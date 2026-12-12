@@ -41,7 +41,7 @@ To create a team:
 
 ## The Everyone team {#the-everyone-team}
 
-Every organization has a team named Everyone, in every edition. Its members are the organization's admins and members. Billing managers are not in it.
+Organizations in the Essentials, Pro, and Enterprise editions have a team named Everyone. Its members are the organization's admins and members; in the Pro and Enterprise editions, billing managers aren't in it. Creating other teams requires the Pro or Enterprise edition, but Essentials organizations can grant Everyone access too.
 
 You can [grant Everyone access](#team-entity-access-grants) like any other team, and add it as an approver in an [approval ruleset](/docs/esc/concepts/approvals/#configuring-a-ruleset).
 

@@ -19,6 +19,9 @@ aliases:
 
 The `pulumi-stacks` provider enables you to import stack outputs from Pulumi into your environment. This includes stacks updated via the Pulumi CLI as well as stacks whose [Terraform state is stored in Pulumi Cloud](/docs/integrations/terraform/state-backend/) — Terraform root module outputs are mapped to stack outputs and accessible here with no additional tokens or credentials required.
 
+The provider reads only stacks that use the default Pulumi Cloud secrets provider.
+Pulumi Cloud can't decrypt stacks that use a [client-side secrets provider](/docs/iac/concepts/secrets/secrets-providers/#who-can-decrypt-stack-secrets), such as `passphrase` or `awskms`, so opening one of them returns an error.
+
 ## Example
 
 ### Pulumi stack

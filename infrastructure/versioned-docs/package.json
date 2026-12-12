@@ -2,11 +2,11 @@
     "name": "pulumi-docs-versioned",
     "license": "Apache-2.0",
     "devDependencies": {
-        "@types/node": "^25.9.9",
+        "@types/node": "^25.9.12",
         "typescript": "^5.7.2"
     },
     "dependencies": {
-        "@pulumi/aws": "^7.53.0",
+        "@pulumi/aws": "^7.56.0",
         "@pulumi/pulumi": "^3.273.0"
     }
 }
