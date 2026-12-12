@@ -31,4 +31,6 @@ trap 'rm -f "$ignore_file"' EXIT
     cat .gitignore
 } >"$ignore_file"
 
-yarn prettier "$@" --ignore-path "$ignore_file"
+# --config stops prettier from looking for a config next to each file, where a
+# committed prettier.config.js would be run.
+yarn prettier "$@" --config .prettierrc.json --ignore-path "$ignore_file"

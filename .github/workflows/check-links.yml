@@ -403,6 +403,7 @@ env:
   # files under them; publish refuses a branch that strays outside them.
   ALLOW: '^(content|data|static|scripts/redirects)/|^scripts/link-checker/check-links\.js$|^config/_default/menus\.ya?ml$'
   DENY: '^static/programs/'
+  ALLOW_CODE: '^scripts/link-checker/check-links\.js$'
   ESC_ACTION_OIDC_AUTH: true
   ESC_ACTION_OIDC_ORGANIZATION: pulumi
   ESC_ACTION_OIDC_REQUESTED_TOKEN_TYPE: urn:pulumi:token-type:access_token:organization

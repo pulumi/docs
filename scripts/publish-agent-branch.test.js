@@ -296,3 +296,46 @@ test("fast-forwards an existing remote branch that the agent built on", () => {
     assert.equal(git(env.origin, "rev-parse", "refs/heads/fix/x"), pushed);
     assert.equal(git(env.origin, "rev-parse", `${pushed}^`), tip);
 });
+
+for (const rel of [
+    "static/x/prettier.config.js",
+    "static/x/.prettierrc",
+    "static/x/.markdownlint.json",
+    "content/x/package.json",
+    "static/x/eslint.config.mjs",
+    "static/js/site.JS",
+    "content/x/helper.cjs",
+    "static/x/tool.ts",
+]) {
+    test(`refuses code or tool config at ${rel}`, () => {
+        const env = setup();
+        commitOnBranch(env.agent, "fix/x", { [rel]: "x\n", "static/x/a.json": "{}\n" });
+        const r = publish(env, bundle(env, "fix/x"), "fix/x");
+        assert.notEqual(r.status, 0);
+        assert.match(r.stderr, new RegExp(`code or tool config:\\n${rel.replace(/[.]/g, "\\.")}`));
+        assertNotPushed(env);
+    });
+}
+
+test("accepts a code path that ALLOW_CODE names, and only that one", () => {
+    const env = setup();
+    commitOnBranch(env.agent, "fix/x", { "static/check.js": "x\n" });
+    const ok = publish(env, bundle(env, "fix/x"), "fix/x", env.base, ALLOW, DENY, { ALLOW_CODE: "^static/check\\.js$" });
+    assert.equal(ok.status, 0, ok.stderr);
+
+    const other = setup();
+    commitOnBranch(other.agent, "fix/x", { "static/check.js": "x\n", "static/prettier.config.js": "x\n" });
+    const r = publish(other, bundle(other, "fix/x"), "fix/x", other.base, ALLOW, DENY, { ALLOW_CODE: "^static/check\\.js$" });
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /code or tool config:\nstatic\/prettier\.config\.js$/m);
+    assertNotPushed(other);
+});
+
+test("refuses an invalid ALLOW_CODE pattern", () => {
+    const env = setup();
+    commitOnBranch(env.agent, "fix/x", { "static/check.js": "x\n" });
+    const r = publish(env, bundle(env, "fix/x"), "fix/x", env.base, ALLOW, DENY, { ALLOW_CODE: "(" });
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /invalid ALLOW_CODE pattern/);
+    assertNotPushed(env);
+});

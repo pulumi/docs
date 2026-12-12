@@ -7,7 +7,11 @@
 #   - its tip descends from <base> (the commit the model job started from)
 #     and adds at least one commit;
 #   - every changed path matches <allow-regex>, none matches <deny-regex>
-#     (both EREs), and nothing is added as a symlink or submodule.
+#     (both EREs), and nothing is added as a symlink or submodule;
+#   - no changed path is a dotfile, package.json, a *.config.* file, or a
+#     JavaScript or TypeScript file, unless it matches $ALLOW_CODE (an ERE,
+#     empty by default). Tools in the PR build find and run files like these
+#     by searching up from the files they check.
 # It then pushes one new commit holding the tip's tree on top of <base>, so
 # only the validated tree lands, never the model's intermediate commits. The
 # push is not forced, so an existing remote branch only moves if this is a
@@ -77,6 +81,17 @@ git diff -z --no-renames --raw "$BASE" "$TIP" | tr '\0' '\n' | awk '/^:/ {print 
 if grep -qE '^(120000|160000)$' "$WORK/modes"; then
     fail "branch adds a symlink or submodule"
 fi
+
+CODE='(^|/)\.[^/]*$|(^|/)package\.json$|\.config\.[^/]*$|\.[cm]?[jt]sx?$'
+grep -zEi -- "$CODE" "$WORK/changed" > "$WORK/code" || true
+if [ -n "${ALLOW_CODE:-}" ]; then
+    RC=0
+    grep -zEv -- "$ALLOW_CODE" "$WORK/code" > "$WORK/bad" || RC=$?
+    [ "$RC" -le 1 ] || fail "invalid ALLOW_CODE pattern: $ALLOW_CODE"
+else
+    cp "$WORK/code" "$WORK/bad"
+fi
+[ ! -s "$WORK/bad" ] || fail "branch touches code or tool config:"$'\n'"$(tr '\0' '\n' < "$WORK/bad")"
 
 # gray-matter, which the PR build runs over content/, evaluates "---js" front
 # matter as JavaScript. Any changed Markdown that opens with "---" must be
