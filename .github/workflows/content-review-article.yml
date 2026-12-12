@@ -128,16 +128,14 @@ jobs:
             FAIL=1
           fi
           exit "$FAIL"
+      # No yarn cache. setup-node saves its cache after the job's steps
+      # finish, so a job whose model can run commands would be writing an
+      # entry that the credentialed publish job (and others on this branch)
+      # later restore.
       - name: Install Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.x'
-          cache: 'yarn'
-          cache-dependency-path: |
-            yarn.lock
-            infrastructure/yarn.lock
-            theme/yarn.lock
-            theme/stencil/yarn.lock
       - name: Install Hugo (version pinned in mise.toml)
         uses: ./.github/actions/setup-hugo
       # Vale (and other mise-pinned tools) for the skill's whole-file
@@ -146,6 +144,10 @@ jobs:
         uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           cache: true
+          # Restore only. This job runs a model that can run commands (or
+          # code from a PR head), so it doesn't write cache entries that
+          # credentialed jobs on this branch restore.
+          cache_save: false
       - name: Install Python deps
         run: python3 -m pip install --quiet pyyaml
 
@@ -1186,21 +1188,17 @@ jobs:
           # shallow clone is safe and avoids the full-history clone that
           # regularly outlived this job's timeout.
           fetch-depth: 1
+      # No yarn cache: this job holds credentials, and the cache scope it
+      # would restore from is shared with jobs that don't.
       - name: Install Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.x'
-          cache: 'yarn'
-          cache-dependency-path: |
-            yarn.lock
-            infrastructure/yarn.lock
-            theme/yarn.lock
-            theme/stencil/yarn.lock
       # The authoritative re-lint below runs `make lint` (markdownlint +
       # prettier), which needs node_modules; the review job's install lives
       # in the other runner's workspace.
       - name: Install lint dependencies
-        run: yarn install --frozen-lockfile --prefer-offline
+        run: yarn install --frozen-lockfile
 
       - name: Download handoff artifact
         continue-on-error: true
