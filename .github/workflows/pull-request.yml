@@ -127,11 +127,15 @@ jobs:
       - name: Run unit tests
         run: make test-unit
 
-      # Dependencies install before the job loads any credentials: install
-      # scripts from packages (including new versions a dependency-update PR
-      # brings in) run here, so the ESC values and AWS keys must not be in
-      # the environment yet. `make ensure` begins with `clean`, which is why
-      # it runs once, here, and the build step below skips it.
+      # Dependencies install before the job fetches ESC values or assumes the
+      # AWS role, so install scripts from packages (including new versions a
+      # dependency-update PR brings in) don't find those in their
+      # environment. This narrows exposure but doesn't remove it: the job
+      # still holds `id-token: write`, and the build step runs code from
+      # node_modules with credentials loaded. A build job with no
+      # credentials, separate from the deploy, would close it.
+      # `make ensure` begins with `clean`, so it runs once, here, and the
+      # build step runs the rest of `make ci_pull_request` itself.
       - name: Install dependencies (no credentials loaded yet)
         run: |
           make banner
@@ -153,7 +157,9 @@ jobs:
           aws-region: us-west-2
 
       - name: Build and deploy
-        run: make ci_pull_request_build
+        run: |
+          make lint
+          ./scripts/ci-pull-request.sh
         env:
           CDN_PULUMI_URN: ${{ vars.CDN_PULUMI_URN }}
           PULUMI_ACCESS_TOKEN: ${{ steps.esc-secrets.outputs.PULUMI_ACCESS_TOKEN }}

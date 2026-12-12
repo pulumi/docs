@@ -119,13 +119,6 @@ ci_push::
 ci_pull_request:
 	$(MAKE) banner
 	$(MAKE) ensure
-	$(MAKE) ci_pull_request_build
-
-# ci_pull_request without `make ensure`. pull-request.yml installs dependencies
-# in its own step, before the job loads any credentials, so that install-time
-# scripts from dependencies run with none in their environment.
-.PHONY: ci_pull_request_build
-ci_pull_request_build:
 	$(MAKE) lint
 	./scripts/ci-pull-request.sh
 

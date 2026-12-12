@@ -391,8 +391,7 @@ make new-example-program
 | Target | Description | Used By |
 |--------|-------------|---------|
 | `ci_push` | Production deployment workflow | build-and-deploy.yml |
-| `ci_pull_request` | PR validation and preview: `make ensure`, then `ci_pull_request_build` | Local runs |
-| `ci_pull_request_build` | `ci_pull_request` without `make ensure`; the workflow installs dependencies first, before loading credentials | pull-request.yml |
+| `ci_pull_request` | PR validation and preview (pull-request.yml runs its steps separately, so it can install before loading credentials) | pull-request.yml |
 | `ci_pull_request_closed` | Cleanup PR resources | pr-closed.yml |
 | `ci_bucket_cleanup` | Remove old S3 buckets | bucket-cleanup.yml |
 | `ci_update_search_index` | Update Algolia search | update-search-index.yml |
@@ -1211,12 +1210,12 @@ Both run `make ci_bucket_cleanup` (`scripts/ci-bucket-cleanup.sh`). Push, schedu
 
 **Fork PRs:** the `buildSite` job only runs when the head branch is in `pulumi/docs`, so fork PRs get no build from this workflow. (`scripts/ci-pull-request.sh` has a build-only fallback for missing credentials, but CI never reaches it.)
 
-**Install order:** `make ensure` runs in its own step before the ESC fetch and the AWS role, so install-time scripts from dependencies don't run with those credentials in their environment. The build step then runs `make ci_pull_request_build`, which skips `ensure`.
+**Install order:** the workflow runs the steps of `make ci_pull_request` separately. `make ensure` runs before the ESC fetch and the AWS role, so install scripts from dependencies don't find those in their environment. The job still holds `id-token: write`, and the build runs dependency code with credentials loaded, so this narrows the exposure rather than removing it.
 
 ```mermaid
 flowchart TD
   U["`make test-unit`"] --> E["`make ensure, before ESC and AWS credentials are loaded`"]
-  E --> C["`make ci_pull_request_build: make lint`"]
+  E --> C["`make lint, then ci-pull-request.sh`"]
   C --> B["`build-site.sh preview: baseURL is the bucket's S3 website`"]
   B --> S["`sync-and-test-bucket.sh preview: bucket www-testing-pulumi-docs-origin-pr-N-sha, Cypress, PR comment with the preview URL`"]
   S --> SI["`generate-search-index.sh`"]
