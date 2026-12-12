@@ -42,7 +42,7 @@ This has two practical consequences:
 One principle runs through everything below: wherever you can, use short-lived credentials issued on demand instead of long-lived keys or tokens stored on disk.
 Each kind of access has its own mechanism:
 
-- For cloud provider credentials, [ESC login providers](/docs/esc/providers/login/) exchange an OIDC token for temporary cloud credentials.
+- For cloud provider credentials, [ESC login providers](/docs/esc/providers/login/) can exchange an OIDC token for temporary cloud credentials.
 - For access to Pulumi Cloud from automation, [OIDC issuers](/docs/administration/guides/oidc-issuers/) let a pipeline authenticate without a stored Pulumi token, and [Pulumi Delivery](#pulumi-delivery) gives each stack update a token that's revoked when the update finishes.
 
 ### Enforce a maximum token lifetime
@@ -91,11 +91,11 @@ For deployments, use the templated session names that [Deployments OIDC](/docs/d
 
 ### Connect Discovery accounts read-only
 
-When you connect cloud accounts to [Pulumi Discovery](/docs/discovery-governance/concepts/discovery/cloud-accounts/), the default access level, **Build & Manage**, gives Pulumi Cloud administrator-level access to each account so that Neo, infrastructure as code, and Deployments can use it.
+When you connect cloud accounts to [Pulumi Discovery](/docs/discovery-governance/concepts/discovery/cloud-accounts/), the default access level, **Build & Manage**, gives Pulumi Cloud write access to each account (`AdministratorAccess` in AWS, **Contributor** in Azure, or **Editor** in Google Cloud) so that Neo, infrastructure as code, and Deployments can use it.
 Scanning and policy evaluation need only read access.
 Choose **Discovery & Policy** for accounts where you only want inventory and policy findings, and raise individual accounts later if you need to.
 See [Choose an access level](/docs/discovery-governance/guides/connect-cloud-accounts/#choose-an-access-level).
-The wizard stores each account's credentials in an ESC environment, so whoever can open that environment gets the account's access level.
+The wizard stores each account's OIDC login configuration in an ESC environment, so whoever can open that environment gets the account's access level.
 
 ## Least privilege in Pulumi programs
 
@@ -150,7 +150,7 @@ For the full setup, see [Configuring OIDC for AWS](/docs/esc/guides/configuring-
 
 ### Use explicit providers for separate accounts
 
-When one program deploys into more than one account, subscription, or project, give each its own [explicit provider](/docs/iac/concepts/providers/#explicit-provider-configuration) with its own, separately scoped credentials, rather than one set of credentials that reaches all of them.
+When one program deploys into more than one account, subscription, or project, give each its own [explicit provider](/docs/iac/concepts/providers/#explicit-provider-configuration) with its own, separately scoped credentials, rather than one set of credentials that reaches them all.
 For example, an application stack that also manages records in a shared DNS account can assume a role there that can change only those records:
 
 ```typescript
@@ -204,7 +204,7 @@ Two organization settings decide what people and automation get without being gr
 - **The [organization-wide token settings](/docs/administration/concepts/access-tokens/#organization-wide-role-settings)**. Two of them apply to everyone who administers a stack: whether stack admins can delete stacks, and whether they can transfer stacks to another organization. Turn them off if stack admins shouldn't be able to do either. In the permissive mode, these settings also give team tokens access to every stack, environment, and cloud account, so set those permissions to None.
 
 Whoever creates a stack or environment, whether a person, a token, or a service principal, also gets admin on it automatically, through a [creator grant](/docs/administration/concepts/rbac/#creator-grants) that no role or setting removes.
-Members with a role that can create stacks therefore administer everything they create; see [Hand off ownership of stacks automation creates](#hand-off-ownership-of-stacks-automation-creates) for automation.
+Members with a role that can create stacks administer everything they create; see [Hand off ownership of stacks automation creates](#hand-off-ownership-of-stacks-automation-creates) for automation.
 
 The Essentials edition uses admins, entity access, and Admin, Write, and Read permissions instead of roles; see [Access in the Essentials edition](/docs/administration/concepts/rbac/#essentials).
 
