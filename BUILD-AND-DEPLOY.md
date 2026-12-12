@@ -538,7 +538,7 @@ make ci_push
 
 #### ci-pull-request.sh - PR Preview Deployment
 
-Publishes a PR preview from the site `make ci_pull_request_build` built into `public/`. It runs in pull-request.yml's `deploy` job, the only PR job with credentials.
+Publishes a PR preview from the site `make ci_pull_request_build` built into `public/`. It runs in pull-request.yml's `deploy` job, the only PR job that holds the AWS role and the Pulumi access token.
 
 **Steps:**
 
