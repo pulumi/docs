@@ -24,8 +24,8 @@ name: "Scheduled jobs: Glow-up autofix (post-open)"
 #   postcheck a fresh runner re-verifies the change with preverify-glowup.py
 #             and builds the patch; fails closed to an empty patch.
 #   publish   credentialed and deterministic; bounds the patch (one file,
-#             verify-glowup-scope.py against master, make lint) and owns
-#             every write.
+#             verify-glowup-scope.py against master, make lint in master's
+#             tree with only the article overlaid) and owns every write.
 #
 # Opt-in: nothing runs until the repo variable GLOWUP_AUTOFIX is set to '1'
 # (the same default-off pattern as the SLA sweep). Merging this file turns on
@@ -373,7 +373,8 @@ jobs:
         with:
           name: autofix-select
           path: .autofix-select
-      # Scripts from master; the PR head is only ever patched, never run.
+      # Scripts and lint from master; the PR head is only ever patched and
+      # pushed, never run.
       - name: Checkout master (trusted scripts)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -388,12 +389,12 @@ jobs:
           token: ${{ steps.esc.outputs.PULUMI_BOT_TOKEN }}
           fetch-depth: 1
           path: work
+      # No dependency cache: this job holds credentials, and a cache entry
+      # can be written by jobs that don't.
       - name: Install Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.x'
-          cache: 'yarn'
-          cache-dependency-path: work/yarn.lock
       - name: Apply, bound, lint, and push
         id: push
         working-directory: work
@@ -426,8 +427,26 @@ jobs:
             python3 ../master/scripts/content-review/verify-glowup-scope.py \
               --diff-file ../vs-master.u0.diff --article "$ARTICLE" --article-blob ../base.md \
               --out ../scope.json || { cat ../scope.json; exit 1; }
-            yarn install --frozen-lockfile --prefer-offline > /dev/null
-            make lint > ../lint.log 2>&1 || { echo "::error::make lint failed"; tail -50 ../lint.log; exit 1; }
+            # Lint in the master checkout with only the patched article
+            # overlaid. Nothing from the PR head's tree runs in this job:
+            # not its package.json, its Makefile, or a linter config beside
+            # the article, because the job holds the bot token.
+            case "$ARTICLE" in
+              content/*.md) ;;
+              *) echo "::error::unexpected article path: $ARTICLE"; exit 1 ;;
+            esac
+            case "$ARTICLE" in
+              *..*) echo "::error::unexpected article path: $ARTICLE"; exit 1 ;;
+            esac
+            if [ -L "$ARTICLE" ] || [ ! -f "$ARTICLE" ]; then
+              echo "::error::$ARTICLE is not a regular file"; exit 1
+            fi
+            mkdir -p "../master/$(dirname "$ARTICLE")"
+            cp "$ARTICLE" "../master/$ARTICLE"
+            ( cd ../master \
+              && yarn install --frozen-lockfile > /dev/null \
+              && make lint ) > ../lint.log 2>&1 \
+              || { echo "::error::make lint failed"; tail -50 ../lint.log; exit 1; }
             git config --local user.name "pulumi-bot"
             git config --local user.email "bot@pulumi.com"
             git commit -m "Glow-up autofix: answer the pre-merge review" \

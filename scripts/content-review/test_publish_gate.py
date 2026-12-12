@@ -9,6 +9,7 @@ a GITHUB_OUTPUT file so the test sees exactly what the workflow would).
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import subprocess
@@ -277,6 +278,27 @@ def main() -> int:
                                 paths=[ARTICLE, "layouts/shortcodes/notes.html"])
         check(code == 1, f"shared render source should fail for glowup, got exit {code}")
 
+        print("scope: config and code files are refused in every lane")
+        art_dir = ARTICLE.rsplit("/", 1)[0]
+        for bad in (f"{art_dir}/prettier.config.js", f"{art_dir}/.prettierrc",
+                    f"{art_dir}/package.json", f"{art_dir}/x.config.png"):
+            code, _, err = run_gate(tmp, verdict=fixed_verdict(verdict="glowup"),
+                                    patch=small_patch, paths=[ARTICLE, bad])
+            check(code == 1 and "glow-up-PR scope" in err,
+                  f"glowup: {bad} should fail, got exit {code}")
+            code, _, _ = run_gate(tmp, verdict=fixed_verdict(retirement=True),
+                                  patch="diff --git a/x b/x\n", paths=[ARTICLE, bad])
+            check(code == 1, f"retirement: {bad} should fail, got exit {code}")
+        for bad in ("data/x.js", "layouts/partials/x.js", "data/.prettierrc.json"):
+            code, _, _ = run_gate(tmp, verdict=fixed_verdict(),
+                                  patch="diff --git a/x b/x\n", paths=[ARTICLE, bad])
+            check(code == 1, f"fix: {bad} should fail, got exit {code}")
+        code, _, _ = run_gate(tmp, verdict=fixed_verdict(),
+                              patch="diff --git a/x b/x\n",
+                              paths=[ARTICLE, "data/glossary.toml",
+                                     "layouts/partials/x.html"])
+        check(code == 0, f"fix: data and template files should pass, got exit {code}")
+
         print("scope: fix patch touching a sibling doc is a violation")
         code, _, _ = run_gate(tmp, verdict=fixed_verdict(),
                               patch="diff --git a/x b/x\n",
@@ -326,6 +348,22 @@ def main() -> int:
                                 {"path": "content/docs/other.md", "slug": "other"}]},
             verdict=fixed_verdict(), patch="diff --git a/x b/x\n")
         check(code == 1, f"expected exit 1, got {code}")
+
+    print("front matter: a changed page must open with a plain --- fence")
+    spec = importlib.util.spec_from_file_location("publish_gate", SCRIPT)
+    gate = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gate)
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        (root / "plain.md").write_text("---\ntitle: x\n---\nBody\n")
+        (root / "nofm.md").write_text("Body\n")
+        (root / "js.md").write_text("---js\n{ title: 'x' }\n---\nBody\n")
+        (root / "img.png").write_bytes(b"---js")
+        check(gate.check_markdown_frontmatter(
+            ["plain.md", "nofm.md", "img.png", "gone.md"], root),
+            "plain, absent and deleted front matter should pass")
+        check(not gate.check_markdown_frontmatter(["plain.md", "js.md"], root),
+              "a ---js fence should fail")
 
     print(f"\n{_passes} checks passed, {len(_failures)} failed")
     return 1 if _failures else 0

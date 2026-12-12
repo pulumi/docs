@@ -59,6 +59,12 @@ import os
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _scope_paths import (  # noqa: E402  (needs the sys.path insert above)
+    ASSET_SUFFIXES, DATA_SUFFIXES, MARKDOWN, REDIRECT_SUFFIXES,
+    TEMPLATE_SUFFIXES, suffix_allowed,
+)
+
 HERE = Path(__file__).resolve().parent
 BRANCH_PREFIX = "content-review/"
 # "reported" is the report-only lane's verdict (pulumi/docs#20996): the worker
@@ -235,16 +241,32 @@ def check_scope(paths: list[str], article_path: str, retirement: bool,
     for p in paths:
         if p == article_path:
             continue
+        # Every lane also limits the file TYPE (_scope_paths.py): the publish
+        # job lints the applied tree with credentials in reach, so nothing a
+        # linter could load as config or code may ride the patch.
         if glowup:
             # A glow-up rehabs ONE page: the article plus its page-bundle's
-            # non-markdown assets. Never sibling articles, never the shared
-            # render sources a fix PR may touch. verify-glowup-scope.py
-            # re-checks this with the frontmatter/churn rules.
-            allowed = p.startswith(art_dir) and not p.endswith(".md")
+            # media assets. Never sibling articles, never the shared render
+            # sources a fix PR may touch. verify-glowup-scope.py re-checks
+            # this with the frontmatter/churn rules.
+            allowed = (p.startswith(art_dir)
+                       and suffix_allowed(p, ASSET_SUFFIXES))
         elif retirement:
-            allowed = p.startswith(RETIRE_PREFIXES) or p in RETIRE_FILES
+            if p in RETIRE_FILES:
+                allowed = True
+            elif p.startswith("scripts/redirects/"):
+                allowed = suffix_allowed(p, REDIRECT_SUFFIXES)
+            elif p.startswith(RETIRE_PREFIXES):
+                allowed = suffix_allowed(p, MARKDOWN | ASSET_SUFFIXES)
+            else:
+                allowed = False
         else:
-            allowed = p.startswith(FIX_SHARED_PREFIXES)
+            if p.startswith("data/"):
+                allowed = suffix_allowed(p, DATA_SUFFIXES)
+            elif p.startswith(FIX_SHARED_PREFIXES):
+                allowed = suffix_allowed(p, TEMPLATE_SUFFIXES)
+            else:
+                allowed = False
         if not allowed:
             kind = "glow-up" if glowup else ("retirement" if retirement else "fix")
             fail(f"changed path {p!r} is outside the {kind}-PR scope for {article_path!r}")
@@ -284,6 +306,34 @@ def check_glowup_body(body_file: Path, backlog_file: Path, verdict: dict | None)
         print(f"::warning::publish-gate: sentinel lists {', '.join(sorted(both))} as both "
               "executed and declined", file=sys.stderr)
     return not problems
+
+
+def check_markdown_frontmatter(paths: list[str], root: Path = Path(".")) -> bool:
+    """True when every changed Markdown file still on disk opens plainly.
+
+    Front matter parsers such as gray-matter pick an engine from the opening
+    fence (`---js` evaluates JavaScript), and the PR build parses every page.
+    So a page the patch touches must open with a bare `---` line, or carry no
+    front matter at all. Runs after `git apply`, against the applied tree.
+    """
+    ok = True
+    for p in paths:
+        if not p.lower().endswith(".md"):
+            continue
+        fp = root / p
+        if not fp.is_file():
+            continue  # deleted by a retirement
+        try:
+            first = fp.read_bytes().split(b"\n", 1)[0].rstrip(b"\r")
+        except OSError as e:
+            fail(f"can't read changed file {p!r} ({e})")
+            ok = False
+            continue
+        if first.startswith(b"---") and first != b"---":
+            fail(f"changed file {p!r} opens its front matter with {first[:20]!r}; "
+                 "only a plain '---' fence is accepted")
+            ok = False
+    return ok
 
 
 def main() -> int:
@@ -363,6 +413,8 @@ def main() -> int:
         if paths is None:
             violations += 1
         elif not check_scope(paths, article["path"], retirement, glowup):
+            violations += 1
+        elif not check_markdown_frontmatter(paths):
             violations += 1
 
     if glowup and publish and args.body_file is not None and args.backlog is not None:

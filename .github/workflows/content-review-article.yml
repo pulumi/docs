@@ -1320,6 +1320,13 @@ jobs:
           git config --local user.email "bot@pulumi.com"
           git checkout -b "$BRANCH"
           git apply --index .review-changes.patch
+          # Only regular files: a symlink or submodule in the patch is
+          # refused before anything is linted or pushed.
+          if git diff --cached --raw | awk '{print $2}' | grep -qvE '^(100644|100755|000000)$'; then
+            echo "::error::the patch adds a symlink or submodule; nothing will be pushed"
+            git diff --cached --raw
+            exit 1
+          fi
           git diff --cached --name-only -z > .applied.paths
           # For a glow-up the gate also reads the body against the reconciled
           # backlog snapshot: every composer-stubbed row must sit in Backlog
