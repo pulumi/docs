@@ -335,6 +335,10 @@ jobs:
             echo "::error::AWS credentials are present in the review job; they belong in select/record only"
             FAIL=1
           fi
+          if [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
+            echo "::error::this job can mint OIDC tokens; remove id-token: write from it"
+            FAIL=1
+          fi
           if git config --local --get-regexp '^http\..*\.extraheader$' > /dev/null 2>&1; then
             echo "::error::a git credential extraheader is persisted in .git/config; set persist-credentials: false"
             FAIL=1
@@ -427,7 +431,7 @@ jobs:
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           # Without this the action trades an OIDC token for a Claude GitHub App
-          # token that can write to the repo, and the model's shell can read it.
+          # token that can write to the repo, and puts it in the model's environment.
           github_token: ${{ github.token }}
           # Scheduled runs surface a Bot actor, which claude-code-action@v1
           # rejects by default — same allowance the docs worker makes.

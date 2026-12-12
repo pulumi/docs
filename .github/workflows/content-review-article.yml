@@ -87,7 +87,7 @@ jobs:
     # for an OIDC token, and the model can't mint one either. No
     # `environment: production`, no ESC, no AWS — the model must have nothing
     # worth exfiltrating beyond the Anthropic API key it inherently runs on
-    # (bounded, rotatable blast radius).
+    # (bounded, rotatable blast radius) and this job's read-only GITHUB_TOKEN.
     permissions:
       contents: read
       # build-glowup-backlog.py reads every prior review PR for the page by
@@ -117,6 +117,10 @@ jobs:
           FAIL=0
           if [ -n "${AWS_ACCESS_KEY_ID:-}${AWS_SECRET_ACCESS_KEY:-}${AWS_SESSION_TOKEN:-}" ]; then
             echo "::error::AWS credentials are present in the review job; they belong in the publish job only"
+            FAIL=1
+          fi
+          if [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
+            echo "::error::this job can mint OIDC tokens; remove id-token: write from it"
             FAIL=1
           fi
           if git config --local --get-regexp '^http\..*\.extraheader$' > /dev/null 2>&1; then
@@ -563,7 +567,7 @@ jobs:
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           # Without this the action trades an OIDC token for a Claude GitHub App
-          # token that can write to the repo, and the model's shell can read it.
+          # token that can write to the repo, and puts it in the model's environment.
           github_token: ${{ github.token }}
           # The model has nothing to push — the publish job owns every write.
           # This workflow is dispatched by the dispatcher via GITHUB_TOKEN, so
@@ -893,7 +897,7 @@ jobs:
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           # Without this the action trades an OIDC token for a Claude GitHub App
-          # token that can write to the repo, and the model's shell can read it.
+          # token that can write to the repo, and puts it in the model's environment.
           github_token: ${{ github.token }}
           allowed_bots: 'github-actions[bot]'
           # The repair instructions live in the skill (one copy for both
@@ -966,7 +970,7 @@ jobs:
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           # Without this the action trades an OIDC token for a Claude GitHub App
-          # token that can write to the repo, and the model's shell can read it.
+          # token that can write to the repo, and puts it in the model's environment.
           github_token: ${{ github.token }}
           allowed_bots: 'github-actions[bot]'
           # The repair instructions live in the skill (one copy for both
