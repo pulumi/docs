@@ -26,7 +26,7 @@ Most values in state and configuration are plain text, such as resource names, c
 Cloud credentials that providers read from your environment, such as environment variables or a credentials file, stay on the machine running the CLI and aren't stored in state.
 Provider configuration you set in stack configuration or pass to a provider resource is different: Pulumi saves it in state as the provider's inputs, so that operations like `pulumi destroy` can run without your program.
 If that configuration includes credentials, they're stored in state, and they're encrypted only if they're marked secret.
-Many providers mark their credential properties secret, but not every provider marks every one, so set credentials with `pulumi config set --secret` or pass them to a provider resource as secrets.
+A credential is marked secret if the provider declares it secret, or if you set it with `pulumi config set --secret` or pass it to a provider resource as a secret.
 {{% /notes %}}
 
 {{< pulumi-cloud >}}
@@ -43,7 +43,7 @@ below for how the two work together.
 Pulumi encrypts a secret value at the point it would otherwise be saved:
 
 - **Configuration**: `pulumi config set --secret` encrypts the value before writing it to `Pulumi.<stack-name>.yaml`.
-- **State**: while an operation such as `pulumi up` runs, Pulumi tracks which values are secret (see [Secrets in state](#secrets-in-state)), and encrypts them each time it saves the stack's state. Secret values are decrypted only in memory, for the program and providers that use them.
+- **State**: while an operation such as `pulumi up` runs, Pulumi tracks which values are secret (see [Secrets in state](#secrets-in-state)), and encrypts them each time it saves the stack's state. The CLI decrypts secret values in memory for the program and providers that use them.
 
 The stack's [secrets provider](/docs/iac/concepts/secrets/secrets-providers/) does the encryption and decryption.
 By default, that's Pulumi Cloud: it holds a separate encryption key for each stack, and the CLI sends values to Pulumi Cloud to encrypt or decrypt them.
@@ -331,7 +331,7 @@ A program that reads the output through a [stack reference](/docs/iac/concepts/s
 
 ### The resource ID cannot be made secret
 
-A resource's [physical ID](/docs/iac/concepts/resources/names/#physicalid) — the `id` output property assigned by the provider — is always stored in plain text in the state file and cannot be encrypted. Adding `id` to [`additionalSecretOutputs`](/docs/iac/concepts/resources/options/additionalsecretoutputs/) has no effect, because `id` is a special property rather than a regular output.
+A resource's [physical ID](/docs/iac/concepts/resources/names/#physicalid) — the `id` output property assigned by the provider — is always stored in plain text in the state file and cannot be encrypted. Adding `id` to [`additionalSecretOutputs`](/docs/iac/concepts/resources/options/additionalsecretoutputs/) has no effect other than a warning, because `id` is a special property rather than a regular output.
 
 {{% notes type="warning" %}}
 This matters when a resource places a sensitive, generated value in its ID. For example, the `result` of `random.RandomString` is also exposed as the resource's `id`, so the generated string ends up unencrypted in state even if you mark `result` as secret.
@@ -385,7 +385,7 @@ If you pass the value as an argument, wrap it in single quotes, so that your she
 $ pulumi config set --secret dbPassword 'S3cr3t$!'
 ```
 
-Single quotes work this way in bash, zsh, and PowerShell. They don't work for a value that itself contains a single quote; use the prompt or a pipe instead.
+Single quotes work this way in bash, zsh, and PowerShell. In bash and zsh they don't work for a value that itself contains a single quote (in PowerShell, double it: `''`); use the prompt or a pipe instead.
 
 `pulumi config` lists the value without revealing it:
 
@@ -637,7 +637,7 @@ config:
     secure: AAABAIIlW0ewSuZ1FJxw/+Rpw6BNqTUvGJ30O8WkpL2hB4aPyS7UU68=
 ```
 
-Decrypting this ciphertext requires the encryption key that was used to create it. For stacks managed with Pulumi Cloud, these keys are obtained automatically, but only for users with the [`stack:decrypt`](/docs/iac/concepts/secrets/secrets-providers/#who-can-decrypt-stack-secrets) permission on the stack, which the [Stack Read permission set](/docs/administration/concepts/rbac/permission-sets/#stack-permission-sets) includes. For DIY backends, the keys must be supplied by the user, either by providing the stack's current passphrase (when using the [`passphrase`](/docs/iac/concepts/secrets/secrets-providers/#passphrase) provider) or by authenticating with the stack's [secrets provider](/docs/iac/concepts/secrets/secrets-providers/#available-secrets-providers).
+Decrypting this ciphertext requires the encryption key that was used to create it. For stacks managed with Pulumi Cloud, Pulumi Cloud decrypts these values automatically, but only for users with the [`stack:decrypt`](/docs/iac/concepts/secrets/secrets-providers/#who-can-decrypt-stack-secrets) permission on the stack, which the [Stack Read permission set](/docs/administration/concepts/rbac/permission-sets/#stack-permission-sets) includes. For DIY backends, the keys must be supplied by the user, either by providing the stack's current passphrase (when using the [`passphrase`](/docs/iac/concepts/secrets/secrets-providers/#passphrase) provider) or by authenticating with the stack's [secrets provider](/docs/iac/concepts/secrets/secrets-providers/#available-secrets-providers).
 
 This makes it safe, and good practice, to check these files into source control (including the `encryptionSalt`s used with the passphrase provider or `encryptedKey` when one of the other secrets providers), as doing so allows you to version your code and configuration in tandem. If you'd prefer not to check in these files, however, you can rebuild them from the most recently deployed configuration with [`pulumi config refresh`](/docs/iac/cli/commands/pulumi_config_refresh/).
 
@@ -650,7 +650,7 @@ Secrets in stack configuration have to be set separately in each stack that need
 
 - An environment can hold secrets directly, or fetch them when it's opened from systems such as AWS Secrets Manager, Azure Key Vault, and HashiCorp Vault, using [ESC providers](/docs/esc/providers/). Providers can also issue short-lived cloud credentials through OIDC, instead of storing long-lived ones.
 - Environments can import other environments, so you can [compose them](/docs/esc/guides/environment-composition-patterns/), such as a shared database environment that each application's environment imports.
-- Each environment has its own access controls and [audit log](/docs/esc/administration/audit-logs/), separate from the stacks that use it.
+- Each environment has its own access controls, separate from the stacks that use it, and every operation on it is recorded in your organization's [audit log](/docs/esc/administration/audit-logs/).
 
 Values an environment sets under `pulumiConfig` become the stack's configuration when the program runs, and they're never written to the stack's configuration file.
 Read secret values with the secret getters, as described in [Reading secrets in your program](#using-configuration-and-secrets-in-code).
@@ -660,7 +660,7 @@ To move a stack's configuration and secrets into ESC, see [Adopt ESC for config 
 
 Pulumi Cloud encrypts each environment's secrets with a data key for that environment.
 With a [customer managed key](/docs/administration/concepts/customer-managed-keys/), Pulumi Cloud encrypts those data keys with a key in your AWS KMS account, which it uses through an IAM role you control.
-Pulumi Cloud still decrypts an environment's secrets when the environment is opened, but only while it can use your key: if you revoke the role's access or disable the key, Pulumi Cloud can no longer decrypt them.
+Pulumi Cloud still decrypts an environment's secrets when the environment is opened, but only while it can use your key: if you remove the role's permission to use the key or disable the key, Pulumi Cloud can no longer decrypt them.
 
 Customer managed keys apply to ESC, not to stack secrets.
 To keep Pulumi Cloud from decrypting a stack's secrets, use a [client-side secrets provider](/docs/iac/concepts/secrets/secrets-providers/#who-can-decrypt-stack-secrets).

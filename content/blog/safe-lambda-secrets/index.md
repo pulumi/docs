@@ -74,7 +74,7 @@ import * as aws from "@pulumi/aws";
 
 ### A warning about accessing the configuration
 
-Before we continue, it's worth pointing out the following (from the [Pulumi documentation on secrets](/docs/iac/concepts/secrets/#how-secrets-relate-to-outputs) ):
+Before we continue, it's worth pointing out the following (adapted from an earlier version of the [Pulumi documentation on secrets](/docs/iac/concepts/secrets/#how-secrets-relate-to-outputs)):
 
 {{% notes type="warning" %}}
 On `pulumi up`, secret values are decrypted and made available in plaintext at runtime. These may be read through any of the standard `pulumi.Config` getters. While it is possible to read a secret using ordinary non-secret getters, this is almost certainly not what you want. Use the secret variants of the configuration APIs instead since this ensures that all transitive uses of that secret are themselves also marked as secrets.

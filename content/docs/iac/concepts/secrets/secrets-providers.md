@@ -75,7 +75,7 @@ Pulumi supports the following secrets providers:
 - `gcpkms`: [Google Cloud Key Management Service (KMS)](https://cloud.google.com/kms/)
 - `hashivault`: [HashiCorp Vault Transit Secrets Engine](https://www.vaultproject.io/docs/secrets/transit)
 
-Each provider has its own unique `<provider-settings>` and authentication mechanisms.
+Each provider has its own settings and authentication mechanisms.
 
 ### Passphrase
 
@@ -163,7 +163,7 @@ $ pulumi stack init my-stack \
 
 This provider uses your Google Cloud Application Default Credentials. If you've previously configured the `gcloud` CLI, the same credentials are used for authentication. For alternative configuration mechanisms, refer to [Authenticating as a service account](https://cloud.google.com/docs/authentication/production).
 
-### HashiCorp Vault Transit Secrets Engine
+### HashiCorp Vault transit secrets engine
 
 The `hashivault` provider uses Vault's Transit Secrets Engine to encrypt and decrypt information. You only need to pass a key name for the provider setting: `hashivault://mykey`. The Vault server endpoint and authentication token to use are provided with the `VAULT_SERVER_URL` and `VAULT_SERVER_TOKEN`, respectively.
 
@@ -182,9 +182,7 @@ To use a secrets provider other than the default, pass `--secrets-provider` when
 $ pulumi stack init <name> --secrets-provider="<provider>://<provider-settings>"
 ```
 
-Pulumi then uses that secrets provider for all of the stack's secrets. The `<provider>` and `<provider-settings>` are specific to your chosen encryption provider. See [Available secrets providers](#available-secrets-providers) for the supported providers and their options.
-
-Pulumi uses the Go Cloud Development Kit to implement pluggable secrets providers. In the event configuration or authentication options below do not work, the [Go CDK documentation](https://gocloud.dev/howto/secrets/) can be consulted for debugging information.
+Pulumi then uses that secrets provider for all the stack's secrets. The `<provider>` and `<provider-settings>` are specific to your chosen encryption provider. See [Available secrets providers](#available-secrets-providers) for the supported providers and their options.
 
 ## Changing the secrets provider for a stack
 
