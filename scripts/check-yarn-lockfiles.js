@@ -18,9 +18,14 @@
 //     entries (those with `conditions:`), so a missing checksum is allowed only on such an
 //     entry whose descriptors and resolution all name one package listed in
 //     scripts/yarn-conditional-packages.txt;
+//   - an unchecksummed entry resolves to anything but that package on npm (or Yarn's
+//     built-in patch of it);
+//   - a project's package.json turns a dependency's install scripts back on
+//     (`dependenciesMeta.<name>.built: true`) outside ALLOWED_BUILT;
 //   - a workflow, script, the Makefile, mise.toml, a husky hook or a project's
 //     package.json overrides Yarn's settings through a YARN_* environment variable
-//     outside ALLOWED_ENV, `yarn config set`, --checksum-behavior or --no-immutable.
+//     outside ALLOWED_ENV, `yarn config set`, `yarn set version`, `yarn plugin import`,
+//     --checksum-behavior, --no-immutable or --immutable=false.
 
 const crypto = require("node:crypto");
 const fs = require("node:fs");
@@ -45,10 +50,23 @@ const ALLOWED_YARNRC = {
 
 const ALLOWED_ENV = new Set([]);
 
+// The dependencies whose install scripts run, by project. Each one downloads a binary.
+const ALLOWED_BUILT = {
+    "package.json": ["cypress"],
+    "theme/stencil/package.json": ["puppeteer"],
+};
+const PROJECT_MANIFESTS = [
+    "package.json",
+    "theme/package.json",
+    "theme/stencil/package.json",
+    "infrastructure/package.json",
+    "infrastructure/versioned-docs/package.json",
+];
+
 function parseLockfile(text) {
     const entries = [];
     let current = null;
-    for (const line of text.split("\n")) {
+    for (const line of text.split(/\r?\n/)) {
         if (line === "" || line.startsWith("#")) {
             continue;
         }
@@ -72,6 +90,15 @@ function packageName(key) {
 
 function isWorkspace(entry) {
     return /@(workspace|link|portal):/.test(entry.fields.resolution || "") && entry.fields.linkType === "soft";
+}
+
+function fromRegistry(name, resolution) {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+    const npm = new RegExp(`^${escaped}@npm:[0-9][0-9A-Za-z.+-]*$`);
+    const builtinPatch = new RegExp(
+        `^${escaped}@patch:${escaped}@npm%3A[0-9][0-9A-Za-z.+-]*#optional!builtin<compat/[a-z-]+>::version=[0-9A-Za-z.+-]+&hash=[0-9a-f]+$`,
+    );
+    return npm.test(resolution) || builtinPatch.test(resolution);
 }
 
 function checkLockfile(file, text, conditionalAllowed) {
@@ -107,6 +134,8 @@ function checkLockfile(file, text, conditionalAllowed) {
             problems.push(
                 `${file}: "${entry.key}" has no checksum, and isn't a single package listed in scripts/yarn-conditional-packages.txt.`,
             );
+        } else if (!fromRegistry(name, entry.fields.resolution || "")) {
+            problems.push(`${file}: "${entry.key}" has no checksum and doesn't resolve to ${name} on npm.`);
         }
     }
     return problems;
@@ -171,16 +200,37 @@ function checkOverrides(file, text, allowedEnv = ALLOWED_ENV) {
             problems.push(`${file}: sets ${name}, which overrides Yarn's settings.`);
         }
     }
+    // Commands are matched outside `#` comment lines, which may name them as advice.
+    const code = text
+        .split(/\r?\n/)
+        .filter((line) => !line.trimStart().startsWith("#"))
+        .join("\n");
+    const yarn = String.raw`\byarn(?:\s+--cwd(?:\s+|=)\S+)?\s+`;
     for (const [pattern, what] of [
         [/--checksum-behavior/i, "passes --checksum-behavior"],
-        [/--no-immutable/i, "passes --no-immutable"],
-        [/\byarn\s+config\s+set\b/i, "runs `yarn config set`"],
+        [/--no-immutable|--immutable=false/i, "turns off --immutable"],
+        [new RegExp(`${yarn}config\\s+set\\b`, "i"), "runs `yarn config set`"],
+        [new RegExp(`${yarn}set\\s+version\\b`, "i"), "runs `yarn set version`"],
+        [new RegExp(`${yarn}plugin\\s+import\\b`, "i"), "runs `yarn plugin import`"],
     ]) {
-        if (pattern.test(text)) {
+        if (pattern.test(code)) {
             problems.push(`${file}: ${what}.`);
         }
     }
     return [...new Set(problems)];
+}
+
+function checkBuilt(file, text) {
+    let manifest;
+    try {
+        manifest = JSON.parse(text);
+    } catch {
+        return [`${file}: isn't valid JSON.`];
+    }
+    const allowed = ALLOWED_BUILT[file] || [];
+    return Object.entries(manifest.dependenciesMeta || {})
+        .filter(([name, meta]) => meta && meta.built === true && !allowed.includes(name))
+        .map(([name]) => `${file}: turns on ${name}'s install scripts. See ALLOWED_BUILT in scripts/check-yarn-lockfiles.js.`);
 }
 
 function trackedFiles(root) {
@@ -219,12 +269,12 @@ function loadConditionalAllowed(root) {
     );
 }
 
-function main() {
-    const root = path.resolve(__dirname, "..");
+function checkFiles(root, files) {
+    const selfTest = path.relative(root, __filename).replace(/\.js$/, ".test.js");
     const self = path.relative(root, __filename);
     const conditionalAllowed = loadConditionalAllowed(root);
     const problems = [...checkRelease(root)];
-    for (const file of trackedFiles(root)) {
+    for (const file of files) {
         const base = path.basename(file);
         const read = () => fs.readFileSync(path.join(root, file), "utf8");
         if (base === "yarn.lock") {
@@ -237,10 +287,19 @@ function main() {
             if (file !== YARN_RELEASE.path) {
                 problems.push(`${file}: only ${YARN_RELEASE.path} may be committed under .yarn/releases.`);
             }
-        } else if (file !== self && !file.endsWith(".test.js")) {
+        } else if (file !== self && file !== selfTest) {
+            if (PROJECT_MANIFESTS.includes(file)) {
+                problems.push(...checkBuilt(file, read()));
+            }
             problems.push(...checkOverrides(file, read()));
         }
     }
+    return problems;
+}
+
+function main() {
+    const root = path.resolve(__dirname, "..");
+    const problems = checkFiles(root, trackedFiles(root));
     if (problems.length > 0) {
         console.error("check-yarn-lockfiles: Yarn's release, settings or lockfiles changed in a way that needs review:");
         for (const problem of problems) {
@@ -250,7 +309,20 @@ function main() {
     }
 }
 
-module.exports = { parseLockfile, packageName, checkLockfile, checkYarnrc, checkOverrides, ALLOWED_YARNRC, CACHE_KEY };
+module.exports = {
+    parseLockfile,
+    packageName,
+    fromRegistry,
+    checkLockfile,
+    checkYarnrc,
+    checkOverrides,
+    checkBuilt,
+    checkRelease,
+    checkFiles,
+    ALLOWED_YARNRC,
+    YARN_RELEASE,
+    CACHE_KEY,
+};
 
 if (require.main === module) {
     main();
