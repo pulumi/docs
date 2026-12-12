@@ -1212,10 +1212,10 @@ Both run `make ci_bucket_cleanup` (`scripts/ci-bucket-cleanup.sh`). Push, schedu
 
 **Jobs:** split by what each one holds, so the PR's dependencies never run next to a credential.
 
-1. **build** (no secrets, no AWS role, no `id-token`): `make test-unit`, then `make ci_pull_request_build`, which runs `make ensure` and `make lint`, builds the site with `build-site.sh preview`, and writes `public/search-index.json`. Yarn installs run with install scripts off (`YARN_IGNORE_SCRIPTS`, and `YARN_ENABLE_SCRIPTS` for Yarn 4); `scripts/ensure.sh` runs the one project script the build needs. The built site goes to the next job as a `site` artifact.
-1. **deploy** (ESC, the testing AWS role): unpacks the site, installs root and `infrastructure/` dependencies with scripts off and no dependency cache, then runs `make ci_pull_request` (`scripts/ci-pull-request.sh`): sync to the preview bucket, upload the search index, `run-pulumi.sh preview`, and the S3 redirects.
+1. **build** (no secrets, no AWS role, no `id-token`): `make test-unit`, then `make ci_pull_request_build`, which runs `make ensure` and `make lint`, builds the site with `build-site.sh preview`, and writes `public/search-index.json`. Yarn installs run with install scripts off (`scripts/ci-disable-install-scripts.sh` sets `YARN_IGNORE_SCRIPTS` for Yarn 1 or `YARN_ENABLE_SCRIPTS=false` for Yarn 4, which rejects the former); `scripts/ensure.sh` runs the one project script the build needs. The built site goes to the next job as a `site` artifact.
+1. **deploy** (ESC, the testing AWS role): unpacks the site outside the checkout, refusing anything but regular files and directories, installs root and `infrastructure/` dependencies with scripts off and no dependency cache, then runs `make ci_pull_request` (`scripts/ci-pull-request.sh`): sync to the preview bucket, upload the search index, `run-pulumi.sh preview`, and the S3 redirects.
 1. **test** (no secrets): Cypress against the preview URL, then Lighthouse when the PR touches layouts, theme, assets, static CSS/JS/images, or config (`scripts/ci-pull-request-lighthouse.sh`).
-1. **lighthouse-comment** (the bot token only, no checkout): posts the Lighthouse report as a PR comment.
+1. **lighthouse-comment** (ESC, no checkout): posts the Lighthouse report as a PR comment, using only the bot token. It runs no PR code, and posts only text shaped like a Lighthouse report. It isn't part of the required check.
 1. **buildSite**: named `Install deps and build site`, the check branch protection requires. It fails unless every job above succeeded, since a skipped job would otherwise read as passing.
 
 ```mermaid
@@ -3848,7 +3848,7 @@ ALGOLIA_INDEX=pulumi node scripts/search/update-index.js
 **Automated Updates:**
 
 - **Hourly:** Via `update-search-index.yml`
-- **On Deploy:** Via `ci-push.sh` and `ci-pull-request.sh`
+- **On Deploy:** Via `ci-push.sh`; PR previews build the index in `make ci_pull_request_build` and upload it in `ci-pull-request.sh`
 
 #### Search Ranking Rules
 
@@ -4181,7 +4181,7 @@ Complete reference of all build and deployment scripts.
 | **serve.sh** | scripts/ | Local dev server | `./scripts/serve.sh` |
 | **clean.sh** | scripts/ | Remove build artifacts | `./scripts/clean.sh` |
 | **ci-push.sh** | scripts/ | Production deployment | `./scripts/ci-push.sh` |
-| **ci-pull-request.sh** | scripts/ | PR deployment | `./scripts/ci-pull-request.sh` |
+| **ci-pull-request.sh** | scripts/ | PR preview deploy, from a built `public/` | `make ci_pull_request_build && ./scripts/ci-pull-request.sh` |
 | **sync-and-test-bucket.sh** | scripts/ | S3 sync and validation | `./scripts/sync-and-test-bucket.sh update` |
 | **run-pulumi.sh** | scripts/ | Pulumi deployment | `./scripts/run-pulumi.sh` |
 | **make-s3-redirects.sh** | scripts/ | Apply S3 redirects | `./scripts/make-s3-redirects.sh` |

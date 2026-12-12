@@ -21,7 +21,10 @@ performance_paths=(
 )
 performance_pattern="$(IFS="|"; echo "${performance_paths[*]}")"
 pr_number="$(jq -r '.pull_request.number' "$GITHUB_EVENT_PATH")"
-changed_files="$(gh pr diff "$pr_number" --name-only 2>/dev/null || true)"
+if ! changed_files="$(gh pr diff "$pr_number" --name-only)"; then
+    echo "::warning::Couldn't list the PR's changed files; skipping Lighthouse."
+    changed_files=""
+fi
 
 ran=false
 if echo "$changed_files" | grep -qE "$performance_pattern"; then
