@@ -53,6 +53,7 @@ Everything else in the stack's configuration and state is stored as plain text, 
 
 Secrets in [Pulumi ESC](/docs/esc/) environments don't use the stack's secrets provider: Pulumi Cloud decrypts them when an environment is opened.
 To control the keys that protect them, see [customer managed keys](/docs/iac/concepts/secrets/#customer-managed-keys).
+To choose between a client-side secrets provider and a customer managed key, see [Choose between client-side secrets providers and customer managed keys](/docs/administration/guides/secrets-providers-vs-customer-managed-keys/).
 
 For more on how Pulumi Cloud protects data, see the [Pulumi Cloud security whitepaper](/whitepapers/pulumi-cloud-security/).
 

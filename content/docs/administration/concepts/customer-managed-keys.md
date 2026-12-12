@@ -58,6 +58,7 @@ With the default Pulumi Cloud secrets provider, the Pulumi CLI sends secret valu
 A Pulumi-managed key protects each stack's key, and adding a customer managed key doesn't change that.
 With any other secrets provider, the CLI encrypts secrets with your own key before they reach Pulumi Cloud.
 To keep Pulumi Cloud from decrypting a stack's secrets, use one of those [client-side secrets providers](/docs/iac/concepts/secrets/secrets-providers/#who-can-decrypt-stack-secrets).
+To compare the two, see [Choose between client-side secrets providers and customer managed keys](/docs/administration/guides/secrets-providers-vs-customer-managed-keys/).
 
 ### Revoking Pulumi Cloud's access to your key
 
@@ -144,6 +145,7 @@ See [Stop using customer managed keys](/docs/administration/guides/customer-mana
 - [Rotate or stop using customer managed keys](/docs/administration/guides/customer-managed-keys/rotate-or-stop-using/): rotate the key material, move to a different key, or go back to Pulumi-managed keys.
 - [Customer managed keys in Pulumi ESC](/docs/esc/concepts/customer-managed-keys/): what customer managed keys mean for ESC environments.
 - [Secrets providers](/docs/iac/concepts/secrets/secrets-providers/#who-can-decrypt-stack-secrets): who can decrypt stack secrets with each provider.
+- [Secrets providers vs. customer managed keys](/docs/administration/guides/secrets-providers-vs-customer-managed-keys/): choose how to limit what Pulumi Cloud can decrypt.
 - [Audit logs](/docs/administration/concepts/audit-logs/): Pulumi Cloud records when a customer managed key is added, set as the default, or disabled.
 - [Logging AWS KMS API calls with AWS CloudTrail](https://docs.aws.amazon.com/kms/latest/developerguide/logging-using-cloudtrail.html): find and filter the events your key produces.
 - [Key policies in AWS KMS](https://docs.aws.amazon.com/kms/latest/developerguide/key-policies.html): control which principals can use your key.

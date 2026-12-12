@@ -34,6 +34,7 @@ Customer managed keys support AWS KMS.
 Besides ESC, they protect [other secrets Pulumi Cloud stores](/docs/administration/concepts/customer-managed-keys/#what-customer-managed-keys-protect) for your organization, such as integration credentials.
 They don't encrypt stack secrets, which a stack's [secrets provider](/docs/iac/concepts/secrets/secrets-providers/) encrypts separately: with the default Pulumi Cloud secrets provider, a Pulumi-managed key protects each stack's key.
 To keep Pulumi Cloud from decrypting a stack's secrets, use a [client-side secrets provider](/docs/iac/concepts/secrets/secrets-providers/#who-can-decrypt-stack-secrets) instead.
+To compare the two, see [Choose between client-side secrets providers and customer managed keys](/docs/administration/guides/secrets-providers-vs-customer-managed-keys/).
 
 ## Why use customer managed keys?
 
