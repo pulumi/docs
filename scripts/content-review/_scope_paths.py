@@ -8,7 +8,10 @@ be a kind of file that no tool here executes or reads as config, as well as
 inside its lane's directories.
 
 Shared by publish-gate.py (all three lanes) and verify-glowup-scope.py (the
-glow-up re-check) so the two gates can't disagree. scripts/publish-agent-
+glow-up re-check) so the two apply one rule. verify-glowup-scope.py reads
+paths from text diff headers, so it doesn't see a binary file; publish-gate.py
+reads every path the patch actually stages, and is the check that holds.
+scripts/publish-agent-
 branch.sh applies the same idea to the link-fix and brand-sync agents.
 """
 

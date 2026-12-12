@@ -393,11 +393,13 @@ def main() -> int:
                               article_path=ARTICLE)
         check(code == 0, f"matching dispatch path should pass, got exit {code}")
         for bad in ("content/prettier.config.js", "package.json", "Makefile"):
-            code, _, err = run_gate(
-                tmp, queue={"articles": [{"path": bad, "slug": SLUG}]},
-                verdict=fixed_verdict(retirement=True),
-                patch="diff --git a/x b/x\n", paths=[bad])
-            check(code == 1, f"queue article {bad} should fail, got exit {code}")
+            for v in (fixed_verdict(), fixed_verdict(verdict="glowup")):
+                code, _, err = run_gate(
+                    tmp, queue={"articles": [{"path": bad, "slug": SLUG}]},
+                    verdict=v, patch="diff --git a/x b/x\n", paths=[bad])
+                check(code == 1 and "is not a Markdown page under content/" in err,
+                      f"{v['verdict']}: queue article {bad} should fail on the "
+                      f"article guard, got exit {code}")
         code, _, _ = run_gate(
             tmp, queue={"articles": [{"path": ARTICLE, "slug": "x\nbranch=evil"}]},
             verdict=fixed_verdict(), patch="diff --git a/x b/x\n")
