@@ -12,11 +12,15 @@
 //   - .yarnrc.yml sets a key outside ALLOWED_YARNRC, or a security setting to anything
 //     but its pinned value, or another .yarnrc.yml or .yarnrc is tracked;
 //   - a tracked yarn.lock is still in Yarn 1 format;
-//   - a lockfile entry has no checksum. Yarn 4 never records one for platform-specific
-//     entries (those with `conditions:`), so those are allowed only for the package
-//     names in scripts/yarn-conditional-packages.txt;
-//   - a workflow, script or the Makefile overrides Yarn's settings through a YARN_*
-//     environment variable outside ALLOWED_ENV, or passes --checksum-behavior.
+//   - a lockfile's cache key isn't CACHE_KEY, or an entry's checksum isn't a CACHE_KEY
+//     sha512. Yarn treats a checksum with another prefix as stale and never checks it;
+//   - a lockfile entry has no checksum. Yarn 4 usually records none for platform-specific
+//     entries (those with `conditions:`), so a missing checksum is allowed only on such an
+//     entry whose descriptors and resolution all name one package listed in
+//     scripts/yarn-conditional-packages.txt;
+//   - a workflow, script, the Makefile, mise.toml, a husky hook or a project's
+//     package.json overrides Yarn's settings through a YARN_* environment variable
+//     outside ALLOWED_ENV, `yarn config set`, --checksum-behavior or --no-immutable.
 
 const crypto = require("node:crypto");
 const fs = require("node:fs");
@@ -27,6 +31,9 @@ const YARN_RELEASE = {
     path: ".yarn/releases/yarn-4.19.0.cjs",
     sha256: "070ffef2a2b6877cd871864c16e29e8dd64a1a69cb493aaf4836c9d53c143163",
 };
+
+const CACHE_KEY = "10c0";
+const CHECKSUM = new RegExp(`^${CACHE_KEY}/[0-9a-f]{128}$`);
 
 const ALLOWED_YARNRC = {
     approvedGitRepositories: ['  - "https://github.com/pulumi/pulumi-design-system.git"'],
@@ -75,18 +82,32 @@ function checkLockfile(file, text, conditionalAllowed) {
     }
     const problems = [];
     for (const entry of entries) {
-        if (entry.key === "__metadata" || isWorkspace(entry)) {
+        if (entry.key === "__metadata") {
+            if (entry.fields.cacheKey !== CACHE_KEY) {
+                problems.push(`${file}: cacheKey must be ${CACHE_KEY}.`);
+            }
             continue;
         }
-        if (entry.fields.conditions !== undefined) {
-            const name = packageName(entry.key);
-            if (!conditionalAllowed.has(name)) {
-                problems.push(
-                    `${file}: "${entry.key}" has \`conditions:\`, but ${name} isn't in scripts/yarn-conditional-packages.txt.`,
-                );
+        if (isWorkspace(entry)) {
+            continue;
+        }
+        if (entry.fields.checksum !== undefined) {
+            if (!CHECKSUM.test(entry.fields.checksum)) {
+                problems.push(`${file}: "${entry.key}" has a checksum that isn't a ${CACHE_KEY} sha512.`);
             }
-        } else if (!entry.fields.checksum) {
+            continue;
+        }
+        const names = new Set([
+            ...entry.key.split(/,\s*/).map(packageName),
+            packageName(entry.fields.resolution || ""),
+        ]);
+        const [name] = names;
+        if (entry.fields.conditions === undefined) {
             problems.push(`${file}: "${entry.key}" has no checksum.`);
+        } else if (names.size !== 1 || !conditionalAllowed.has(name)) {
+            problems.push(
+                `${file}: "${entry.key}" has no checksum, and isn't a single package listed in scripts/yarn-conditional-packages.txt.`,
+            );
         }
     }
     return problems;
@@ -144,13 +165,21 @@ function checkRelease(root) {
 
 function checkOverrides(file, text, allowedEnv = ALLOWED_ENV) {
     const problems = [];
-    for (const match of text.matchAll(/\bYARN_[A-Z_]+/g)) {
-        if (!allowedEnv.has(match[0])) {
-            problems.push(`${file}: sets ${match[0]}, which overrides Yarn's settings.`);
+    // Yarn reads YARN_* environment variables case-insensitively.
+    for (const match of text.matchAll(/\bYARN_[A-Z0-9_]+/gi)) {
+        const name = match[0].toUpperCase();
+        if (!allowedEnv.has(name)) {
+            problems.push(`${file}: sets ${name}, which overrides Yarn's settings.`);
         }
     }
-    if (/--checksum-behavior/.test(text)) {
-        problems.push(`${file}: passes --checksum-behavior.`);
+    for (const [pattern, what] of [
+        [/--checksum-behavior/i, "passes --checksum-behavior"],
+        [/--no-immutable/i, "passes --no-immutable"],
+        [/\byarn\s+config\s+set\b/i, "runs `yarn config set`"],
+    ]) {
+        if (pattern.test(text)) {
+            problems.push(`${file}: ${what}.`);
+        }
     }
     return [...new Set(problems)];
 }
@@ -164,6 +193,13 @@ function trackedFiles(root) {
         ".github",
         "scripts",
         "Makefile",
+        "mise.toml",
+        ".husky",
+        "package.json",
+        "theme/package.json",
+        "theme/stencil/package.json",
+        "infrastructure/package.json",
+        "infrastructure/versioned-docs/package.json",
     ];
     return execFileSync("git", ["ls-files", "-z", "--", ...pathspecs], {
         cwd: root,
@@ -215,7 +251,7 @@ function main() {
     }
 }
 
-module.exports = { parseLockfile, packageName, checkLockfile, checkYarnrc, checkOverrides, ALLOWED_YARNRC };
+module.exports = { parseLockfile, packageName, checkLockfile, checkYarnrc, checkOverrides, ALLOWED_YARNRC, CACHE_KEY };
 
 if (require.main === module) {
     main();
