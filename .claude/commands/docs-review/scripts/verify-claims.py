@@ -109,9 +109,8 @@ Output schema:
                                                                    # on but GH_TOKEN_IMPL_READ can read
     }
 
-`GH_TOKEN_IMPL_READ`, when set (same-repo PRs only; see claude-code-review.yml),
-is a read-only token for private implementing changes. Only this script's own
-`gh` calls use it: the probe retries a 404 with it, and a gh_query against a
+`GH_TOKEN_IMPL_READ`, when set, is a read-only token for private implementing
+changes. Only this script's own `gh` calls use it: the probe retries a 404 with it, and a gh_query against a
 repo readable only that way runs with it. Absent, everything is as before.
 
 `impl_refs_unreadable` is what lets the composer tell "a new feature whose
