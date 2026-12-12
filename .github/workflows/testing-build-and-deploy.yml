@@ -49,6 +49,10 @@ jobs:
     if: ${{ !cancelled() && needs.hold.outputs.held != 'true' }}
     env:
       GOPATH: ${{ github.workspace }}/go
+      # A project cache names archives by checksum, which lets scripts/ensure.sh drop the
+      # unchecksummed ones before installing. Required for the yarn cache below.
+      YARN_ENABLE_GLOBAL_CACHE: 'false'
+      YARN_CACHE_FOLDER: ${{ github.workspace }}/.yarn/ci-cache
     name: Install deps and build site
     runs-on: ubuntu-latest
     environment: testing
@@ -62,9 +66,15 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.x'
-          # No dependency cache in a job that holds secrets: any run on master can
-          # write cache entries, and Yarn 1 trusts its cache without checking yarn.lock.
-          package-manager-cache: false
+          # Safe in a job that holds secrets only because Yarn 4 checks cached archives
+          # against yarn.lock. scripts/check-yarn-lockfiles.js, the cache pruning in
+          # scripts/ensure.sh and the YARN_* settings above keep that true.
+          cache: 'yarn'
+          cache-dependency-path: |
+            yarn.lock
+            infrastructure/yarn.lock
+            theme/yarn.lock
+            theme/stencil/yarn.lock
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
