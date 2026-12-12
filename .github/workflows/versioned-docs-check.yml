@@ -11,10 +11,10 @@ name: Versioned docs program check
 # main program's dependencies, and a type error here first surfaced at
 # `pulumi up` against the versioned-docs stack. See pulumi/docs#21136.
 #
-# Deliberately standalone rather than folded into `make ci_pull_request`, for
-# the same reason as support-form-tests.yml: that path needs AWS and Pulumi
-# credentials and degrades to a plain build without them, so it skips on fork
-# PRs. A dependency-free type check should run for everyone.
+# Deliberately standalone rather than folded into pull-request.yml, for the
+# same reason as support-form-tests.yml: that workflow skips fork PRs because
+# its deploy job needs AWS and Pulumi credentials. A dependency-free type check
+# should run for everyone.
 on:
   pull_request:
     paths:

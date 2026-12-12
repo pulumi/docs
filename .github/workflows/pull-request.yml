@@ -335,6 +335,7 @@ jobs:
         with:
           name: browser-test-results
           path: cypress/videos
+          overwrite: true
 
       - name: Upload the Lighthouse report
         if: steps.lighthouse.outputs.ran == 'true'
@@ -342,6 +343,7 @@ jobs:
         with:
           name: lighthouse-comment
           path: lighthouse-comment.md
+          overwrite: true
 
   # Posts what `test` measured. No checkout, so nothing from the PR runs next to
   # the bot token; the report is only text for the comment body.

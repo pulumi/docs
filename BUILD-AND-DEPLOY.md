@@ -3513,7 +3513,7 @@ git add package.json yarn.lock
 git commit -m "Update Node.js dependencies"
 ```
 
-**Automation:** Dependabot creates PRs for dependency updates weekly.
+**Automation:** Dependabot creates PRs for dependency updates weekly. `.github/dependabot.yml` sets a 7-day `cooldown` on version updates, so a release has to be a week old before Dependabot proposes it. Security updates skip the cooldown.
 
 #### Hugo Version Updates
 
