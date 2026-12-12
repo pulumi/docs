@@ -82,14 +82,14 @@ jobs:
     # pre-verification rounds (up to three verify passes and two narrow
     # repair turns after the main model step).
     timeout-minutes: ${{ github.event.inputs.mode == 'glowup' && 45 || 25 }}
-    # Deliberately minimal: `contents: read` to clone, `id-token: write`
-    # because anthropics/claude-code-action@v1 requests an OIDC token of its
-    # own at startup. No `environment: production`, no ESC, no AWS — the
-    # model must have nothing worth exfiltrating beyond the Anthropic API
-    # key it inherently runs on (bounded, rotatable blast radius).
+    # Deliberately minimal: `contents: read` to clone. No `id-token`: every
+    # claude-code-action step passes `github_token`, so the action never asks
+    # for an OIDC token, and the model can't mint one either. No
+    # `environment: production`, no ESC, no AWS — the model must have nothing
+    # worth exfiltrating beyond the Anthropic API key it inherently runs on
+    # (bounded, rotatable blast radius).
     permissions:
       contents: read
-      id-token: write
       # build-glowup-backlog.py reads every prior review PR for the page by
       # head ref. Read-only, and the job still holds no push token.
       pull-requests: read
@@ -562,9 +562,10 @@ jobs:
         uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
-          # No github_token override: the action falls back to the job's
-          # read-scoped default token. The model has nothing to push — the
-          # publish job owns every write.
+          # Without this the action trades an OIDC token for a Claude GitHub App
+          # token that can write to the repo, and the model's shell can read it.
+          github_token: ${{ github.token }}
+          # The model has nothing to push — the publish job owns every write.
           # This workflow is dispatched by the dispatcher via GITHUB_TOKEN, so
           # the run's actor is a Bot, which claude-code-action@v1 rejects by
           # default. Same allowance claude-code-review.yml makes for its
@@ -891,6 +892,9 @@ jobs:
         uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Without this the action trades an OIDC token for a Claude GitHub App
+          # token that can write to the repo, and the model's shell can read it.
+          github_token: ${{ github.token }}
           allowed_bots: 'github-actions[bot]'
           # The repair instructions live in the skill (one copy for both
           # repair steps), under "Pre-verification repair".
@@ -961,6 +965,9 @@ jobs:
         uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Without this the action trades an OIDC token for a Claude GitHub App
+          # token that can write to the repo, and the model's shell can read it.
+          github_token: ${{ github.token }}
           allowed_bots: 'github-actions[bot]'
           # The repair instructions live in the skill (one copy for both
           # repair steps), under "Pre-verification repair".
