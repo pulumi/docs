@@ -661,8 +661,9 @@ To move a stack's configuration and secrets into ESC, see [Adopt ESC for config 
 Pulumi Cloud encrypts each environment's secrets with a data key for that environment.
 With a [customer managed key](/docs/administration/concepts/customer-managed-keys/), Pulumi Cloud encrypts those data keys with a key in your AWS KMS account, which it uses through an IAM role you control.
 Pulumi Cloud still decrypts an environment's secrets when the environment is opened, but only while it can use your key: if you remove the role's permission to use the key or disable the key, Pulumi Cloud can no longer decrypt them.
+See [How customer managed keys protect your data](/docs/administration/concepts/customer-managed-keys/#how-customer-managed-keys-protect-your-data).
 
-Customer managed keys apply to ESC, not to stack secrets.
+Customer managed keys protect ESC secrets and [other secrets Pulumi Cloud stores](/docs/administration/concepts/customer-managed-keys/#what-customer-managed-keys-protect) for your organization, but not stack secrets.
 To keep Pulumi Cloud from decrypting a stack's secrets, use a [client-side secrets provider](/docs/iac/concepts/secrets/secrets-providers/#who-can-decrypt-stack-secrets).
 
 ## Secrets providers {#configuring-secrets-encryption}
