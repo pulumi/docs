@@ -37,7 +37,8 @@ def check(cond: bool, msg: str) -> None:
 
 
 def run_gate(tmp: Path, *, queue=None, verdict=None, patch: str | None = "",
-             paths: list[str] | None = None) -> tuple[int, dict[str, str], str]:
+             paths: list[str] | None = None,
+             article_path: str | None = None) -> tuple[int, dict[str, str], str]:
     """Run the gate against fixtures; return (exit code, outputs, stderr+stdout)."""
     queue_file = tmp / "queue.json"
     queue_file.write_text(json.dumps(
@@ -56,6 +57,8 @@ def run_gate(tmp: Path, *, queue=None, verdict=None, patch: str | None = "",
            "--queue", str(queue_file),
            "--verdict", str(verdict_file),
            "--patch", str(patch_file)]
+    if article_path is not None:
+        cmd += ["--article-path", article_path]
     if paths is not None:
         paths_file = tmp / "changes.paths"
         paths_file.write_bytes(b"\0".join(p.encode() for p in paths) + (b"\0" if paths else b""))
@@ -364,6 +367,49 @@ def main() -> int:
             "plain, absent and deleted front matter should pass")
         check(not gate.check_markdown_frontmatter(["plain.md", "js.md"], root),
               "a ---js fence should fail")
+        (root / "bom.md").write_bytes(b"\xef\xbb\xbf---js\n{}\n---\n")
+        check(not gate.check_markdown_frontmatter(["bom.md"], root),
+              "a byte-order mark before the fence should fail")
+
+    print("scope: the shared path rules' own checks")
+    sys.path.insert(0, str(HERE))
+    import _scope_paths
+    try:
+        _scope_paths.self_test()
+        check(True, "")
+    except AssertionError as e:
+        check(False, f"_scope_paths.self_test failed on {e}")
+
+    print("queue: the article must match the dispatched path and be a content page")
+    with tempfile.TemporaryDirectory() as d:
+        tmp = Path(d)
+        code, _, err = run_gate(tmp, verdict=fixed_verdict(retirement=True),
+                                patch="diff --git a/x b/x\n", paths=[ARTICLE],
+                                article_path="content/docs/other.md")
+        check(code == 1 and "does not match" in err,
+              f"mismatched dispatch path should fail, got exit {code}")
+        code, _, _ = run_gate(tmp, verdict=fixed_verdict(retirement=True),
+                              patch="diff --git a/x b/x\n", paths=[ARTICLE],
+                              article_path=ARTICLE)
+        check(code == 0, f"matching dispatch path should pass, got exit {code}")
+        for bad in ("content/prettier.config.js", "package.json", "Makefile"):
+            code, _, err = run_gate(
+                tmp, queue={"articles": [{"path": bad, "slug": SLUG}]},
+                verdict=fixed_verdict(retirement=True),
+                patch="diff --git a/x b/x\n", paths=[bad])
+            check(code == 1, f"queue article {bad} should fail, got exit {code}")
+        code, _, _ = run_gate(
+            tmp, queue={"articles": [{"path": ARTICLE, "slug": "x\nbranch=evil"}]},
+            verdict=fixed_verdict(), patch="diff --git a/x b/x\n")
+        check(code == 1, f"a slug with a newline should fail, got exit {code}")
+        for bad in ("data/package.json", "data/sub/package.yaml"):
+            code, _, _ = run_gate(tmp, verdict=fixed_verdict(),
+                                  patch="diff --git a/x b/x\n", paths=[ARTICLE, bad])
+            check(code == 1, f"fix: {bad} should fail, got exit {code}")
+        sub = ARTICLE.rsplit("/", 1)[0] + "/sub/diagram.png"
+        code, _, _ = run_gate(tmp, verdict=fixed_verdict(verdict="glowup"),
+                              patch="diff --git a/x b/x\n", paths=[ARTICLE, sub])
+        check(code == 1, f"glowup: an asset in a subdirectory should fail, got exit {code}")
 
     print(f"\n{_passes} checks passed, {len(_failures)} failed")
     return 1 if _failures else 0

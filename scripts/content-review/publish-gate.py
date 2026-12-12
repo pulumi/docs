@@ -56,6 +56,7 @@ import argparse
 import importlib.util
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -90,6 +91,8 @@ RETIRE_PREFIXES = (
     "scripts/redirects/",
 )
 RETIRE_FILES = ("data/docs_menu_sections.yml",)
+
+SLUG_RE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9._-]{0,199}")
 
 # Categories the fix lane records as findings but never applies. Readthrough
 # repairs reshape a page's structure, and a bot reading one page in isolation
@@ -146,6 +149,10 @@ def load_article(queue_path: Path) -> dict | None:
     article = articles[0]
     if not article.get("path") or not article.get("slug"):
         fail("queue article is missing 'path' or 'slug'")
+        return None
+    # The slug becomes a branch name and a step output, so it must be plain.
+    if not isinstance(article["slug"], str) or not SLUG_RE.fullmatch(article["slug"]):
+        fail(f"queue article slug {article['slug']!r} is not a plain slug")
         return None
     return article
 
@@ -237,6 +244,13 @@ def check_scope(paths: list[str], article_path: str, retirement: bool,
                 glowup: bool = False) -> bool:
     """True when every changed path is inside the allowed set."""
     ok = True
+    # The article itself is exempt from the per-path rules below, so it has
+    # to be a content page. Its path comes from the queue, which rides the
+    # handoff; main() also checks it against the dispatch input.
+    if not (article_path.startswith("content/")
+            and suffix_allowed(article_path, MARKDOWN)):
+        fail(f"article path {article_path!r} is not a Markdown page under content/")
+        ok = False
     art_dir = article_path.rsplit("/", 1)[0] + "/"
     for p in paths:
         if p == article_path:
@@ -249,7 +263,9 @@ def check_scope(paths: list[str], article_path: str, retirement: bool,
             # media assets. Never sibling articles, never the shared render
             # sources a fix PR may touch. verify-glowup-scope.py re-checks
             # this with the frontmatter/churn rules.
-            allowed = (p.startswith(art_dir)
+            # Same parent directory exactly, as verify-glowup-scope.py
+            # requires: not a subdirectory.
+            allowed = (p.startswith(art_dir) and "/" not in p[len(art_dir):]
                        and suffix_allowed(p, ASSET_SUFFIXES))
         elif retirement:
             if p in RETIRE_FILES:
@@ -325,6 +341,11 @@ def check_markdown_frontmatter(paths: list[str], root: Path = Path(".")) -> bool
             continue  # deleted by a retirement
         try:
             first = fp.read_bytes().split(b"\n", 1)[0].rstrip(b"\r")
+            # gray-matter strips a byte-order mark before it reads the fence.
+            if first.startswith(b"\xef\xbb\xbf"):
+                fail(f"changed file {p!r} starts with a byte-order mark")
+                ok = False
+                continue
         except OSError as e:
             fail(f"can't read changed file {p!r} ({e})")
             ok = False
@@ -341,6 +362,9 @@ def main() -> int:
     ap.add_argument("--queue", required=True, type=Path)
     ap.add_argument("--verdict", required=True, type=Path)
     ap.add_argument("--patch", required=True, type=Path)
+    ap.add_argument("--article-path", default=None,
+                    help="the article path from the trusted dispatch input; the "
+                         "queue's article must match it")
     ap.add_argument("--paths-from", type=Path, default=None,
                     help="NUL-separated changed-path list (git diff --name-only -z); "
                          "when given, also enforce the diff-scope rules")
@@ -354,6 +378,10 @@ def main() -> int:
 
     article = load_article(args.queue)
     if article is None:
+        return 1
+    if args.article_path is not None and article["path"] != args.article_path:
+        fail(f"queue article {article['path']!r} does not match the dispatched "
+             f"path {args.article_path!r}")
         return 1
 
     verdict, ok = load_verdict(args.verdict)

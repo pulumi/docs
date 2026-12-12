@@ -28,22 +28,24 @@ TEMPLATE_SUFFIXES = frozenset({".html", ".md"})
 DATA_SUFFIXES = frozenset({".yaml", ".yml", ".json", ".toml"})
 REDIRECT_SUFFIXES = frozenset({".txt"})
 
+# Read as tool config wherever they sit (lint-staged runs at `git commit`).
+PACKAGE_MANIFESTS = frozenset({"package.json", "package.yaml", "package.yml"})
+
 
 def suffix_allowed(path: str, suffixes: frozenset[str]) -> bool:
     """True when `path` has no hidden component and its suffix is listed.
 
     A hidden file or directory anywhere in the path (`.prettierrc`,
     `.markdownlint.json`, `.husky/…`) is refused whatever its suffix: those
-    are tool configs. A name with more than one dot (`prettier.config.js`,
-    `foo.config.png`) is judged by its last suffix, so the code-bearing ones
-    fail on that, and a `*.config.*` with an allowed last suffix is refused
-    too, since that's the shape tools look for.
+    are tool configs. So is a package manifest (`package.json` and its YAML
+    forms), which tools such as lint-staged read from any directory, and any
+    `*.config.*` name, the shape tools look for.
     """
     p = PurePosixPath(path)
-    if any(part.startswith(".") for part in p.parts):
+    if any(part.startswith(".") for part in p.parts) or ".." in p.parts:
         return False
     name = p.name.lower()
-    if ".config." in name or name.startswith("config."):
+    if ".config." in name or name in PACKAGE_MANIFESTS:
         return False
     return p.suffix.lower() in suffixes
 
@@ -52,11 +54,16 @@ def self_test() -> None:
     ok = [("content/docs/a/diagram.png", ASSET_SUFFIXES),
           ("content/docs/a/clip.MP4", ASSET_SUFFIXES),
           ("data/glossary.toml", DATA_SUFFIXES),
-          ("layouts/shortcodes/notes.html", TEMPLATE_SUFFIXES)]
+          ("layouts/shortcodes/notes.html", TEMPLATE_SUFFIXES),
+          ("content/docs/iac/concepts/config.md", MARKDOWN),
+          ("content/blog/x/config.png", ASSET_SUFFIXES)]
     bad = [("content/docs/a/prettier.config.js", ASSET_SUFFIXES),
            ("content/docs/a/.prettierrc", ASSET_SUFFIXES),
            ("content/docs/a/.prettierrc.json", DATA_SUFFIXES),
            ("content/docs/a/package.json", ASSET_SUFFIXES),
+           ("data/package.json", DATA_SUFFIXES),
+           ("data/sub/package.yaml", DATA_SUFFIXES),
+           ("content/../Makefile.md", MARKDOWN),
            ("content/docs/a/x.config.png", ASSET_SUFFIXES),
            ("content/.husky/x.txt", ASSET_SUFFIXES),
            ("content/docs/a/notes", ASSET_SUFFIXES),

@@ -1215,6 +1215,8 @@ jobs:
       # the attempt cap.
       - name: Publish gate
         id: gate
+        env:
+          ARTICLE_PATH: ${{ github.event.inputs.path }}
         run: |
           # Same capture-and-replay as the publish step's gate call, so a
           # refusal here quotes its ::error:: lines in the Slack alert too.
@@ -1223,6 +1225,7 @@ jobs:
             --queue .content-review-queue.json \
             --verdict .content-review-verdict.json \
             --patch .review-changes.patch \
+            --article-path "$ARTICLE_PATH" \
             > .publish-gate.err 2>&1 || rc=$?
           cat .publish-gate.err
           [ "$rc" -eq 0 ] || exit "$rc"
@@ -1268,6 +1271,12 @@ jobs:
             echo "::error::guardrail snapshot is missing or carries no base-sha; refusing to publish"
             exit 1
           fi
+          # Judge the patch that will actually be applied, not the diff the
+          # handoff carries beside it: apply it to the index only, write the
+          # zero-context diff from that, and put the index back.
+          git apply --cached .review-changes.patch
+          git diff --cached --unified=0 --no-renames > .review-changes.u0.diff
+          git reset -q
           if [ "${{ steps.gate.outputs.retirement }}" = "true" ]; then
             python3 scripts/content-review/check-retire-veto.py \
               --path "$ARTICLE_PATH" \
@@ -1314,6 +1323,9 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
           ARTICLE_PATH: ${{ github.event.inputs.path }}
+          # `yarn install` set up husky's hooks; the bot's commit must not run
+          # them (lint-staged reads its config from the committed tree).
+          HUSKY: '0'
         run: |
           BRANCH="${{ steps.gate.outputs.branch }}"
           git config --local user.name "pulumi-bot"
@@ -1322,12 +1334,13 @@ jobs:
           git apply --index .review-changes.patch
           # Only regular files: a symlink or submodule in the patch is
           # refused before anything is linted or pushed.
-          if git diff --cached --raw | awk '{print $2}' | grep -qvE '^(100644|100755|000000)$'; then
+          if git diff --cached --raw --no-renames | awk '{print $2}' | grep -qvE '^(100644|100755|000000)$'; then
             echo "::error::the patch adds a symlink or submodule; nothing will be pushed"
-            git diff --cached --raw
+            git diff --cached --raw --no-renames
             exit 1
           fi
-          git diff --cached --name-only -z > .applied.paths
+          # --no-renames, so a rename lists its source path as well.
+          git diff --cached --name-only --no-renames -z > .applied.paths
           # For a glow-up the gate also reads the body against the reconciled
           # backlog snapshot: every composer-stubbed row must sit in Backlog
           # executed or Backlog declined, or nothing is pushed.
@@ -1341,6 +1354,7 @@ jobs:
             --queue .content-review-queue.json \
             --verdict .content-review-verdict.json \
             --patch .review-changes.patch \
+            --article-path "$ARTICLE_PATH" \
             --paths-from .applied.paths \
             --body-file .pr-body-draft.md \
             --backlog .review-snapshot/.glowup-backlog.json \
@@ -1353,7 +1367,7 @@ jobs:
           elif [ "${{ steps.gate.outputs.glowup }}" = "true" ]; then
             TITLE="Content glow-up: $ARTICLE_PATH"
           fi
-          git commit -m "$TITLE" -m "Automated existing-content review." \
+          git -c core.hooksPath=/dev/null commit -m "$TITLE" -m "Automated existing-content review." \
             -m "Co-Authored-By: Claude <noreply@anthropic.com>"
           # A stale branch from an earlier incomplete run (no open PR — the
           # review job's pre-check guarantees that) is safe to overwrite.
