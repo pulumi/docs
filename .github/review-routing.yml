@@ -242,10 +242,10 @@ overrides:
 # THE BAR, narrowed 2026-09-18: could changing this path break or alter
 # `pulumi up`, in a way the PR's own build would not already have shown?
 #
-# That qualifier is doing the work. Every PR runs `make ci_pull_request`,
-# which is this same pipeline in preview mode -- build-site.sh,
-# sync-and-test-bucket.sh, generate-search-index.sh, run-pulumi.sh preview,
-# make-s3-redirects.sh, all of it, for real, against the preview bucket. A
+# That qualifier is doing the work. Every PR runs `make ci_pull_request_build`
+# and `make ci_pull_request`, which are this same pipeline in preview mode --
+# build-site.sh, sync-and-test-bucket.sh, the search index build, run-pulumi.sh
+# preview, make-s3-redirects.sh, all of it, for real, against the preview bucket. A
 # change to a build script is therefore already exercised on the PR that
 # makes it, and demanding a second nine-minute deploy to re-prove it is
 # theater. This list used to do exactly that for 20-odd paths.

@@ -391,7 +391,8 @@ make new-example-program
 | Target | Description | Used By |
 |--------|-------------|---------|
 | `ci_push` | Production deployment workflow | build-and-deploy.yml |
-| `ci_pull_request` | PR validation and preview | pull-request.yml |
+| `ci_pull_request_build` | PR build, with no credentials | pull-request.yml |
+| `ci_pull_request` | PR preview deploy, from the built `public/` | pull-request.yml |
 | `ci_pull_request_closed` | Cleanup PR resources | pr-closed.yml |
 | `ci_bucket_cleanup` | Remove old S3 buckets | bucket-cleanup.yml |
 | `ci_update_search_index` | Update Algolia search | update-search-index.yml |
@@ -537,24 +538,23 @@ make ci_push
 
 #### ci-pull-request.sh - PR Preview Deployment
 
-Builds and deploys PR preview environments.
+Publishes a PR preview from the site `make ci_pull_request_build` built into `public/`. It runs in pull-request.yml's `deploy` job, the only PR job with credentials.
 
 **Steps:**
 
-1. Check for AWS/Pulumi credentials (skip for forks)
-2. Build site: `./scripts/build-site.sh preview`
-3. Sync to preview bucket: `./scripts/sync-and-test-bucket.sh preview`
-4. Generate search index for preview
-5. Pulumi preview (non-destructive): `./scripts/run-pulumi.sh`
-6. Generate S3 redirects
-7. Run Lighthouse audits (Mobile + Desktop) on preview and post metrics to PR comment (only when the PR includes UI-related changes — e.g., layouts, theme, assets, static resources, or Hugo config): `./scripts/run-lighthouse-pr.sh`
+1. Log in and select the stack: `./scripts/ci-login.sh`
+1. Sync to the preview bucket: `./scripts/sync-and-test-bucket.sh preview` (browser tests skipped; the `test` job runs them)
+1. Upload `public/search-index.json` to the bucket
+1. Pulumi preview (non-destructive): `./scripts/run-pulumi.sh preview`
+1. Generate S3 redirects
+
+Lighthouse runs later, in the `test` job, through `scripts/ci-pull-request-lighthouse.sh`, which runs `scripts/run-lighthouse-pr.sh` with `LIGHTHOUSE_COMMENT_FILE` set so it writes the report instead of posting it.
 
 **Usage:**
 
 ```bash
+make ci_pull_request_build
 make ci_pull_request
-# or
-./scripts/ci-pull-request.sh
 ```
 
 #### sync-and-test-bucket.sh - S3 Deployment & Validation
@@ -1208,21 +1208,39 @@ Both run `make ci_bucket_cleanup` (`scripts/ci-bucket-cleanup.sh`). Push, schedu
 
 **Environment:** Testing (AWS account `571684982431`)
 
-**Fork PRs:** the `buildSite` job only runs when the head branch is in `pulumi/docs`, so fork PRs get no build from this workflow. (`scripts/ci-pull-request.sh` has a build-only fallback for missing credentials, but CI never reaches it.)
+**Fork PRs:** the workflow's jobs only run when the head branch is in `pulumi/docs`, so fork PRs get no build from this workflow.
+
+**Jobs:** split by what each one holds, so the PR's dependencies never run next to a credential.
+
+1. **build** (no secrets, no AWS role, no `id-token`): `make test-unit`, then `make ci_pull_request_build`, which runs `make ensure` and `make lint`, builds the site with `build-site.sh preview`, and writes `public/search-index.json`. Yarn installs run with install scripts off (`YARN_IGNORE_SCRIPTS`, and `YARN_ENABLE_SCRIPTS` for Yarn 4); `scripts/ensure.sh` runs the one project script the build needs. The built site goes to the next job as a `site` artifact.
+1. **deploy** (ESC, the testing AWS role): unpacks the site, installs root and `infrastructure/` dependencies with scripts off and no dependency cache, then runs `make ci_pull_request` (`scripts/ci-pull-request.sh`): sync to the preview bucket, upload the search index, `run-pulumi.sh preview`, and the S3 redirects.
+1. **test** (no secrets): Cypress against the preview URL, then Lighthouse when the PR touches layouts, theme, assets, static CSS/JS/images, or config (`scripts/ci-pull-request-lighthouse.sh`).
+1. **lighthouse-comment** (the bot token only, no checkout): posts the Lighthouse report as a PR comment.
+1. **buildSite**: named `Install deps and build site`, the check branch protection requires. It fails unless every job above succeeded, since a skipped job would otherwise read as passing.
 
 ```mermaid
 flowchart TD
-  U["`make test-unit`"] --> C["`make ci_pull_request: make ensure, then make lint`"]
-  C --> B["`build-site.sh preview: baseURL is the bucket's S3 website`"]
-  B --> S["`sync-and-test-bucket.sh preview: bucket www-testing-pulumi-docs-origin-pr-N-sha, Cypress, PR comment with the preview URL`"]
-  S --> SI["`generate-search-index.sh`"]
-  SI --> PV["`run-pulumi.sh preview: shows the infra diff, applies nothing`"]
-  PV --> LH{"`layouts, theme, assets, static CSS/JS/images, or config changed?`"}
-  LH -->|yes| L["`Lighthouse audit on the preview, posted as a PR comment`"]
-  LH -->|no| DONE["`Done`"]
+  subgraph build["`build: no credentials`"]
+    U["`make test-unit`"] --> C["`make ensure (scripts off), make lint`"]
+    C --> B["`build-site.sh preview: baseURL is the bucket's S3 website`"]
+    B --> SI["`scripts/search/main.js writes search-index.json`"]
+  end
+  subgraph deploy["`deploy: ESC and the testing AWS role`"]
+    S["`sync-and-test-bucket.sh preview: bucket www-testing-pulumi-docs-origin-pr-N-sha, PR comment with the preview URL`"]
+    S --> SU["`upload search-index.json`"]
+    SU --> PV["`run-pulumi.sh preview: shows the infra diff, applies nothing`"]
+    PV --> RD["`make-s3-redirects.sh`"]
+  end
+  subgraph test["`test: no credentials`"]
+    CY["`Cypress against the preview`"] --> LH{"`layouts, theme, assets, static CSS/JS/images, or config changed?`"}
+    LH -->|yes| L["`Lighthouse audit, report uploaded`"]
+  end
+  SI --> S
+  RD --> CY
+  L --> PC["`lighthouse-comment: posts the report as pulumi-bot`"]
 ```
 
-Slack is alerted if a successful PR build runs longer than 15 minutes, and on failure for `release/*` branches and pulumi-bot PRs.
+Slack is alerted if a successful PR build and deploy runs longer than 15 minutes, and on failure for `release/*` branches and pulumi-bot PRs.
 
 **Preview lifecycle:** each commit gets its own bucket, named for the PR number and head SHA. `pr-closed.yml` removes them all when the PR closes, and `bucket-cleanup-testing.yml` sweeps any leftovers daily.
 
