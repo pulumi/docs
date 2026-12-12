@@ -503,11 +503,9 @@ jobs:
     # ESC because their claude-code-action invocations push fix commits
     # that need to be authored as pulumi-bot so downstream workflows
     # (build-and-deploy, social review, etc.) re-fire.
-    # `id-token: write` IS still required — anthropics/claude-code-action@v1
-    # requests an OIDC token of its own (independent of ESC). Without
-    # this permission the action errors at startup with "Could not fetch
-    # an OIDC token. Did you remember to add 'id-token: write' to your
-    # workflow permissions?".
+    # `id-token: write` is for the impl-read ESC step only. The
+    # claude-code-action step passes `github_token`, so the action asks for
+    # no OIDC token of its own.
     permissions:
       contents: read
       pull-requests: write
@@ -1551,6 +1549,11 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Without this the action trades an OIDC token for a Claude GitHub App
+          # token and sets it as GITHUB_TOKEN/GH_TOKEN for the model, replacing
+          # the job token the env above names. The model only reads and edits
+          # .review-draft.md; the workflow's own steps post the review.
+          github_token: ${{ github.token }}
           # Accept github-actions[bot] as a trigger actor. The /new-review
           # path dispatches this workflow from claude-new.yml using
           # GITHUB_TOKEN (so we don't burn pulumi-bot's shared rate-limit
