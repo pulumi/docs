@@ -1043,7 +1043,7 @@ For more advanced environment management, consider [Pulumi ESC (Environments, Se
 
 Migrating from the Serverless Framework to Pulumi gives you:
 
-* **Real programming languages** instead of YAML configuration, with IDE support, type checking, and testing
+* **Your choice of language**: TypeScript, Python, Go, C#, Java, YAML, or HCL, with IDE support, type checking, and testing in the general-purpose languages
 * **Full cloud coverage**: manage Lambda functions alongside databases, queues, VPCs, DNS, CDNs, and any other cloud resource, all in one program
 * **Built-in state management**: no separate CloudFormation dependency or stack limits
 * **[Policy as code](/docs/discovery-governance/concepts/policy-as-code/)**: enforce compliance and security rules across all your infrastructure

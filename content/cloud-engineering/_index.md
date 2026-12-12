@@ -24,10 +24,10 @@ build:
     description: |
         Cloud engineers use cloud resources to build shared services platforms and reusable infrastructure components.
     items:
-        - title: General-Purpose Programming Languages
+        - title: Your choice of language
           description: |
-            Define infrastructure with general-purpose programming languages like TypeScript/JavaScript, Python, Go, .NET, and Java and use standard constructs like loops
-            and conditionals. This gives you the flexibility of loops, functions, and conditionals when you want them. You can also use a markup language like YAML, or a domain-specific language like HCL, depending on what fits your team. 
+            Define infrastructure in TypeScript, JavaScript, Python, Go, .NET, Java, YAML, or HCL, depending on what fits your team. Every language
+            runs on the same engine, with the same providers, state, and policies, whichever one you pick.
 
         - title: Broad Development Ecosystem
           description: |

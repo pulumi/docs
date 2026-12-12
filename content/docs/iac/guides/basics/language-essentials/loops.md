@@ -22,7 +22,7 @@ other value.
 ## Where you have seen this before
 
 Pulumi YAML has no native looping construct, so a fixed-size resource
-collection is usually spelled out explicitly. Terraform HCL's `for_each` is
+collection is usually spelled out explicitly. HCL's `for_each` is
 the direct analogue of the loops in this guide:
 
 ```hcl
