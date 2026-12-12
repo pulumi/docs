@@ -374,6 +374,8 @@ jobs:
         uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           cache: true
+          # Restore only: this runs on the PR head's checkout.
+          cache_save: false
 
       # The access check itself is in the gate job. This step copies its
       # result so later steps can keep reading steps.check-access.outputs.
@@ -567,6 +569,8 @@ jobs:
         uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           cache: true
+          # Restore only: this runs on the PR head's checkout.
+          cache_save: false
 
       # Flip the PR's state label to review:in-progress for the duration of
       # the refresh — mirrors claude-code-review.yml's early step on the
