@@ -3946,6 +3946,9 @@ __metadata:
     webpack: "npm:^5.113.0"
     webpack-cli: "npm:^6.0.1"
     webpack-shell-plugin-next: "npm:^2.3.3"
+  dependenciesMeta:
+    "@parcel/watcher":
+      built: false
   languageName: unknown
   linkType: soft
 

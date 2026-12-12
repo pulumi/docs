@@ -48,5 +48,10 @@
         "lint": "prettier --check .",
         "lint-fix": "prettier --write .",
         "test-ts": "tsc -p tsconfig.test.json && node ../scripts/check-test-suites-compiled.js src/ts bin-test theme/tsconfig.test.json --recursive && node --test \"bin-test/**/*.test.js\""
+    },
+    "dependenciesMeta": {
+        "@parcel/watcher": {
+            "built": false
+        }
     }
 }
