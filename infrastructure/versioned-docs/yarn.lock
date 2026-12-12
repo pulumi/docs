@@ -783,6 +783,9 @@ __metadata:
     "@pulumi/pulumi": "npm:^3.273.0"
     "@types/node": "npm:^25.9.12"
     typescript: "npm:^5.7.2"
+  dependenciesMeta:
+    protobufjs:
+      built: false
   languageName: unknown
   linkType: soft
 

@@ -2035,6 +2035,9 @@ __metadata:
     "@types/node": "npm:^25.9.9"
     typescript: "npm:^5.7.2"
     url-pattern: "npm:^1.0.3"
+  dependenciesMeta:
+    protobufjs:
+      built: false
   languageName: unknown
   linkType: soft
 

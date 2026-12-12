@@ -3304,6 +3304,9 @@ __metadata:
     turndown: "npm:^7.2.5"
     typedoc: "npm:^0.28.20"
     typescript: "npm:^5.7.2"
+  dependenciesMeta:
+    cypress:
+      built: true
   languageName: unknown
   linkType: soft
 

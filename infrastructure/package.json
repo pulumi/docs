@@ -16,5 +16,10 @@
         "@pulumi/pulumi": "^3.273.0",
         "@pulumi/random": "^4.21.6",
         "url-pattern": "^1.0.3"
+    },
+    "dependenciesMeta": {
+        "protobufjs": {
+            "built": false
+        }
     }
 }

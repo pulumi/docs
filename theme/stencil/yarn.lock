@@ -4215,6 +4215,13 @@ __metadata:
     redux-thunk: "npm:^2.3.0"
     uuid: "npm:^14.0.3"
     workbox-build: "npm:^4.3.1"
+  dependenciesMeta:
+    "@parcel/watcher":
+      built: false
+    core-js:
+      built: false
+    puppeteer:
+      built: true
   languageName: unknown
   linkType: soft
 
