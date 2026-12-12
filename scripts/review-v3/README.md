@@ -225,7 +225,8 @@ escalating would misreport an API hiccup as a corrupt PR.
 approver and the blast radius the same question and left "bend the path's
 domain" as the only way to narrow the gate. The list is what can break `pulumi up`:
 the Pulumi program, `run-pulumi.sh`, the `make ci_push` call chain into it,
-`await-in-progress.js`, and the two deploy workflows. Everything else came
+`await-in-progress.js`, `generate-search-index.sh` (ci_push-only since PR builds
+upload the index themselves), and the two deploy workflows. Everything else came
 off on 2026-09-18, because a PR already runs the same pipeline in preview
 mode (`make ci_pull_request_build`, then `make ci_pull_request`) — a build script is exercised for real on the
 PR that changes it, and asking for a second ~9-minute deploy of the shared

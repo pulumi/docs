@@ -365,7 +365,8 @@ jobs:
 
       # Posted as pulumi-bot, and an earlier report from pulumi-bot is edited in
       # place, matching the preview-link comment. The text came from a job that
-      # ran PR code, so only a report shaped like run-lighthouse-pr.sh's is posted.
+      # ran PR code, so it's posted only if line 1 is the report heading and the
+      # file is at most 20000 bytes. That bounds the text but doesn't sanitize it.
       - name: Post or update the comment
         env:
           GH_TOKEN: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}

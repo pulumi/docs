@@ -430,6 +430,10 @@ staging_evidence:
     # immediately before the update, and exists for no other purpose than to
     # keep two of them off the stack at once.
     - scripts/await-in-progress.js
+    # Builds and uploads the search index in ci_push only. PR builds run
+    # scripts/search/main.js directly and upload from ci-pull-request.sh, so
+    # this script never runs on a PR.
+    - scripts/generate-search-index.sh
     # The two workflows that run `make ci_push`. Be honest about what the
     # evidence covers: a staging deploy runs testing-build-and-deploy.yml, so
     # a change THERE is directly demonstrated. build-and-deploy.yml is its
