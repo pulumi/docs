@@ -775,6 +775,28 @@ jobs:
           echo "dispatched claude-code-review.yml for PR #$PR at ${{ steps.head.outputs.sha }}"
 
       # ---- v2 lane (freehand self-publish; untouched behavior) ----
+      # The v2 model posts through pinned-comment.sh, and its allowlist lets
+      # it run that one script. Run the default branch's copy, not the PR
+      # head's. skip-worktree keeps the swap out of anything the model
+      # commits.
+      - name: Use the default branch's pinned-comment.sh
+        if: |
+          steps.check-access.outputs.has_write_access == 'true' &&
+          steps.pr-context.outputs.is_pr == 'true' &&
+          steps.pr-context.outputs.surface != 'v3' &&
+          steps.pr-context.outputs.retry_initial != 'true' &&
+          steps.quick.outputs.mode != 'reply' && steps.quick.outputs.mode != 'accept'
+        run: |
+          set -euo pipefail
+          S=.claude/commands/docs-review/scripts/pinned-comment.sh
+          if [ ! -f ".review-tools/$S" ]; then
+            echo "::error::.review-tools has no $S; refusing to run the model with the PR head's copy"
+            exit 1
+          fi
+          cp ".review-tools/$S" "$S"
+          if git ls-files --error-unmatch "$S" > /dev/null 2>&1; then
+            git update-index --skip-worktree "$S"
+          fi
       - name: Run Claude Code
         if: |
           steps.check-access.outputs.has_write_access == 'true' &&
@@ -882,15 +904,21 @@ jobs:
           # The public Pulumi brand MCP server (voice/writing-style/terminology
           # source of truth) is wired via `claude_args --mcp-config`; its tools
           # are in --allowed-tools. No auth: the server is public.
-          # The Bash allowlist matches claude.yml's: read-only shell tools and
-          # named git subcommands. No curl, wget, find, awk, sed, rg, sort, tee,
-          # `command` or bare `git:*`, which can run other programs or send data
-          # out. git add, commit and push are listed because this lane runs in
-          # agent mode, where claude-code-action adds no git tools of its own.
+          # The Bash allowlist starts from claude.yml's: read-only shell tools,
+          # named git subcommands, and `gh` subcommands that only read (plus
+          # `gh pr checkout`). It drops the direct network and interpreter
+          # tools (curl, wget, find, awk, sed, rg, sort, tee, `command`, bare
+          # `git:*`). git add, rm, commit and push are listed because this lane
+          # runs in agent mode, where claude-code-action adds no git tools of
+          # its own. The model can't edit .git/ or the review scripts it runs;
+          # the step before swaps in the default branch's pinned-comment.sh.
+          # This narrows the lane; it doesn't make the bot token unreachable.
+          # Moving pushes into a deterministic job would.
           claude_args: |
             --model claude-opus-5-5 --effort medium
             --mcp-config '{"mcpServers": {"pulumi-brand": {"type": "http", "url": "https://brand.pulumi.com/mcp"}}}'
-            --allowed-tools "Read,Write,Edit,Glob,Grep,Agent,WebFetch,WebSearch,mcp__pulumi-brand__get_guidelines,mcp__pulumi-brand__search_guidelines,Bash(gh pr:*),Bash(gh issue:*),Bash(gh api:*),Bash(gh search:*),Bash(gh release:*),Bash(gh repo view:*),Bash(gh repo list:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git blame:*),Bash(git ls-files:*),Bash(git rev-parse:*),Bash(git rev-list:*),Bash(git branch:*),Bash(git checkout:*),Bash(git switch:*),Bash(git restore:*),Bash(git mv:*),Bash(git merge:*),Bash(git revert:*),Bash(git stash:*),Bash(git cherry-pick:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(bash .claude/commands/docs-review/scripts/pinned-comment.sh:*),Bash(bash ${{ github.workspace }}/.claude/commands/docs-review/scripts/pinned-comment.sh:*),Bash(cd:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(wc:*),Bash(file:*),Bash(stat:*),Bash(ls:*),Bash(grep:*),Bash(tr:*),Bash(cut:*),Bash(paste:*),Bash(uniq:*),Bash(diff:*),Bash(jq:*),Bash(echo:*),Bash(printf:*),Bash(date:*),Bash(true:*),Bash(false:*),Bash(test:*),Bash(which:*)"
+            --allowed-tools "Read,Write,Edit,Glob,Grep,Agent,WebFetch,WebSearch,mcp__pulumi-brand__get_guidelines,mcp__pulumi-brand__search_guidelines,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr checkout:*),Bash(gh pr list:*),Bash(gh pr checks:*),Bash(gh issue view:*),Bash(gh issue list:*),Bash(gh api:*),Bash(gh search:*),Bash(gh release view:*),Bash(gh release list:*),Bash(gh repo view:*),Bash(gh repo list:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git blame:*),Bash(git ls-files:*),Bash(git rev-parse:*),Bash(git rev-list:*),Bash(git branch:*),Bash(git checkout:*),Bash(git switch:*),Bash(git restore:*),Bash(git mv:*),Bash(git merge:*),Bash(git revert:*),Bash(git stash:*),Bash(git cherry-pick:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(git rm:*),Bash(bash .claude/commands/docs-review/scripts/pinned-comment.sh:*),Bash(bash ${{ github.workspace }}/.claude/commands/docs-review/scripts/pinned-comment.sh:*),Bash(cd:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(wc:*),Bash(file:*),Bash(stat:*),Bash(ls:*),Bash(grep:*),Bash(tr:*),Bash(cut:*),Bash(paste:*),Bash(uniq:*),Bash(diff:*),Bash(jq:*),Bash(echo:*),Bash(printf:*),Bash(date:*),Bash(true:*),Bash(false:*),Bash(test:*),Bash(which:*)"
+            --disallowed-tools "Edit(./.git/**),Edit(./.claude/commands/docs-review/scripts/**)"
 
       # ---- v3 lane (model adjudicates; deterministic code publishes) ----
       #
@@ -939,15 +967,13 @@ jobs:
             Findings you have nothing to say about get no entry — they carry forward unchanged. Include `history_summary` (one line, ≤120 chars). Read the author card's italic one-sentence summary under the header: if it names open items, counts, or anything "only you can confirm" that your actions change, include `summary` — a replacement sentence (≤300 chars) that describes the PR and what the review checked, with no open-item counts; omit `summary` when the existing sentence stays true. Then compare the brief's "What this PR changes" bullets with the PR's current diff: if a bullet describes something the PR no longer does, or the PR now makes a change that no bullet covers, include `changes` — the full replacement list, one line per change (≤240 chars each), with every bullet that is still true copied unchanged, including a ` _(not in the PR description)_` marker that still applies; omit `changes` when the bullets still describe the diff. The file's exact envelope — these four top-level keys plus `summary` and `changes` when you send them (omit a key you don't send; never write one empty), the list under `findings`, nothing else is accepted:
             {"schema": 1, "case": "fix-response|dispute|re-verify|mixed", "history_summary": "<one line>", "findings": [{"id": "F1", "action": "resolve", "annotation": "fixed in <sha7>"}, {"id": "F2", "action": "concede", "reason": "…"}]}
             Write the file and stop. Dispute adjudication defaults: domain-knowledge dispute from a write-access author → concede; verifiable claim → verify before holding, and hold only with evidence. An item the mention ANSWERS (a ❓'s source named, a 🚨 disputed) must end as `concede` or `hold` — never `retext` with the reply folded in; the author card promised the author their answer unblocks them.
-          # The Bash allowlist matches claude.yml's: read-only shell tools and
-          # named git subcommands. No curl, wget, find, awk, sed, rg, sort, tee,
-          # `command` or bare `git:*`, which can run other programs or send data
-          # out. git add, commit and push are listed because this lane runs in
-          # agent mode, where claude-code-action adds no git tools of its own.
+          # Same allowlist as the v2 step above, minus pinned-comment.sh and
+          # the issue, release and repo commands, which this lane doesn't use.
           claude_args: |
             --model claude-opus-5-5 --effort medium
             --mcp-config '{"mcpServers": {"pulumi-brand": {"type": "http", "url": "https://brand.pulumi.com/mcp"}}}'
-            --allowed-tools "Read,Write,Edit,Glob,Grep,Agent,WebFetch,WebSearch,mcp__pulumi-brand__get_guidelines,mcp__pulumi-brand__search_guidelines,Bash(gh pr:*),Bash(gh api:*),Bash(gh search:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git blame:*),Bash(git ls-files:*),Bash(git rev-parse:*),Bash(git rev-list:*),Bash(git branch:*),Bash(git checkout:*),Bash(git switch:*),Bash(git restore:*),Bash(git mv:*),Bash(git merge:*),Bash(git revert:*),Bash(git stash:*),Bash(git cherry-pick:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(cd:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(wc:*),Bash(file:*),Bash(stat:*),Bash(ls:*),Bash(grep:*),Bash(tr:*),Bash(cut:*),Bash(paste:*),Bash(uniq:*),Bash(diff:*),Bash(jq:*),Bash(echo:*),Bash(printf:*),Bash(date:*),Bash(true:*),Bash(false:*),Bash(test:*),Bash(which:*)"
+            --allowed-tools "Read,Write,Edit,Glob,Grep,Agent,WebFetch,WebSearch,mcp__pulumi-brand__get_guidelines,mcp__pulumi-brand__search_guidelines,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr checkout:*),Bash(gh pr list:*),Bash(gh pr checks:*),Bash(gh api:*),Bash(gh search:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git blame:*),Bash(git ls-files:*),Bash(git rev-parse:*),Bash(git rev-list:*),Bash(git branch:*),Bash(git checkout:*),Bash(git switch:*),Bash(git restore:*),Bash(git mv:*),Bash(git merge:*),Bash(git revert:*),Bash(git stash:*),Bash(git cherry-pick:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(git rm:*),Bash(cd:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(wc:*),Bash(file:*),Bash(stat:*),Bash(ls:*),Bash(grep:*),Bash(tr:*),Bash(cut:*),Bash(paste:*),Bash(uniq:*),Bash(diff:*),Bash(jq:*),Bash(echo:*),Bash(printf:*),Bash(date:*),Bash(true:*),Bash(false:*),Bash(test:*),Bash(which:*)"
+            --disallowed-tools "Edit(./.git/**),Edit(./.claude/commands/docs-review/scripts/**)"
 
       # A `.review-update.json` is ready to publish: the model wrote it, or
       # the quick step did for an `/update-review accept F<n>`. Every v3
