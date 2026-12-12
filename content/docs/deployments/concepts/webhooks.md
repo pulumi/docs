@@ -196,6 +196,8 @@ The following table describes the various event filters available and the contex
 | `destroy_failed`                  | `stack_update`              | Organization or Stack      | When a stack `destroy` fails.                    |
 | `refresh_succeeded`               | `stack_update`              | Organization or Stack      | When a stack `refresh` succeeds.                 |
 | `refresh_failed`                  | `stack_update`              | Organization or Stack      | When a stack `refresh` fails.                    |
+| `import_succeeded`                | `stack_update`              | Organization or Stack      | When a stack `import` succeeds.                  |
+| `import_failed`                   | `stack_update`              | Organization or Stack      | When a stack `import` fails.                     |
 | `deployment_queued`               | `deployment`                | Organization or Stack      | When a deployment is queued.                     |
 | `deployment_started`              | `deployment`                | Organization or Stack      | When a deployment starts running.                |
 | `deployment_succeeded`            | `deployment`                | Organization or Stack      | When a deployment succeeds.                      |
@@ -210,12 +212,16 @@ The following table describes the various event filters available and the contex
 
 Canceled and timed-out deployments are reported as failed and trigger `deployment_failed`, and a [skipped](/docs/deployments/operations/deployment-status/) deployment doesn't trigger any event.
 
+On stacks that use [Pulumi Cloud as a Terraform state backend](/docs/integrations/terraform/state-backend/), each state push is recorded as an import.
+Webhooks subscribed to `update_succeeded` or `update_failed` receive these events too, because a state push is the only way those stacks change.
+
 And this table describes the various filter groups available to easily subscribe to all events within a group.
 
 | Group          | Event Kinds Included                                 |
 |----------------|------------------------------------------------------|
 | `stacks`       | `stack`, `stack_preview`, `stack_update`             |
 | `deployments`  | `deployment`, `drift_detection`, `drift_remediation` |
+| `policies`     | `policy_violation`                                   |
 
 ## Webhook Formats
 
