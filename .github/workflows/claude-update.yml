@@ -910,10 +910,12 @@ jobs:
           # tools (curl, wget, find, awk, sed, rg, sort, tee, `command`, bare
           # `git:*`). git add, rm, commit and push are listed because this lane
           # runs in agent mode, where claude-code-action adds no git tools of
-          # its own. The model can't edit .git/ or the review scripts it runs;
-          # the step before swaps in the default branch's pinned-comment.sh.
-          # This narrows the lane; it doesn't make the bot token unreachable.
-          # Moving pushes into a deterministic job would.
+          # its own. The Edit tool is denied .git/ and the review scripts, but
+          # shell redirection isn't covered by that rule, so the step before
+          # also swaps in the default branch's pinned-comment.sh. This narrows
+          # the lane; it doesn't make the bot token unreachable (`gh api` is
+          # still open, as in claude.yml). Moving pushes into a deterministic
+          # job would.
           claude_args: |
             --model claude-opus-5-5 --effort medium
             --mcp-config '{"mcpServers": {"pulumi-brand": {"type": "http", "url": "https://brand.pulumi.com/mcp"}}}'
