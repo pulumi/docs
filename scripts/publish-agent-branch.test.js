@@ -245,13 +245,13 @@ test("commits as pulumi-bot with COMMIT_MESSAGE when the caller sets no identity
     assert.equal(git(env.origin, "log", "-1", "--format=%an <%ae>|%cn <%ce>|%B", pushed), "pulumi-bot <bot@pulumi.com>|pulumi-bot <bot@pulumi.com>|Fix broken links found on 2026-12-11");
 });
 
-for (const opener of ["---js", "---javascript", "---JS ", "﻿---js"]) {
-    test(`refuses Markdown whose front matter opens with ${JSON.stringify(opener)}`, () => {
+for (const [opener, rel] of [["---js", "content/docs/x.md"], ["---javascript", "content/docs/x.md"], ["---JS ", "content/docs/x.md"], ["﻿---js", "content/docs/x.md"], ["---js", "content/docs/x.MD"], ["---js", "content/docs/x.markdown"]]) {
+    test(`refuses ${rel} whose front matter opens with ${JSON.stringify(opener)}`, () => {
         const env = setup();
-        commitOnBranch(env.agent, "fix/x", { "content/docs/x.md": `${opener}\n{ title: "x" }\n---\nbody\n` });
+        commitOnBranch(env.agent, "fix/x", { [rel]: `${opener}\n{ title: "x" }\n---\nbody\n` });
         const r = publish(env, bundle(env, "fix/x"), "fix/x");
         assert.notEqual(r.status, 0);
-        assert.match(r.stderr, /front matter must open with plain ---: content\/docs\/x\.md/);
+        assert.ok(r.stderr.includes(`front matter must open with plain ---: ${rel}`), r.stderr);
         assertNotPushed(env);
     });
 }
@@ -306,6 +306,9 @@ for (const rel of [
     "static/js/site.JS",
     "content/x/helper.cjs",
     "static/x/tool.ts",
+    "static/x/foo.config.json",
+    "content/x/_content.gotmpl",
+    "content/x/page.tmpl",
 ]) {
     test(`refuses code or tool config at ${rel}`, () => {
         const env = setup();

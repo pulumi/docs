@@ -159,7 +159,7 @@ docs/old/path/index.html|/docs/iac/new/path/
 - Internal links use full root-relative paths, never `../`.
 - `make lint` and `make build` must both pass before you finish.
 - `scripts/link-checker/check-links.js` is code that later runs with credentials. Change only the strings in `getDefaultExcludedKeywords()`, and say in the PR description that reviewers should read that diff as code.
-- Commit only under `content/`, `data/`, `static/` (but never `static/programs/`), `scripts/redirects/`, `scripts/link-checker/check-links.js`, and `config/_default/menus.yml`. The publish job discards a branch that touches any other path, or that adds or changes a dotfile, `package.json`, a `*.config.*` file, or any JavaScript or TypeScript file other than `check-links.js`. When the broken link lives in a template under `layouts/`, don't edit it: route around it with an alias or redirect if one fits, and list it in the PR description for a human to fix.
+- Commit only under `content/`, `data/`, `static/` (but never `static/programs/`), `scripts/redirects/`, `scripts/link-checker/check-links.js`, and `config/_default/menus.yml`. The publish job discards a branch that touches any other path, or that adds or changes a dotfile, `package.json`, a `*.config.*` file, a Hugo content adapter (`_content.*`) or template (`.gotmpl`, `.tmpl`), or any JavaScript or TypeScript file other than `check-links.js`. When the broken link lives in a template under `layouts/`, don't edit it: route around it with an alias or redirect if one fits, and list it in the PR description for a human to fix.
 
 ## Output
 

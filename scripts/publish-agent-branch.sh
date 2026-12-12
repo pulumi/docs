@@ -9,9 +9,9 @@
 #   - every changed path matches <allow-regex>, none matches <deny-regex>
 #     (both EREs), and nothing is added as a symlink or submodule;
 #   - no changed path is a dotfile, package.json, a *.config.* file, or a
-#     JavaScript or TypeScript file, unless it matches $ALLOW_CODE (an ERE,
-#     empty by default). Tools in the PR build find and run files like these
-#     by searching up from the files they check.
+#     JavaScript or TypeScript file, Hugo content adapter (_content.*) or Go
+#     template, unless it matches $ALLOW_CODE (an ERE, empty by default). The
+#     PR build finds and runs files like these next to the content it checks.
 # It then pushes one new commit holding the tip's tree on top of <base>, so
 # only the validated tree lands, never the model's intermediate commits. The
 # push is not forced, so an existing remote branch only moves if this is a
@@ -82,7 +82,7 @@ if grep -qE '^(120000|160000)$' "$WORK/modes"; then
     fail "branch adds a symlink or submodule"
 fi
 
-CODE='(^|/)\.[^/]*$|(^|/)package\.json$|\.config\.[^/]*$|\.[cm]?[jt]sx?$'
+CODE='(^|/)\.[^/]*$|(^|/)package\.json$|\.config\.[^/]*$|\.[cm]?[jt]sx?$|(^|/)_content\.[^/]*$|\.(gotmpl|tmpl)$'
 grep -zEi -- "$CODE" "$WORK/changed" > "$WORK/code" || true
 if [ -n "${ALLOW_CODE:-}" ]; then
     RC=0
