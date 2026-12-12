@@ -68,9 +68,9 @@ on:
         default: ''
 
 # The review is flag-only: nothing in this workflow writes to the repo.
+# Jobs that open ESC or assume the AWS role ask for `id-token: write` themselves.
 permissions:
   contents: read
-  id-token: write # Required for ESC OIDC auth + AWS OIDC role + claude-code-action
 
 # One run at a time: a manual dispatch during the scheduled run would race
 # the per-slug S3 writes and the summary rebuild.
@@ -122,6 +122,9 @@ jobs:
     # select the environment to resolve the ledger bucket stack output.
     environment: production
     timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # ESC and the AWS role, for the ledger
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (format('{0}', vars.BLOG_REVIEW_COUNT) != '0' && needs.holiday-check.outputs.is_holiday != 'true')
@@ -297,8 +300,8 @@ jobs:
 
   # One UNPRIVILEGED model review per selected post. Same privilege posture
   # as the docs per-article worker's review job: `contents: read` to clone,
-  # `id-token: write` because claude-code-action requests an OIDC token at
-  # startup, no ESC, no AWS, persist-credentials off, and a preflight assert.
+  # no `id-token` (the action gets `github_token`, so it never asks for an
+  # OIDC token), no ESC, no AWS, persist-credentials off, and a preflight assert.
   # The model's only deliverable is `.blog-review-findings.json`; the tree
   # must stay clean (flag-only), and the record job below distrusts anything
   # that breaks that contract.
@@ -310,7 +313,6 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
-      id-token: write
     strategy:
       fail-fast: false
       # Bound concurrent API spend; queued matrix jobs wait their turn.
@@ -331,6 +333,10 @@ jobs:
           FAIL=0
           if [ -n "${AWS_ACCESS_KEY_ID:-}${AWS_SECRET_ACCESS_KEY:-}${AWS_SESSION_TOKEN:-}" ]; then
             echo "::error::AWS credentials are present in the review job; they belong in select/record only"
+            FAIL=1
+          fi
+          if [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
+            echo "::error::this job can mint OIDC tokens; remove id-token: write from it"
             FAIL=1
           fi
           if git config --local --get-regexp '^http\..*\.extraheader$' > /dev/null 2>&1; then
@@ -424,6 +430,9 @@ jobs:
         uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Without this the action trades an OIDC token for a Claude GitHub App
+          # token that can write to the repo, and puts it in the model's environment.
+          github_token: ${{ github.token }}
           # Scheduled runs surface a Bot actor, which claude-code-action@v1
           # rejects by default — same allowance the docs worker makes.
           allowed_bots: 'github-actions[bot]'
