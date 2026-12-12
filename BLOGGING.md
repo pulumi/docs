@@ -166,7 +166,7 @@ author_roles:
 
 **Social copy**
 
-You're welcome, and encouraged, to suggest social copy for your post in the `social:` block (`twitter`, `linkedin`, `bluesky`), but it's optional. Nothing posts it automatically: the marketing team drafts copy where it's missing and handles the posting. Social copy must be written by a person. Don't use AI to generate it.
+You're welcome, and encouraged, to write social copy for your post in the `social:` block (`twitter`, `linkedin`, `bluesky`), but it's optional. When it's there, the marketing team uses it to promote your post; when it isn't, they write their own. Social copy must be written by you, not by AI: marketing runs submitted copy through AI detection and rejects anything that fails, and the AI tools in this repo will decline to write it for you.
 
 ### Creating Author Profiles
 

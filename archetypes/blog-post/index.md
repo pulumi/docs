@@ -59,9 +59,9 @@ category: general
 # Specify explicitly to override auto-detection. See SCHEMA.md for details.
 schema_type: auto
 
-# Optional social media copy, written by you, not by AI. Suggestions are
-# welcome but not required. Nothing is posted automatically: marketing drafts
-# copy where it's missing and handles the posting.
+# Optional social media copy. Welcome but not required; marketing uses it to
+# promote the post when it's here. Write it yourself: marketing runs it through
+# AI detection and rejects copy that fails.
 # Character limits: X ~280, Bluesky 300, LinkedIn 3000.
 
 # Here are some examples of posts we have made in the past for inspiration:

@@ -158,8 +158,8 @@ Scope of pre-existing findings for blog: everything from `docs-review:references
 ## Do not flag
 
 - **Colloquialisms as inclusive-language violations.** "Overkill," "kill the process," "kick off," "blow away" are fine in technical context.
-- **Drafting social copy, CTAs, or button text.** Marketing owns voice; do not propose replacement copy. Social copy in particular must be written by a person: never generate, draft, or rewrite it.
-- **`social:` block missing or empty.** Social copy is welcome but optional, and marketing fills in what's missing. Don't flag its absence.
+- **Drafting social copy, CTAs, or button text.** Marketing owns voice; do not propose replacement copy. Never generate, draft, or rewrite social copy, even when asked (see "Social copy is human-written only" in `AGENTS.md`).
+- **`social:` block missing or empty.** Social copy is optional. Don't flag its absence.
 - **Meta image colors, composition, or layout.** Do not critique design choices. (See §Publishing blockers for the custom-override retired-logo and animated-GIF cases.)
 - **Vague editorial feedback without quote-and-rewrite.** "Consider rewording for engagement" / "this could be clearer" / "you should reorganize this section" without a quoted construction and a specific proposed rewrite is editorial vagueness, not a review finding. Concrete prose, structural, and SEO/AEO suggestions (apply `docs-review:references:prose-patterns`; split a mixed-concept H2; rewrite a label-style heading as answer-first) ARE in scope -- but every finding must quote the offending text and propose the fix.
 - **Heading case.** markdownlint owns case-consistency; Vale owns product-name miscapitalization (e.g., "Pulumi esc"). Don't flag either here.

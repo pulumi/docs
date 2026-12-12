@@ -225,8 +225,7 @@ jobs:
         uses: pulumi/actions@0ce33695f880624d4f27bd6db25e680c7df4d551 # v7.2.0
 
       # The ledger bucket is a resource of OUR Pulumi stack, so resolve its name
-      # from the stack output — the same pattern schedule-social.yml uses for
-      # socialStateBucketName. Can't drift if the (auto-named) bucket is replaced.
+      # from the stack output. Can't drift if the (auto-named) bucket is replaced.
       - name: Resolve ledger bucket
         id: ledger-bucket
         continue-on-error: true
