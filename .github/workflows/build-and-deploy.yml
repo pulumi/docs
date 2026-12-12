@@ -80,11 +80,6 @@ jobs:
     needs: guard
     env:
       GOPATH: ${{ github.workspace }}/go
-      # A project cache names archives by checksum, which lets scripts/ensure.sh drop the
-      # unchecksummed ones before installing. Required for the yarn cache below.
-      YARN_ENABLE_GLOBAL_CACHE: 'false'
-      YARN_CACHE_FOLDER: ${{ github.workspace }}/.yarn/ci-cache
-      YARN_ENABLE_MIRROR: 'false'
     name: Install deps and build site
     runs-on: ubuntu-latest
     environment: production

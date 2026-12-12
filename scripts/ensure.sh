@@ -47,24 +47,19 @@ check_version "Hugo"     "hugo"  "hugo version | sed 's/hugo v\([0-9\.]*\).*$/\1
 check_version "Yarn"     "yarn"  "yarn -v | sed 's/v\([0-9\.]*\).*$/\1/'"            '^4\.'
 
 # Jobs that hold secrets restore Yarn's cache from GitHub's Actions cache. Yarn 4 checks
-# each archive it takes from the cache against the checksum in yarn.lock, but
+# each archive it takes from the cache against the checksum in yarn.lock, but most
 # platform-specific packages get no checksum there, so their archives would be used
-# unchecked. Delete those (the packages in scripts/yarn-conditional-packages.txt) and let
-# Yarn fetch them fresh. scripts/check-yarn-lockfiles.js (`make lint`) keeps every other
-# entry checksummed. The jobs use a project cache with YARN_ENABLE_MIRROR=false, or Yarn
-# would copy a deleted archive back from its mirror.
-if [ -n "${CI:-}" ] && [ "$(yarn config get enableGlobalCache)" = "false" ]; then
-    if [ "$(yarn config get enableMirror)" != "false" ]; then
-        echo "error: a project yarn cache in CI needs YARN_ENABLE_MIRROR=false" >&2
-        exit 1
-    fi
-    yarn_cache_dir="$(yarn config get cacheFolder)"
-    if [ -d "$yarn_cache_dir" ]; then
-        # Yarn names an archive after its package, with "@scope/name" written "@scope-name".
-        # The trailing slash makes find follow a cache folder that is a symlink.
+# unchecked. In CI, delete those (the packages in scripts/yarn-conditional-packages.txt)
+# and let Yarn fetch them fresh. scripts/check-yarn-lockfiles.js (`make lint`) keeps every
+# other entry checksummed.
+if [ -n "${CI:-}" ]; then
+    archive_dir="$(yarn config get cacheFolder)"
+    if [ -d "$archive_dir" ]; then
+        # Yarn names an archive after its package, with "@scope/name" written "@scope-name",
+        # then its protocol. The trailing slash makes find follow a symlinked cache folder.
         sed -e '/^#/d' -e '/^$/d' -e 's#/#-#' scripts/yarn-conditional-packages.txt |
             while read -r slug; do
-                find "$yarn_cache_dir/" -maxdepth 1 -name "${slug}-npm-*.zip" -delete
+                find "$archive_dir/" -maxdepth 1 \( -name "${slug}-npm-*.zip" -o -name "${slug}-patch-*.zip" \) -delete
             done
     fi
 fi

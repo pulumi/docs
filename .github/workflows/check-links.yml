@@ -15,11 +15,6 @@ jobs:
   all:
     env:
       GOPATH: ${{ github.workspace }}/go
-      # A project cache names archives by checksum, which lets scripts/ensure.sh drop the
-      # unchecksummed ones before installing. Required for the yarn cache below.
-      YARN_ENABLE_GLOBAL_CACHE: 'false'
-      YARN_CACHE_FOLDER: ${{ github.workspace }}/.yarn/ci-cache
-      YARN_ENABLE_MIRROR: 'false'
     name: Check links
     runs-on: ubuntu-latest
     steps:
@@ -38,16 +33,9 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.x'
-          # Yarn 4 checks every cached archive against yarn.lock before it installs it, and
-          # scripts/check-yarn-lockfiles.js plus the pruning in scripts/ensure.sh keep that
-          # true. The restore itself can still write files outside the cache folder, so this
-          # is only safe while every job that can save to the Actions cache is trusted.
-          cache: 'yarn'
-          cache-dependency-path: |
-            yarn.lock
-            infrastructure/yarn.lock
-            theme/yarn.lock
-            theme/stencil/yarn.lock
+          # No dependency cache: this job runs Claude Code in the workspace after
+          # installing, so it mustn't save a cache that build-and-deploy restores.
+          package-manager-cache: false
       - name: Install Hugo (version pinned in mise.toml)
         uses: ./.github/actions/setup-hugo
       # The reader-signals export (see review-existing-content.yml) carries a

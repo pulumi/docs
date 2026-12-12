@@ -43,8 +43,7 @@ const ALLOWED_YARNRC = {
     yarnPath: YARN_RELEASE.path,
 };
 
-// The jobs that restore the yarn cache use a project cache; see scripts/ensure.sh.
-const ALLOWED_ENV = new Set(["YARN_ENABLE_GLOBAL_CACHE", "YARN_CACHE_FOLDER", "YARN_ENABLE_MIRROR"]);
+const ALLOWED_ENV = new Set([]);
 
 function parseLockfile(text) {
     const entries = [];
