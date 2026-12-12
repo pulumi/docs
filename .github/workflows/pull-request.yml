@@ -131,11 +131,13 @@ jobs:
       # AWS role, so install scripts from packages (including new versions a
       # dependency-update PR brings in) don't find those in their
       # environment. This narrows exposure but doesn't remove it: the job
-      # still holds `id-token: write`, and the build step runs code from
-      # node_modules with credentials loaded. A build job with no
+      # still holds `id-token: write`, so the OIDC request variables are in
+      # every step's environment, this one included, and the build step runs
+      # code from node_modules with credentials loaded. A build job with no
       # credentials, separate from the deploy, would close it.
       # `make ensure` begins with `clean`, so it runs once, here, and the
-      # build step runs the rest of `make ci_pull_request` itself.
+      # build step runs the rest of `make ci_pull_request` itself. These two
+      # steps mirror that Makefile target: change them together.
       - name: Install dependencies (no credentials loaded yet)
         run: |
           make banner
