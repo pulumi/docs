@@ -144,9 +144,9 @@ jobs:
         uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           cache: true
-          # Restore only. This job runs a model that can run commands (or
-          # code from a PR head), so it doesn't write cache entries that
-          # credentialed jobs on this branch restore.
+          # Restore only. This job runs a model that can run commands, so it
+          # doesn't write cache entries that credentialed jobs on this
+          # branch restore.
           cache_save: false
       - name: Install Python deps
         run: python3 -m pip install --quiet pyyaml
