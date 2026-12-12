@@ -426,7 +426,7 @@ jobs:
             python3 ../master/scripts/content-review/verify-glowup-scope.py \
               --diff-file ../vs-master.u0.diff --article "$ARTICLE" --article-blob ../base.md \
               --out ../scope.json || { cat ../scope.json; exit 1; }
-            yarn install --frozen-lockfile --prefer-offline > /dev/null
+            yarn install --immutable > /dev/null
             make lint > ../lint.log 2>&1 || { echo "::error::make lint failed"; tail -50 ../lint.log; exit 1; }
             git config --local user.name "pulumi-bot"
             git config --local user.email "bot@pulumi.com"

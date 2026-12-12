@@ -66,7 +66,7 @@ make clean                # Remove build artifacts and dependencies
 
 - Node.js 24.x
 - Hugo, extended edition (version pinned in `mise.toml`)
-- Yarn 1.22.x (not strictly enforced in CI)
+- Yarn 4 (committed under `.yarn/releases`; any Yarn on `PATH`, including the 1.22 that mise and the runners install, hands off to it)
 - Go 1.26.x (for documentation generation)
 - Python 3.12 (for testing workflows) and 3.13 (for SDK documentation generation)
 - Pulumi CLI (for infrastructure deployments)
@@ -474,7 +474,7 @@ Installs and verifies all required dependencies.
 1. Checks for required tools:
    - Node.js 24.x
    - Hugo (the version pinned in `mise.toml`, read via `scripts/hugo-version.sh`)
-   - Yarn 1.22.x
+   - Yarn 4
 
 2. Installs dependencies for:
    - Root package.json
@@ -3492,18 +3492,16 @@ aws s3 ls | grep bucket-name
 - `theme/package.json`
 - `theme/stencil/package.json`
 - `infrastructure/package.json`
+- `infrastructure/versioned-docs/package.json`
 
 **Update Process:**
 
 ```bash
-# Check for outdated packages
-yarn outdated
+# Check for outdated packages and pick updates interactively
+yarn upgrade-interactive
 
-# Update all dependencies
-yarn upgrade
-
-# Update specific package
-yarn upgrade package-name
+# Update a specific package
+yarn up package-name
 
 # Run tests
 make test
@@ -3513,7 +3511,14 @@ git add package.json yarn.lock
 git commit -m "Update Node.js dependencies"
 ```
 
-**Automation:** Dependabot creates PRs for dependency updates weekly.
+**Automation:** Dependabot creates PRs for dependency updates monthly, with a 2-day cooldown because Yarn won't install a version published less than a day ago.
+
+**Yarn's guardrails.** `make lint` runs `scripts/check-yarn-lockfiles.js`, which keeps Yarn's settings and lockfiles the way they're committed:
+
+- **Install scripts are off** (`enableScripts: false`). A dependency that needs its `postinstall` (today `cypress` and `puppeteer`) gets `"built": true` under `dependenciesMeta` in its project's `package.json`, and a line in `ALLOWED_BUILT`. Yarn prints `YN0004` for a new package whose script was skipped; decide whether it needs one, and set `"built": true` or `"built": false` to say so.
+- **Every lockfile entry needs a checksum.** Platform-specific packages (lockfile entries with `conditions:`) usually get none, so a missing checksum is allowed only for the names in `scripts/yarn-conditional-packages.txt`. When a dependency brings in a new platform-specific package, add its name there in the same PR.
+- **`.yarnrc.yml` and Yarn's environment are fixed.** Changing a setting, setting a `YARN_*` variable in a workflow or script, or letting another dependency run its install scripts means editing `ALLOWED_YARNRC`, `ALLOWED_ENV` or `ALLOWED_BUILT` in the check.
+- **Upgrading Yarn:** run `yarn set version <x.y.z>`, compare the new `.yarn/releases/yarn-<x.y.z>.cjs` with `bin/yarn.js` in `@yarnpkg/cli-dist@<x.y.z>` on npm, and update `YARN_RELEASE` in the check.
 
 #### Hugo Version Updates
 
@@ -4249,7 +4254,7 @@ Complete reference of all build and deployment scripts.
 |------------|---------|---------|
 | **Node.js** | 24.x | Runtime for build tools |
 | **Hugo** | pinned in `mise.toml` | Static site generator |
-| **Yarn** | 1.22.x | Package manager |
+| **Yarn** | 4.x (committed under `.yarn/releases`) | Package manager |
 | **Go** | 1.26+ | Doc generation |
 | **Python** | 3.13+ | Doc generation |
 | **Pulumi CLI** | Latest | Infrastructure deployment |

@@ -1,7 +1,7 @@
 {
     "name": "stencil-custom-elements",
     "version": "0.0.1",
-    "private": "true",
+    "private": true,
     "scripts": {
         "build": "stencil build",
         "start": "stencil build --dev --watch --serve --no-open",
@@ -33,5 +33,16 @@
     },
     "devDependencies": {
         "workbox-build": "^4.3.1"
+    },
+    "dependenciesMeta": {
+        "@parcel/watcher": {
+            "built": false
+        },
+        "core-js": {
+            "built": false
+        },
+        "puppeteer": {
+            "built": true
+        }
     }
 }

@@ -1200,7 +1200,7 @@ jobs:
       # prettier), which needs node_modules; the review job's install lives
       # in the other runner's workspace.
       - name: Install lint dependencies
-        run: yarn install --frozen-lockfile --prefer-offline
+        run: yarn install --immutable
 
       - name: Download handoff artifact
         continue-on-error: true

@@ -263,3 +263,8 @@ assets/images/generated/
 # Playwright MCP session artifacts (browser snapshots written into the repo root).
 .playwright-mcp/
 .pytest_cache/
+
+# Yarn 4: keep the committed release, ignore per-project install state and caches.
+**/.yarn/*
+!/.yarn/releases
+.pnp.*

@@ -89,9 +89,9 @@ jobs:
         env:
           PUPPETEER_SKIP_DOWNLOAD: '1'
         run: |
-          yarn --cwd infrastructure install --frozen-lockfile
-          yarn --cwd theme install --frozen-lockfile
-          yarn --cwd theme/stencil install --frozen-lockfile
+          yarn --cwd infrastructure install --immutable
+          yarn --cwd theme install --immutable
+          yarn --cwd theme/stencil install --immutable
       # Tee'd rather than run bare so the count can be asserted afterwards.
       # check-test-suites-compiled.js proves every suite will be reached; this proves
       # the runner actually executed assertions once it got there. A suite whose
