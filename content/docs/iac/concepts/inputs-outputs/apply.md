@@ -42,6 +42,10 @@ You cannot create [stack outputs](/docs/iac/concepts/stacks/#outputs) (using `ex
 {{% /notes %}}
 
 {{% notes type="info" %}}
+HCL has no `apply` method because it doesn't need one. An expression that references another resource's attribute, such as `"${aws_s3_bucket.site.arn}/*"` or `jsonencode({ bucket = aws_s3_bucket.site.id })`, is evaluated once the value is known, and Pulumi tracks the dependency. Built-in functions work on those values the same way. See [Expressions](/docs/iac/languages-sdks/hcl/hcl-language-reference/#expressions) in the HCL language reference.
+{{% /notes %}}
+
+{{% notes type="info" %}}
 The `apply` method does not apply to Pulumi YAML. YAML is a declarative language with no facility for running a function against a resolved value, so it has no `apply` equivalent. To use an output value in a YAML program, reference it directly with interpolation syntax (for example, `${myResource.myProperty}`) and Pulumi resolves the value for you. For this reason, the examples on this page do not include YAML.
 {{% /notes %}}
 

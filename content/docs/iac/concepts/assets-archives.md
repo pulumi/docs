@@ -525,6 +525,15 @@ resources:
 {{% choosable language hcl %}}
 
 ```hcl
+terraform {
+  required_providers {
+    aws = {
+      source  = "pulumi/aws"
+      version = "7.0.0"
+    }
+  }
+}
+
 resource "aws_s3_bucket_object" "index-html" {
   bucket       = aws_s3_bucket.bucket.id
   key          = "index.html"

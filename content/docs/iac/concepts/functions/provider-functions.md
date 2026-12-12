@@ -18,7 +18,7 @@ A provider may make **functions** available in its SDK as well as resource types
 
 For example, the AWS provider includes the function [`aws.ec2.getAmi`](/registry/packages/aws/api-docs/ec2/getami/):
 
-{{< chooser language "typescript,python,go,csharp,java,yaml" >}}
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
 
 {{% choosable language typescript %}}
 
@@ -222,6 +222,34 @@ resources:
 
 {{% /choosable %}}
 
+{{% choosable language hcl %}}
+
+In HCL, a `data` block calls a provider function. Its results are read as `data.<type>.<name>.<attribute>`.
+
+```hcl
+data "aws_ami" "latest" {
+  owners      = ["amazon"]
+  most_recent = true
+
+  filter {
+    name   = "name"
+    values = ["al2023-ami-2023.*-x86_64"]
+  }
+
+  filter {
+    name   = "architecture"
+    values = ["x86_64"]
+  }
+}
+
+resource "aws_instance" "my_instance" {
+  ami           = data.aws_ami.latest.id
+  instance_type = "t3.micro"
+}
+```
+
+{{% /choosable %}}
+
 {{< /chooser >}}
 
 The TypeScript, Python, and Go examples above call the direct form of the function, and the C# and Java examples call the output form. [Direct form and output form](#direct-form-and-output-form) explains the difference.
@@ -234,13 +262,15 @@ Bridged providers, which take a Terraform provider as an underlying dependency, 
 
 Provider functions are exposed in each language as regular functions, in two variations.
 
-In most languages, the two variations take the form of **two separately named functions** rather than overloads of a single function. For example, the AWS function `aws.ec2.getAmi` has a corresponding output form named `aws.ec2.getAmiOutput`. Java's naming convention is inverted: `Ec2Functions.getAmi()` is the _output_ form, while `Ec2Functions.getAmiPlain()` is the direct form. YAML has no direct/output distinction at all: every provider function is invoked using `fn::invoke`.
+In most languages, the two variations take the form of **two separately named functions** rather than overloads of a single function. For example, the AWS function `aws.ec2.getAmi` has a corresponding output form named `aws.ec2.getAmiOutput`. Java's naming convention is inverted: `Ec2Functions.getAmi()` is the _output_ form, while `Ec2Functions.getAmiPlain()` is the direct form.
+
+YAML and HCL have only one form. In YAML, every provider function is invoked with `fn::invoke`. In HCL, a `data` block calls a provider function, and its results are read as `data.<type>.<name>.<attribute>`.
 
 ### Direct form
 
 The **direct form** accepts plain arguments (for example, `string`, as opposed to `pulumi.Input<string>`):
 
-{{< chooser language "typescript,python,go,csharp,java,yaml" >}}
+{{< chooser language "typescript,python,go,csharp,java" >}}
 
 {{% choosable language typescript %}}
 
@@ -272,19 +302,13 @@ The direct form returns a `CompletableFuture<T>`. These functions are typically 
 
 {{% /choosable %}}
 
-{{% choosable language yaml %}}
-
-YAML does not distinguish between direct and output forms; both are invoked using `fn::invoke`.
-
-{{% /choosable %}}
-
 {{< /chooser >}}
 
 ### Output form
 
 The **output form** accepts Pulumi Inputs (or plain values) as arguments and returns a Pulumi Output as a result. For more information on these types, see [Inputs and Outputs](/docs/iac/concepts/inputs-outputs/).
 
-{{< chooser language "typescript,python,go,csharp,java,yaml" >}}
+{{< chooser language "typescript,python,go,csharp,java" >}}
 
 {{% choosable language typescript %}}
 
@@ -313,12 +337,6 @@ The output form returns an `Output<T>`. These functions are typically named `Get
 {{% choosable language java %}}
 
 The output form returns an `Output<T>`. These functions are typically named `ModuleFunctions.getX()`.
-
-{{% /choosable %}}
-
-{{% choosable language yaml %}}
-
-YAML does not distinguish between direct and output forms; both are invoked using `fn::invoke`.
 
 {{% /choosable %}}
 
@@ -538,7 +556,7 @@ public class App {
 
 **Using the output form:**
 
-{{< chooser language "typescript,python,go,csharp,java,yaml" >}}
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
 
 {{% choosable language typescript %}}
 
@@ -749,6 +767,32 @@ resources:
     properties:
       ami: ${latestAmi.imageId}
       instanceType: t3.micro
+```
+
+{{% /choosable %}}
+
+{{% choosable language hcl %}}
+
+```hcl
+variable "ami_name_filter" {
+  type      = string
+  sensitive = true
+}
+
+data "aws_ami" "latest" {
+  owners      = ["amazon"]
+  most_recent = true
+
+  filter {
+    name   = "name"
+    values = [var.ami_name_filter]
+  }
+}
+
+resource "aws_instance" "web" {
+  ami           = data.aws_ami.latest.id
+  instance_type = "t3.micro"
+}
 ```
 
 {{% /choosable %}}

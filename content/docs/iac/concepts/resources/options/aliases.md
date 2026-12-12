@@ -87,7 +87,7 @@ resources:
 {{% choosable language hcl %}}
 
 ```hcl
-resource "database" "new_name_for_db" {
+resource "aws_db_instance" "new_name_for_db" {
   # ...
 
   pulumi {
@@ -168,7 +168,7 @@ resources:
 {{% choosable language hcl %}}
 
 ```hcl
-resource "database" "new_name_for_db" {
+resource "aws_db_instance" "new_name_for_db" {
   # ...
 
   pulumi {
@@ -253,7 +253,7 @@ resources:
 {{% choosable language hcl %}}
 
 ```hcl
-resource "database" "db" {
+resource "aws_db_instance" "db" {
   # ...
 
   pulumi {
@@ -338,7 +338,7 @@ resources:
 {{% choosable language hcl %}}
 
 ```hcl
-resource "database" "db" {
+resource "aws_db_instance" "db" {
   # ...
 
   pulumi {

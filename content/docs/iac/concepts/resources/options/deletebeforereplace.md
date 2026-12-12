@@ -89,7 +89,7 @@ resources:
 # Terraform's replacement semantics, where deleting before creating is
 # already the default; set create_before_destroy = true to opt into
 # Pulumi's default create-first behavior instead.
-resource "database" "db" {
+resource "aws_db_instance" "db" {
   # ...
 
   lifecycle {

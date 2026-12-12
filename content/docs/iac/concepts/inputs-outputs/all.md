@@ -17,6 +17,10 @@ If you need to access and use multiple outputs together, the `all` function acts
 
 This can be used to compute an entirely new output value, such as creating a new string by adding or concatenating outputs from two different resources together, or by creating a new data structure that uses their values. Just like with `apply`, the result of `all` is itself an Output<T>.
 
+{{% notes type="info" %}}
+The `all` function doesn't apply to HCL. In an HCL program, reference the attributes of several resources directly in one expression, such as `"Server=tcp:${azurerm_mssql_server.sql_server.name}.database.windows.net;"`, and Pulumi resolves the value once they're all known. For this reason, the examples on this page don't include HCL.
+{{% /notes %}}
+
 {{< notes type="warning" >}}
 Creating resources inside an `all` callback should be avoided whenever possible. Resources created inside `all` will not appear in `pulumi preview` unless all output values are already known. This means the preview output may not match the actual changes when `pulumi up` is run, making it difficult to understand what changes will be made to your infrastructure.
 

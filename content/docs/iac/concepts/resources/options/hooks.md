@@ -19,7 +19,7 @@ The `hooks` resource option provides a set of resource hooks linked to a resourc
 {{< resource-option-scope "hooks" >}}
 
 {{% notes type="info" %}}
-Resource hooks are supported in TypeScript/JavaScript, Python, Go, and C#/.NET. Java and YAML do not support resource hooks.
+Resource hooks are supported in TypeScript/JavaScript, Python, Go, and C#/.NET. Java, YAML, and HCL do not support resource hooks, so the examples on this page don't include them.
 {{% /notes %}}
 
 Each hook is a callback that the Pulumi engine invokes. Hooks that execute before an action are called **before hooks** and have names beginning with `before` or `Before` depending on the language. Hooks that execute after an action are called **after hooks** and have names beginning with `after` or `After` depending on the language. Pulumi supports the following hook types:
@@ -49,7 +49,7 @@ Before Pulumi v3.238.0, after hooks that returned an error logged a warning and 
 
 ## Health checking example
 
-{{< chooser language "typescript,python,go,csharp,java,yaml" >}}
+{{< chooser language "typescript,python,go,csharp" >}}
 
 {{% choosable language typescript %}}
 
@@ -485,20 +485,6 @@ nohup python3 -m http.server 80 &";
 ```
 
 {{% /choosable %}}
-{{% choosable language java %}}
-
-```java
-// Pulumi Java does not support resource hooks
-```
-
-{{% /choosable %}}
-{{% choosable language yaml %}}
-
-```yaml
-# Pulumi YAML does not support resource hooks
-```
-
-{{% /choosable %}}
 
 {{< /chooser >}}
 
@@ -508,7 +494,7 @@ By default, when any hook (before or after) returns an error, the Pulumi deploym
 
 If a hook failure should not be treated as fatal — for example, a best-effort notification or audit step — set the `ignoreErrors` option when constructing the hook. Errors from that hook are logged as warnings and the deployment continues.
 
-{{< chooser language "typescript,python,go,csharp,java,yaml" >}}
+{{< chooser language "typescript,python,go,csharp" >}}
 
 {{% choosable language typescript %}}
 
@@ -596,22 +582,6 @@ var notifyHook = new ResourceHook(
 
 {{% /choosable %}}
 
-{{% choosable language java %}}
-
-```java
-// Pulumi Java does not support resource hooks
-```
-
-{{% /choosable %}}
-
-{{% choosable language yaml %}}
-
-```yaml
-# Pulumi YAML does not support resource hooks
-```
-
-{{% /choosable %}}
-
 {{< /chooser >}}
 
 To keep applying other resources after a hook failure on a single update, you can also run `pulumi up` (or `pulumi destroy`) with the `--continue-on-error` flag. This applies to the whole deployment, not only to hooks.
@@ -636,7 +606,7 @@ Like the other resource hooks, which run before and after certain operations, yo
 
 As well as the standard hook information and the name of the failing operation, error hooks also receive a list of errors encountered during previous runs (starting with the most recent). In other words, if a resource has failed three times, the hook receives three errors. The hook must then reply with a flag that determines whether to retry the operation, or whether to let the failure cascade and exit the program. Retries are capped: an operation can be retried at most 100 times, after which the deployment fails as normal.
 
-{{< chooser language "typescript,python,go,csharp,java,yaml" >}}
+{{< chooser language "typescript,python,go,csharp" >}}
 
 {{% choosable language typescript %}}
 
@@ -785,22 +755,6 @@ class ErrorHookStack : Stack
         });
     }
 }
-```
-
-{{% /choosable %}}
-
-{{% choosable language java %}}
-
-```java
-// Pulumi Java does not support resource hooks
-```
-
-{{% /choosable %}}
-
-{{% choosable language yaml %}}
-
-```yaml
-# Pulumi YAML does not support resource hooks
 ```
 
 {{% /choosable %}}
