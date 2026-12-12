@@ -1,7 +1,9 @@
 #!/bin/bash
 
-# Posts a Slack warning when the "Build and deploy" step of a successful run
-# exceeds BUILD_DURATION_THRESHOLD_MINUTES. This is a guardrail against silent
+# Posts a Slack warning when a successful run's build and deploy take longer
+# than BUILD_DURATION_THRESHOLD_MINUTES. In build-and-deploy.yml that is one
+# step; in pull-request.yml it spans the build and deploy jobs, timed from the
+# start epoch the build job hands to deploy. This is a guardrail against silent
 # build-time regressions (in July 2026 the build grew ~60% over three weeks
 # before anyone noticed): it never fails the build, and it stays quiet when the
 # build is healthy.
@@ -14,7 +16,7 @@
 # subtract it here, so a backed-up queue no longer reads as a slow build.
 #
 # Expects:
-#   CI_BUILD_START_EPOCH               epoch seconds recorded just before the build step
+#   CI_BUILD_START_EPOCH               epoch seconds recorded just before the build starts
 #   SLACK_WEBHOOK_URL                  incoming webhook for the alert channel (docs-ops)
 #   BUILD_DURATION_THRESHOLD_MINUTES   alert threshold (default 20)
 #   CI_BUILD_QUEUE_WAIT_FILE           queue-wait record (default ./.build-queue-wait-seconds)

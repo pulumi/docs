@@ -17,8 +17,9 @@ concurrency:
   cancel-in-progress: true
 
 # The jobs are split by what they hold. `build` and `test` run the PR's
-# dependencies (yarn installs, webpack, Stencil, Cypress, Lighthouse) and get no
-# secrets, no AWS role, and no OIDC token. `deploy` runs as little dependency code
+# dependencies (yarn installs, webpack, Stencil, Cypress, Lighthouse), reference
+# no secrets, and get no AWS role and no OIDC token. (`build` names the testing
+# environment only for its variables; keep secrets out of that environment.) `deploy` runs as little dependency code
 # as a deploy allows; `lighthouse-comment` and `notify` run none. Only those three
 # get `id-token: write`: any step of a job that has it can mint an OIDC token and
 # open the ESC environment, so it can't be granted per step.
@@ -335,6 +336,7 @@ jobs:
         with:
           name: browser-test-results
           path: cypress/videos
+          overwrite: true
 
       - name: Upload the Lighthouse report
         if: steps.lighthouse.outputs.ran == 'true'
@@ -342,6 +344,7 @@ jobs:
         with:
           name: lighthouse-comment
           path: lighthouse-comment.md
+          overwrite: true
 
   # Posts what `test` measured. No checkout, so nothing from the PR runs next to
   # the bot token; the report is only text for the comment body.

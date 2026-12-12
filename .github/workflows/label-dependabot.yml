@@ -373,7 +373,7 @@ jobs:
       # authenticates as pulumi-bot. Because the actor is not part of the OIDC
       # subject claim -- `repo:pulumi/docs:pull_request` either way -- that run
       # also shows ESC's trust policy will match on a Dependabot-opened PR.
-      # (`environment: testing`, which pull-request.yml's buildSite sets,
+      # (`environment: testing`, which pull-request.yml's deploy job sets,
       # produces a different subject and is not needed here.)
       #
       # It does NOT establish the step before that. GitHub applies its own
