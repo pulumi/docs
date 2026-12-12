@@ -1,6 +1,6 @@
 # Packages that may appear in a yarn.lock with `conditions:` (platform-specific builds).
-# Yarn 4 records no checksum for these, so scripts/check-yarn-lockfiles.js lets only
-# these names go unchecksummed. Add a name only for a real platform-specific package.
+# Yarn 4 usually records no checksum for these, so scripts/check-yarn-lockfiles.js lets
+# only these names go unchecksummed. Add a name only for a real platform-specific package.
 @parcel/watcher-android-arm64
 @parcel/watcher-darwin-arm64
 @parcel/watcher-darwin-x64

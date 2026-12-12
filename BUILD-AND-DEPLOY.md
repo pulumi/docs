@@ -3496,6 +3496,7 @@ aws s3 ls | grep bucket-name
 - `theme/package.json`
 - `theme/stencil/package.json`
 - `infrastructure/package.json`
+- `infrastructure/versioned-docs/package.json`
 
 **Update Process:**
 
@@ -3514,7 +3515,14 @@ git add package.json yarn.lock
 git commit -m "Update Node.js dependencies"
 ```
 
-**Automation:** Dependabot creates PRs for dependency updates weekly.
+**Automation:** Dependabot creates PRs for dependency updates weekly, with a 2-day cooldown because Yarn won't install a version published less than a day ago.
+
+**Yarn's guardrails.** `make lint` runs `scripts/check-yarn-lockfiles.js`, which keeps Yarn's settings and lockfiles the way they're committed:
+
+- **Install scripts are off** (`enableScripts: false`). A dependency that needs its `postinstall` (today `cypress` and `puppeteer`) gets `"built": true` under `dependenciesMeta` in its project's `package.json`. Yarn prints `YN0004` for a new package whose script was skipped; decide whether it needs one, and set `"built": true` or `"built": false` to say so.
+- **Every lockfile entry needs a checksum.** Platform-specific packages (lockfile entries with `conditions:`) usually get none, so a missing checksum is allowed only for the names in `scripts/yarn-conditional-packages.txt`. When a dependency brings in a new platform-specific package, add its name there in the same PR.
+- **`.yarnrc.yml` and Yarn's environment are fixed.** Changing a setting, or setting a `YARN_*` variable in a workflow or script, means editing `ALLOWED_YARNRC` or `ALLOWED_ENV` in the check.
+- **Upgrading Yarn:** run `yarn set version <x.y.z>`, compare the new `.yarn/releases/yarn-<x.y.z>.cjs` with `bin/yarn.js` in `@yarnpkg/cli-dist@<x.y.z>` on npm, and update `YARN_RELEASE` in the check.
 
 #### Hugo Version Updates
 

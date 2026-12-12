@@ -17,6 +17,7 @@ __metadata:
 `;
 
 const conditional = new Set(["@resvg/resvg-js-linux-x64-gnu", "fsevents"]);
+const sum = `10c0/${"a".repeat(128)}`;
 
 test("package names come from lockfile keys", () => {
     assert.equal(packageName("ms@npm:^2.1.3"), "ms");
@@ -33,7 +34,7 @@ test("a lockfile whose packages all have checksums passes", () => {
         `"ms@npm:^2.1.3":
   version: 2.1.3
   resolution: "ms@npm:2.1.3"
-  checksum: 10c0/abc
+  checksum: ${sum}
   languageName: node
   linkType: hard
 
@@ -71,7 +72,7 @@ test("adding conditions to any other package fails", () => {
 `;
     const problems = checkLockfile("yarn.lock", lock, conditional);
     assert.equal(problems.length, 1);
-    assert.match(problems[0], /"ms@npm:\^2.1.3" has `conditions:`, but ms isn't in/);
+    assert.match(problems[0], /"ms@npm:\^2.1.3" has no checksum, and isn't a single package listed/);
 });
 
 test("a package entry without a checksum fails", () => {
@@ -149,4 +150,49 @@ test("YARN_* overrides and --checksum-behavior fail", () => {
 
 test("the repository's own Yarn release, settings and lockfiles pass", () => {
     execFileSync(process.execPath, [path.join(__dirname, "check-yarn-lockfiles.js")], { stdio: "pipe" });
+});
+
+test("a merged key can't sneak a package past the allowlist", () => {
+    const lock =
+        header +
+        `"lightningcss-freebsd-x64@npm:1.30.1, ms@npm:^2.1.3":
+  version: 2.1.3
+  resolution: "ms@npm:2.1.3"
+  conditions: os=linux
+  languageName: node
+  linkType: hard
+`;
+    const problems = checkLockfile("yarn.lock", lock, new Set(["lightningcss-freebsd-x64"]));
+    assert.equal(problems.length, 1);
+    assert.match(problems[0], /isn't a single package listed/);
+});
+
+test("a checksum with another cache key or a short hash fails", () => {
+    for (const checksum of [`9/${"0".repeat(128)}`, "10c0/abc", `10c0/${"A".repeat(128)}`]) {
+        const lock =
+            header +
+            `"ms@npm:^2.1.3":
+  version: 2.1.3
+  resolution: "ms@npm:2.1.3"
+  checksum: ${checksum}
+  languageName: node
+  linkType: hard
+`;
+        const problems = checkLockfile("yarn.lock", lock, conditional);
+        assert.equal(problems.length, 1, checksum);
+        assert.match(problems[0], /isn't a 10c0 sha512/);
+    }
+});
+
+test("a lockfile with another cache key fails", () => {
+    const problems = checkLockfile("yarn.lock", header.replace("cacheKey: 10c0", "cacheKey: 9"), conditional);
+    assert.deepEqual(problems, ["yarn.lock: cacheKey must be 10c0."]);
+});
+
+test("Yarn overrides are caught whatever their case, and so are config set and --no-immutable", () => {
+    assert.equal(checkOverrides("a.sh", "yarn_enable_scripts=true yarn install").length, 1);
+    assert.equal(checkOverrides("a.sh", "Yarn_Checksum_Behavior: ignore").length, 1);
+    assert.equal(checkOverrides("a.sh", "yarn config set enableScripts true").length, 1);
+    assert.equal(checkOverrides("a.sh", "yarn install --no-immutable").length, 1);
+    assert.deepEqual(checkOverrides("a.sh", "yarn install --immutable"), []);
 });
