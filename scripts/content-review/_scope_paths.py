@@ -19,11 +19,11 @@ from __future__ import annotations
 
 from pathlib import PurePosixPath
 
-# Page-bundle assets: media and documents Hugo copies or links to. No
+# Page-bundle assets: media and PDFs Hugo copies or links to. No
 # scripts, no data or config formats, no templates.
 ASSET_SUFFIXES = frozenset({
     ".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".avif",
-    ".mp4", ".webm", ".mp3", ".pdf", ".txt",
+    ".mp4", ".webm", ".mp3", ".pdf",
 })
 
 MARKDOWN = frozenset({".md"})
@@ -68,8 +68,9 @@ def self_test() -> None:
            ("data/sub/package.yaml", DATA_SUFFIXES),
            ("content/../Makefile.md", MARKDOWN),
            ("content/docs/a/x.config.png", ASSET_SUFFIXES),
-           ("content/.husky/x.txt", ASSET_SUFFIXES),
+           ("content/.husky/x.png", ASSET_SUFFIXES),
            ("content/docs/a/notes", ASSET_SUFFIXES),
+           ("content/docs/a/notes.txt", ASSET_SUFFIXES),
            ("content/docs/a/x.cjs", ASSET_SUFFIXES),
            ("content/docs/a/x.gotmpl", ASSET_SUFFIXES)]
     for path, s in ok:
