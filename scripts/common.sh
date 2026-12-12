@@ -1,6 +1,11 @@
 #!/bin/bash
 
+# SITE_AWS_REGION is for a job with no Pulumi login (the PR build), which can't read stack config.
 aws_region() {
+    if [ -n "${SITE_AWS_REGION:-}" ]; then
+        echo "${SITE_AWS_REGION}"
+        return
+    fi
     echo "$(pulumi -C infrastructure config get 'aws:region')"
 }
 

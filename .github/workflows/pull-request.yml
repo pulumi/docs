@@ -16,24 +16,40 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
+# The jobs are split by what they hold. `build` and `test` run the PR's
+# dependencies (yarn installs, webpack, Stencil, Cypress, Lighthouse) and get no
+# secrets, no AWS role, and no OIDC token. `deploy` runs as little dependency code
+# as a deploy allows; `lighthouse-comment` and `notify` run none. Only those three
+# get `id-token: write`: any step of a job that has it can mint an OIDC token and
+# open the ESC environment, so it can't be granted per step.
 permissions:
-      id-token: write # This is required for requesting the JWT
-      contents: read # This is required for actions/checkout
+  contents: read
+
 jobs:
-  buildSite:
+  build:
     # Only run this job for events that originate on this repository.
     if: github.event.pull_request.head.repo.full_name == github.repository
+    name: Build site
+    runs-on: ubuntu-latest
+    # For DEPLOYMENT_ENVIRONMENT and PULUMI_STACK_NAME only, which the preview's
+    # baseURL is built from. `deployment: false` reads the environment's variables
+    # without recording a second deployment per run.
+    environment:
+      name: testing
+      deployment: false
+    outputs:
+      start_epoch: ${{ steps.start.outputs.epoch }}
     env:
       GOPATH: ${{ github.workspace }}/go
-    name: Install deps and build site
-    runs-on: ubuntu-latest
-    environment: testing
+      DEPLOYMENT_ENVIRONMENT: ${{ vars.DEPLOYMENT_ENVIRONMENT }}
     steps:
-      - name: Fetch secrets from ESC
-        id: esc-secrets
-        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
+      - name: Record build start time
+        id: start
+        run: echo "epoch=$(date +%s)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -45,27 +61,13 @@ jobs:
             theme/yarn.lock
             theme/stencil/yarn.lock
 
+      # Before any install. Yarn 1 also skips the projects' own lifecycle scripts
+      # this way; scripts/ensure.sh runs the one the build needs itself.
+      - name: Turn off dependency install scripts
+        run: ./scripts/ci-disable-install-scripts.sh
+
       - name: Install Hugo (version pinned in mise.toml)
         uses: ./.github/actions/setup-hugo
-
-      - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
-        with:
-          role-to-assume: arn:aws:iam::571684982431:role/ContinuousDelivery
-          role-session-name: docs-deploy
-          role-duration-seconds: 7200
-          aws-region: us-west-2
-
-      - name: Install s5cmd v2.3.0 for fast S3 uploads
-        run: |
-          S5CMD_VERSION="2.3.0"
-          S5CMD_SHA256="de0fdbfa3aceae55e069ba81a0fc17b2026567637603734a387b2fca06c299b4"
-          curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 \
-            --retry-max-time 300 --connect-timeout 10 --max-time 120 \
-            -o /tmp/s5cmd.tar.gz "https://github.com/peak/s5cmd/releases/download/v${S5CMD_VERSION}/s5cmd_${S5CMD_VERSION}_Linux-64bit.tar.gz"
-          echo "${S5CMD_SHA256}  /tmp/s5cmd.tar.gz" | sha256sum -c -
-          sudo tar -xz -C /usr/local/bin s5cmd -f /tmp/s5cmd.tar.gz
-          rm /tmp/s5cmd.tar.gz
 
       - name: Install Vale (required by scripts/ensure.sh)
         run: |
@@ -78,8 +80,17 @@ jobs:
           sudo tar -xz -C /usr/local/bin vale -f /tmp/vale.tar.gz
           rm /tmp/vale.tar.gz
 
-      - name: Install Pulumi CLI
-        uses: pulumi/actions@0ce33695f880624d4f27bd6db25e680c7df4d551 # v7.2.0
+      # This job has no Pulumi login, so it can't read the stack's config the way
+      # scripts/common.sh's aws_region() normally does. Read the same value from the
+      # stack's config file instead.
+      - name: Resolve the preview stack's AWS region
+        env:
+          PULUMI_STACK_NAME: ${{ vars.PULUMI_STACK_NAME }}
+        run: |
+          stack_file="infrastructure/Pulumi.${PULUMI_STACK_NAME##*/}.yaml"
+          region="$(yq -r '.config["aws:region"] // ""' "$stack_file")"
+          [ -n "$region" ] || { echo "::error::no aws:region in $stack_file" >&2; exit 1; }
+          echo "SITE_AWS_REGION=$region" >> "$GITHUB_ENV"
 
       # Restore previously generated OpenGraph cards so the build-time generator
       # only re-renders pages that changed (manifest content-hash skip). The
@@ -127,11 +138,6 @@ jobs:
           restore-keys: |
             hugo-resources-${{ steps.hugo-version.outputs.version }}-
 
-      # PR runs don't wait on await-in-progress.js the way master deploys do, so
-      # the elapsed time here is build time with no queue wait to subtract.
-      - name: Record build start time
-        run: echo "CI_BUILD_START_EPOCH=$(date +%s)" >> "$GITHUB_ENV"
-
       # Node's built-in runner over scripts/*.test.js. Runs before the build because it
       # needs nothing installed -- `make ensure` begins with `clean`, so anything
       # installed ahead of it is thrown away. `make test` is gated on static/programs
@@ -139,47 +145,276 @@ jobs:
       - name: Run unit tests
         run: make test-unit
 
-      - name: Build and deploy
+      - name: Install, lint, and build
+        run: make ci_pull_request_build
+        env:
+          # Read-only, for the star count in scripts/fetch-github-stars.js.
+          GITHUB_TOKEN: ${{ github.token }}
+          ALGOLIA_APP_ID: ${{ vars.ALGOLIA_APP_ID }}
+          ALGOLIA_APP_SEARCH_KEY: ${{ vars.ALGOLIA_APP_SEARCH_KEY }}
+          NODE_OPTIONS: "--max_old_space_size=8192"
+
+      # One archive rather than tens of thousands of files, which upload-artifact
+      # handles far more slowly. Already compressed, so the upload doesn't zip it again.
+      - name: Pack the built site
+        run: tar -C public -cf - . | zstd -T0 -3 -q -o site.tar.zst
+
+      - name: Upload the built site
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: site.tar.zst
+          compression-level: 0
+          # Long enough to re-run a failed deploy after a weekend.
+          retention-days: 3
+          if-no-files-found: error
+
+  deploy:
+    name: Deploy preview
+    needs: [build]
+    runs-on: ubuntu-latest
+    environment: testing
+    permissions:
+      id-token: write # This is required for requesting the JWT
+      contents: read # This is required for actions/checkout
+    outputs:
+      url: ${{ steps.metadata.outputs.url }}
+    steps:
+      - name: Fetch secrets from ESC
+        id: esc-secrets
+        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # No dependency cache here: a job that holds credentials shouldn't restore
+      # files that other runs wrote.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.x'
+
+      - name: Turn off dependency install scripts
+        run: ./scripts/ci-disable-install-scripts.sh
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: arn:aws:iam::571684982431:role/ContinuousDelivery
+          role-session-name: docs-deploy
+          role-duration-seconds: 7200
+          aws-region: us-west-2
+
+      - name: Install s5cmd v2.3.0 for fast S3 uploads
+        run: |
+          S5CMD_VERSION="2.3.0"
+          S5CMD_SHA256="de0fdbfa3aceae55e069ba81a0fc17b2026567637603734a387b2fca06c299b4"
+          curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 \
+            --retry-max-time 300 --connect-timeout 10 --max-time 120 \
+            -o /tmp/s5cmd.tar.gz "https://github.com/peak/s5cmd/releases/download/v${S5CMD_VERSION}/s5cmd_${S5CMD_VERSION}_Linux-64bit.tar.gz"
+          echo "${S5CMD_SHA256}  /tmp/s5cmd.tar.gz" | sha256sum -c -
+          sudo tar -xz -C /usr/local/bin s5cmd -f /tmp/s5cmd.tar.gz
+          rm /tmp/s5cmd.tar.gz
+
+      - name: Install Pulumi CLI
+        uses: pulumi/actions@0ce33695f880624d4f27bd6db25e680c7df4d551 # v7.2.0
+
+      # The build job ran the PR's dependencies, so its artifact is untrusted.
+      # Download it outside the checkout, so it can't replace a script this job
+      # runs, and accept only regular files and directories, so a symlink can't
+      # point the bucket sync at a file on this runner.
+      - name: Download the built site
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: ${{ runner.temp }}/site-artifact
+
+      - name: Unpack the built site
+        env:
+          ARCHIVE: ${{ runner.temp }}/site-artifact/site.tar.zst
+        run: |
+          [ -f "$ARCHIVE" ] && [ ! -L "$ARCHIVE" ] || { echo "::error::site artifact is not a regular file" >&2; exit 1; }
+          bad="$(zstd -dc "$ARCHIVE" | tar -tvf - | grep -v '^[-d]' | head -n 5 || true)"
+          if [ -n "$bad" ]; then
+            echo "::error::site artifact holds entries that aren't regular files or directories:" >&2
+            echo "$bad" >&2
+            exit 1
+          fi
+          mkdir public
+          zstd -dc "$ARCHIVE" | tar -C public --no-same-owner --no-same-permissions -xf -
+          rm -rf "$(dirname "$ARCHIVE")"
+
+      # Root (glob for the redirect list, the AWS SDK for the 301 objects) and the
+      # Pulumi program. Install scripts stay off; nothing here needs one.
+      - name: Install the deploy's dependencies
+        run: |
+          yarn install --frozen-lockfile --ignore-engines
+          yarn --cwd infrastructure install --frozen-lockfile
+
+      - name: Deploy the preview
         run: make ci_pull_request
         env:
           CDN_PULUMI_URN: ${{ vars.CDN_PULUMI_URN }}
           PULUMI_ACCESS_TOKEN: ${{ steps.esc-secrets.outputs.PULUMI_ACCESS_TOKEN }}
           PULUMI_STACK_NAME: ${{ vars.PULUMI_STACK_NAME }}
           DEPLOYMENT_ENVIRONMENT: ${{ vars.DEPLOYMENT_ENVIRONMENT }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PULUMI_BOT_TOKEN: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
-          ALGOLIA_APP_ID: ${{ vars.ALGOLIA_APP_ID }}
-          ALGOLIA_APP_SEARCH_KEY: ${{ vars.ALGOLIA_APP_SEARCH_KEY }}
-          ALGOLIA_APP_ADMIN_KEY: ${{  steps.esc-secrets.outputs.ALGOLIA_APP_ADMIN_KEY }}
-          NODE_OPTIONS: "--max_old_space_size=8192"
 
-      # The same guardrail build-and-deploy.yml has. PR builds had none, which is
-      # how they drifted to ~17 minutes without anyone being told. 15 minutes
-      # sits a few minutes above the post-fix baseline, so it should stay quiet
-      # unless the build genuinely regresses; tighten it once that baseline settles.
+      - name: Read the preview URL
+        id: metadata
+        run: echo "url=$(jq -r '.url' origin-bucket-metadata.json)" >> "$GITHUB_OUTPUT"
+
+      # The same guardrail build-and-deploy.yml has. Measured from the start of
+      # the build job, so it covers the whole build and deploy. 15 minutes sits a
+      # few minutes above the baseline, so it should stay quiet unless the build
+      # genuinely regresses.
       - name: Alert on slow build
         if: success()
         env:
+          CI_BUILD_START_EPOCH: ${{ needs.build.outputs.start_epoch }}
           SLACK_WEBHOOK_URL: ${{ steps.esc-secrets.outputs.SLACK_WEBHOOK_URL }}
           BUILD_DURATION_THRESHOLD_MINUTES: '15'
         run: ./scripts/ci-build-duration-alert.sh
-
-      - name: Archive test results
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: browser-test-results
-          path: cypress/videos
 
       - name: Archive bucket metadata
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: origin-bucket-metadata
           path: origin-bucket-metadata.json
+
+  test:
+    name: Test preview
+    needs: [deploy]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read # gh pr diff, to decide whether Lighthouse runs
+    outputs:
+      lighthouse: ${{ steps.lighthouse.outputs.ran }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.x'
+          cache: 'yarn'
+          cache-dependency-path: yarn.lock
+
+      - name: Turn off dependency install scripts
+        run: ./scripts/ci-disable-install-scripts.sh
+
+      # Cypress's own postinstall downloads its binary; with install scripts off it
+      # has to be asked for.
+      - name: Install the test dependencies
+        run: |
+          yarn install --frozen-lockfile --ignore-engines
+          yarn run cypress install
+
+      - name: Download bucket metadata
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: origin-bucket-metadata
+
+      - name: Run browser tests
+        env:
+          PREVIEW_URL: ${{ needs.deploy.outputs.url }}
+        run: ./scripts/run-browser-tests.sh "$PREVIEW_URL"
+
+      - name: Run Lighthouse
+        id: lighthouse
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LIGHTHOUSE_COMMENT_FILE: lighthouse-comment.md
+        run: ./scripts/ci-pull-request-lighthouse.sh
+
+      - name: Archive test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-test-results
+          path: cypress/videos
+
+      - name: Upload the Lighthouse report
+        if: steps.lighthouse.outputs.ran == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighthouse-comment
+          path: lighthouse-comment.md
+
+  # Posts what `test` measured. No checkout, so nothing from the PR runs next to
+  # the bot token; the report is only text for the comment body.
+  lighthouse-comment:
+    name: Post Lighthouse report
+    needs: [test]
+    if: needs.test.outputs.lighthouse == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Fetch secrets from ESC
+        id: esc-secrets
+        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
+
+      - name: Download the Lighthouse report
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lighthouse-comment
+
+      # Posted as pulumi-bot, and an earlier report from pulumi-bot is edited in
+      # place, matching the preview-link comment. The text came from a job that
+      # ran PR code, so it's posted only if line 1 is the report heading and the
+      # file is at most 20000 bytes. That bounds the text but doesn't sanitize it.
+      - name: Post or update the comment
+        env:
+          GH_TOKEN: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          head -n 1 lighthouse-comment.md | grep -qx '## Lighthouse Performance Report' \
+            || { echo "::error::lighthouse-comment.md isn't a Lighthouse report" >&2; exit 1; }
+          [ "$(wc -c < lighthouse-comment.md)" -le 20000 ] \
+            || { echo "::error::lighthouse-comment.md is too large" >&2; exit 1; }
+          body="$(printf '<!-- lighthouse-report -->\n%s' "$(cat lighthouse-comment.md)")"
+          existing="$(gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments" \
+            --jq '.[] | select(.user.login == "pulumi-bot" and (.body | contains("<!-- lighthouse-report -->"))) | .id' | tail -n 1)"
+          if [ -n "$existing" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$existing" -f body="$body" > /dev/null
+          else
+            gh api -X POST "repos/$REPO/issues/$PR_NUMBER/comments" -f body="$body" > /dev/null
+          fi
+
+  # Branch protection requires a check with this name. It stands for the whole
+  # pipeline: a skipped job reads as passing to branch protection, so this job
+  # runs whatever happened upstream and fails unless every stage succeeded.
+  # Posting the Lighthouse comment isn't a stage: Lighthouse never blocked a merge.
+  buildSite:
+    name: Install deps and build site
+    needs: [build, deploy, test]
+    if: always() && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Check every stage
+        env:
+          BUILD: ${{ needs.build.result }}
+          DEPLOY: ${{ needs.deploy.result }}
+          TEST: ${{ needs.test.result }}
+        run: |
+          echo "build=$BUILD deploy=$DEPLOY test=$TEST"
+          [ "$BUILD" = success ] && [ "$DEPLOY" = success ] && [ "$TEST" = success ]
+
   notify:
-    if: (startsWith(github.ref, 'refs/heads/release/') || github.ref == 'refs/heads/master' || (github.event_name == 'pull_request' && github.event.pull_request.user.login == 'pulumi-bot')) && failure()
+    # !cancelled(): the gate also runs, and fails, on a run a newer push superseded.
+    if: (startsWith(github.ref, 'refs/heads/release/') || github.ref == 'refs/heads/master' || (github.event_name == 'pull_request' && github.event.pull_request.user.login == 'pulumi-bot')) && failure() && !cancelled()
     name: Send slack notification
     runs-on: ubuntu-latest
     needs: [buildSite]
+    permissions:
+      id-token: write
+      contents: read
     steps:
       - name: Fetch secrets from ESC
         id: esc-secrets

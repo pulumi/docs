@@ -111,8 +111,13 @@ aws s3 cp "$build_dir/customer-managed-workflow-agent/latest-version" "${destina
 # Smoke test the deployed website. Specs are in ../cypress/integration.
 echo "Running tests..."
 
-echo "Running browser tests on $s3_website_url..."
-./scripts/run-browser-tests.sh "$s3_website_url"
+# The PR build runs these in a later job that holds no credentials.
+if [ "${SKIP_BROWSER_TESTS:-}" = "true" ]; then
+    echo "SKIP_BROWSER_TESTS is set; browser tests run in a separate job."
+else
+    echo "Running browser tests on $s3_website_url..."
+    ./scripts/run-browser-tests.sh "$s3_website_url"
+fi
 
 # At this point, we have a bucket that's suitable for deployment. As a result of this run,
 # we leave a file in the project root indicating the name of the bucket that was generated

@@ -1,7 +1,7 @@
 # Dependabot configuration for pulumi/docs.
 #
-# Two things about this file are easy to get wrong; both are called out again
-# at the point of use below.
+# Three things about this file are easy to get wrong; the first and last are
+# called out again at the point of use below.
 #
 # 1. Security updates ignore most of what you configure here. They are not
 #    subject to `schedule`, they are not subject to `open-pull-requests-limit`,
@@ -11,7 +11,12 @@
 #    one advisory day produces one PR per affected package per manifest --
 #    which is how this repo saw 9 PRs on 2026-07-23 and 11 on 2026-09-01.
 #
-# 2. The /static/programs entries at the bottom exist ONLY to batch security
+# 2. Every version-update entry waits 7 days after a release before proposing
+#    it (`cooldown`; Dependabot's own default is 3), so a compromised release has
+#    time to be caught and pulled before a PR build installs it. Security updates
+#    skip the cooldown.
+#
+# 3. The /static/programs entries at the bottom exist ONLY to batch security
 #    PRs for 444 sample programs. They must keep `open-pull-requests-limit: 0`
 #    and `applies-to: security-updates`. See the header above that block.
 
@@ -29,6 +34,8 @@ updates:
       day: "monday"
       time: "09:00"
     open-pull-requests-limit: 1
+    cooldown:
+      default-days: 7
     groups:
       all-dependencies:
         patterns: ["*"]
@@ -53,6 +60,8 @@ updates:
       day: "monday"
       time: "09:00"
     open-pull-requests-limit: 1
+    cooldown:
+      default-days: 7
     groups:
       all-dependencies:
         patterns: ["*"]
@@ -76,6 +85,8 @@ updates:
       day: "monday"
       time: "09:00"
     open-pull-requests-limit: 1
+    cooldown:
+      default-days: 7
     groups:
       all-dependencies:
         patterns: ["*"]
@@ -97,6 +108,8 @@ updates:
       day: "monday"
       time: "09:00"
     open-pull-requests-limit: 1
+    cooldown:
+      default-days: 7
     groups:
       all-dependencies:
         patterns: ["*"]
@@ -121,6 +134,8 @@ updates:
       day: "monday"
       time: "09:00"
     open-pull-requests-limit: 1
+    cooldown:
+      default-days: 7
     groups:
       all-dependencies:
         patterns: ["*"]
@@ -142,6 +157,8 @@ updates:
       day: "monday"
       time: "09:00"
     open-pull-requests-limit: 1
+    cooldown:
+      default-days: 7
     groups:
       all-dependencies:
         patterns: ["*"]
@@ -168,6 +185,8 @@ updates:
       day: "monday"
       time: "09:00"
     open-pull-requests-limit: 1
+    cooldown:
+      default-days: 7
     groups:
       all-actions:
         patterns: ["*"]
@@ -198,6 +217,8 @@ updates:
       day: "monday"
       time: "09:00"
     open-pull-requests-limit: 1
+    cooldown:
+      default-days: 7
     groups:
       all-pip-dependencies:
         patterns: ["*"]
@@ -220,6 +241,8 @@ updates:
       day: "monday"
       time: "09:00"
     open-pull-requests-limit: 1
+    cooldown:
+      default-days: 7
     groups:
       all-devcontainer-features:
         patterns: ["*"]
