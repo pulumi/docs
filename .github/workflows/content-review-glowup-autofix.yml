@@ -132,6 +132,8 @@ jobs:
           retention-days: 7
 
   fix:
+    # The model runs arbitrary code here, so it gets no Actions cache token to plant entries with.
+    cache-mode: none
     name: Fix PR ${{ matrix.pr.pr }} (model, unprivileged)
     needs: select
     if: needs.select.outputs.fix != '' && needs.select.outputs.fix != '[]'

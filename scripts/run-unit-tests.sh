@@ -10,3 +10,5 @@ set -o errexit -o pipefail
 
 # Node's built-in runner, so scripts/ tests need no new dependency.
 node --test scripts/*.test.js
+
+python3 scripts/link-checker/merge-404-signal.py --self-test

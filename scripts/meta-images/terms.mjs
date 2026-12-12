@@ -22,7 +22,7 @@
 import { readFileSync, readdirSync, statSync, existsSync } from "fs"
 import { join } from "path"
 import { createRequire } from "module"
-import matter from "gray-matter"
+import { frontMatter } from "./front-matter.mjs"
 import { REPO_ROOT, clean } from "./lib.mjs"
 
 const require = createRequire(import.meta.url)
@@ -57,7 +57,7 @@ function blogTags() {
     const idx = join(BLOG_DIR, name, "index.md")
     if (!existsSync(idx) || !statSync(idx).isFile()) continue
     let fm
-    try { fm = matter(readFileSync(idx, "utf-8")).data } catch { continue }
+    try { fm = frontMatter(readFileSync(idx, "utf-8")).data } catch { continue }
     if (fm.draft === true) continue
     const tags = Array.isArray(fm.tags) ? fm.tags : fm.tags != null ? [fm.tags] : []
     for (const t of tags) {
