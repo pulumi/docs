@@ -7,8 +7,10 @@
 #   - its tip descends from <base> (the commit the model job started from)
 #     and adds at least one commit;
 #   - every changed path matches <allow-regex>, none matches <deny-regex>
-#     (both EREs), and nothing is added as a symlink or submodule;
-#   - no changed path is a dotfile, package.json, a *.config.* file, or a
+#     (both EREs), no path has a ".", ".." or ".git" component, and nothing
+#     is added as a symlink or submodule;
+#   - no changed path is under a dot directory or a dotfile, a CLAUDE.md or
+#     AGENTS.md, package.json, a *.config.* file, or a
 #     JavaScript or TypeScript file, Hugo content adapter (_content.*) or Go
 #     template, unless it matches $ALLOW_CODE (an ERE, empty by default). The
 #     PR build finds and runs files like these next to the content it checks.
@@ -62,6 +64,11 @@ git merge-base --is-ancestor "$BASE" "$TIP" || fail "branch does not descend fro
 git -c core.quotePath=false diff -z --no-renames --name-only "$BASE" "$TIP" > "$WORK/changed"
 [ -s "$WORK/changed" ] || fail "branch changes no files"
 
+# A "." or ".." component would let a path that matches the allowlist point
+# somewhere else; git won't check one out, but the push must not rely on that.
+grep -zEi -- '(^|/)(\.|\.\.|\.git)(/|$)' "$WORK/changed" > "$WORK/bad" || true
+[ ! -s "$WORK/bad" ] || fail "branch has a ., .. or .git path component:"$'\n'"$(tr '\0' '\n' < "$WORK/bad")"
+
 # grep exits 1 when nothing is selected and 2 on a bad pattern.
 RC=0
 grep -zEv -- "$ALLOW" "$WORK/changed" > "$WORK/bad" || RC=$?
@@ -82,7 +89,7 @@ if grep -qE '^(120000|160000)$' "$WORK/modes"; then
     fail "branch adds a symlink or submodule"
 fi
 
-CODE='(^|/)\.[^/]*$|(^|/)package\.json$|\.config\.[^/]*$|\.[cm]?[jt]sx?$|(^|/)_content\.[^/]*$|\.(gotmpl|tmpl)$'
+CODE='(^|/)\.[^/]|(^|/)(CLAUDE|AGENTS)(\.local)?\.md$|(^|/)package\.json$|\.config\.[^/]*$|\.[cm]?[jt]sx?$|(^|/)_content\.[^/]*$|\.(gotmpl|tmpl)$'
 grep -zEi -- "$CODE" "$WORK/changed" > "$WORK/code" || true
 if [ -n "${ALLOW_CODE:-}" ]; then
     RC=0

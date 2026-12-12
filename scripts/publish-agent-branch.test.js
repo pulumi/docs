@@ -310,6 +310,9 @@ for (const rel of [
     "content/x/_content.gotmpl",
     "content/x/_content.md",
     "content/x/page.tmpl",
+    "content/.claude/commands/x.md",
+    "content/x/CLAUDE.md",
+    "static/x/agents.local.md",
 ]) {
     test(`refuses code or tool config at ${rel}`, () => {
         const env = setup();
@@ -317,6 +320,26 @@ for (const rel of [
         const r = publish(env, bundle(env, "fix/x"), "fix/x");
         assert.notEqual(r.status, 0);
         assert.match(r.stderr, new RegExp(`code or tool config:\\n${rel.replace(/[.]/g, "\\.")}`));
+        assertNotPushed(env);
+    });
+}
+
+for (const name of [".", "..", ".git", ".GIT"]) {
+    test(`refuses a tree entry named ${name}`, () => {
+        const env = setup();
+        git(env.agent, "checkout", "-q", "-b", "fix/x");
+        const blob = execFileSync("git", ["hash-object", "-w", "--stdin"], { cwd: env.agent, input: "x\n", encoding: "utf8", env: ENV }).trim();
+        const mk = (entries) => execFileSync("git", ["mktree"], { cwd: env.agent, input: entries, encoding: "utf8", env: ENV }).trim();
+        const inner = mk(`100644 blob ${blob}\tevil.yml\n`);
+        const bad = mk(`040000 tree ${inner}\t${name}\n`);
+        const content = git(env.agent, "rev-parse", `${env.base}:content`);
+        const contentTree = mk(git(env.agent, "ls-tree", content) + `\n040000 tree ${bad}\tx\n`);
+        const root = mk(git(env.agent, "ls-tree", env.base).split("\n").filter((l) => !l.endsWith("\tcontent")).join("\n") + `\n040000 tree ${contentTree}\tcontent\n`);
+        const commit = git(env.agent, "commit-tree", root, "-p", env.base, "-m", "raw");
+        git(env.agent, "update-ref", "refs/heads/fix/x", commit);
+        const r = publish(env, bundle(env, "fix/x"), "fix/x");
+        assert.notEqual(r.status, 0);
+        assert.match(r.stderr, /\., \.\. or \.git path component/);
         assertNotPushed(env);
     });
 }

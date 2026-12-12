@@ -340,7 +340,7 @@ jobs:
           # text can't mention people or teams.
           if [ -f "$H/.broken-links-issues.json" ]; then
             jq -c --arg self "$REPO" '
-                def defang: gsub("@"; "@​");
+                def defang: gsub("@"; "@\u200b");
                 [.[]? | select(type == "object")
                  | select((.repo | type) == "string" and (.repo | test("^pulumi/[A-Za-z0-9._-]+\\z")))
                  | select((.repo | ascii_downcase) as $r
