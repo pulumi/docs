@@ -175,8 +175,8 @@
       "lastmod": "2026-09-15"
     },
     "VCS Integrations": {
-      "hash": "ed0caf8080c6420f34d0b8ea71ae6a1adbe2b90699f6a72fa0ea7eaa35472b8e",
-      "lastmod": "2026-12-04"
+      "hash": "81cae02188aefbaffe899f761fe9a1f3fcefff98b8850c42a4fd7b5bdbc10d74",
+      "lastmod": "2026-12-12"
     },
     "Webhooks": {
       "hash": "fda2095a9c22c0543987a16f6d43dc3ccb2535a8e163f4e38b6b119bb0c29d7d",
@@ -1312,6 +1312,9 @@
       "hash": "3a1dbc05e22fd25c38f9f47c5e5a547a0829d9121dcfeb863dea7c557b260f04",
       "lastmod": "2026-09-15"
     },
+    "CreateGitLabInstanceRequest": {
+      "hash": "cfbc0d1c1758145a5e66a093b02b0b4525f8562792615656bdd19aebfeee6b56"
+    },
     "CreateInsightsAccountRequest": {
       "hash": "71c5587153c712c890befdff3256e11feccf1addbb6e6ed901c2160fb93bf1ec",
       "lastmod": "2026-09-15"
@@ -2075,6 +2078,9 @@
       "hash": "a6b369615ed6751a14dd79f233bf21f0ac5a055eee461bae473bf520e1b0749a",
       "lastmod": "2026-09-15"
     },
+    "GitLabInstance": {
+      "hash": "0edcca72abaa9fdbbbfed5b106f5aa13bb32ec0235d6d2e4256a78e7154b52b5"
+    },
     "GitLabIntegrationDetails": {
       "hash": "66e0606a3db7e949d6d9eebf35dc4941aa49bc5c186697afe45bd762f13dc3ad",
       "lastmod": "2026-12-04"
@@ -2406,6 +2412,9 @@
     },
     "ListGitHubOrganizationsResponse": {
       "hash": "8bd2c369588b368d1e3f75a48dbba654c24fb20c0010586cce7d4dbd0b5fd19a"
+    },
+    "ListGitLabInstancesResponse": {
+      "hash": "cdd0e4d7662612f4802deb13e29759bc832c20b35e8d42f1c13fe989b3ba07ec"
     },
     "ListGitLabIntegrationsResponse": {
       "hash": "6df4a7cbb0dd102db14e78df8b10412d921759c06a667af6aa33703fdc0238a0",
@@ -3514,6 +3523,9 @@
     },
     "UpdateEnvironmentTagRequestNewTag": {
       "hash": "5cee98b51b0c4a5e10de577e065a62fa34a7a6d022a4ef06afd752464fa31573"
+    },
+    "UpdateGitLabInstanceRequest": {
+      "hash": "9762c22c4a8cd36931f8171a382f3d040e0e46b6d5410ada9487ca4e10185b8c"
     },
     "UpdateInfo": {
       "hash": "85fc03aa2b38a7703a1a9cb51abd004766b4b733ba54876046122194e8a492fd",
