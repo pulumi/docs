@@ -1493,7 +1493,7 @@ jobs:
           aws-region: us-west-2
 
       # Resolve the ledger bucket from our Pulumi stack output rather than a
-      # hand-maintained repo variable (same pattern as schedule-social.yml).
+      # hand-maintained repo variable.
       # Degrades gracefully: if the output isn't there, `uri` stays empty and
       # the ledger-write step below is skipped.
       - name: Install Pulumi CLI

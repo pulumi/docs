@@ -324,8 +324,8 @@ jobs:
       # ESC runs before checkout so the bot token can authenticate the
       # checkout — pushes made by claude-code-action later in the workflow
       # then go out as pulumi-bot rather than github-actions[bot],
-      # which is what lets downstream workflows (build-and-deploy, social
-      # review, etc.) fire on those commits.
+      # which is what lets downstream workflows (build-and-deploy,
+      # etc.) fire on those commits.
       # The setup steps below skip on superseded dispatched runs
       # (steps.head sets superseded=true when the PR head moved past the
       # dispatcher's pinned SHA) — the run is a no-op, so don't pay for
@@ -787,7 +787,7 @@ jobs:
         uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
-          # Use bot token so pushes trigger downstream workflows (e.g., social review)
+          # Use bot token so pushes trigger downstream workflows (e.g., build-and-deploy)
           github_token: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
           # The auto-refresh gate in claude-code-review.yml dispatches this
           # workflow with GITHUB_TOKEN, which makes the run's actor
@@ -802,8 +802,8 @@ jobs:
           # workflow's trusted-bot list (the gate job's check-access step)
           # and then get bounced by claude-code-action's
           # independent bot guard. The trust decision is already made for the
-          # sibling review workflows — see the matching allowed_bots in
-          # claude-code-review.yml and claude-social-review.yml. Both the bare
+          # sibling review workflow — see the matching allowed_bots in
+          # claude-code-review.yml. Both the bare
           # and `[bot]`-suffixed forms are listed because the action reports
           # the actor as bare `workprentice` while github.actor renders it as
           # `workprentice[bot]`.

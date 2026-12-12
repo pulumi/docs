@@ -98,7 +98,6 @@ def test_update_lane_trigger_leaves_new_review_to_the_command_gate():
 _COMMAND_LANES = {
     "claude-update.yml": ("gate", "update-review"),
     "claude-new.yml": ("claude-new", "new-review"),
-    "claude-social-review.yml": ("command", "social-review"),
     "staging-deploy-command.yml": ("gate", "deploy-staging"),
 }
 
@@ -283,22 +282,6 @@ def test_review_job_never_runs_a_fork_head():
     assert ("github.event.workflow_run.conclusion == 'success' && "
             "github.event.workflow_run.head_repository.full_name == github.repository &&") in cond
     assert jobs["head-gate"]["outputs"]["same_repo"] == "${{ steps.fork.outputs.same_repo }}"
-
-
-def test_social_review_command_checks_real_write_access():
-    """author_association is not a permission (MEMBER is any org member).
-    The comment path needs write access and a same-repo PR."""
-    jobs = yaml.safe_load((_WF_DIR / "claude-social-review.yml").read_text())["jobs"]
-    assert "author_association" not in jobs["command"]["if"]
-    check = next(st for st in jobs["command"]["steps"] if st.get("id") == "check-access")
-    assert "/collaborators/" in check["run"]
-    assert '[[ "$PERMISSION" == "admin" || "$PERMISSION" == "write" ]]' in check["run"]
-    assert check["run"].count("has_write_access=true") == 1
-    cond = " ".join(jobs["social-review"]["if"].split())
-    assert ("(github.event_name == 'issue_comment' && "
-            "needs.command.outputs.fire == 'true' && "
-            "needs.command.outputs.has_write_access == 'true' && "
-            "needs.command.outputs.same_repo == 'true')") in cond
 
 
 def _job_run_text(wf_name: str, job: str) -> str:

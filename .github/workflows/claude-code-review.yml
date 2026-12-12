@@ -501,10 +501,10 @@ jobs:
     # edit), so it doesn't need a PULUMI_BOT_TOKEN-authenticated
     # checkout. The pinned-review upsert downstream runs against
     # GITHUB_TOKEN, same as every other gh API call in this job.
-    # claude.yml / claude-update.yml / claude-social-review.yml still use
+    # claude.yml / claude-update.yml still use
     # ESC because their claude-code-action invocations push fix commits
     # that need to be authored as pulumi-bot so downstream workflows
-    # (build-and-deploy, social review, etc.) re-fire.
+    # (build-and-deploy, etc.) re-fire.
     # `id-token: write` IS still required — anthropics/claude-code-action@v1
     # requests an OIDC token of its own (independent of ESC). Without
     # this permission the action errors at startup with "Could not fetch

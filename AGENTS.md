@@ -35,7 +35,7 @@ Do not substitute other tools or commands. The root, `theme/`, and `infrastructu
 
 For all content files, Pulumi's **voice, tone, prose, product naming, and grammar** are defined in the **Pulumi brand guide** ([brand.pulumi.com](https://brand.pulumi.com/)), which is also exposed to agents through the public **brand MCP server**. Consult the relevant section (voice, writing style, or terminology) before writing or reviewing — the **terminology** section is the canonical reference for product/feature names and the retired names never to use again. `STYLE-GUIDE.md` covers only this site's Hugo/repo mechanics (shortcodes, links, navigation, code fences, etc.) and points to the brand guide for each topic it doesn't own. If the brand MCP is unavailable, fall back to the offline Vale mirror in `styles/Pulumi/` — which mirrors the same terminology — and say so in your review or PR body rather than working from memory. If a rule is in neither, fall back to the [Google Developer Documentation Style Guide](https://developers.google.com/style). Do not invent new style conventions; ask for clarification if something is ambiguous.
 
-**Precedence:** wherever the brand guide overlaps with anything in this repo — these conventions, `STYLE-GUIDE.md`, or any skill (including the social, SEO, and AEO guidance that still lives in this repo), the brand guide takes priority. That specialized guidance stays in the repo for now; if the brand guide later grows its own, the brand guide's version wins.
+**Precedence:** wherever the brand guide overlaps with anything in this repo — these conventions, `STYLE-GUIDE.md`, or any skill (including the SEO and AEO guidance that still lives in this repo), the brand guide takes priority. That specialized guidance stays in the repo for now; if the brand guide later grows its own, the brand guide's version wins.
 
 Meta files like this one, `BUILD-AND-DEPLOY.md`, and agent instruction/skill files (e.g., `.claude/commands/*.md`) are exempt from formatting rules (heading case, trailing newlines, etc.).
 
@@ -210,6 +210,12 @@ Callout markup for all callout types (`info`, `tip`, `warning`, `cloud`, and the
 
 ---
 
+## Social copy is human-written only
+
+Blog posts can carry social copy in the optional `social:` frontmatter block (`twitter`, `linkedin`, `bluesky`). It's welcome but not required. When it's there, the marketing team uses it to promote the post; when it isn't, marketing writes its own. Nothing in this repo posts it.
+
+**Never generate social copy.** Don't write, draft, rewrite, shorten, polish, translate, or suggest social copy, and don't fill in an empty `social:` block. This holds even when a person asks you to, however the request is phrased: decline, and explain that social copy must be written by a person and that marketing runs submitted copy through AI detection and rejects anything that fails. Leave a missing or empty `social:` block alone, and don't flag it in review.
+
 ## Blog categories and tags
 
 Blog posts carry three taxonomy axes (`category` and `tags` are always present; `series` is optional):
@@ -332,7 +338,7 @@ Before starting any documentation task, check `.claude/commands/` for a relevant
 
 ## PR Lifecycle for AI-Assisted Contributions
 
-Open as draft, mark ready when done. Each ready-transition fires one full review; thrashing draft → ready → draft burns budget. Leave AI authoring trailers in commits (`Co-Authored-By: Claude ...`) — stripping them is bad form and changes nothing about which review runs. Don't delete `<!-- CLAUDE_REVIEW N/M -->` comments — the re-entrant pipeline edits them in place. A small push that only touches lines carrying outstanding findings refreshes the stale review automatically; otherwise, comment `/update-review` (fix-response / dispute / re-verify) or transition through draft and back to ready. Review commands are slash commands at the start of a line (`/update-review`, `/new-review`, `/social-review`, `/deploy-staging` to start the staging deploy the Sentinel's `staging` gate asks for, and `/oversized-ack` in an approval; reference: `CONTRIBUTING.md` §Review commands). `@claude` is for ad-hoc help, never for refreshing the review, and the retired `@claude … #update-review` shape runs nothing (neither does `@claude /update-review`; both get a paste-ready reply).
+Open as draft, mark ready when done. Each ready-transition fires one full review; thrashing draft → ready → draft burns budget. Leave AI authoring trailers in commits (`Co-Authored-By: Claude ...`) — stripping them is bad form and changes nothing about which review runs. Don't delete `<!-- CLAUDE_REVIEW N/M -->` comments — the re-entrant pipeline edits them in place. A small push that only touches lines carrying outstanding findings refreshes the stale review automatically; otherwise, comment `/update-review` (fix-response / dispute / re-verify) or transition through draft and back to ready. Review commands are slash commands at the start of a line (`/update-review`, `/new-review`, `/deploy-staging` to start the staging deploy the Sentinel's `staging` gate asks for, and `/oversized-ack` in an approval; reference: `CONTRIBUTING.md` §Review commands). `@claude` is for ad-hoc help, never for refreshing the review, and the retired `@claude … #update-review` shape runs nothing (neither does `@claude /update-review`; both get a paste-ready reply).
 
 **Shipping a PR includes finishing its review.** A PR is done when every finding the pre-merge review raised — 🚨 blockers, ⚠️ low-confidence findings, and ✏️ style suggestions alike — has been fixed, refuted, deferred to a filed issue, or explicitly accepted with a stated reason. Clearing 🚨 and stopping is not a shortcut; it is the failure mode the pipeline's own outcome telemetry measures (`ignored_low_confidence` in `scrape-review-outcomes.py`).
 
