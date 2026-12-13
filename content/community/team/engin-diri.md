@@ -13,6 +13,10 @@ talks:
   title: "Why Are You Still Wasting Whole GPUs? Hardware-Level Sharing, Scheduled with DRA"
   url: "https://events.linuxfoundation.org/kubecon-cloudnativecon-north-america/program/schedule/?search=diri"
   date: 2026-11-10T16:40:00.000-07:00
+- event: "KubeAuto Day North America 2026"
+  title: "Skills Are Packages Now. Your Platform Should Treat Them That Way."
+  url: "https://kubeauto.day/north-america"
+  date: 2026-11-09T11:40:00.000-07:00
 - event: "KCD UK Edinburgh 2026"
   title: "Your AI Agent Needs More Than a Pod"
   url: "https://community2.cncf.io/events/details/cncf-kcd-uk-presents-kubernetes-community-days-uk-edinburgh-2026/cohost-kcd-uk/"
@@ -127,7 +131,7 @@ talks:
   date: 2025-07-22T15:00:00.000-07:00 
 - event: "WAX CONFÉRENCE 2025"
   title: "Internal Developer Platforms : choisir la bonne voie pour votre organisation"
-  url: "https://www.waxconf.fr/schedule/wax-conference-2025"
+  url: "https://web.archive.org/web/20260717022432/https://www.waxconf.fr/schedule/wax-conference-2025"
   date: 2025-06-24T15:00:00.000-07:00 
 - event: "KCD New York 2025"
   title: "Is There AI in the Future of Infrastructure as Code?"

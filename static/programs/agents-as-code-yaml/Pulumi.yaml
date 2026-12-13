@@ -1,0 +1,45 @@
+name: agents-as-code-yaml
+runtime: yaml
+description: Define a Pulumi Cloud agent and a failed stack update trigger.
+config:
+  agentRoleId:
+    type: string
+  watchedProject:
+    type: string
+  watchedStack:
+    type: string
+resources:
+  agent:
+    type: pulumiservice:api/agents:Definition
+    properties:
+      orgName: ${pulumi.organization}
+      name: deployment-troubleshooting
+      displayName: Deployment Troubleshooting
+      purpose: Explain why a stack update failed and suggest the next step.
+      customInstructions: >-
+        Read the failed update that triggered this task and quote the error that explains the failure.
+        Identify the affected resource if the update names one.
+        Suggest a fix, or say what additional information you need to diagnose the failure.
+      roleId: ${agentRoleId}
+  failed-update:
+    type: pulumiservice:api:AgentAutomationV2
+    properties:
+      orgName: ${pulumi.organization}
+      name: diagnose-failed-updates
+      kind: triggered
+      trigger:
+        type: stack_operation
+        quietPeriodSeconds: 30
+        stacks:
+          - routingProject: ${watchedProject}
+            name: ${watchedStack}
+        operations:
+          - update
+        results:
+          - failed
+      task:
+        agentDefinitionId: ${agent.definitionID}
+        toolExecutionMode: cloud
+        message:
+          type: user_message
+          content: Diagnose the failed stack update.

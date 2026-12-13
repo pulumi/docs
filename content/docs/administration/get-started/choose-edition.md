@@ -30,18 +30,25 @@ Choose Essentials when a team needs a shared organization with multiple users. E
 
 ### Pro
 
-Choose Pro when your organization needs stronger access controls, automation, and policy enforcement. Pro adds SAML SSO, advanced role-based access control, audit logs, organization-managed policy enforcement, preventative policies, custom policy packs, drift remediation, scheduled Deployments, and scheduled Neo tasks.
+Choose Pro when your organization needs stronger access controls, automation, and policy enforcement. Pro adds SAML SSO, advanced role-based access control, audit logs, organization-managed policy enforcement, preventative policies, custom policy packs, customer-managed runners, drift remediation, scheduled Deployments, scheduled Neo tasks, and GitHub Enterprise Cloud with data residency support.
 
 ### Enterprise
 
-Choose Enterprise when your organization needs advanced compliance, identity management, or deployment controls. Enterprise adds conformance packs, unlimited custom policy packs, policy remediation, SCIM, automated audit-log export, self-hosting, GitHub Enterprise Server support, GitHub Enterprise Cloud with data residency support, and unlimited custom roles.
+Choose Enterprise when your organization needs advanced compliance, identity management, or deployment controls. Enterprise adds conformance packs, unlimited custom policy packs, policy remediation, SCIM, automated audit-log export, self-hosting, GitHub Enterprise Server support, and unlimited custom roles.
+
+### Legacy plans
+
+The retired Starter, per-stack, and legacy Pro plans are separate from the current editions, including the current Pro edition.
+They don't include newer capabilities such as [Pulumi Deployments](/docs/deployments/), [Pulumi Discovery](/docs/discovery-governance/concepts/discovery/), and [Pulumi Neo](/docs/ai/).
+To move to a current edition, [contact sales](/contact/?form=sales).
+Until you move, Pulumi continues to honor your existing terms.
 
 {{% notes type="info" %}}
 Learn more about the differences between [the editions](/pricing/).
 {{% /notes %}}
 
 {{% notes type="info" %}}
-For hands-on engineering support, consider Pulumi Professional Services. Our team can help design and implement best practices, build custom providers and components, migrate existing infrastructure, and more. We offer standard packages and custom solutions. [Learn more about Professional Services](/proserv/).
+For hands-on engineering support, consider Pulumi Professional Services. Our team can help design and implement best practices, build custom providers and components, migrate existing infrastructure, and more. We offer standard packages and custom solutions. [Learn more about Professional Services](/professional-services/).
 {{% /notes %}}
 
 ## Choose your deployment model
@@ -50,7 +57,7 @@ Pulumi Cloud offers two deployment options, each designed for different organiza
 
 ### SaaS (Recommended for most organizations)
 
-Choose Pulumi Cloud SaaS if you want the simplest setup with enterprise-grade reliability built in. You get high availability, disaster recovery, and geo-replication out of the box, plus security and compliance features detailed in the [Pulumi Cloud Security Whitepaper](/security/pulumi-cloud-security-whitepaper). Sign up at [pulumi.com](/) to get started.
+Choose Pulumi Cloud SaaS if you want the simplest setup with enterprise-grade reliability built in. You get high availability, disaster recovery, and geo-replication out of the box, plus security and compliance features detailed in the [Pulumi Cloud Security Whitepaper](/whitepapers/pulumi-cloud-security/). Sign up at [pulumi.com](/) to get started.
 
 ### Self-hosted (For regulated or air-gapped environments)
 

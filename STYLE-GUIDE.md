@@ -2,7 +2,7 @@
 
 Pulumi's **voice, tone, prose, product naming, grammar, and punctuation** guidance lives in the **Pulumi brand guide** at [brand.pulumi.com](https://brand.pulumi.com/), and is consumable programmatically through the **brand MCP server**. That guide is the single source of truth for how Pulumi content reads. Do not restate or fork those rules here.
 
-**Precedence:** wherever the brand guide overlaps with anything in this repo — these mechanics, the skills under `.claude/commands/`, or any social, SEO, or AEO guidance that still lives here — **the brand guide wins.** Some specialized guidance (e.g. social copy, SEO/AEO) currently lives only in this repo's skills; if and when the brand guide grows its own version, the brand guide's version takes priority.
+**Precedence:** wherever the brand guide overlaps with anything in this repo — these mechanics, the skills under `.claude/commands/`, or any SEO or AEO guidance that still lives here — **the brand guide wins.** Some specialized guidance (e.g. social copy, SEO/AEO) currently lives only in this repo's skills; if and when the brand guide grows its own version, the brand guide's version takes priority.
 
 This file covers only the **Hugo- and repo-specific mechanics** that the brand guide doesn't — how content is structured, linked, and rendered in *this* site.
 
@@ -103,6 +103,8 @@ Not needed for regular in-text links within documentation pages.
 ---
 
 ## Navigation patterns
+
+**Nav entries link to pages.** Point every `url` in `config/_default/menus.yml` at a page of its own. Don't add an entry for an anchor (`#…`) within a page: the reader can already reach that page from the nav, and its sections belong in the page's "On this page" table of contents. `make lint` fails on a `url` in `menus.yml` that contains `#`. (A page's `menu:` front matter always links to the page itself.)
 
 Every section has an `_index.md` that the sidebar injects as the first item of the section's submenu. The label it receives — **"Overview"** or **"Introduction"** — depends on the page's role.
 

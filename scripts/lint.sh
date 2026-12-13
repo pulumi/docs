@@ -2,6 +2,11 @@
 
 set -o errexit -o pipefail
 
+if [ ! -d node_modules ]; then
+    echo "error: node_modules is missing, so the linters can't run. Run \`make ensure\` first (a new worktree starts without it)." >&2
+    exit 1
+fi
+
 node ./scripts/lint/lint-markdown.js
 ./scripts/hugo-version.sh --check > /dev/null
 ./scripts/prettier.sh --check . --cache

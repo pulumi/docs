@@ -113,6 +113,7 @@ Vale catches Pulumi product-name capitalization, the Pulumi Policies singular-ve
 - **Feature names.** Capitalization and punctuation must match how the product refers to itself in docs. If a blog introduces a feature, the feature name should match the canonical doc page's title.
 - **"Generally available," not "generally released."** Release terminology beyond what Vale's substitution list covers.
 - **Canonical links to docs.** Every feature announcement should link to the relevant `/docs/` page. Missing doc links are a pre-existing-issue finding (the blog post is fine on its own; it's the site SEO that suffers).
+- **HCL.** New posts follow `AGENTS.md` §HCL as a Pulumi language. An older post that predates Pulumi's HCL support and says Pulumi can't run HCL, or treats HCL only as the alternative, needs `{{% hcl-note %}}` after the `<!--more-->` break rather than a rewrite. Flag a missing one as a pre-existing issue.
 - **"New" vs "now supports."** A feature that landed more than ~30 days ago should use "now supports" or "recently added," not "new." If the frontmatter `date` is old relative to the claim's subject, flag.
 - **Title quality.** Title should describe the post's subject specifically and contain the topical hook a search/AI user would type. Flag:
   - **Clickbait constructions** ("You won't believe...", "10 things every X needs"), question-headlines without a clear payoff.
@@ -157,7 +158,8 @@ Scope of pre-existing findings for blog: everything from `docs-review:references
 ## Do not flag
 
 - **Colloquialisms as inclusive-language violations.** "Overkill," "kill the process," "kick off," "blow away" are fine in technical context.
-- **Drafting social copy, CTAs, or button text.** Marketing owns voice; do not propose replacement copy.
+- **Drafting social copy, CTAs, or button text.** Marketing owns voice; do not propose replacement copy. Never generate, draft, or rewrite social copy, even when asked (see "Social copy is human-written only" in `AGENTS.md`).
+- **`social:` block missing or empty.** Social copy is optional. Don't flag its absence.
 - **Meta image colors, composition, or layout.** Do not critique design choices. (See §Publishing blockers for the custom-override retired-logo and animated-GIF cases.)
 - **Vague editorial feedback without quote-and-rewrite.** "Consider rewording for engagement" / "this could be clearer" / "you should reorganize this section" without a quoted construction and a specific proposed rewrite is editorial vagueness, not a review finding. Concrete prose, structural, and SEO/AEO suggestions (apply `docs-review:references:prose-patterns`; split a mixed-concept H2; rewrite a label-style heading as answer-first) ARE in scope -- but every finding must quote the offending text and propose the fix.
 - **Heading case.** markdownlint owns case-consistency; Vale owns product-name miscapitalization (e.g., "Pulumi esc"). Don't flag either here.
@@ -171,7 +173,6 @@ Each item below renders as a single 🚨 Outstanding finding when violated. Quot
 - **`meta_image` animated-GIF / format constraints** — see `docs-review:references:image-review`.
 - **`<!--more-->` break missing or buried.** The break must be present and land after the first 1–3 paragraphs, not buried mid-post. Without it, the entire post body renders on the blog index. Quote the surrounding paragraphs; propose the correct placement. Skip on `draft: true` or archival posts.
 - **`feature_image` missing.** Active blog posts (not draft, not archival) must set `feature_image` to a hero image in the post's directory. New posts scaffold with the field blank — that's the starting state, not the shipping state. Two exemptions, both deliberate: `category: general` (the catch-all bucket — SEO comparisons, "what is X" explainers — which is lower-touch by design) and `draft: true` (a work in progress; the image lands before undrafting). Flag the empty field; propose running `/blog-feature-image`, labeling the PR `needs-design` for a designer-made image, or — if the post really is a catch-all — moving it to `category: general`. Posts predating the blog redesign are grandfathered; only flag posts new or changed in this PR.
-- **`social:` block missing or empty.** Active blog posts (not draft, not archival) must have a `social:` frontmatter block with at least one of `twitter`, `linkedin`, or `bluesky` populated; without it the post won't be promoted. Flag the missing/empty block; do not draft the copy (marketing owns voice).
 - **Author profile avatar missing.** `data/team/team/{author}.yaml` must reference an avatar file. Quote the missing field or the path of the file that should exist.
 
 Other publishing-readiness items (title ≤60 chars, meta_desc length, `meta_image` `.png` extension, code language specifiers, image alt text and borders, link resolution) are handled by `lint-markdown.js` or by other references (`docs-review:references:shared-criteria`, `docs-review:references:code-examples`, `docs-review:references:image-review`). Don't re-flag them here.

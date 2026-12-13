@@ -1275,6 +1275,26 @@ def test_request_changes_with_only_a_reason_goes_back():
         env.close()
 
 
+def test_the_merge_preflight_refuses_a_red_sentinel_review_gate_before_approving():
+    """#23011 / #23040: the stamp approved, then waited ten minutes on a
+    Sentinel whose review gate no approval moves. Red there refuses the
+    merge in the preflight, before any write; approve-only is unaffected."""
+    red = {"context": "Sentinel / review", "state": "failure",
+           "description": "Waiting on a current review (/new-review)"}
+    env = Env([stampable(1)])
+    try:
+        p = act.plan(env.queue, args(stamp=["1"]))
+        env.set_statuses(1, [red])
+        res = act.execute(p, env.gh, queue=env.queue, sleep=lambda s: None)
+        assert res[0].ok is False and "review gate is red" in res[0].message, res[0].message
+        assert res[0].writes == [], res[0].writes
+        s = act.Step("stamp", 1, {"merge": False}, expect_head=row(env.queue, 1)["head"]["sha"])
+        ok, msg, _ = act.preflight(env.gh, s)
+        assert ok, msg
+    finally:
+        env.close()
+
+
 def test_the_merge_preflight_refuses_a_review_it_cannot_read_whole():
     """The preflight's re-read goes through the same collector, so a split v2
     review now comes back joined. Two ways it can still be unreadable, and
@@ -1361,5 +1381,46 @@ def test_a_bot_row_closes_without_a_reason():
         p = act.plan(env.queue, args(close=1))
         step = next(s for s in p.steps if s.kind == "close")
         assert step.args["reason"].startswith("Closing this out")
+    finally:
+        env.close()
+
+
+def _hold(env: "Env", number: int, branch: str) -> None:
+    def put(path, params, data):
+        f = snapshot_path(env.root, "GET", path, params)
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps(data))
+    put("repos/pulumi/docs/issues", {"state": "open", "labels": "staging:hold", "per_page": "100"},
+        [{"number": number, "title": "Test the CDN", "html_url": f"https://github.com/pulumi/docs/pull/{number}", "pull_request": {}}])
+    if not snapshot_path(env.root, "GET", f"repos/pulumi/docs/pulls/{number}", None).exists():
+        put(f"repos/pulumi/docs/pulls/{number}", None, {"number": number, "head": {"ref": branch}})
+    put(f"repos/pulumi/docs/issues/{number}/events", {"per_page": "100"},
+        [{"event": "labeled", "label": {"name": "staging:hold"}, "actor": {"login": "chris"}, "created_at": "2026-12-01T07:00:00Z"}])
+
+
+def test_deploy_respects_a_staging_hold_on_another_branch():
+    env = Env([stampable(2)])
+    try:
+        git = FakeGit(head=row(env.queue, 2)["head"]["sha"])
+        _hold(env, 9, "someone/else")
+        res = act.execute(act.plan(env.queue, args(deploy=[2])), env.gh, git, queue=env.queue)
+        assert [r.ok for r in res] == [False]
+        assert "staging is held by #9 by @chris" in res[0].message
+        assert env.writes() == []
+    finally:
+        env.close()
+
+
+def test_deploy_goes_ahead_on_the_holding_branch_and_when_holds_are_unreadable():
+    env = Env([stampable(2)])
+    try:
+        git = FakeGit(head=row(env.queue, 2)["head"]["sha"])
+        res = act.execute(act.plan(env.queue, args(deploy=[2])), env.gh, git, queue=env.queue)
+        assert [r.ok for r in res] == [True] and "couldn't read staging holds" in res[0].message
+        branch = row(env.queue, 2)["head"]["ref"]
+        _hold(env, 2, branch)
+        res = act.execute(act.plan(env.queue, args(deploy=[2])), env.gh, git, queue=env.queue)
+        assert [r.ok for r in res] == [True] and "couldn't read" not in res[0].message
+        assert [w["path"] for w in env.writes()] == ["repos/pulumi/docs/actions/workflows/testing-build-and-deploy.yml/dispatches"] * 2
     finally:
         env.close()

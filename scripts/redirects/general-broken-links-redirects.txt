@@ -1,4 +1,7 @@
 containers/index.html|/docs/integrations/clouds/kubernetes/
+docs/ai/agents/reference/index.html|/docs/reference/cloud-rest-api/neo/#post-apipreviewagentsorgnametasks
+docs/ai/coding-agents/handoff/index.html|/docs/ai/concepts/neo/neo-in-the-cli/#agent-handoff
+docs/ai/concepts/neo/instructions/custom-instructions.png|/docs/ai/agents/instructions/custom-instructions.png
 docs/guides/index.html|/docs/iac/
 docs/iac/guides/index.html|/docs/iac/
 docs/iac/guides/ai-integration/index.html|/docs/ai/guides/set-up-mcp-server/
@@ -59,10 +62,7 @@ docs/intro/console/extensions/ci-cd-integration-assistant/index.html|/docs/deplo
 docs/intro/console/ci-cd-integration-assistant/index.html|/docs/deployments/concepts/
 docs/intro/pulumi-service/ci-cd-integration-assistant/index.html|/docs/deployments/concepts/
 docs/intro/pulumi-cloud/ci-cd-integration-assistant/index.html|/docs/deployments/concepts/
-product/waitlist/index.html|/product/discovery-governance/
 waitlist/index.html|/product/discovery-governance/
-product/private-previews/index.html|/product/discovery-governance/
-solutions/shared-services-platforms/index.html|/product/internal-developer-platforms/
 images/logo/avatar-on-black.svg|/logos/brand/avatar-on-black.svg
 images/logo/avatar-on-white.svg|/logos/brand/avatar-on-white.svg
 images/logo/logo-black-normal.svg|/logos/brand/logo-black-normal.svg
@@ -82,7 +82,6 @@ careers/jobs/index.html|/careers/
 company/pulumi/jobs/index.html|/careers/
 blog/relaunching-pulumis-public-roadmap/index.html|/blog/
 brand/virtual-backgrounds/index.html|https://brand.pulumi.com/
-pricing/open-source-free-tier/index.html|/pricing/
 cf2pulumi/index.html|/docs/iac/guides/migration/migrating-to-pulumi/from-cloudformation/
 migrate/cf2pulumi/index.html|/docs/iac/guides/migration/migrating-to-pulumi/from-cloudformation/
 migrate/index.html|/docs/iac/guides/migration/
@@ -112,3 +111,8 @@ blog/pulumi-copilot-rest/index.html|/docs/ai/
 # for exactly that reason; the blog links into them are now pointed straight at
 # /dev/examples/, where those guides actually live. The remaining Registry-side
 # breakage is tracked in pulumi/registry#12449.
+
+# Preserve image URLs from the agent preview and pull request guides.
+docs/ai/concepts/neo/previews/preview-prompt.png|/docs/ai/agents/previews/preview-prompt.png
+docs/ai/concepts/neo/previews/preview-output.png|/docs/ai/agents/previews/preview-output.png
+docs/ai/concepts/neo/pull-requests/pr-example.png|/docs/ai/agents/pull-requests/pr-example.png

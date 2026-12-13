@@ -69,7 +69,8 @@ command the board composed, which is why a plan names its PRs one by one:
                      A decision like --route -- it says the row isn't mine --
                      and it posts no comment.
   --render N         screenshot the preview pages (screenshot.mjs + Playwright).
-  --deploy N         dispatch testing-build-and-deploy.yml at the head branch.
+  --deploy N         dispatch testing-build-and-deploy.yml at the head branch,
+                     unless another PR holds staging with `staging:hold`.
   --reason TEXT | N=TEXT   what to say on a request-changes, refresh, rerun or
                      close. `N=TEXT` scopes it to PR N; bare TEXT is accepted
                      only when exactly one step in the plan takes a reason.
@@ -106,6 +107,8 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.parse
+import importlib.util
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -822,6 +825,13 @@ def preflight(gh: GhClient, s: Step) -> tuple[bool, str, dict]:
             open_ids = unanswered_blockers(review)
             if open_ids:
                 return False, f"{len(open_ids)} unanswered blocking finding(s) on the review: {', '.join(open_ids)}", detail
+        # The Sentinel's review gate, unlike its rolled-up status, is not
+        # waiting on an approval: red here means the post-approval wait can
+        # only time out. Refuse before approving rather than after.
+        gate_red = collect.sentinel_review_red(collect.sentinel_gates(gh.commit_statuses(head), head))
+        if gate_red is not None:
+            return False, (f"the Sentinel's review gate is red ({gate_red}) — an approval can't clear it, "
+                           "so not approving to merge"), detail
     return True, "ok", detail
 
 
@@ -1188,8 +1198,35 @@ def _deploy(gh: GhClient, s: Step) -> tuple[bool, str]:
     ok, msg, _ = preflight_head(gh, s)
     if not ok:
         return False, f"preflight refused: {msg}"
+    held, note = _staging_held(gh, s.branch)
+    if held:
+        return False, held
     gh.dispatch_workflow(DEPLOY_WORKFLOW, s.branch)
-    return True, f"dispatched {DEPLOY_WORKFLOW} @ {s.branch}"
+    return True, f"dispatched {DEPLOY_WORKFLOW} @ {s.branch}{note}"
+
+
+def _staging_held(gh: GhClient, branch: str) -> tuple[str, str]:
+    """(refusal, note): a refusal when another PR holds staging with the
+    `staging:hold` label. An unreadable hold deploys anyway, like
+    staging-deploy.sh, and says so in the note."""
+    hold = sys.modules.get("staging_hold")
+    if hold is None:
+        spec = importlib.util.spec_from_file_location("staging_hold", Path(__file__).with_name("staging-hold.py"))
+        hold = importlib.util.module_from_spec(spec)
+        # dataclasses look their module up in sys.modules while the file runs
+        sys.modules["staging_hold"] = hold
+        spec.loader.exec_module(hold)
+
+    def api(path: str, paginate: bool = False):
+        base, _, query = path.partition("?")
+        return gh.get(base, dict(urllib.parse.parse_qsl(query)), paginate=paginate)
+
+    try:
+        holds = hold.list_holds(gh.repo, api)
+    except GhError as exc:
+        return "", f" (couldn't read staging holds, so deployed anyway: {exc})"
+    stopping = hold.blocking(holds, branch)
+    return (hold.refusal(stopping) if stopping else ""), ""
 
 
 def _branch_at_expected(git: Git, s: Step) -> tuple[bool, str]:
@@ -1404,6 +1441,8 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--force", action="store_true", help="stamp a judge row (approve as-is); also sends a review back to a workflow author")
     ap.add_argument("--approve-note", help="one sentence appended to the approval body")
     ap.add_argument("--plan-out", default=str(_REPO_ROOT / ".pr-review-plan.json"))
+    ap.add_argument("--replace-plan", action="store_true",
+                    help="overwrite a plan at --plan-out that was planned within the hour and hasn't run")
     ap.add_argument("--execute", metavar="PLAN.json", help="run a plan written earlier")
     ap.add_argument("--dry-run", action="store_true", help="run the preflights and list every write without sending one; never runs git")
     ap.add_argument("--expect-digest", metavar="D",
@@ -1414,6 +1453,26 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--snapshot-dir")
     ap.add_argument("--self-test", action="store_true")
     return ap
+
+
+def refuse_pending_plan(path: str | Path, now: datetime | None = None) -> None:
+    """Refuse to overwrite another batch's plan. Executing spends a plan (it is
+    renamed to *.executed.json), so a plan file still in place hasn't run. One
+    over the hour is one the board's Confirm would refuse anyway, and an
+    unreadable one can't be run, so both are overwritten."""
+    import relay  # noqa: PLC0415
+    p = Path(path)
+    if not p.is_file():
+        return
+    try:
+        age = relay.plan_age_s(json.loads(p.read_text()), now)
+    except (ValueError, TypeError, KeyError):
+        return
+    if age > relay.MAX_AGE_S:
+        return
+    raise ActError(
+        f"{p.name} holds a plan made {int(age // 60)} minutes ago that hasn't run (digest {relay.plan_digest(p)}): "
+        "execute or discard it first, give this batch its own file with --plan-out, or pass --replace-plan")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1434,17 +1493,19 @@ def main(argv: list[str] | None = None) -> int:
         except ActError as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 2
-        if args.expect_digest and not args.dry_run:
+        if not args.dry_run:
             # Spent before the first write, not after the last: a batch that
-            # dies halfway must not be runnable again from the same Confirm.
+            # dies halfway must not be runnable again from the same file.
             spent = Path(args.execute).with_suffix(".executed.json")
             Path(args.execute).replace(spent)
-            print(f"plan {args.expect_digest} spent → {spent}", file=sys.stderr)
+            print(f"plan spent → {spent}", file=sys.stderr)
         gh = GhClient(plan_.repo, args.backend, snapshot_dir=args.snapshot_dir)
         results = execute(plan_, gh, queue=queue, dry_run=args.dry_run)
         sys.stdout.write(report(results, writes=args.dry_run))
         return 0 if all(r.ok for r in results) else 1
     try:
+        if not args.replace_plan:
+            refuse_pending_plan(args.plan_out)
         plan_ = plan(queue, args)
     except ActError as exc:
         print(f"error: {exc}", file=sys.stderr)

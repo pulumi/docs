@@ -33,7 +33,7 @@ Pulumi Cloud comes with pre-built policy packs that codify best practices for co
 ### Available policy packs
 
 {{< pulumi-cloud "compliance-policy-packs" >}}
-That applies to every pack below except **Pulumi Best Practices** and **AWS Organizations Tag Policies**, which are available on the [Essentials edition and above](/pricing/#pre-built-policy-packs).
+That applies to every pack below except **Pulumi Best Practices**, **AWS Organizations Tag Policies**, and **Post-Quantum Cryptography Readiness**, which are available on the [Essentials edition and above](/pricing/#pre-built-policy-packs).
 {{< /pulumi-cloud >}}
 
 The following pre-built policy packs are available out of the box in Pulumi Cloud.
@@ -49,6 +49,7 @@ The following pre-built policy packs are available out of the box in Pulumi Clou
 | **PCI DSS v4.0.1** | [AWS](/docs/reference/pre-built-policy-packs/pci-dss/aws/), [Azure](/docs/reference/pre-built-policy-packs/pci-dss/azure/), [Google Cloud](/docs/reference/pre-built-policy-packs/pci-dss/google-cloud/) | Enterprise | Enforces PCI DSS v4.0.1 compliance controls across multiple cloud providers, ensuring payment card data security and helping organizations meet payment card industry standards. |
 | **Pulumi Best Practices** | [AWS](/docs/reference/pre-built-policy-packs/pulumi-best-practices/aws/), [Azure](/docs/reference/pre-built-policy-packs/pulumi-best-practices/azure/), [Google Cloud](/docs/reference/pre-built-policy-packs/pulumi-best-practices/google-cloud/) | Essentials and above | Offers a foundational set of recommended governance and security controls, serving as a strong starting point for organizations seeking comprehensive security coverage. |
 | **AWS Organizations Tag Policies** | [AWS and AWS-Native](/docs/reference/pre-built-policy-packs/aws-organizations-tag-policies/aws/) | Essentials and above | Integrates with AWS Organizations Tag Policies to validate that infrastructure as code resources have required tags before deployment. [Learn more](/docs/discovery-governance/guides/aws-organizations-tag-policies/). |
+| **Post-Quantum Cryptography Readiness** | [AWS](/docs/reference/pre-built-policy-packs/post-quantum/aws/), [Azure](/docs/reference/pre-built-policy-packs/post-quantum/azure/), [Google Cloud](/docs/reference/pre-built-policy-packs/post-quantum/google-cloud/), [Kubernetes](/docs/reference/pre-built-policy-packs/post-quantum/kubernetes/), [Oracle Cloud Infrastructure](/docs/reference/pre-built-policy-packs/post-quantum/oci/), [Cloudflare](/docs/reference/pre-built-policy-packs/post-quantum/cloudflare/) | Essentials and above | Enforces post-quantum cryptography and strong ciphers, protocol versions, and key sizes. |
 
 ### A foundation for your governance strategy
 

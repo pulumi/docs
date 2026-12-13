@@ -12,7 +12,7 @@ html:not([data-theme="dark"]) body.section-docs {
         color: #212121;
     }
 
-    pre:not(.mermaid, pulumi-chooser *, .example-program *, .code-chrome *, .code-tabbed *) {
+    pre:not(.mermaid, :where(pulumi-chooser[type="language"]:not([option-style="none"])) *, .example-program *, .code-chrome *, .code-tabbed *) {
         border: 1px solid var(--chrome-border);
     }
 
@@ -114,19 +114,6 @@ html:not([data-theme="dark"]) body.section-docs {
         .gr,
         .gt { color: #cd3131; }
         .gs { font-weight: bold; color: #cd3131; }
-    }
-
-    // Copy button: dark icon + faint hover on the light panel.
-    .copy-button-container:hover {
-        background: var(--color-violet-100);
-    }
-
-    .copy-button {
-        color: var(--color-gray-700);
-
-        &:hover {
-            color: var(--color-gray-900);
-        }
     }
 
     // example-program footer (the code panel's bottom lip).

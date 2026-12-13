@@ -1,100 +1,117 @@
-#docs-main-nav {
+// Classes rather than inline utilities because the tree has hundreds of rows on every docs page.
+// Thin scrollbar that only shows while the pointer or focus is inside.
+.docs-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
 
-    pulumi-docs-nav {
-        @apply text-sm block;
+    &:hover,
+    &:focus-within {
+        scrollbar-color: var(--border) transparent;
+    }
+}
 
-        ul {
-            @apply list-none;
-            padding-left: 0.9rem;
+.docs-panels {
+    @apply relative min-h-0 flex-1 overflow-hidden;
+}
 
-            li {
-                @apply my-0.5;
+.docs-panel {
+    @extend .docs-scrollbar;
+    @apply absolute inset-0 overflow-y-auto pb-6 transition-[translate,visibility] duration-200 ease-out motion-reduce:transition-none;
+}
 
-                a {
-                    @apply relative flex items-center text-gray-800 rounded no-underline transition-all;
-                    padding: 6px 12px;
+[data-view="root"] > [data-docs-panel="section"],
+[data-view="section"] > [data-docs-panel="root"] {
+    @apply invisible;
+}
 
-                    &.active {
-                        @apply bg-violet-200 text-violet-900;
-                    }
+[data-view="root"] > [data-docs-panel="section"] {
+    @apply translate-x-full;
+}
 
-                    button {
-                        @apply hidden absolute text-center p-0 m-0 mb-0.5 left-0;
+[data-view="section"] > [data-docs-panel="root"] {
+    @apply -translate-x-full;
+}
 
-                        svg {
-                            @apply w-3.5 h-3.5;
-                        }
-                    }
+.docs-tree {
+    ul {
+        @apply m-0 flex list-none flex-col gap-0.5 p-0;
+    }
 
-                    span {
-                        @apply pl-2;
-                    }
-                }
+    li {
+        @apply m-0;
+    }
 
-                // Only apply hover to non-expandable (document) links
-                &:not(.expandable) a:hover {
-                    @apply bg-violet-100 text-violet-800;
+    li > ul {
+        @apply mt-0.5 ml-3 border-l border-border pl-2;
+    }
 
-                    i {
-                        @apply text-violet-900;
-                    }
-                }
+    li.expandable:not(.expanded) > ul {
+        @apply hidden;
+    }
 
-                > ul {
-                    @apply hidden;
-                }
+    .docs-tree-group {
+        @apply font-overline-sm m-0 mt-6 mb-2 px-2 text-muted-foreground first:mt-0;
+    }
 
-                &.expanded {
-                    > a {
-                        @apply text-violet-800;
+    .docs-tree-link,
+    .docs-tree-toggle,
+    .docs-panel-back {
+        @apply flex w-full cursor-pointer items-start gap-1.5 rounded-md px-2 py-1 text-left text-sm leading-snug text-muted-foreground no-underline transition-colors hover:bg-muted hover:text-foreground;
+    }
 
-                        > button {
-                            > svg {
-                                rotate: 90deg;
-                                transition: rotate .1s;
-                            }
-                        }
+    // Lines link text up with the label beside a toggle's caret (size-3 + gap-1.5).
+    &[data-docs-panel="section"] .docs-tree-link {
+        @apply pl-[1.625rem];
+    }
 
-                        > span {
-                            @apply font-semibold;
-                        }
-                    }
+    .docs-tree-link[aria-current="page"] {
+        @apply bg-violet-background font-medium text-violet-primary;
+    }
 
-                    > ul {
-                        @apply block;
-                    }
-                }
+    [data-current-section] > .docs-tree-link {
+        @apply bg-muted text-foreground;
+    }
 
-                &.expandable {
-                    > a {
-                        > button {
-                            @apply block;
-                        }
-                    }
+    .docs-tree-drill {
+        @apply mt-[0.3125rem] ml-auto size-3 shrink-0 text-muted-foreground;
+    }
 
-                    // Add bold on hover for collapsed expandable items
-                    &:not(.expanded):hover > a > span {
-                        @apply font-semibold;
-                    }
-                }
-            }
+    .docs-panel-back {
+        @apply mb-2 items-center font-semibold text-foreground;
+
+        > svg {
+            @apply text-muted-foreground;
+        }
+    }
+
+    .docs-tree-toggle {
+        > svg {
+            @apply mt-[0.3125rem] size-3 shrink-0 text-muted-foreground transition-transform;
         }
 
-        // Hide the root item in the list, as we don't want to show it. (We
-        // only want to show the items that belong to that menu.)
-        > ul {
-            padding-left: 0 !important;
+        &[aria-expanded="true"] {
+            @apply font-medium;
 
-            > li {
-                > button, > a {
-                    display: none !important;
-                }
-
-                > ul {
-                    display: block !important;
-                    padding-left: 0 !important;
-                }
+            > svg {
+                @apply rotate-90;
             }
         }
+    }
+
+    .docs-tree-toggle.is-active-parent {
+        @apply font-semibold text-foreground;
+    }
+
+    .docs-tree-external {
+        @apply ml-1 size-3 self-center text-muted-foreground;
+    }
+}
+
+#docs-main-nav .aa-DetachedSearchButton {
+    @apply w-full max-md:h-9 max-md:w-full max-md:justify-start max-md:px-2.5;
+
+    .aa-DetachedSearchButtonPlaceholder,
+    .aa-DetachedSearchButtonQuery {
+        @apply max-md:block;
     }
 }

@@ -3,9 +3,9 @@
     "Neo": {
       "marketing_name": "Neo",
       "publish": true,
-      "public_name": "Pulumi Neo",
-      "docs_url": "/docs/ai/concepts/neo/",
-      "public_notes": "Not available yet. Features built on Neo, such as Neo tasks, aren't available either."
+      "public_name": "Pulumi Agents and Pulumi Neo",
+      "docs_url": "/docs/ai/agents/",
+      "public_notes": "Not available yet. Features built on Pulumi Agents and Pulumi Neo, such as Neo tasks, aren't available either."
     },
     "Approvals": {
       "marketing_name": "Approvals",
@@ -18,6 +18,13 @@
       "publish": true,
       "public_name": "Custom roles",
       "docs_url": "/docs/administration/concepts/rbac/roles/"
+    },
+    "Delivery": {
+      "marketing_name": "Delivery",
+      "publish": true,
+      "public_name": "Pulumi Delivery",
+      "docs_url": "/docs/delivery/",
+      "public_notes": "Needs a self-hosted release from November 18, 2026 or later. Turn it on by setting `PULUMI_ENABLE_DELIVERY=true` on the [API service](/docs/administration/self-hosting/components/api/#pulumi-delivery). Stack updates and jobs in a pipeline run on the [customer-managed agents](/docs/administration/concepts/customer-managed-runners/) in your agent pool, as Deployments do. Before you start, [contact us](/contact/) to set up time with a Pulumi engineer, who can help you configure your agents so runs start promptly."
     },
     "Deployments": {
       "marketing_name": "Deployments",

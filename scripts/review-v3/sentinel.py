@@ -118,7 +118,9 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
+import urllib.parse
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -384,6 +386,22 @@ class Gh:
         out = self._run(["api", "--paginate", f"repos/{self.repo}/commits/{sha}/statuses"])
         return json.loads(out)
 
+    def get_file_at(self, path: str, ref: str) -> str | None:
+        """A file's text at `ref`, read as data (never executed). None when
+        GitHub can't serve it: the seeding it feeds falls back to the
+        diff-only tracker, which only ever errs toward "code"."""
+        url = f"repos/{self.repo}/contents/{urllib.parse.quote(path)}?ref={urllib.parse.quote(ref)}"
+        try:
+            # Bytes, not `_run`'s strict text decoding: invalid UTF-8 in a PR's
+            # file must cost the seed, never crash the gate.
+            result = subprocess.run(["gh", "api", "-H", "Accept: application/vnd.github.raw", url],
+                                    capture_output=True, timeout=30)
+        except (OSError, subprocess.SubprocessError):
+            return None
+        if result.returncode != 0:
+            return None
+        return result.stdout.decode("utf-8", errors="replace")
+
     def require_org_read(self) -> None:
         """Fail loudly when this process cannot read org team membership.
 
@@ -510,6 +528,14 @@ class Gate:
     # Where this gate's status "Details" link goes: where you act on it.
     # Empty: the verdict's per-gate link, else the PR.
     url: str = ""
+    # Set when nobody on the PR can clear the gate: not the author, not the
+    # reviewer, whatever they push or approve. A plain sentence saying what
+    # is wrong and who can fix it. The cards say so in their strips
+    # (`update_strip`, `update_brief_strip`); without it, a PR held by a
+    # disabled staging workflow (pulumi/docs#22959) showed its author
+    # "nothing blocks merge" and its reviewer "check the ⚠️ items, then
+    # approve", and both read that as good to go.
+    stuck: str = ""
 
 
 @dataclass
@@ -724,7 +750,9 @@ def _strip_brief_for_summary(body: str) -> str:
         if line.strip() in (BRIEF_MARKER,) or HEAD_MARKER_RE.match(line.strip()):
             continue
         lines.append(line)
-    return "\n".join(lines).strip()
+    # The brief's strip is the Sentinel's own note to the reviewer; the
+    # summary already leads with the gate table that says the same thing.
+    return _STRIP_RE.sub("", "\n".join(lines)).strip()
 
 
 PROSE_FLAGGED_LABEL = "review:prose-flagged"
@@ -768,8 +796,60 @@ def _is_external(pr_detail: dict) -> bool:
     return head_name != base_name
 
 
+# Bounds the contents reads below. Neither shortcut can apply past a
+# handful of files (trivial caps at 2), and the mechanical bar is a line cap
+# too, so a PR over this many markdown files just goes unseeded.
+FENCE_SEED_MAX_FILES = 20
+
+
+def _fence_seed_root(gh, head_sha: str, files: list[dict]):
+    """A temporary tree holding the head version of each changed markdown
+    file, for triage-classify's fence tracker (`classify_file(repo_root=)`).
+
+    Triage seeds that tracker from its checkout, so it knows whether a hunk
+    starts inside a code fence opened above it. The Sentinel runs under
+    `pull_request_target` with a sparse checkout of the base and no content,
+    so without this it classified the same diff unseeded: a prose hunk whose
+    leading context is the CLOSING fence of a block above reads as code, the
+    trivial skip triage applied was refused, and #23011, #23040 and #23317
+    sat red on "Waiting on a current review (/new-review)" over prose-only
+    edits. The files are written as data and never executed.
+
+    Returns a `TemporaryDirectory` (its finalizer removes the tree), or None
+    when there is nothing to seed or the head can't be named; any file that
+    can't be read is simply left out, and the tracker falls back as before."""
+    if not head_sha or not hasattr(gh, "get_file_at"):
+        return None
+    # `.md` only: that is all classify_file seeds (`is_md`).
+    md = [f["filename"] for f in files
+          if (f.get("filename") or "").endswith(".md") and f.get("status") != "removed"]
+    if not md or len(md) > FENCE_SEED_MAX_FILES:
+        return None
+    try:
+        tmp = tempfile.TemporaryDirectory(prefix="sentinel-fence-seed-")
+    except OSError:
+        return None
+    root = Path(tmp.name).resolve()
+    for path in md:
+        # Fail soft, per file: a name the filesystem refuses, a read that
+        # errors, anything -- that file goes unseeded and the gate goes on.
+        try:
+            target = (root / path).resolve()
+            if root not in target.parents:  # no `..` or absolute-path escapes
+                continue
+            text = gh.get_file_at(path, head_sha)
+            if text is None:
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(text, encoding="utf-8")
+        except Exception:  # noqa: BLE001 — never crash the gate over a seed
+            continue
+    return tmp
+
+
 def _mechanical_and_claims(
-    pr_detail: dict, files: list[dict], labels: set[str] | frozenset[str] = frozenset()
+    pr_detail: dict, files: list[dict], labels: set[str] | frozenset[str] = frozenset(),
+    fence_root: str | None = None,
 ) -> tuple[bool, bool, list[str]]:
     """Run the tightened bar over the reconstructed diff. Fail-closed.
 
@@ -787,7 +867,7 @@ def _mechanical_and_claims(
         pr_data = _replay.build_pr_data(pr_detail, files)
         tc = _replay.tc
         file_diffs = tc.split_files(diff_text)
-        file_flags = [tc.classify_file(p, d) for p, d in file_diffs]
+        file_flags = [tc.classify_file(p, d, repo_root=fence_root) for p, d in file_diffs]
         ok, reasons = tc.classify_mechanical(pr_data, file_flags, diff_text, _REPO_ROOT)
         # The marketing claims OVERLAY stacks only on pricing-sensitive
         # changes; an ordinary Layer-A prose hit already makes the PR
@@ -801,7 +881,7 @@ def _mechanical_and_claims(
         return False, False, [f"classifier error (treated as substantive): {exc}"]
 
 
-def _shortcut_shape(pr_detail: dict, files: list[dict]) -> str | None:
+def _shortcut_shape(pr_detail: dict, files: list[dict], fence_root: str | None = None) -> str | None:
     """The review-lane shortcut the diff itself qualifies for under triage's
     own bar (`classify_pr`): "trivial", "frontmatter-only", or None.
 
@@ -814,7 +894,7 @@ def _shortcut_shape(pr_detail: dict, files: list[dict]) -> str | None:
         diff_text = _replay.build_pr_diff(files)
         pr_data = _replay.build_pr_data(pr_detail, files)
         tc = _replay.tc
-        file_flags = [tc.classify_file(p, d) for p, d in tc.split_files(diff_text)]
+        file_flags = [tc.classify_file(p, d, repo_root=fence_root) for p, d in tc.split_files(diff_text)]
         shape = tc.classify_pr(pr_data, file_flags)
     except Exception:  # noqa: BLE001 — fail closed, never crash the gate
         return None
@@ -1185,7 +1265,11 @@ def _staging_gate(gh: Gh, pr: dict, head_sha: str) -> Gate:
                     f"This PR changes the deploy itself, and staging deploys are turned off "
                     f"(the staging workflow is `{state}`), so none can run. Ask in `#docs`; "
                     "turning it back on needs a repo admin.",
-                    short="Staging deploys are turned off: ask in #docs")
+                    short="Staging deploys are turned off: ask in #docs",
+                    stuck=f"This PR changes the deploy, so it needs a staging deploy, and "
+                          f"staging deploys are turned off right now (the staging workflow is "
+                          f"`{state}`). A repo admin can turn them back on, or a member of a "
+                          f"routing team can waive the gate with `review:waived`")
     why = _last_staging_failure(gh, head_sha)
     return Gate("staging", "red",
                 why + f"This PR changes the deploy itself, and `{sha}` has no staging deploy "
@@ -1333,8 +1417,20 @@ def evaluate(gh: Gh, config: routing.Config, *, report_only: bool = False) -> Ve
     files = gh.list_files()
     comments = gh.list_issue_comments()
     reviews = gh.list_reviews()
-
-    mechanical, claims, mech_reasons = _mechanical_and_claims(pr, files, labels)
+    # Seeds the fence tracker the way triage's checkout does (see
+    # `_fence_seed_root`).
+    # Both classifications run here, so the tree is gone before the rest
+    # of the evaluation. If the head moved between `get_pr` and
+    # `list_files`, the fetched text won't line up with the patch and
+    # `_fence_parity_from_file` falls back to the unseeded reading.
+    fence_seed = _fence_seed_root(gh, head_sha, files)
+    try:
+        fence_root = fence_seed.name if fence_seed else None
+        mechanical, claims, mech_reasons = _mechanical_and_claims(pr, files, labels, fence_root)
+        shortcut_shape = _shortcut_shape(pr, files, fence_root)
+    finally:
+        if fence_seed:
+            fence_seed.cleanup()
     paths = [f["filename"] for f in files]
     resolution = routing.resolve_lanes(paths, mechanical, claims, config)
 
@@ -1398,7 +1494,7 @@ def evaluate(gh: Gh, config: routing.Config, *, report_only: bool = False) -> Ve
         # The review lane skipped this PR on the label, and it is not
         # mechanical (that bar is stricter). The diff, not the label, decides
         # whether the skip was legitimate.
-        shape = _shortcut_shape(pr, files)
+        shape = shortcut_shape
         if shape is None:
             gates.append(Gate(
                 "review", "red",
@@ -1749,34 +1845,75 @@ def _waive_actor(gh: Gh) -> str:
 # ---- Status strip -------------------------------------------------------
 
 
-def update_strip(gh: Gh, verdict: Verdict, comments: list[dict] | None = None) -> bool:
-    """Patch the one-line ⛔ strip into the author card. Idempotent."""
-    comments = comments if comments is not None else gh.list_issue_comments()
-    card = _find_comment(comments, AUTHOR_MARKER)
-    if card is None:
-        return False
+def _stuck_gates(verdict: Verdict) -> list[Gate]:
+    """The gates holding the merge that nobody on the PR can clear."""
+    if verdict.waived:
+        return []
+    return [g for g in verdict.gates if g.stuck and g.status in ("red", "pending", "error")]
+
+
+def _stuck_reasons(stuck: list[Gate]) -> str:
+    return " ".join(f"{g.stuck.rstrip('.')}." for g in stuck)
+
+
+def _author_strip_line(verdict: Verdict) -> str:
+    """The author card's strip text for a verdict, or "" when merge isn't held."""
+    if verdict.conclusion not in ("failure", "pending", "action_required"):
+        return ""
+    n = len(verdict.blocking_ids)
+    stuck = _stuck_gates(verdict)
+    lines: list[str] = []
+    if n:
+        first = verdict.blocking_ids[0] if verdict.blocking_ids else "F1"
+        lines.append(f"⛔ **{n} item(s) block merge** — fix and push, ship as-is with "
+                     f"`/update-review accept {first}`, or reply `/update-review {first}: <why>`.")
+    if stuck:
+        # Said outright, because the header above this line can read "nothing
+        # blocks merge" and a reviewer can approve, and neither clears this.
+        lead = ("Merge is also blocked by something neither you nor your reviewer can fix."
+                if n else
+                "Nothing on this card needs you, but merge is still blocked by something "
+                "neither you nor your reviewer can fix.")
+        lines.append(f"🚧 **{lead}** {_stuck_reasons(stuck)} Ask in `#docs`.")
+    if not n:
+        # No finding blocks, so the card right under this line says "nothing
+        # blocks merge" and has nothing to fix or answer. "⛔ merge is
+        # blocked — fix and push, or reply /update-review" contradicted it
+        # and sent authors (workprentice included) after gates only an
+        # approver or a deploy can clear. Say what the merge is waiting on;
+        # that gate's status in the merge box says who acts.
+        # In words, not gate ids: "waiting on G1 review-ran" told nobody
+        # what to do. Stuck gates are said above, not repeated here.
+        waiting = [g for g in verdict.gates if g not in stuck]
+        what = _plain_join(
+            [_waiting_on(g, n) for g in waiting if g.status in ("red", "pending")]
+            + [f"a re-run of the Sentinel check ({_PLAIN_GATE.get(g.name, g.name)} "
+               "couldn't be checked)" for g in waiting if g.status == "error"]
+        )
+        if what or not stuck:
+            lines.append(f"⏳ **Merge is {'also ' if stuck else ''}waiting on "
+                         f"{what or 'the merge gate'}.** Each gate's status in the merge box says how.")
+    return "\n".join(lines)
+
+
+def _brief_strip_line(verdict: Verdict) -> str:
+    """The reviewer brief's strip: only for what an approval can't clear.
+    The brief tells the reviewer to check the ⚠️ items and approve, and
+    everything else that holds a merge is the author's to answer (the author
+    card says so) or already on its way (a running deploy)."""
+    if verdict.conclusion not in ("failure", "pending", "action_required"):
+        return ""
+    stuck = _stuck_gates(verdict)
+    if not stuck:
+        return ""
+    return (f"🚧 **Your approval won't unblock this merge on its own.** {_stuck_reasons(stuck)} "
+            "No approval or push clears it; ask in `#docs`.")
+
+
+def _write_strip(gh: Gh, card: dict, line: str) -> bool:
+    """Lay `line` into the card's strip (an empty line clears it). Idempotent."""
     body = card.get("body") or ""
-    if verdict.conclusion in ("failure", "pending", "action_required"):
-        n = len(verdict.blocking_ids)
-        if n:
-            first = verdict.blocking_ids[0] if verdict.blocking_ids else "F1"
-            line = (f"⛔ **{n} item(s) block merge** — fix and push, ship as-is with "
-                    f"`/update-review accept {first}`, or reply `/update-review {first}: <why>`.")
-        else:
-            # No finding blocks, so the card right under this line says "nothing
-            # blocks merge" and has nothing to fix or answer. "⛔ merge is
-            # blocked — fix and push, or reply /update-review" contradicted it
-            # and sent authors (workprentice included) after gates only an
-            # approver or a deploy can clear. Say what the merge is waiting on;
-            # that gate's status in the merge box says who acts.
-            # In words, not gate ids: "waiting on G1 review-ran" told nobody
-            # what to do.
-            what = _plain_join(
-                [_waiting_on(g, n) for g in verdict.gates if g.status in ("red", "pending")]
-                + [f"a re-run of the Sentinel check ({_PLAIN_GATE.get(g.name, g.name)} "
-                   "couldn't be checked)" for g in verdict.gates if g.status == "error"]
-            ) or "the merge gate"
-            line = f"⏳ **Merge is waiting on {what}.** Each gate's status in the merge box says how."
+    if line:
         strip = f"{STRIP_OPEN}\n{line}\n{STRIP_CLOSE}"
     else:
         if STRIP_OPEN not in body:
@@ -1807,6 +1944,27 @@ def update_strip(gh: Gh, verdict: Verdict, comments: list[dict] | None = None) -
         gh.patch_issue_comment(card["id"], new_body)
         return True
     return False
+
+
+def update_strip(gh: Gh, verdict: Verdict, comments: list[dict] | None = None) -> bool:
+    """Patch the Sentinel's strip into the author card. Idempotent."""
+    comments = comments if comments is not None else gh.list_issue_comments()
+    card = _find_comment(comments, AUTHOR_MARKER)
+    if card is None:
+        return False
+    return _write_strip(gh, card, _author_strip_line(verdict))
+
+
+def update_brief_strip(gh: Gh, verdict: Verdict, comments: list[dict] | None = None) -> bool:
+    """Patch the strip into the reviewer brief: only when an approval can't
+    clear what holds the merge (`Gate.stuck`). Idempotent; clears itself. The
+    review lanes rewrite the brief without it, and the Sentinel's re-run on
+    their `workflow_run` puts it back."""
+    comments = comments if comments is not None else gh.list_issue_comments()
+    brief = _find_comment(comments, BRIEF_MARKER)
+    if brief is None:
+        return False
+    return _write_strip(gh, brief, _brief_strip_line(verdict))
 
 
 _STRIP_RE = re.compile(re.escape(STRIP_OPEN) + r".*?" + re.escape(STRIP_CLOSE), re.DOTALL)
@@ -1931,6 +2089,11 @@ def main() -> int:
                         update_strip(gh, verdict, comments=comments)
                     except SentinelDataError as exc:
                         print(f"::warning::could not update the author-card strip: {exc}",
+                              file=sys.stderr)
+                    try:
+                        update_brief_strip(gh, verdict, comments=comments)
+                    except SentinelDataError as exc:
+                        print(f"::warning::could not update the reviewer-brief strip: {exc}",
                               file=sys.stderr)
                 # Best-effort for the same reason as the strip: a failed
                 # DELETE must not suppress the verdict.

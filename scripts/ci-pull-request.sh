@@ -2,51 +2,28 @@
 
 set -o errexit -o pipefail
 
-# See if we have the requisite credentials. If not, we might be in a fork. In that case,
-# run a PR build, but skip all the deployment stuff.
-if [ -z "${AWS_ACCESS_KEY_ID:-}" ] || [ -z "${AWS_SECRET_ACCESS_KEY:-}" ] || [ -z "${PULUMI_ACCESS_TOKEN:-}" ]; then
-    echo "Missing secret tokens, possibly due to a forked PR."
-    echo "Running a build, but will skip the sync to S3 and Pulumi preview."
-    ./scripts/build-site.sh preview
-    exit
+# Publishes a PR preview from the site `make ci_pull_request_build` already built
+# into public/. pull-request.yml runs the build in a job with no credentials and
+# this in one with them; the browser tests and Lighthouse run after it, again
+# without credentials.
+
+source ./scripts/common.sh
+
+if [ ! -f public/index.json ]; then
+    echo "No built site in public/. Run 'make ci_pull_request_build' first." >&2
+    exit 1
 fi
 
 source ./scripts/ci-login.sh
 
-./scripts/build-site.sh preview
-./scripts/sync-and-test-bucket.sh preview
+SKIP_BROWSER_TESTS=true ./scripts/sync-and-test-bucket.sh preview
 
-./scripts/generate-search-index.sh
+# public/search-index.json comes from the build (scripts/search/main.js).
+destination_bucket="$(jq -r ".bucket" "$(origin_bucket_metadata_filepath)")"
+aws s3 cp "./public/search-index.json" "s3://${destination_bucket}/search-index.json" --acl public-read --region "$(aws_region)"
 
 ./scripts/run-pulumi.sh preview
 ./scripts/make-s3-redirects.sh
 
 # Temporarily disable 404 detection (too many false positives)
 # ./scripts/detect-new-404s.sh
-
-# Run Lighthouse performance audit on the preview deployment, but only when the
-# PR contains changes that could meaningfully affect performance scores (layouts,
-# CSS/JS bundles, Hugo config, etc.). Content-only changes are skipped.
-performance_paths=(
-    "^layouts/"
-    "^theme/"
-    "^assets/"
-    "^static/js/"
-    "^static/css/"
-    "^static/fonts/"
-    "^static/icons/"
-    "^static/images/"
-    "^static/logos/"
-    "^config/"
-    "^hugo\."
-)
-performance_pattern="$(IFS="|"; echo "${performance_paths[*]}")"
-pr_number="$(jq -r '.pull_request.number' "$GITHUB_EVENT_PATH")"
-changed_files="$(gh pr diff "$pr_number" --name-only 2>/dev/null || true)"
-
-if echo "$changed_files" | grep -qE "$performance_pattern"; then
-    echo "Performance-relevant files changed. Running Lighthouse audit..."
-    ./scripts/run-lighthouse-pr.sh || true
-else
-    echo "No performance-relevant file changes detected. Skipping Lighthouse audit."
-fi

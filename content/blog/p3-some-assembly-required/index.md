@@ -142,7 +142,7 @@ environment:
 
 In this manner, you can configure separate environments for staging and production, with a complex set of configuration values and secrets, using different environments for each one. From the developer’s perspective they would only need to change `aws-staging` to `aws-production` when they go to deploy their stack.
 
-Another strong benefit of this approach is that all secrets will be encrypted both in-flight and at-rest. Pulumi waits until the last moment to decrypt secrets at runtime. By default, uses automatic, per-stack encryption keys provided by Pulumi Cloud, but you could use a [provider of your own choosing](/docs/iac/concepts/secrets/#configuring-secrets-encryption) instead.
+Another strong benefit of this approach is that all secrets will be encrypted both in-flight and at-rest. Pulumi waits until the last moment to decrypt secrets at runtime. By default, uses automatic, per-stack encryption keys provided by Pulumi Cloud, but you could use a [provider of your own choosing](/docs/iac/concepts/secrets/secrets-providers/) instead.
 
 ## Pulumi Crossguard: Policy-as-Code
 
@@ -197,7 +197,7 @@ $ pulumi policy publish myorg
 $ pulumi policy enable myorg/my-policy-pack latest
 ```
 
-Some other great features of Crossguard are the ability to [version policies](https://www.pulumi.com/docs/support/faq/policies/#how-do-i-version-a-policy-pack), define multiple [policy groups](https://www.pulumi.com/docs/discovery-governance/concepts/policy-as-code/policy-groups/), and create [remediation policies](https://www.pulumi.com/blog/remediation-policies/) that automatically fix policy violations when possible. We will cover these topics in a future post where we go deeper on how to use policies effectively.
+Some other great features of Crossguard are the ability to [version policies](https://www.pulumi.com/docs/discovery-governance/concepts/policy-as-code/policy-packs/#versions), define multiple [policy groups](https://www.pulumi.com/docs/discovery-governance/concepts/policy-as-code/policy-groups/), and create [remediation policies](https://www.pulumi.com/blog/remediation-policies/) that automatically fix policy violations when possible. We will cover these topics in a future post where we go deeper on how to use policies effectively.
 
 ## Multi-Language Components (MLC)
 

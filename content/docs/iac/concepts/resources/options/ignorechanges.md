@@ -18,11 +18,13 @@ The `ignoreChanges` resource option specifies a list of properties that Pulumi w
 
 {{< resource-option-scope "ignoreChanges" >}}
 
+To apply `ignoreChanges` to the child resources of a component, use the [`transforms`](/docs/iac/concepts/resources/options/transforms/) resource option in a language that supports it. A transform can add resource options to each child resource as Pulumi registers it.
+
 {{% notes type="info" %}}
 The `ignoreChanges` option only applies to resource inputs, not outputs.
 {{% /notes %}}
 
-Besides top-level property names, you can also pass nested properties to ignore changes to a more targeted nested part of the resource's inputs. See [property paths](/docs/reference/property-paths/) for examples of legal paths that can be passed to specify nested properties of objects and arrays.
+Besides top-level property names, you can also pass nested properties to ignore changes to a more targeted nested part of the resource's inputs. See [Property path syntax](#property-path-syntax) for the forms a path can take and the casing rules for property names.
 
 {{% notes type="info" %}}
 For arrays with different lengths, only changes for elements that are in both arrays are ignored. If the new input array is longer, additional elements will be taken from the new array. If the new array is shorter, we only take that number of elements from the original array.
@@ -133,6 +135,42 @@ Some common reasons to use the `ignoreChanges` option are:
 - Ignoring changes to properties that lead to diffs.
 - Changing the defaults for a property without forcing all existing deployed stacks to update or replace the affected resource. This commonly occurs after importing existing infrastructure provisioned by another method into Pulumi. In these cases, there may be historical drift that you’d prefer to retain, rather than replacing and reconstructing critical parts of your infrastructure.
 - Allowing an external system to manage aspects of the resource. In these cases you do not want Pulumi to reset values to their original Pulumi value.
+
+The following entries cover some frequent cases:
+
+| Scenario | `ignoreChanges` entry | HCL `ignore_changes` entry |
+|----------|-----------------------|----------------------------|
+| An autoscaling policy changes the task count of an Amazon ECS service (`aws.ecs.Service`). | `desiredCount` | `desired_count` |
+| The Kubernetes Cluster Autoscaler changes the size of an Amazon EKS node group (`aws.eks.NodeGroup`). | `scalingConfig.desiredSize` | `scaling_config[0].desired_size` |
+| An external process adds or changes the tags of a resource. | `tags` | `tags` |
+
+An ignored property keeps the value from the state. Run `pulumi refresh` before an update that changes other properties of the same resource, or Pulumi can send the old value to the provider. See [How `ignoreChanges` works](#how-ignorechanges-works).
+
+## Property path syntax
+
+Each entry in `ignoreChanges` is a [property path](/docs/reference/property-paths/). A path can take the following forms:
+
+| Path | Properties that Pulumi ignores |
+|------|--------------------------------|
+| `tags` | The `tags` property and every value in it. |
+| `tags.owner` | The `owner` key of the `tags` property. |
+| `tags["kubernetes.io/role"]` | A key that contains `.` or another special character. |
+| `defaultActions[0].type` | The `type` property of the first element of the `defaultActions` array. |
+| `defaultActions[*].type` | The `type` property of every element of the `defaultActions` array. |
+| `*` | Every input property of the resource. Pulumi also discards input properties that you add to the program later. |
+
+### Property name casing
+
+Write each property name in a path as the name appears in the output of `pulumi preview --diff`. For a resource from a provider package, this is the camelCase name from the Pulumi resource schema, even when the language SDK uses another casing for the same property. For example, the `default_actions` argument of a Python resource and the `DefaultActions` field of a Go or C# resource are both `defaultActions` in a path.
+
+Python and HCL have their own behavior:
+
+- **Python**: The SDK converts a top-level `snake_case` name to camelCase, so `ignore_changes=["desired_count"]` works. The SDK does not convert the names in a nested path, so `scaling_config.desired_size` matches nothing. Use `scalingConfig.desiredSize`.
+- **HCL**: Each entry is a bare attribute path that uses the provider's `snake_case` names and constant indexes, such as `scaling_config[0].desired_size`. Wildcard (`[*]`) paths and the `*` path are not supported. To ignore every property, use `ignore_changes = all`.
+
+{{% notes type="warning" %}}
+Pulumi does not check that a path names a property that exists. A path with a spelling or casing error has no effect, and Pulumi shows no warning. To confirm that a path works, change the property in your program and run `pulumi preview --diff`. The property must not appear in the diff. Pulumi HCL is the exception: it stops with an error when an entry names an attribute that does not exist.
+{{% /notes %}}
 
 ## Example: Preserve externally managed weights
 

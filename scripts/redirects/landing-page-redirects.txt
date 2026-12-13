@@ -1,2 +1,6 @@
 # Was an alias on the Hugo /pulumi-for-startups page, now served by pulumi/marketing-web.
 microsoft-for-startups/index.html|/pulumi-for-startups/
+# Was an alias on the Hugo /kubernetes page, now served by pulumi/marketing-web.
+cloudnative/index.html|/kubernetes/
+# marketing-web has no /awards/ page; the awards moved onto /about/.
+awards/index.html|/about/

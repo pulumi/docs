@@ -44,7 +44,8 @@ RAW_CONFIG = {
     },
     # Mirrors the live config: every bot that opens PRs on this repo.
     "bots": ["pulumi-bot", "workprentice[bot]", "github-copilot[bot]",
-             "eon-pulumi-agent[bot]", "dependabot[bot]"],
+             "eon-pulumi-agent[bot]", "eon-pulumi[bot]",
+             "dependabot[bot]"],
     "matrix": {
         "docs": {"mechanical": "docs-guild", "substantive": "docs-guild"},
         "blog": {"mechanical": "marketing", "substantive": "marketing"},
@@ -103,6 +104,7 @@ class StubGh:
         compare=None,
         statuses_by_sha=None,
         workflow_runs_by_sha=None,
+        contents=None,
     ):
         self.pr = pr or {}
         self.files = files or []
@@ -123,6 +125,8 @@ class StubGh:
         self.compare = compare or {}  # sha -> files at that commit
         self.statuses_by_sha = statuses_by_sha  # sha -> statuses; overrides `statuses`
         self.workflow_runs_by_sha = workflow_runs_by_sha
+        self.contents = contents or {}  # (path, sha) -> text; unstubbed reads as unavailable
+        self.content_reads = []
         self.compare_calls = []
         self.patched = []  # (comment_id, body)
         self.posted = []   # body
@@ -144,6 +148,13 @@ class StubGh:
         if self.statuses_by_sha is not None:
             return self.statuses_by_sha.get(sha, [])
         return self.statuses
+
+    def get_file_at(self, path, ref):
+        self.content_reads.append((path, ref))
+        text = self.contents.get((path, ref))
+        if isinstance(text, BaseException):
+            raise text
+        return text
 
     def list_commits(self):
         if self.commits is None:
@@ -674,6 +685,152 @@ def test_clean_trivial_skip_that_misses_the_mechanical_bar_passes_g1():
         StubGh(**base, reviews=[approval("guild")],
                memberships={("docs-guild", "guild"): "active"}), CONFIG)
     assert approved.conclusion == "success", approved.to_json()
+
+
+_FENCED_DOC = "\n".join(["filler"] * 40 + [
+    "# Title", "", "Intro.", "", "```yaml", "config:", "  key: v", "```", "",
+    "Prose between the blocks.", "", "```yaml", "other: 1", "```", ""]) + "\n"
+
+
+def fenced_prose_file():
+    """#23011 / #23040 / #23317: a prose edit whose hunk opens on the CLOSING
+    fence of a block above. Diff-only, that fence reads as an opener and the
+    prose as code; seeded from the file, it is prose."""
+    return {
+        "filename": "content/docs/iac/concepts/x.md",
+        "status": "modified",
+        "patch": ("@@ -48,5 +48,5 @@\n ```\n \n"
+                  "-Prose between blocks.\n+Prose between the blocks.\n \n ```yaml"),
+    }
+
+
+def test_the_trivial_skip_reads_fences_from_the_head_file_like_triage_does():
+    """Triage seeds its fence tracker from a checkout; the Sentinel has none,
+    so it refused skips triage had applied correctly. It now fetches the head
+    file to seed the same tracker; without that file it falls back to the
+    diff-only reading, unchanged."""
+    f = fenced_prose_file()
+    base = dict(pr=pr_meta(labels=["review:trivial"]), files=[f])
+    gh = StubGh(**base, contents={(f["filename"], HEAD): _FENCED_DOC})
+    v = sentinel.evaluate(gh, CONFIG)
+    g1 = _gate(v, "review")
+    # Seeded, this one-word prose edit clears the mechanical bar too, as it
+    # does in triage, which seeds both from the same checkout.
+    assert g1.status == "ok" and v.mechanical is True, g1.message
+    assert gh.content_reads == [(f["filename"], HEAD)]
+    # unseeded (the contents read fails): the old reading, red with the fix
+    g1 = _gate(sentinel.evaluate(StubGh(**base), CONFIG), "review")
+    assert g1.status == "red" and "/new-review" in g1.message, g1.message
+    # a removed file or a non-markdown file is never fetched
+    gone = dict(f, status="removed")
+    gh = StubGh(pr=pr_meta(labels=["review:trivial"]), files=[gone, infra_file()])
+    sentinel.evaluate(gh, CONFIG)
+    assert gh.content_reads == []
+
+
+def test_the_fence_seed_tree_stays_inside_its_temp_dir():
+    files = [{"filename": "../../escape.md", "status": "modified"},
+             {"filename": "/tmp/abs.md", "status": "modified"},
+             {"filename": "content/docs/a.md", "status": "modified"}]
+    gh = StubGh(contents={("../../escape.md", "s"): "x", ("/tmp/abs.md", "s"): "x",
+                          ("content/docs/a.md", "s"): "y"})
+    tmp = sentinel._fence_seed_root(gh, "s", files)
+    root = Path(tmp.name)
+    assert (root / "content/docs/a.md").read_text() == "y"
+    assert not (root.parent.parent / "escape.md").exists()
+    assert gh.content_reads == [("content/docs/a.md", "s")]
+    tmp.cleanup()
+    many = [{"filename": f"content/docs/p{i}.md", "status": "modified"}
+            for i in range(sentinel.FENCE_SEED_MAX_FILES + 1)]
+    assert sentinel._fence_seed_root(StubGh(), "s", many) is None
+
+
+def _python_edit_file(start, ctx_before, ctx_after):
+    return {"filename": "content/docs/iac/concepts/y.md", "status": "modified",
+            "patch": (f"@@ -{start},{len(ctx_before) + len(ctx_after) + 1} "
+                      f"+{start},{len(ctx_before) + len(ctx_after) + 1} @@\n"
+                      + "".join(f" {c}\n" for c in ctx_before)
+                      + "-x = compute(a, c)\n+x = compute(a, b)\n"
+                      + "\n".join(f" {c}" for c in ctx_after))}
+
+
+def test_a_seeded_trivial_edit_over_the_mechanical_bar_passes_through_the_skip():
+    """Eon on #23326: the prose case above clears the mechanical bar, so the
+    review gate never reads the trivial shape. #23011 / #23040 / #23317 were
+    trivial but NOT mechanical; this pins that path. Over the mechanical
+    deletions cap (trivial caps only additions), so it can't be mechanical,
+    and below a closed fence it is trivial only when seeded."""
+    doc = "\n".join(["filler"] * 40 + [
+        "# Title", "", "Intro.", "", "```yaml", "config:", "  key: v", "```", "",
+        "New infrastructure can coexist with old infrastructure in three ways.", "", "```yaml", "other: 1", "```", ""]) + "\n"
+    f = {"filename": "content/docs/iac/concepts/x.md", "status": "modified",
+         "patch": ("@@ -48,5 +48,5 @@\n ```\n \n"
+                   "-New infrastructure can coexist with old infrastructure in two ways.\n"
+                   "+New infrastructure can coexist with old infrastructure in three ways.\n \n ```yaml")}
+    pr = dict(pr_meta(labels=["review:trivial"]), additions=1,
+              deletions=sentinel._replay.tc.MECHANICAL_MAX_DELETIONS + 1)
+    base = dict(pr=pr, files=[f])
+    v = sentinel.evaluate(StubGh(**base, contents={(f["filename"], HEAD): doc}), CONFIG)
+    g1 = _gate(v, "review")
+    assert v.mechanical is False
+    assert g1.status == "ok" and g1.message.startswith("trivial change"), g1.message
+    v = sentinel.evaluate(StubGh(**base), CONFIG)
+    assert v.mechanical is False and _gate(v, "review").status == "red"
+
+
+def test_the_seed_never_turns_a_real_code_edit_into_prose():
+    """Review of the fence-seed change: a naive fence count read
+    `~~~` / ``` / `~~~` as an open fence, so an opener in the hunk then
+    "closed" it and a Python edit read as prose. Seeded or not, a code edit
+    is code, and the trivial skip stays refused."""
+    filler = ["filler"] * 40
+    # 1. a backtick line inside a tilde block above the hunk
+    doc = filler + ["# T", "", "~~~", "```", "~~~", "", "Prose.", "", "```python",
+                    "x = compute(a, b)", "y = x + 1", "print(y)", "```", ""]
+    f = _python_edit_file(48, ["", "```python"], ["y = x + 1", "print(y)", "```"])
+    gh = StubGh(pr=pr_meta(labels=["review:trivial"]), files=[f],
+                contents={(f["filename"], HEAD): "\n".join(doc) + "\n"})
+    g1 = _gate(sentinel.evaluate(gh, CONFIG), "review")
+    assert g1.status == "red" and "/new-review" in g1.message, g1.message
+    # 2. the hunk starts inside a tilde block and shows a backtick line in context
+    doc = filler + ["# T", "", "~~~", "```", "x = compute(a, b)", "y = x + 1", "~~~", ""]
+    f = _python_edit_file(44, ["```"], ["y = x + 1", "~~~"])
+    gh = StubGh(pr=pr_meta(labels=["review:trivial"]), files=[f],
+                contents={(f["filename"], HEAD): "\n".join(doc) + "\n"})
+    g1 = _gate(sentinel.evaluate(gh, CONFIG), "review")
+    assert g1.status == "red", g1.message
+
+
+def test_a_seed_read_that_fails_falls_back_and_never_crashes_the_gate():
+    f = fenced_prose_file()
+    for bad in (RuntimeError("boom"), UnicodeDecodeError("utf-8", b"\xff", 0, 1, "invalid")):
+        gh = StubGh(pr=pr_meta(labels=["review:trivial"]), files=[f],
+                    contents={(f["filename"], HEAD): bad})
+        g1 = _gate(sentinel.evaluate(gh, CONFIG), "review")
+        assert g1.status == "red" and "/new-review" in g1.message, g1.message  # the unseeded reading
+
+
+def test_get_file_at_quotes_the_path_and_never_raises(monkeypatch):
+    calls = []
+
+    class R:
+        def __init__(self, rc, out):
+            self.returncode, self.stdout = rc, out
+
+    def fake_run(argv, **kw):
+        calls.append(argv)
+        return R(0, b"caf\xc3\xa9 \xff")
+    monkeypatch.setattr(sentinel.subprocess, "run", fake_run)
+    gh = sentinel.Gh("pulumi/docs", 1)
+    assert gh.get_file_at("content/a b?x=1#y&z.md", "abc") == "café \ufffd"
+    assert calls[0][-1] == "repos/pulumi/docs/contents/content/a%20b%3Fx%3D1%23y%26z.md?ref=abc"
+    monkeypatch.setattr(sentinel.subprocess, "run", lambda *a, **k: R(1, b""))
+    assert gh.get_file_at("content/a.md", "abc") is None
+
+    def boom(*a, **k):
+        raise OSError("no gh")
+    monkeypatch.setattr(sentinel.subprocess, "run", boom)
+    assert gh.get_file_at("content/a.md", "abc") is None
 
 
 def test_prose_flagged_frontmatter_only_stands_on_the_triage_comment():
@@ -1593,6 +1750,114 @@ def test_strip_lands_on_the_card_as_it_is_now_not_as_first_read():
     assert sentinel.STRIP_OPEN in written
 
 
+def _strip_of(body):
+    return body.split(sentinel.STRIP_OPEN)[1].split(sentinel.STRIP_CLOSE)[0]
+
+
+def test_staging_turned_off_says_so_on_both_cards():
+    """pulumi/docs#22959: the staging workflow was disabled, so nobody on the
+    PR could clear the staging gate. The author card read "nothing blocks
+    merge" over "⏳ Merge is waiting on a staging deploy", the brief read
+    "check the ⚠️ items, then approve", and the author took that as good to
+    go. Both cards now say the merge is held by something neither of them
+    can fix, why, and who can."""
+    card = author_card([], state=_state_with([]))
+    brief = brief_comment()
+    gh = StubGh(pr=pr_meta(), files=[infra_file()], workflow_state="disabled_manually",
+                comments=[card, brief])
+    v = sentinel.evaluate(gh, CONFIG)
+    staging = _gate(v, "staging")
+    assert staging.status == "red" and staging.stuck, staging
+    assert v.conclusion == "failure"
+
+    assert sentinel.update_strip(gh, v, comments=[card, brief]) is True
+    author = _strip_of(gh.patched[-1][1])
+    assert "🚧" in author and "Nothing on this card needs you" in author, author
+    assert "neither you nor your reviewer can fix" in author, author
+    assert "`disabled_manually`" in author and "review:waived" in author and "#docs" in author
+    assert "⏳" not in author, "the stuck gate is said once, not also as 'waiting'"
+
+    assert sentinel.update_brief_strip(gh, v, comments=[card, brief]) is True
+    cid, written = gh.patched[-1]
+    assert cid == brief["id"]
+    rev = _strip_of(written)
+    assert "Your approval won't unblock this merge" in rev, rev
+    assert "`disabled_manually`" in rev and "review:waived" in rev and "#docs" in rev
+    # Laid under the header, above the brief's "check, then approve" text.
+    assert written.index(sentinel.STRIP_OPEN) < written.index("Summary text.")
+    assert sentinel.update_brief_strip(gh, v, comments=[dict(brief, body=written)]) is False
+
+    # The check summary embeds the brief; the strip isn't repeated there.
+    assert "Your approval won't" not in sentinel._strip_brief_for_summary(written)
+
+    # Staging back on and deployed: the brief's strip clears.
+    gh.fresh_bodies = {brief["id"]: written}
+    ok = sentinel.Verdict(conclusion="success", title="", summary="", head_sha=HEAD)
+    assert sentinel.update_brief_strip(gh, ok, comments=[dict(brief, body=written)]) is True
+    assert "🚧" not in gh.patched[-1][1]
+
+
+def test_brief_strip_only_for_stuck_gates():
+    """The brief's reviewer has nothing to do about a finding the author
+    hasn't answered or a deploy that's running, so those stay off it."""
+    brief = brief_comment()
+    gh = StubGh(pr=pr_meta(), files=[docs_file_substantive()], comments=[brief])
+    v = sentinel.Verdict(conclusion="failure", title="", summary="", head_sha=HEAD,
+                         blocking_ids=["F1"],
+                         gates=[sentinel.Gate("findings", "red", "1 open"),
+                                sentinel.Gate("staging", "pending", "running")])
+    assert sentinel.update_brief_strip(gh, v, comments=[brief]) is False
+    assert gh.patched == []
+
+
+def test_stuck_gate_beside_findings_keeps_both_lines():
+    card = author_card([("F1", "must")])
+    gh = StubGh(pr=pr_meta(), files=[infra_file()], comments=[card])
+    v = sentinel.Verdict(
+        conclusion="failure", title="", summary="", head_sha=HEAD, blocking_ids=["F1"],
+        gates=[sentinel.Gate("findings", "red", "1 open"),
+               sentinel.Gate("staging", "red", "off", stuck="Staging deploys are turned off")])
+    assert sentinel.update_strip(gh, v, comments=[card]) is True
+    strip = _strip_of(gh.patched[-1][1])
+    assert "⛔ **1 item(s) block merge**" in strip, strip
+    assert "🚧 **Merge is also blocked by something neither you nor your reviewer can fix.**" in strip
+    assert "Nothing on this card needs you" not in strip, "the card has a finding for them"
+
+
+def test_stuck_gate_beside_a_waiting_gate_names_both():
+    card = author_card([], state=_state_with([]))
+    gh = StubGh(pr=pr_meta(), files=[infra_file()], comments=[card])
+    v = sentinel.Verdict(
+        conclusion="failure", title="", summary="", head_sha=HEAD,
+        gates=[sentinel.Gate("oversized", "red", "x"),
+               sentinel.Gate("staging", "red", "off", stuck="Staging deploys are turned off")])
+    sentinel.update_strip(gh, v, comments=[card])
+    strip = _strip_of(gh.patched[-1][1])
+    assert "🚧" in strip and "Staging deploys are turned off." in strip, strip
+    assert "⏳ **Merge is also waiting on /oversized-ack in an approval.**" in strip, strip
+    assert "staging deploy" not in strip.split("⏳")[1], "the stuck gate isn't repeated"
+
+
+def test_a_waive_clears_the_stuck_strips():
+    card = author_card([], state=_state_with([]))
+    brief = brief_comment()
+    gh = StubGh(pr=pr_meta(), files=[infra_file()], comments=[card, brief])
+    stuck = sentinel.Gate("staging", "red", "off", stuck="Staging deploys are turned off")
+    held = sentinel.Verdict(conclusion="failure", title="", summary="", head_sha=HEAD, gates=[stuck])
+    sentinel.update_strip(gh, held, comments=[card, brief])
+    sentinel.update_brief_strip(gh, held, comments=[card, brief])
+    card2 = dict(card, body=gh.patched[-2][1])
+    brief2 = dict(brief, body=gh.patched[-1][1])
+    assert "🚧" in card2["body"] and "🚧" in brief2["body"]
+    gh.fresh_bodies = {card["id"]: card2["body"], brief["id"]: brief2["body"]}
+    waived = sentinel.Verdict(conclusion="success", title="", summary="", head_sha=HEAD,
+                              gates=[stuck], waived=True)
+    assert sentinel.update_strip(gh, waived, comments=[card2, brief2]) is True
+    assert "🚧" not in gh.patched[-1][1]
+    assert sentinel.update_brief_strip(gh, waived, comments=[card2, brief2]) is True
+    assert "🚧" not in gh.patched[-1][1]
+
+
 def test_without_strip_ignores_only_the_strip():
     a = "## h\n\n<!-- SENTINEL_STRIP -->\n⏳ one\n<!-- /SENTINEL_STRIP -->\n\nbody"
     b = a.replace("⏳ one", "⏳ two")
@@ -1697,6 +1962,19 @@ def test_review_error_without_a_review_is_red_not_pending():
     assert "review:waived" in v.summary  # red rows offer the break-glass again
 
 
+def test_review_error_with_a_stale_card_asks_for_update_review():
+    """The errored branch is only for a PR that never got a review. A stale
+    card plus a lingering `review:error` (say, a failed /update-review) is a
+    stale review, and the fix is `/update-review`, not `/new-review`."""
+    stale = author_card([], state=_state_with([]), head="b" * 40)
+    gh = StubGh(pr=pr_meta(labels=["review:error"]), files=[docs_file_substantive()],
+                comments=[stale])
+    g1 = _gate(sentinel.evaluate(gh, CONFIG), "review")
+    assert g1.status == "red"
+    assert "/update-review" in g1.message, g1.message
+    assert "errored before it posted" not in g1.message, g1.message
+
+
 def test_red_plus_pending_concludes_failure_and_pending_alone_writes_the_strip():
     """Any red gate wins over a pending one; a pending-only verdict still
     tells the author what the merge is waiting on."""
@@ -1747,9 +2025,12 @@ def test_label_event_filter_covers_every_label_the_evaluator_reads():
     # own runs, and the Sentinel re-runs when those runs complete.
     for lane in ("Pre-merge Review (main)", "Pre-merge Review (update-review)"):
         assert f'"{lane}"' in wf.split("workflow_run:", 1)[1].split("workflow_dispatch:", 1)[0], lane
+    # Match the call that sets the label, not any mention of it: both lanes
+    # name it in plenty of comments.
     for lane_file in ("claude-code-review.yml", "claude-update.yml"):
         lane_wf = (REPO_ROOT / ".github" / "workflows" / lane_file).read_text()
-        assert sentinel.REVIEW_ERROR_LABEL in lane_wf, lane_file
+        code = "\n".join(l for l in lane_wf.splitlines() if not l.lstrip().startswith("#"))
+        assert re.search(rf"--label {re.escape(sentinel.REVIEW_ERROR_LABEL)}(?![\w:/-])", code), lane_file
     assert not missing, (
         "labels the evaluator reads that the workflow's label-event filter "
         f"drops (they only take effect on the next unrelated event): {missing}"

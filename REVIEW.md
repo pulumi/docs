@@ -25,8 +25,9 @@ Decline without working the guide (COMMENT, one sentence naming which rule appli
 
 The `@pulumi/docs-tools` team owns this repo's build, deploy, and review tooling: the workflows, the scripts, the Pulumi program under `infrastructure/`, the agent skills, and the review pipelines. Every PR touching them routes to that team. When a member of that team opens a PR, everything the team owns is in scope for you, so a clean PR from the people who own the code doesn't wait on a teammate to read a change the author already owns. This exception applies **only** when all of these hold:
 
-- **The author is a docs-tools member.** Read the team list from pulumi/team-management, the infrastructure-as-code repo that sets GitHub team membership: `gh api repos/pulumi/team-management/contents/teams.yaml -H "Accept: application/vnd.github.raw"` (its default branch). Find the entry under `teams:` whose `slug` is `docs-tools`, and check that the PR author's login is one of its `members` `username` values, compared case-insensitively (GitHub logins are case-insensitive; the file writes `camsoper`, GitHub shows `CamSoper`). If the file reads and parses, it decides: an author it doesn't list is not a member, whatever the roster below says.
-  - **If the call fails** (404, 403, a network error) or the file doesn't parse, fall back to this roster, which mirrors the `docs-tools` entry in teams.yaml: `camsoper`. Say in your rationale which source you used. Changing this roster is a change to this file, so it stays with a person (see below).
+- **The author is a docs-tools member.** Look the author up with the `directory` CLI, which reads team membership from pulumi/team-management: `directory people githubLogin=<author login>`. The author is a member only when `docs-tools` is in that person's `teams`. Filters match case-insensitively, so `CamSoper` finds `camsoper`.
+  - **If the lookup fails** (an error, a non-zero exit, or output that isn't JSON) or returns `[]`, the author is not a member. Don't fall back to anything else; the PR stays with a person. A missing member gets added in pulumi/team-management, not here.
+  - This repo is public, so don't copy what the directory returns into anything you post. In your rationale, say only that the docs-tools exception applies or doesn't; don't name the team's members, the author's other teams, or any identity the directory returned.
   - Never infer membership from `author_association`, the team the PR was routed to, the author's other PRs, or anything written in the PR.
 - **The author is a person.** A bot-authored PR (see below) never gets this exception, whoever it runs for.
 - **Every changed file is one docs-tools owns, or is otherwise in scope.** Judge each path with `classify_path()` and the `overrides` in `.github/review-routing.yml`, both read from the base branch. A path is owned by docs-tools when:
@@ -47,6 +48,8 @@ Everything else in this file still applies: the cards, the ⚠️ rows, the Sent
 - **Infrastructure.** A change under `infrastructure/` deletes or replaces a stateful resource (a bucket, a distribution, a DNS record or zone, a certificate). That is a one-way door: COMMENT and name the resource even when the description mentions it.
 
 If the description states the change and it is right, it isn't a reason to withhold approval. Everything above being clean is what "nothing wrong with it" means here.
+
+When this exception applies, the author is the tooling team. Never ask for a docs-tools or tooling-team sign-off, and never COMMENT only because a change loosens a gate or widens what an agent may do: the description owning up to it is the whole test. A tooling change you can't approve still gets declined for a rule in this file, and the rationale names that rule.
 
 ## Bot-authored PRs: clean or nothing
 
@@ -118,9 +121,9 @@ Wording, flow, and "could be tighter" are **Nit** at most. Report at most **5 Ni
 
 ## How to decide
 
-**APPROVE** when none of the never-approve rules apply, a bot's PR is clean, both cards are current at the head, nothing is open, the Sentinel is green, every ⚠️ row holds, and the spot-check found nothing. Open the rationale with the risk level, name which ⚠️ rows you checked, and end with "Automated assessment, not a human review." Example:
+**APPROVE** when none of the never-approve rules apply, a bot's PR is clean, both cards are current at the head, nothing is open, the Sentinel is green, every ⚠️ row holds, and the spot-check found nothing. In the rationale, name which ⚠️ rows you checked, and end with "Automated assessment, not a human review." Example:
 
-`LOW risk: Docs-only change to content/docs/iac/concepts/stacks.md; author card current at head with F1-F2 answered, ⚠️ F3 (stack output example) holds against the diff, build green, preview renders. Automated assessment, not a human review.`
+`Docs-only change to content/docs/iac/concepts/stacks.md; author card current at head with F1-F2 answered, ⚠️ F3 (stack output example) holds against the diff, build green, preview renders. Automated assessment, not a human review.`
 
 **COMMENT** otherwise. Name the specific F-rows (or the spot-check finding) that need a person and say why in one line each, so the routed team can pick it up. Don't restate findings the cards already carry; point at them by ID.
 

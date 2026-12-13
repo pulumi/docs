@@ -1,0 +1,8 @@
+# The Hugo /proserv pages moved to pulumi/marketing-web as /professional-services, and the Quickstart PDFs were retired.
+proserv/index.html|/professional-services/
+proserv/ai/index.html|/professional-services/
+documents/proserv/Automation_and_CI-CD_Quickstart.pdf|/professional-services/
+documents/proserv/Cost_Optimization_Quickstart.pdf|/professional-services/
+documents/proserv/Integrated_Developer_Portals_Quickstart.pdf|/professional-services/
+documents/proserv/Migration_And_Adoption_Quickstart.pdf|/professional-services/
+documents/proserv/Security_And_Compliance_Quickstart.pdf|/professional-services/

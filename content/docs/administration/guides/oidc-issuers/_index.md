@@ -71,9 +71,9 @@ Navigate to **Settings → Access Management → OIDC Issuers** and select **Reg
 
 Pulumi Cloud denies any token exchange that no allow policy matches, and a new OIDC issuer starts with no allow policies. You must add explicit **allow** policies before tokens can be exchanged.
 
-Each policy states the **Token type** it applies to (Organization, Team, Personal, or Deployment Runner) and, for team, personal, and deployment runner tokens, the team, user, or runner the token acts as. An allow policy issues that token. The token types available depend on your edition; see [Token types](/docs/administration/concepts/oidc-issuers/#token-types).
+Each policy states the **Token type** it applies to (Organization, Team, Personal, or Deployment Runner) and, for team, personal, and deployment runner tokens, the team, user, or runner the token acts as. An allow policy issues that token. For organization tokens, the policy also names what the issued token can do: a **Role**, or in the Essentials edition, an organization-wide permission. The token types available depend on your edition; see [Token types](/docs/administration/concepts/oidc-issuers/#token-types).
 
-We recommend verifying the token's audience and subject claims against the provider's security guidance. For example, a GitHub Actions policy commonly checks `aud` against `urn:pulumi:org:<org-name>` and `sub` against `repo:<organization>/<repo>:*`.
+We recommend verifying the token's audience and subject claims against the provider's security guidance. For example, a GitHub Actions policy commonly checks `aud` against `urn:pulumi:org:<org-name>` and `sub` against the repository's [subject claim prefix](/docs/administration/guides/oidc-issuers/github/#find-your-subject-claim-prefix) followed by `:*`.
 
 When an exchange request matches more than one policy, deny always takes precedence over allow. A deny policy only matches requests for its own token type, team, user, or runner. See [Authorization policies](/docs/administration/concepts/oidc-issuers/#authorization-policies).
 
@@ -112,7 +112,7 @@ The Pulumi CLI supports OIDC token exchange natively through `pulumi login`. Thi
 pulumi login --oidc-token <token> --oidc-org <org-name>
 ```
 
-The `--oidc-token` flag accepts either a raw token string or a file path prefixed with `file://`. You can also pass `--oidc-team`, `--oidc-user`, or `--oidc-expiration`. For more details, see the [`pulumi login` documentation](/docs/iac/cli/commands/pulumi_login/#oidc-token-exchange).
+The `--oidc-token` flag accepts either a raw token string or a file path prefixed with `file://`. You can also pass `--oidc-team`, `--oidc-user`, or `--oidc-expiration`. For more details, see the [`pulumi login` documentation](/docs/iac/cli/commands/pulumi_login/).
 
 {{% notes type="warning" %}}
 If you see an error like:
@@ -148,7 +148,7 @@ curl -X POST  \
     -d 'grant_type=urn:ietf:params:oauth:grant-type:token-exchange' \
     -d 'subject_token_type=urn:ietf:params:oauth:token-type:id_token' \
     -d 'requested_token_type=urn:pulumi:token-type:access_token:organization' \
-    -d 'subject_token='...' \
+    -d 'subject_token=<id-token>' \
     https://api.pulumi.com/api/oauth/token
 
 {"access_token":"...","issued_token_type":"urn:pulumi:token-type:access_token:organization","token_type":"token","expires_in":7200,"scope":""}

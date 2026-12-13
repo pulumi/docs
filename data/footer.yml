@@ -1,5 +1,5 @@
 cta:
-  heading: The infrastructure as code platform for any cloud.
+  heading: The infrastructure platform for humans and agents.
   buttons:
     - label: Contact us
       href: /contact/
@@ -29,12 +29,12 @@ columns:
       - label: Events
         href: /events/
         track: footer-events
-      - label: Whitepapers
-        href: /whitepapers/
-        track: footer-whitepapers
       - label: Releases
         href: /releases/
         track: footer-releases
+      - label: Topics
+        href: /topics/
+        track: footer-topics
       - label: Community
         href: /community/
         track: footer-community
@@ -47,15 +47,18 @@ columns:
       - label: Infrastructure as code
         href: /product/infrastructure-as-code/
         track: footer-platform-iac
+      - label: Delivery as code
+        href: /product/delivery/
+        track: footer-platform-delivery
+      - label: Infrastructure agents
+        href: /product/agents/
+        track: footer-platform-agents
       - label: Secrets & configuration
         href: /product/secrets-management/
         track: footer-platform-secrets
       - label: Discovery & governance
         href: /product/discovery-governance/
         track: footer-platform-insights
-      - label: AI infrastructure agent
-        href: /product/neo/
-        track: footer-platform-neo
       - label: Internal developer platform
         href: /product/internal-developer-platforms/
         track: footer-platform-idp
@@ -99,11 +102,8 @@ columns:
         href: /careers/
         track: footer-careers
       - label: Newsroom
-        href: /about/newsroom/
+        href: /newsroom/
         track: footer-newsroom
-      - label: Awards
-        href: /awards/
-        track: footer-awards
       - label: Security
         href: /security/
         track: footer-security
@@ -120,7 +120,7 @@ columns:
         href: /support/new/
         track: footer-support
       - label: Professional services
-        href: /proserv/
+        href: /professional-services/
         track: footer-professional-services
       - label: Request a demo
         href: /request-a-demo/

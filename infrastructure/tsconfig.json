@@ -29,11 +29,16 @@
         "pricing-api/livePricing.ts",
         "pricing-api/liveRates.ts",
         "pricing-api/handler.ts",
+        "gaugeExport.ts",
+        "gauge-export/records.ts",
+        "gauge-export/handler.ts",
         "support-form/validation.test.ts",
         "support-form/intercom.test.ts",
         "pricing-api/pricing.test.ts",
         "pricing-api/livePricing.test.ts",
         "pricing-api/liveRates.test.ts",
-        "pricing-api/handler.test.ts"
+        "pricing-api/handler.test.ts",
+        "gauge-export/records.test.ts",
+        "gauge-export/handler.test.ts"
     ]
 }

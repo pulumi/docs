@@ -37,9 +37,9 @@ jobs:
     steps:
       - name: Fetch secrets from ESC
         id: esc-secrets
-        uses: pulumi/esc-action@v3
+        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
       - name: checkout docs repo
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: set the cloud sdk version
         env:
           RAW_VERSION: ${{ github.event.inputs.version || github.event.client_payload.ref }}
@@ -47,7 +47,7 @@ jobs:
           echo "CLOUD_SDK_VERSION=${RAW_VERSION#v}" >> $GITHUB_ENV
       - name: pull-request
         id: create-pr
-        uses: repo-sync/pull-request@v2
+        uses: repo-sync/pull-request@7e79a9f5dc3ad0ce53138f01df2fad14a04831c5 # v2.12.1
         with:
           source_branch: "pulumi-cloud-sdk-dotnet-docs/${{ github.run_id }}-${{ github.run_number }}"
           destination_branch: "master"
@@ -70,7 +70,7 @@ jobs:
     steps:
       - name: Fetch secrets from ESC
         id: esc-secrets
-        uses: pulumi/esc-action@v3
+        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
       - name: set the cloud sdk version
         env:
           RAW_VERSION: ${{ github.event.inputs.version || github.event.client_payload.ref }}
@@ -95,17 +95,17 @@ jobs:
           fi
           echo "CLOUD_SDK_TAG=${tag}" >> "$GITHUB_ENV"
       - name: checkout docs repo
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: docs
       - name: checkout pulumi-cloud-sdk repo
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: pulumi/pulumi-cloud-sdk
           path: pulumi-cloud-sdk
           ref: ${{ env.CLOUD_SDK_TAG }}
       - name: Install dotnet
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: "8.x"
       - name: Install docfx
@@ -113,7 +113,7 @@ jobs:
       - name: Install Hugo (version pinned in mise.toml)
         uses: ./docs/.github/actions/setup-hugo
       - name: Install node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.x'
           cache: 'yarn'
@@ -207,7 +207,7 @@ jobs:
       - name: Configure AWS credentials (versioned-docs publisher)
         if: ${{ steps.vdocs.outputs.bucket != '' }}
         continue-on-error: true
-        uses: aws-actions/configure-aws-credentials@v6
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: ${{ steps.vdocs.outputs.role_arn }}
           role-session-name: versioned-docs-sdk-publish
@@ -236,9 +236,9 @@ jobs:
     steps:
       - name: Fetch secrets from ESC
         id: esc-secrets
-        uses: pulumi/esc-action@v3
+        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
       - name: Slack Notification
-        uses: docker://sholung/action-slack-notify:v2.3.0
+        uses: docker://sholung/action-slack-notify@sha256:9a2504d760da48e43e20b584245f362d19ae41158373e1e26e96e244ba99ee3b # v2.3.0
         env:
           SLACK_CHANNEL: docs-ops
           SLACK_COLOR: "#F54242"

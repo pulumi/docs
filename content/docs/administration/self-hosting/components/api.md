@@ -250,7 +250,7 @@ If a feature needs to reach a service on the same host or private network as you
 | Scope         | Outbound requests it covers                                                                                                  |
 |---------------|------------------------------------------------------------------------------------------------------------------------------|
 | `ESC`         | Pulumi ESC providers and rotators that call a URL you configure: Vault, Infisical, Terraform state, GitHub login, and external providers and rotators. |
-| `AGENTS_BYOK` | Pulumi Neo requests to a [custom model provider](/docs/ai/concepts/neo/model-providers/).                                             |
+| `AGENTS_BYOK` | Pulumi Neo requests to a [custom model provider](/docs/ai/agents/model-providers/).                                             |
 | `AUDIT_LOG_EXPORT` | [Audit log export to an S3-compatible service](/docs/administration/guides/audit-logs/aws-s3/#s3-compatible-service). |
 | `OIDC_ISSUER` | Registering an OIDC issuer and fetching its signing keys. |
 | `VCS`         | Refreshing a member's GitHub Enterprise Server token when [individual user authentication](/docs/integrations/version-control/github-app/#individual-user-authentication-for-github-enterprise-server) is enabled. |
@@ -500,6 +500,18 @@ scrape_configs:
     static_configs:
       - targets: ["api.pulumi.com"]
 ```
+
+## Pulumi Delivery
+
+[Pulumi Delivery](/docs/delivery/) needs a self-hosted release from November 18, 2026 or later.
+To turn it on, set the following environment variable on the API service:
+
+| Variable Name          | Description |
+|------------------------|-------------|
+| PULUMI_ENABLE_DELIVERY | Set to `true` to turn on Pulumi Delivery. Defaults to `false`. |
+
+Delivery runs a pipeline's stack updates and jobs on the [customer-managed agents](/docs/administration/concepts/customer-managed-runners/) in your agent pool, so set up [Pulumi Deployments](#pulumi-deployments) first.
+Before you start, [contact us](/contact/) to set up time with a Pulumi engineer, who can help you configure your agents so runs start promptly.
 
 ## Pulumi Deployments
 

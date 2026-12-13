@@ -310,8 +310,10 @@ def _fence_parity_from_file(repo_root, path: str, header: str, body_lines: list[
     two prose-only PRs as code changes in the 2026-09-01 replay (#21220,
     #21089). Tries the new-side start (head checkout) then the old-side start
     (base checkout), accepting whichever position's lines match the file.
-    None when the file is missing or neither side lines up — callers fall
-    back to the diff-only tracker.
+    Returns the fence open at the hunk's first line as (char, length),
+    ("", 0) for none, so the hunk's own tracker can close it only by
+    CommonMark's rule. None when the file is missing or neither side lines
+    up — callers fall back to the diff-only tracker.
 
     Pinned by test_triage_classify_mechanical.py::test_fence_parity_seeded_from_file,
     which reproduces the #21220/#21089 shape (a hunk whose leading context
@@ -340,9 +342,45 @@ def _fence_parity_from_file(repo_root, path: str, header: str, body_lines: list[
                 i += 1
                 checked += 1
         if ok and checked:
-            n = sum(1 for l in lines[: start - 1] if l.lstrip().startswith(("```", "~~~")))
-            return n % 2 == 1
+            return _open_fence_after(lines[: start - 1])
     return None
+
+
+_FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
+
+
+def _step_fence(fence: tuple[str, int], line: str) -> tuple[tuple[str, int], bool]:
+    """One line of CommonMark fence tracking: (the open fence after this
+    line, whether the line was a fence marker). `fence` is (char, length),
+    ("", 0) when none is open."""
+    m = _FENCE_RE.match(line)
+    if not m:
+        return fence, False
+    run, rest = m.group(1), m.group(2)
+    if not fence[0]:
+        if run[0] == "`" and "`" in rest:
+            return fence, False  # inline code, not an opener
+        return (run[0], len(run)), True
+    if run[0] == fence[0] and len(run) >= fence[1] and not rest.strip():
+        return ("", 0), True
+    return fence, False  # a shorter or other-character run inside the block is content
+
+
+def _open_fence_after(lines: list[str]) -> tuple[str, int]:
+    """Is a fenced code block still open after these lines? CommonMark's
+    rule, not a parity count: a fence closes only on a line of the SAME
+    character, at least as long as the opener, with nothing after it. A
+    count of every ``` / ~~~ line got `~~~` / ``` / `~~~` (a backtick line
+    inside a tilde block) wrong, read the prose after it as fenced, and then
+    an opener in the hunk flipped a real code edit to "prose" -- a false
+    negative on the Sentinel's merge gate (review of the fence-seed change).
+    A backtick opener's info string can't contain a backtick, so such a line
+    isn't a fence; when in doubt this errs toward "open" no more than the
+    count did."""
+    fence: tuple[str, int] = ("", 0)
+    for line in lines:
+        fence, _ = _step_fence(fence, line)
+    return fence
 
 
 def classify_file(path: str, file_diff: str, repo_root=None) -> dict:
@@ -404,7 +442,6 @@ def classify_file(path: str, file_diff: str, repo_root=None) -> dict:
         # tracked across the hunk's context lines; (2) a hunk with no marker
         # in view whose lines mostly look like code (the hunk started
         # mid-fence). Mis-calling prose "code" only costs a review run.
-        in_fence = False
         if is_md and _hunk_looks_like_code(body_lines):
             flags["has_code_block_change"] = True
 
@@ -426,7 +463,7 @@ def classify_file(path: str, file_diff: str, repo_root=None) -> dict:
         # marker in view whose lines mostly look like code (the hunk started
         # mid-fence). Mis-calling prose "code" only costs a review run.
         seeded = _fence_parity_from_file(repo_root, path, header, body_lines) if is_md else None
-        in_fence = bool(seeded)
+        fence = seeded or ("", 0)
         if is_md and seeded is None and _hunk_looks_like_code(body_lines):
             flags["has_code_block_change"] = True
 
@@ -437,12 +474,12 @@ def classify_file(path: str, file_diff: str, repo_root=None) -> dict:
             content = line[1:]
             stripped = content.strip()
 
-            if is_md and stripped.startswith(("```", "~~~")) and marker in " +-":
-                if marker == " ":
-                    in_fence = not in_fence
+            is_fence_line = False
+            if is_md and marker in " +-":
+                fence, is_fence_line = _step_fence(fence, content)
+                if is_fence_line and marker == " ":
                     continue
                 # a changed fence marker is itself a code-block change (below)
-                in_fence = not in_fence
 
             # Frontmatter boundary toggling — both context and changed
             # lines can be `---`. If a `---` line is added or removed,
@@ -480,7 +517,7 @@ def classify_file(path: str, file_diff: str, repo_root=None) -> dict:
 
             # Body-side change
             flags["has_body_change"] = True
-            if stripped.startswith(("```", "~~~")) or in_fence:
+            if stripped.startswith(("```", "~~~")) or is_fence_line or fence[0]:
                 flags["has_code_block_change"] = True
             if "{{<" in stripped or "{{%" in stripped:
                 flags["has_shortcode_change"] = True

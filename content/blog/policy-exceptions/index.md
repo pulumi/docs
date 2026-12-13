@@ -13,7 +13,6 @@ tags:
     - features
 category: product
 schema_type: auto
-canonical_url: "https://www.pulumi.com/docs/discovery-governance/concepts/policy-as-code/policy-exceptions/"
 related_posts:
     - deployment-guardrails-with-policy-as-code
     - policy-issue-management

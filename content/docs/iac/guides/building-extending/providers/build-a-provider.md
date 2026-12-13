@@ -717,7 +717,7 @@ The Pulumi Provider SDK streamlines this process. The following command generate
 pulumi package gen-sdk <path-to-provider>
 ```
 
-See [`pulumi package gen-sdk --help`](/docs/iac/cli/commands/pulumi_package_gen-sdk/) for more options.
+See [`pulumi package gen-sdk --help`](/docs/iac/cli/commands/pulumi_package_gen-sdk/) for more options. To publish those SDKs to npm, PyPI, NuGet, Maven, and Go modules, see [Pre-publishing SDKs](/docs/iac/guides/building-extending/packages/pre-publishing-sdks/).
 
 {{% notes type="info" %}}
 

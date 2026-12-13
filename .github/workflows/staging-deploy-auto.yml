@@ -98,7 +98,7 @@ jobs:
       # Sparse: route-pr.py, the triage classifier it loads, the routing
       # config, and staging-deploy.sh — ~7 MB of a 1.2 GB worktree.
       - name: Checkout base (default branch)
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 1
@@ -109,7 +109,7 @@ jobs:
           sparse-checkout-cone-mode: true
 
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
@@ -195,7 +195,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout base (default branch)
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 1
@@ -251,7 +251,11 @@ jobs:
           # Visible, not fatal: see the header. The description is what the
           # merge box and the Sentinel's staging status show, so it names the cause
           # when we know it (140 characters max).
-          if grep -q "disabled workflow" "$LOG"; then
+          if grep -q "staging is held by" "$LOG"; then
+            HELD=$(grep -oE "staging is held by [^(]*" "$LOG" | head -1 | sed 's/ *$//')
+            DESC="Not dispatched: ${HELD}. Comment /deploy-staging after the hold is released."
+            DESC="${DESC:0:140}"
+          elif grep -q "disabled workflow" "$LOG"; then
             DESC="Not dispatched: testing-build-and-deploy.yml is disabled. Re-enable it, then re-run."
           else
             DESC="Staging deploy could not be dispatched. See details for the error."

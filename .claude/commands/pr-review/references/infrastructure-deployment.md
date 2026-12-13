@@ -7,7 +7,7 @@ description: The deploy-to-pulumi-test.io row action for infra PRs
 
 A row whose risk tier is `infra` (it touches `scripts/`, `.github/workflows/`, `Makefile`, `infrastructure/`, `package.json` or `webpack.config.js` — `collect.py::risk_tier`) carries a **deploy to pulumi-test.io** action. It is a row action, not a step everyone walks through: nothing prompts for it, and a Dependabot or Renovate dependency bump is the same `infra` tier by path.
 
-`act.py --deploy N` dispatches `testing-build-and-deploy.yml` at the PR's head branch (`POST actions/workflows/testing-build-and-deploy.yml/dispatches`). The run appears under the workflow's runs; the site rebuilds at https://pulumi-test.io in about ten minutes.
+`act.py --deploy N` dispatches `testing-build-and-deploy.yml` at the PR's head branch (`POST actions/workflows/testing-build-and-deploy.yml/dispatches`). The run appears under the workflow's runs; the site rebuilds at https://pulumi-test.io in about ten minutes. When another PR carries the `staging:hold` label, `--deploy` refuses and names the holding PR, the same as `/deploy-staging`; deploy after the label comes off. If the holds can't be read, it deploys anyway and says so.
 
 What to check once it is up: open the console (F12) for Lambda@Edge errors, run a search, click through navigation, and for a `deps-lambda-edge-risk` PR confirm the bundle is under the 1 MB limit (see `pr-review:references:dependabot-labels`). **The next merge to master resets pulumi-test.io**, so deploy, check, then stamp.
 

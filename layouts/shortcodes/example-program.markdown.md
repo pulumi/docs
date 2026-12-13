@@ -1,5 +1,5 @@
 {{- $path := .Get "path" -}}
-{{- $languages := default "javascript,typescript,python,go,csharp,java,yaml" (.Get "languages") -}}
+{{- $languages := default "javascript,typescript,python,go,csharp,java,yaml,hcl" (.Get "languages") -}}
 {{- $programsDir := slice "static" "programs" -}}
 {{- $showChooser := gt (len (split $languages ",")) 1 -}}
 {{- $chooserLangs := slice -}}
@@ -44,6 +44,8 @@
 {{- $program = "src/main/java/myproject/App.java" -}}
 {{- else if eq $language "yaml" -}}
 {{- $program = "Pulumi.yaml" -}}
+{{- else if eq $language "hcl" -}}
+{{- $program = "main.tf" -}}
 {{- end -}}
 {{- if ne $specifiedFilename "" -}}
 {{- $program = $specifiedFilename -}}

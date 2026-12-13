@@ -53,7 +53,7 @@ DIGEST_LEN = 16
 # Flags a click may never set: they choose inputs, backends or execution,
 # which is the operator's call at the terminal, never the board's.
 REFUSED_FLAGS = ("--in", "--plan-out", "--execute", "--backend", "--snapshot-dir", "--self-test", "--dry-run",
-                 "--expect-digest", "--preview-out")
+                 "--expect-digest", "--preview-out", "--replace-plan")
 MAX_TEXT = 4096
 
 

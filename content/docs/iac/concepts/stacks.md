@@ -48,7 +48,7 @@ The stack name is specified in one of the following formats:
 {{% notes type="info" %}}
 For [DIY backend](/docs/iac/concepts/state-and-backends/#using-a-diy-backend), the `orgName` portion of the stack name must always be the constant value `organization`.
 
-Additionally, backends initialized with a Pulumi CLI older than v3.61.0 support only the first format (`stackName`). You can upgrade these to support the other formats with the `pulumi state upgrade` command. See [State and Backends](/docs/iac/concepts/state-and-backends/) for more details.
+Additionally, backends initialized with a Pulumi CLI older than v3.61.0 support only the first format (`stackName`), and Pulumi v3.275.0 and later can't use them until they're upgraded. See [Scoping](/docs/iac/operations/stack-management/using-a-diy-backend/#scoping) for how to upgrade them.
 {{% /notes %}}
 
 Given the stack `my-org/my-project/dev`, the following are  all equivalent if the current organization is `my-org` and the current project is `my-project`:
@@ -422,7 +422,7 @@ Stack outputs respect secret annotations and are encrypted appropriately. If a s
 
 To add a README to a stack, export a stack output named `readme` whose value is the rendered markdown — most commonly by reading from a template file checked into your project (for example, `Pulumi.README.md`):
 
-{{< chooser language "typescript,python,go,csharp,java" >}}
+{{< chooser language "typescript,python,go,csharp,java,hcl" >}}
 
 {{% choosable language typescript %}}
 
@@ -498,6 +498,17 @@ public class App {
             }
         });
     }
+}
+```
+
+{{% /choosable %}}
+
+{{% choosable language hcl %}}
+
+```hcl
+# The stack output must be named "readme".
+output "readme" {
+  value = file("./Pulumi.README.md")
 }
 ```
 
@@ -608,8 +619,8 @@ const otherOutput = other.getOutput("x");
 ```python
 from pulumi import StackReference
 
-other = StackReference(f"acmecorp/infra/other")
-other_output = other.get_output("x");
+other = StackReference("acmecorp/infra/other")
+other_output = other.get_output("x")
 ```
 
 {{% /choosable %}}
@@ -909,7 +920,7 @@ provider "kubernetes" {
   kubeconfig = pulumi_stack_reference.infra.outputs["kubeConfig"]
 }
 
-resource "kubernetes_namespace" "app" {
+resource "kubernetes_core_v1_namespace" "app" {
   metadata = {
     name = "my-app"
   }

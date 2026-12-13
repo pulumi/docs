@@ -69,7 +69,7 @@ When you open the environment, you should see output similar to the following:
 | Rotation fails with an invalid input error | `length` is outside 3–15, or `separator` is not a single character. | Set `length` within range and `separator` to a single character, then rotate again. |
 | The generated passphrase is shorter or longer than expected | `length` counts words, not characters. | Adjust `length` to the desired number of words; the character count varies with the words chosen. |
 
-## Related
+## Learn more
 
 - [Rotators](/docs/esc/concepts/rotators/) - How credential rotation works in Pulumi ESC
 - [password rotator](/docs/esc/providers/rotators/password/) - Generate random passwords instead of memorable passphrases

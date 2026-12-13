@@ -30,5 +30,3 @@ gads/terraform/index.html|/
 gads/backstage/index.html|/
 gads/crossplane/index.html|/
 gads/platform-teams/index.html|/
-azure-resource-manager/index.html|/docs/integrations/clouds/azure/
-azure-infrastructure/index.html|/docs/integrations/clouds/azure/

@@ -29,7 +29,7 @@ Choose this when:
 - Your consumers can reasonably install the authoring language's runtime.
 - You're publishing to the Pulumi IDP Private Registry, or to no registry at all (source-based packages work fine consumed directly from Git).
 
-See [Authoring a Source-Based Plugin Package](/docs/iac/guides/building-extending/packages/source-based-plugin/) for the full workflow.
+See [Authoring a Source-Based Plugin Package](/docs/iac/guides/building-extending/packages/source-based-plugin/) for the full workflow. HCL modules are packaged the same way, with `runtime: hcl` in `PulumiPlugin.yaml`; see the [HCL component reference](/docs/iac/languages-sdks/hcl/hcl-component-reference/).
 
 ### Executable-based plugin package
 
@@ -63,6 +63,7 @@ See [Authoring an Executable Plugin Package](/docs/iac/guides/building-extending
 - [Authoring an Executable Plugin Package](/docs/iac/guides/building-extending/packages/executable-plugin/) — cross-compile a plugin binary, configure `pluginDownloadURL`, and publish per-language SDKs so the package runs on any consumer with no runtime dependency.
 - [Publishing a Package to the Pulumi Registry](/docs/iac/guides/building-extending/packages/publishing-packages/) — publish to the public Pulumi Registry.
 - [Publishing Components from GitHub Actions](/docs/idp/guides/publishing-from-github-actions/) — publish to the Pulumi IDP Private Registry.
+- [Pre-publishing SDKs](/docs/iac/guides/building-extending/packages/pre-publishing-sdks/) — generate per-language SDKs for any package and publish them to npm, PyPI, NuGet, Maven, and Go modules.
 - [Repository Strategy for Pulumi Packages](/docs/iac/guides/building-extending/packages/repository-strategy/) — group components and providers across repositories and versions; applies to both source-based and executable-based packages.
 - [Local SDKs](/docs/iac/guides/building-extending/packages/local-sdks/) — consume a package from a local path for iteration and monorepos.
 - [Pulumi Go Provider SDK](/docs/iac/guides/building-extending/packages/pulumi-go-provider-sdk/) — build components, custom resources, and functions in Go.

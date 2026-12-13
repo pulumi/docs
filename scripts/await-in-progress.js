@@ -49,6 +49,38 @@ const maxWaitMs = 45 * 60 * 1000;
 // first symptom anyone traced back here.
 const maxRunAgeMs = 48 * 60 * 60 * 1000;
 
+// A run that is still `queued` with no jobs at all after this long is a ghost, and
+// is dropped without waiting out maxRunAgeMs.
+//
+// A healthy run has jobs from the moment GitHub expands the workflow file, a few
+// seconds after the run is created. Waiting for a runner or for environment
+// approval does not change that: those jobs are listed with status `queued` or
+// `waiting`. The ghosts above are the other kind. Run 46595888111 sat `queued` with
+// zero jobs from 2026-12-01T07:08Z, and every testing deploy behind it ran out the
+// full maxWaitMs, because 48 hours is far too long to pay that toll on each deploy.
+//
+// The hour is there for a GitHub incident that slows workflow expansion. It is a
+// judgment call: the API keeps no history of how long real runs spend at zero jobs.
+// The cost of misjudging is bounded the same way as maxRunAgeMs: this filter only
+// changes whether a deploy waits, never whether it deploys, and run-pulumi.sh
+// retries the stack lock and refuses to publish over a newer run.
+const ghostMinAgeMs = 60 * 60 * 1000;
+
+function runStartedMs(run) {
+    return Date.parse(run.run_started_at || run.created_at);
+}
+
+// Runs old enough to be ghosts if they turn out to have no jobs. Only these are
+// worth a jobs lookup. Exported for tests.
+function ghostCandidates(runs, nowMs) {
+    return runs.filter(run => {
+        const startedAt = runStartedMs(run);
+        return run.status === "queued"
+            && !Number.isNaN(startedAt)
+            && nowMs - startedAt > ghostMinAgeMs;
+    });
+}
+
 // Drop runs older than maxRunAgeMs, logging each one. Exported for tests.
 //
 // The logging is not incidental. The old line reported only a count -- "Found 5
@@ -65,13 +97,30 @@ const maxRunAgeMs = 48 * 60 * 60 * 1000;
 // A run whose timestamp is missing or unparseable is treated as live: this filter
 // should only ever remove a run it can prove is too old, and waiting needlessly is
 // the safe direction to fail.
-function dropStaleRuns(runs, nowMs, log = console.log, warned = new Set()) {
+//
+// `jobCounts` maps run id to its number of jobs, for the runs ghostCandidates
+// returned. A run with no entry is never treated as a ghost, so a failed lookup
+// falls back to the age bound alone.
+function dropStaleRuns(runs, nowMs, log = console.log, warned = new Set(), jobCounts = new Map()) {
+    const ghostIds = new Set(ghostCandidates(runs, nowMs)
+        .filter(run => jobCounts.get(run.id) === 0)
+        .map(run => run.id));
     return runs.filter(run => {
-        const startedAt = Date.parse(run.run_started_at || run.created_at);
+        const startedAt = runStartedMs(run);
         if (Number.isNaN(startedAt)) {
             return true;
         }
         const ageMs = nowMs - startedAt;
+        if (ghostIds.has(run.id)) {
+            if (!warned.has(run.id)) {
+                warned.add(run.id);
+                log(`::warning::Ignoring ${run.html_url} (status ${run.status}, created ` +
+                    `${Math.round(ageMs / (60 * 1000))}m ago, 0 jobs): a run still queued ` +
+                    `with no jobs after this long never started, so it is not holding the ` +
+                    `stack. It should be cancelled, or reported to GitHub if it refuses to cancel.`);
+            }
+            return false;
+        }
         if (ageMs <= maxRunAgeMs) {
             return true;
         }
@@ -171,7 +220,10 @@ async function waitForInProgressRuns() {
         for (const run of pages.flat()) {
             byId.set(run.id, run);  // a run can change status between calls
         }
-        const runs = dropStaleRuns([...byId.values()], Date.now(), console.log, warnedStaleRuns);
+        const now = Date.now();
+        const jobCounts = await countJobs(octokit, owner, repo,
+            ghostCandidates([...byId.values()], now).filter(run => run.id < currentRunID));
+        const runs = dropStaleRuns([...byId.values()], now, console.log, warnedStaleRuns, jobCounts);
 
         // Sort in-progress runs descendingly, excluding the current one.
         const recent = runs
@@ -204,6 +256,24 @@ async function waitForInProgressRuns() {
     recordQueueWait(waitedSeconds);
 }
 
+// Looks up how many jobs each run has. Re-checked on every poll, so a slow run that
+// gets its jobs later is waited on again. A failed lookup leaves the run out of the
+// map, which keeps it in the queue.
+async function countJobs(octokit, owner, repo, runs) {
+    const counts = new Map();
+    await Promise.all(runs.map(async run => {
+        try {
+            const { data } = await octokit.rest.actions.listJobsForWorkflowRun({
+                owner, repo, run_id: run.id, per_page: 1,
+            });
+            counts.set(run.id, data.total_count);
+        } catch (error) {
+            console.log(`Unable to list jobs for ${run.html_url}: ${error.message}`);
+        }
+    }));
+    return counts;
+}
+
 // Records the queue wait for the build-duration alert. Best-effort: failing to write this
 // file must never fail the deploy, so we log and move on.
 function recordQueueWait(seconds) {
@@ -229,4 +299,4 @@ if (require.main === module) {
     waitForInProgressRuns();
 }
 
-module.exports = { dropStaleRuns, maxRunAgeMs };
+module.exports = { dropStaleRuns, ghostCandidates, countJobs, maxRunAgeMs, ghostMinAgeMs };

@@ -115,11 +115,19 @@ ci_push::
 	$(MAKE) ensure
 	./scripts/ci-push.sh
 
-.PHONY: ci_pull_request
-ci_pull_request:
+# The PR build runs in two jobs (pull-request.yml): this one with no credentials,
+# then ci_pull_request with them, on the public/ this one produced.
+.PHONY: ci_pull_request_build
+ci_pull_request_build:
 	$(MAKE) banner
 	$(MAKE) ensure
 	$(MAKE) lint
+	./scripts/build-site.sh preview
+	node ./scripts/search/main.js
+
+.PHONY: ci_pull_request
+ci_pull_request:
+	$(MAKE) banner
 	./scripts/ci-pull-request.sh
 
 .PHONY: ci_pull_request_closed

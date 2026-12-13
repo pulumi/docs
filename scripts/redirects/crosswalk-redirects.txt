@@ -12,3 +12,5 @@ docs/iac/clouds/aws/guides/cloudwatch/index.html|https://www.pulumi.com/docs/iac
 docs/reference/crosswalk/aws/cloudwatch/index.html|https://www.pulumi.com/docs/iac/guides/clouds/aws/
 docs/guides/crosswalk/aws/cloudwatch/index.html|https://www.pulumi.com/docs/iac/guides/clouds/aws/
 docs/clouds/aws/guides/cloudwatch/index.html|https://www.pulumi.com/docs/iac/guides/clouds/aws/
+# Was an alias on the Hugo /awsx stub, which /aws* now hides.
+crosswalk/index.html|/docs/iac/guides/clouds/aws/

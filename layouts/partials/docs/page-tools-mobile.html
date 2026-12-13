@@ -1,0 +1,18 @@
+{{- $summary := "flex cursor-pointer list-none items-center justify-between py-3 font-overline-sm text-foreground [&::-webkit-details-marker]:hidden" -}}
+{{- $caret := partial "icon.html" (dict "name" "caret-down" "class" "size-4 text-muted-foreground transition-transform group-open:rotate-180") -}}
+<div class="mb-6 border-t border-border xl:hidden">
+    {{ if not .Params.no_on_this_page }}
+        <details data-docs-toc class="group border-b border-border">
+            <summary class="{{ $summary }}">On this page {{ $caret }}</summary>
+            <ul class="table-of-contents-list docs-toc-list pb-4"></ul>
+        </details>
+    {{ end }}
+    {{ if .File }}
+        <details class="group border-b border-border">
+            <summary class="{{ $summary }}">AI tools {{ $caret }}</summary>
+            <div class="pb-4">
+                {{ partial "docs/ai-tools.html" (dict "page" .) }}
+            </div>
+        </details>
+    {{ end }}
+</div>

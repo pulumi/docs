@@ -1,6 +1,6 @@
 ---
-title: {{ .Title }}
-{{ with .Description }}description: {{ replaceRE `<[^>]+>` "" . }}
+title: {{ .Title | jsonify (dict "noHTMLEscape" true) }}
+{{ with .Params.meta_desc }}description: {{ replaceRE `\s+` " " (trim . " \n") | jsonify (dict "noHTMLEscape" true) }}
 {{ end }}url: {{ .RelPermalink }}
 ---
 {{- $content := .RenderShortcodes -}}

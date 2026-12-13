@@ -54,3 +54,8 @@ yarn --cwd theme/stencil install
 echo ""
 echo "${color_blue}Note:${color_end} Warming prettier cache (this will make 'make lint' faster)..."
 ./scripts/prettier.sh --check . --cache --loglevel warn
+
+# theme/stencil's own postinstall. CI installs with scripts off, which on Yarn 1
+# skips a project's own lifecycle scripts too; the patch is idempotent, so run it
+# here either way.
+(cd theme/stencil && node scripts/patch-stencil-redux.js)

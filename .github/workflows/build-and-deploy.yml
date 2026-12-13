@@ -86,9 +86,9 @@ jobs:
     steps:
       - name: Fetch secrets from ESC
         id: esc-secrets
-        uses: pulumi/esc-action@v3
+        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Full history (not the default shallow fetch-depth: 1) so Hugo's
           # enableGitInfo can read each file's last commit date. Without this,
@@ -100,7 +100,7 @@ jobs:
           # history of a docs repo). Current-tree blobs are fetched on demand.
           filter: blob:none
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.x'
           cache: 'yarn'
@@ -110,7 +110,7 @@ jobs:
             theme/yarn.lock
             theme/stencil/yarn.lock
 
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: 1.26.x
 
@@ -118,7 +118,7 @@ jobs:
         uses: ./.github/actions/setup-hugo
 
       - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@v6
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: arn:aws:iam::388588623842:role/ContinuousDelivery
           role-session-name: docs-deploy
@@ -148,13 +148,13 @@ jobs:
           rm /tmp/vale.tar.gz
 
       - name: Install Pulumi CLI
-        uses: pulumi/actions@v7
+        uses: pulumi/actions@0ce33695f880624d4f27bd6db25e680c7df4d551 # v7.2.0
 
       # Restore previously generated OpenGraph cards so the build-time generator
       # only re-renders pages that changed (manifest content-hash skip). The
       # cards are gitignored; this cache is their only persistence across runs.
       - name: Cache generated meta images
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: assets/images/generated
           key: meta-images-${{ github.sha }}
@@ -182,7 +182,7 @@ jobs:
       # this cache every CI run re-encodes ~2,400 images from scratch (~4-5
       # minutes of the build). With a warm cache, .Process is a lookup.
       - name: Cache Hugo processed images
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: resources
           # Keyed on the Hugo resolved above, not a literal, so the five
@@ -233,13 +233,13 @@ jobs:
         run: ./scripts/ci-build-duration-alert.sh
 
       - name: Archive test results
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: browser-test-results
           path: cypress/videos
 
       - name: Archive bucket metadata
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: origin-bucket-metadata
           path: origin-bucket-metadata.json
@@ -251,9 +251,9 @@ jobs:
     steps:
       - name: Fetch secrets from ESC
         id: esc-secrets
-        uses: pulumi/esc-action@v3
+        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
       - name: Slack Notification
-        uses: docker://sholung/action-slack-notify:v2.3.0
+        uses: docker://sholung/action-slack-notify@sha256:9a2504d760da48e43e20b584245f362d19ae41158373e1e26e96e244ba99ee3b # v2.3.0
         env:
           SLACK_CHANNEL: docs-ops
           SLACK_COLOR: "#F54242"

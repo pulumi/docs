@@ -11,7 +11,9 @@ module.exports = {
     // autocomplete UI), so changes to this code should be made extra care. (Any change made here
     // without an accompanying change to the UI will likely break the UI.)
     getTopLevelSection({ href }) {
-        if (href.startsWith("/docs")) {
+        if (href.startsWith("/docs/reference/cloud-rest-api")) {
+            return "REST API";
+        } else if (href.startsWith("/docs")) {
             return "Docs";
         } else if (href.startsWith("/blog")) {
             return "Blog";

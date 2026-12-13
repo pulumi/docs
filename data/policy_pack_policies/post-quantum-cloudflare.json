@@ -1,0 +1,1404 @@
+{
+  "applied": true,
+  "displayName": "",
+  "name": "post-quantum-cloudflare",
+  "policies": [
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptCertificates (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedKeyAlgorithms": {
+            "default": [
+              "RSA_3072",
+              "RSA_4096",
+              "EC_secp384r1",
+              "EC_secp521r1",
+              "ml-dsa-44",
+              "ml-dsa-65",
+              "ml-dsa-87"
+            ],
+            "description": "Key algorithms a certificate may use (RSA_3072, EC_secp384r1, ml-dsa-65, ...)",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptCertificates": {
+            "default": [],
+            "description": "Certificates (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Zone-level Authenticated Origin Pulls client certificates must use ML-DSA or a P-384, P-521 or RSA-3072-or-larger key.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-3 Quantum-resistant signatures and key sizes",
+        "specification": "Signing keys and certificate authorities use ML-DSA (FIPS 204) where the relying parties support it. Where a classical key remains, it is P-384, P-521 or RSA-3072 or larger, and no asymmetric key is used for encryption or key agreement without a post-quantum replacement plan.",
+        "version": "2026"
+      },
+      "id": "cloudflare-authenticated-origin-pulls-certificate-strong-key-algorithm",
+      "message": "",
+      "name": "authenticated-origin-pulls-certificate-strong-key-algorithm",
+      "remediationSteps": "## Fix: Reissue the origin-pull client certificate with ML-DSA or a stronger classical key\n\nCloudflare presents this certificate to your origin to prove the request came through Cloudflare.\nAuthenticated Origin Pulls accepts ML-DSA (FIPS 204) client certificates, which are post-quantum;\nupload the private key in seed-only encoding. Otherwise use P-384 or RSA-3072+.\n\n```typescript\nnew cloudflare.AuthenticatedOriginPullsCertificate(\"aop\", {\n    zoneId: zone.id,\n    certificate: mlDsaCertPem,\n    privateKey: mlDsaSeedKeyPem,\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptCertificates (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedKeyAlgorithms": {
+            "default": [
+              "RSA_3072",
+              "RSA_4096",
+              "EC_secp384r1",
+              "EC_secp521r1",
+              "ml-dsa-44",
+              "ml-dsa-65",
+              "ml-dsa-87"
+            ],
+            "description": "Key algorithms a certificate may use (RSA_3072, EC_secp384r1, ml-dsa-65, ...)",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptCertificates": {
+            "default": [],
+            "description": "Certificates (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Per-hostname Authenticated Origin Pulls client certificates must use ML-DSA or a P-384, P-521 or RSA-3072-or-larger key.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-3 Quantum-resistant signatures and key sizes",
+        "specification": "Signing keys and certificate authorities use ML-DSA (FIPS 204) where the relying parties support it. Where a classical key remains, it is P-384, P-521 or RSA-3072 or larger, and no asymmetric key is used for encryption or key agreement without a post-quantum replacement plan.",
+        "version": "2026"
+      },
+      "id": "cloudflare-authenticated-origin-pulls-hostname-certificate-strong-key-algorithm",
+      "message": "",
+      "name": "authenticated-origin-pulls-hostname-certificate-strong-key-algorithm",
+      "remediationSteps": "## Fix: Reissue the origin-pull client certificate with ML-DSA or a stronger classical key\n\nCloudflare presents this certificate to your origin to prove the request came through Cloudflare.\nPer-hostname Authenticated Origin Pulls accepts ML-DSA (FIPS 204) client certificates, which are\npost-quantum; upload the private key in seed-only encoding. Otherwise use P-384 or RSA-3072+.\n\n```typescript\nnew cloudflare.AuthenticatedOriginPullsHostnameCertificate(\"aop-app\", {\n    zoneId: zone.id,\n    certificate: mlDsaCertPem,\n    privateKey: mlDsaSeedKeyPem,\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptCsrs (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedKeyTypes": {
+            "default": [],
+            "description": "Custom CSR key types to accept (rsa2048, p256v1)",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptCsrs": {
+            "default": [],
+            "description": "Custom CSRs (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Cloudflare-generated CSRs must not be used for certificates, because their keys are RSA-2048 or P-256.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-3 Quantum-resistant signatures and key sizes",
+        "specification": "Signing keys and certificate authorities use ML-DSA (FIPS 204) where the relying parties support it. Where a classical key remains, it is P-384, P-521 or RSA-3072 or larger, and no asymmetric key is used for encryption or key agreement without a post-quantum replacement plan.",
+        "version": "2026"
+      },
+      "id": "cloudflare-custom-csr-strong-key-type",
+      "message": "",
+      "name": "custom-csr-strong-key-type",
+      "remediationSteps": "## Fix: Generate the key and CSR yourself\n\nCustom CSRs offer only `rsa2048` (the default) and `p256v1`, both below the P-384 / RSA-3072\nfloor. Generate a P-384 key outside Cloudflare, get the certificate issued from your own CSR, and\nupload it with its private key instead of referencing a Custom CSR.\n\n```typescript\nnew cloudflare.CustomSsl(\"edge\", {\n    zoneId: zone.id,\n    certificate: p384CertPem,\n    privateKey: p384KeyPem,\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptCustomHostnames (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedCiphers": {
+            "default": [
+              "ECDHE-ECDSA-AES256-GCM-SHA384",
+              "ECDHE-RSA-AES256-GCM-SHA384",
+              "ECDHE-ECDSA-CHACHA20-POLY1305",
+              "ECDHE-RSA-CHACHA20-POLY1305"
+            ],
+            "description": "BoringSSL cipher names a custom hostname may enable",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptCustomHostnames": {
+            "default": [],
+            "description": "Custom hostnames (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Cloudflare for SaaS custom hostname cipher allowlists must contain only ECDHE suites with 256-bit AEAD ciphers.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-4 No legacy or weak cipher configuration",
+        "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
+        "version": "2026"
+      },
+      "id": "cloudflare-custom-hostname-ciphers-strong",
+      "message": "",
+      "name": "custom-hostname-ciphers-strong",
+      "remediationSteps": "## Fix: Restrict the custom hostname's TLS 1.2 cipher suites\n\nList only ECDHE suites with AES-256-GCM or ChaCha20-Poly1305. TLS 1.3 suites are not configurable\nand are unaffected.\n\n```typescript\nnew cloudflare.CustomHostname(\"customer\", {\n    zoneId: zone.id,\n    hostname: \"app.customer.example\",\n    ssl: {\n        method: \"txt\",\n        type: \"dv\",\n        settings: { ciphers: [\"ECDHE-ECDSA-AES256-GCM-SHA384\", \"ECDHE-RSA-AES256-GCM-SHA384\"] },\n    },\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptCustomHostnames (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedMinTlsVersions": {
+            "default": [
+              "1.2",
+              "1.3"
+            ],
+            "description": "minTlsVersion values a custom hostname may use",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptCustomHostnames": {
+            "default": [],
+            "description": "Custom hostnames (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Cloudflare for SaaS custom hostnames that set a minimum TLS version must set 1.2 or higher.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-1 Post-quantum key exchange on TLS endpoints",
+        "specification": "Endpoints that terminate TLS negotiate hybrid ML-KEM key exchange (FIPS 203) with TLS 1.3 clients and refuse TLS 1.0 and 1.1, so recorded traffic cannot be decrypted later by a quantum computer.",
+        "version": "2026"
+      },
+      "id": "cloudflare-custom-hostname-min-tls-version",
+      "message": "",
+      "name": "custom-hostname-min-tls-version",
+      "remediationSteps": "## Fix: Raise the custom hostname's minimum TLS version\n\nPost-quantum key agreement is only negotiated over TLS 1.3, so a hostname that accepts 1.0 or 1.1\nleaves those clients without it. A custom hostname without `minTlsVersion` uses the zone's setting.\n\n```typescript\nnew cloudflare.CustomHostname(\"customer\", {\n    zoneId: zone.id,\n    hostname: \"app.customer.example\",\n    ssl: { method: \"txt\", type: \"dv\", settings: { minTlsVersion: \"1.2\", tls13: \"on\" } },\n});\n```",
+      "severity": "high"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptCustomHostnames (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedKeyAlgorithms": {
+            "default": [
+              "RSA_3072",
+              "RSA_4096",
+              "EC_secp384r1",
+              "EC_secp521r1"
+            ],
+            "description": "Key algorithms a certificate may use (RSA_3072, EC_secp384r1, ...)",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptCustomHostnames": {
+            "default": [],
+            "description": "Custom hostnames (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Custom certificates uploaded to Cloudflare for SaaS custom hostnames must use a P-384, P-521 or RSA-3072-or-larger key.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-3 Quantum-resistant signatures and key sizes",
+        "specification": "Signing keys and certificate authorities use ML-DSA (FIPS 204) where the relying parties support it. Where a classical key remains, it is P-384, P-521 or RSA-3072 or larger, and no asymmetric key is used for encryption or key agreement without a post-quantum replacement plan.",
+        "version": "2026"
+      },
+      "id": "cloudflare-custom-hostname-strong-key-algorithm",
+      "message": "",
+      "name": "custom-hostname-strong-key-algorithm",
+      "remediationSteps": "## Fix: Reissue the custom certificate with a stronger key\n\nRSA-2048 and P-256 sit below the 128-bit security floor and are the first sizes a cryptanalytic\nadvance would reach. Cloudflare's upload minimum (RSA-2048, 225-bit ECDSA) is below that floor, so\nissue the certificate on a P-384 or RSA-3072+ key. Cloudflare-generated CSRs only offer RSA-2048 and\nP-256, so generate the key yourself.\n\n```typescript\nnew cloudflare.CustomHostname(\"customer\", {\n    zoneId: zone.id,\n    hostname: \"app.customer.example\",\n    ssl: { customCertificate: p384CertPem, customKey: p384KeyPem },\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptCustomHostnames (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptCustomHostnames": {
+            "default": [],
+            "description": "Custom hostnames (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Cloudflare for SaaS custom hostnames must not turn off TLS 1.3, which carries post-quantum key agreement.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-1 Post-quantum key exchange on TLS endpoints",
+        "specification": "Endpoints that terminate TLS negotiate hybrid ML-KEM key exchange (FIPS 203) with TLS 1.3 clients and refuse TLS 1.0 and 1.1, so recorded traffic cannot be decrypted later by a quantum computer.",
+        "version": "2026"
+      },
+      "id": "cloudflare-custom-hostname-tls-1-3-enabled",
+      "message": "",
+      "name": "custom-hostname-tls-1-3-enabled",
+      "remediationSteps": "## Fix: Keep TLS 1.3 on for the custom hostname\n\nCloudflare offers hybrid X25519MLKEM768 key agreement only over TLS 1.3. A custom hostname with\n`tls13: \"off\"` never negotiates it.\n\n```typescript\nnew cloudflare.CustomHostname(\"customer\", {\n    zoneId: zone.id,\n    hostname: \"app.customer.example\",\n    ssl: { method: \"txt\", type: \"dv\", settings: { tls13: \"on\" } },\n});\n```",
+      "severity": "high"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptCertificates (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedKeyAlgorithms": {
+            "default": [
+              "RSA_3072",
+              "RSA_4096",
+              "EC_secp384r1",
+              "EC_secp521r1",
+              "ml-dsa-44",
+              "ml-dsa-65",
+              "ml-dsa-87"
+            ],
+            "description": "Key algorithms a certificate may use (RSA_3072, EC_secp384r1, ml-dsa-65, ...)",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptCertificates": {
+            "default": [],
+            "description": "Certificates (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Root CAs in a Cloudflare custom origin trust store must use ML-DSA or a P-384, P-521 or RSA-3072-or-larger key.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-3 Quantum-resistant signatures and key sizes",
+        "specification": "Signing keys and certificate authorities use ML-DSA (FIPS 204) where the relying parties support it. Where a classical key remains, it is P-384, P-521 or RSA-3072 or larger, and no asymmetric key is used for encryption or key agreement without a post-quantum replacement plan.",
+        "version": "2026"
+      },
+      "id": "cloudflare-custom-origin-trust-store-strong-key-algorithm",
+      "message": "",
+      "name": "custom-origin-trust-store-strong-key-algorithm",
+      "remediationSteps": "## Fix: Trust an origin CA with an ML-DSA or stronger classical key\n\nCloudflare validates your origin's certificate against these roots. A P-256 or RSA-2048 root is the\nweakest link in that chain. The custom origin trust store accepts ML-DSA (FIPS 204) roots, which are\npost-quantum; otherwise use P-384 or RSA-3072+.\n\n```typescript\nnew cloudflare.CustomOriginTrustStore(\"origin-ca\", {\n    zoneId: zone.id,\n    certificate: mlDsaRootPem,\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptCertificates (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedKeyAlgorithms": {
+            "default": [
+              "RSA_3072",
+              "RSA_4096",
+              "EC_secp384r1",
+              "EC_secp521r1"
+            ],
+            "description": "Key algorithms a certificate may use (RSA_3072, EC_secp384r1, ...)",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptCertificates": {
+            "default": [],
+            "description": "Certificates (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Custom edge certificates uploaded to Cloudflare must use a P-384, P-521 or RSA-3072-or-larger key.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-3 Quantum-resistant signatures and key sizes",
+        "specification": "Signing keys and certificate authorities use ML-DSA (FIPS 204) where the relying parties support it. Where a classical key remains, it is P-384, P-521 or RSA-3072 or larger, and no asymmetric key is used for encryption or key agreement without a post-quantum replacement plan.",
+        "version": "2026"
+      },
+      "id": "cloudflare-custom-ssl-strong-key-algorithm",
+      "message": "",
+      "name": "custom-ssl-strong-key-algorithm",
+      "remediationSteps": "## Fix: Reissue the custom certificate with a stronger key\n\nRSA-2048 and P-256 sit below the 128-bit security floor and are the first sizes a cryptanalytic\nadvance would reach. Cloudflare's upload minimum (RSA-2048, 225-bit ECDSA) is below that floor, so\nissue the certificate on a P-384 or RSA-3072+ key. Cloudflare-generated CSRs only offer RSA-2048 and\nP-256, so generate the key yourself.\n\n```typescript\nnew cloudflare.CustomSsl(\"edge\", {\n    zoneId: zone.id,\n    certificate: p384CertPem,\n    privateKey: p384KeyPem,\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptHostnameTlsSettings (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedCiphers": {
+            "default": [
+              "ECDHE-ECDSA-AES256-GCM-SHA384",
+              "ECDHE-RSA-AES256-GCM-SHA384",
+              "ECDHE-ECDSA-CHACHA20-POLY1305",
+              "ECDHE-RSA-CHACHA20-POLY1305"
+            ],
+            "description": "BoringSSL cipher names a hostname may enable",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptHostnameTlsSettings": {
+            "default": [],
+            "description": "Hostname TLS settings (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Cloudflare per-hostname cipher allowlists must contain only ECDHE suites with 256-bit AEAD ciphers.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-4 No legacy or weak cipher configuration",
+        "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
+        "version": "2026"
+      },
+      "id": "cloudflare-hostname-tls-setting-ciphers-strong",
+      "message": "",
+      "name": "hostname-tls-setting-ciphers-strong",
+      "remediationSteps": "## Fix: Restrict the hostname's TLS 1.2 cipher suites\n\nList only ECDHE suites with AES-256-GCM or ChaCha20-Poly1305. TLS 1.3 suites are not configurable\nand are unaffected.\n\n```typescript\nnew cloudflare.HostnameTlsSetting(\"app-ciphers\", {\n    zoneId: zone.id,\n    hostname: \"app.example.com\",\n    settingId: \"ciphers\",\n    value: [\"ECDHE-ECDSA-AES256-GCM-SHA384\", \"ECDHE-RSA-AES256-GCM-SHA384\"],\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptHostnameTlsSettings (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedMinTlsVersions": {
+            "default": [
+              "1.2",
+              "1.3"
+            ],
+            "description": "min_tls_version values a hostname may use",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptHostnameTlsSettings": {
+            "default": [],
+            "description": "Hostname TLS settings (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Cloudflare per-hostname min_tls_version settings must be TLS 1.2 or higher.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-1 Post-quantum key exchange on TLS endpoints",
+        "specification": "Endpoints that terminate TLS negotiate hybrid ML-KEM key exchange (FIPS 203) with TLS 1.3 clients and refuse TLS 1.0 and 1.1, so recorded traffic cannot be decrypted later by a quantum computer.",
+        "version": "2026"
+      },
+      "id": "cloudflare-hostname-tls-setting-min-tls-version",
+      "message": "",
+      "name": "hostname-tls-setting-min-tls-version",
+      "remediationSteps": "## Fix: Raise the hostname's minimum TLS version\n\nA per-hostname `min_tls_version` overrides the zone's. Post-quantum key agreement is only\nnegotiated over TLS 1.3, so a hostname that accepts 1.0 or 1.1 leaves those clients without it.\n\n```typescript\nnew cloudflare.HostnameTlsSetting(\"app-min-tls\", {\n    zoneId: zone.id,\n    hostname: \"app.example.com\",\n    settingId: \"min_tls_version\",\n    value: \"1.2\",\n});\n```",
+      "severity": "high"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptCertificates (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptCertificates": {
+            "default": [],
+            "description": "Keyless certificates (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Keyless SSL certificates must use an ECDSA key, because Keyless SSL with RSA stops at TLS 1.2 and never negotiates post-quantum key agreement.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-1 Post-quantum key exchange on TLS endpoints",
+        "specification": "Endpoints that terminate TLS negotiate hybrid ML-KEM key exchange (FIPS 203) with TLS 1.3 clients and refuse TLS 1.0 and 1.1, so recorded traffic cannot be decrypted later by a quantum computer.",
+        "version": "2026"
+      },
+      "id": "cloudflare-keyless-certificate-post-quantum-key-exchange",
+      "message": "",
+      "name": "keyless-certificate-post-quantum-key-exchange",
+      "remediationSteps": "## Fix: Move Keyless SSL to an ECDSA certificate\n\nKeyless SSL supports TLS 1.3 only with ECDSA certificates; with an RSA certificate it negotiates at\nmost TLS 1.2. Cloudflare's hybrid X25519MLKEM768 key agreement needs TLS 1.3, so visitors served by\nan RSA Keyless certificate never get it. Generate a P-384 key in your key server and upload its\ncertificate.\n\n```typescript\nnew cloudflare.KeylessCertificate(\"keyless\", {\n    zoneId: zone.id,\n    host: \"keys.example.com\",\n    certificate: p384CertPem,\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptCertificates (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedKeyAlgorithms": {
+            "default": [
+              "RSA_3072",
+              "RSA_4096",
+              "EC_secp384r1",
+              "EC_secp521r1"
+            ],
+            "description": "Key algorithms a certificate may use (RSA_3072, EC_secp384r1, ...)",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptCertificates": {
+            "default": [],
+            "description": "Certificates (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Keyless SSL certificates must use a P-384, P-521 or RSA-3072-or-larger key.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-3 Quantum-resistant signatures and key sizes",
+        "specification": "Signing keys and certificate authorities use ML-DSA (FIPS 204) where the relying parties support it. Where a classical key remains, it is P-384, P-521 or RSA-3072 or larger, and no asymmetric key is used for encryption or key agreement without a post-quantum replacement plan.",
+        "version": "2026"
+      },
+      "id": "cloudflare-keyless-certificate-strong-key-algorithm",
+      "message": "",
+      "name": "keyless-certificate-strong-key-algorithm",
+      "remediationSteps": "## Fix: Reissue the Keyless certificate on a stronger key in your key server\n\nRSA-2048 and P-256 sit below the 128-bit security floor and are the first sizes a cryptanalytic\nadvance would reach. Generate a P-384 key in your key server or HSM and upload its certificate.\nPrefer ECDSA: Keyless SSL with an RSA certificate negotiates at most TLS 1.2, which carries no\npost-quantum key agreement.\n\n```typescript\nnew cloudflare.KeylessCertificate(\"keyless\", {\n    zoneId: zone.id,\n    host: \"keys.example.com\",\n    certificate: p384CertPem,\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptCertificates (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedKeyAlgorithms": {
+            "default": [
+              "RSA_3072",
+              "RSA_4096",
+              "EC_secp384r1",
+              "EC_secp521r1"
+            ],
+            "description": "Key algorithms a certificate may use (RSA_3072, EC_secp384r1, ...)",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptCertificates": {
+            "default": [],
+            "description": "Certificates (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Account mTLS certificates uploaded to Cloudflare must use a P-384, P-521 or RSA-3072-or-larger key.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-3 Quantum-resistant signatures and key sizes",
+        "specification": "Signing keys and certificate authorities use ML-DSA (FIPS 204) where the relying parties support it. Where a classical key remains, it is P-384, P-521 or RSA-3072 or larger, and no asymmetric key is used for encryption or key agreement without a post-quantum replacement plan.",
+        "version": "2026"
+      },
+      "id": "cloudflare-mtls-certificate-strong-key-algorithm",
+      "message": "",
+      "name": "mtls-certificate-strong-key-algorithm",
+      "remediationSteps": "## Fix: Reissue the mTLS certificate with a stronger key\n\nRSA-2048 and P-256 sit below the 128-bit security floor and are the first sizes a cryptanalytic\nadvance would reach. Issue the CA or leaf certificate on a P-384 or RSA-3072+ key. The policy reads\nthe first certificate in `certificates`, which for a leaf is the one matching `privateKey`.\n\n```typescript\nnew cloudflare.MtlsCertificate(\"client-ca\", {\n    accountId: accountId,\n    ca: true,\n    certificates: p384RootPem,\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptCertificates (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptCertificates": {
+            "default": [],
+            "description": "Origin CA certificates (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Cloudflare Origin CA certificates chain to a P-256 or RSA-2048 root; origins should use a certificate from a stronger CA.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-3 Quantum-resistant signatures and key sizes",
+        "specification": "Signing keys and certificate authorities use ML-DSA (FIPS 204) where the relying parties support it. Where a classical key remains, it is P-384, P-521 or RSA-3072 or larger, and no asymmetric key is used for encryption or key agreement without a post-quantum replacement plan.",
+        "version": "2026"
+      },
+      "id": "cloudflare-origin-ca-certificate-weak-root-key",
+      "message": "",
+      "name": "origin-ca-certificate-weak-root-key",
+      "remediationSteps": "## Fix: Issue origin certificates from your own CA and trust it at Cloudflare\n\nEvery Origin CA certificate is signed by Cloudflare's Origin CA root, which is ECDSA P-256\n(`origin-ecc`) or RSA-2048 (`origin-rsa`); the request type cannot change that. Issue the origin\ncertificate from a private CA with an ML-DSA or P-384 key and add that root to the zone's custom\norigin trust store, which accepts ML-DSA roots.\n\n```typescript\nnew cloudflare.CustomOriginTrustStore(\"origin-ca\", {\n    zoneId: zone.id,\n    certificate: mlDsaRootPem,\n});\n```\n\nRoot certificates: https://developers.cloudflare.com/ssl/origin-configuration/origin-ca/",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptZones (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptZones": {
+            "default": [],
+            "description": "Origin TLS compliance mode settings (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "requiredModes": {
+            "default": [
+              "pqh"
+            ],
+            "description": "Compliance modes every zone's origin TLS settings must include (pqh, fips)",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Cloudflare origin TLS compliance modes must require post-quantum hybrid key agreement.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-1 Post-quantum key exchange on TLS endpoints",
+        "specification": "Endpoints that terminate TLS negotiate hybrid ML-KEM key exchange (FIPS 203) with TLS 1.3 clients and refuse TLS 1.0 and 1.1, so recorded traffic cannot be decrypted later by a quantum computer.",
+        "version": "2026"
+      },
+      "id": "cloudflare-origin-tls-compliance-modes-post-quantum-hybrid",
+      "message": "",
+      "name": "origin-tls-compliance-modes-post-quantum-hybrid",
+      "remediationSteps": "## Fix: Require post-quantum hybrid key agreement to origins\n\nThe `pqh` mode makes Cloudflare advertise only X25519MLKEM768 to the zone's origins, including\nWorkers `fetch()` calls. Without it, including with `fips` alone, an origin can still settle on\nclassical key agreement. Origins that do not support\nX25519MLKEM768 answer with error 525 once `pqh` is set, so confirm origin support first.\n\n```typescript\nnew cloudflare.OriginTlsComplianceModes(\"origin-pq\", {\n    zoneId: zone.id,\n    values: [\"pqh\"],\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptSpectrumApplications (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptSpectrumApplications": {
+            "default": [],
+            "description": "Spectrum applications (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Spectrum TCP applications must not terminate TLS at Cloudflare, where the TLS 1.1 floor and Legacy ciphers cannot be changed.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-4 No legacy or weak cipher configuration",
+        "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
+        "version": "2026"
+      },
+      "id": "cloudflare-spectrum-application-tls-termination-https",
+      "message": "",
+      "name": "spectrum-application-tls-termination-https",
+      "remediationSteps": "## Fix: Terminate TLS in an HTTPS application, or pass TLS through\n\nWhen a Spectrum TCP application terminates TLS (`tls` of `flexible`, `full` or `strict`),\nCloudflare applies fixed settings: a TLS 1.1 minimum and a cipher list that includes 3DES and CBC\nsuites. The zone's minimum TLS version and cipher settings apply only to HTTPS applications. Either\nset `trafficType: \"https\"`, or set `tls: \"off\"` and terminate TLS at an origin you configure.\n\n```typescript\nnew cloudflare.SpectrumApplication(\"app\", {\n    zoneId: zone.id,\n    protocol: \"tcp/443\",\n    trafficType: \"https\",\n    dns: { type: \"CNAME\", name: \"app.example.com\" },\n    originDns: { name: \"origin.example.com\" },\n    originPort: 443,\n    tls: \"strict\",\n});\n```\n\nhttps://developers.cloudflare.com/spectrum/reference/configuration-options/",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptApplications (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptApplications": {
+            "default": [],
+            "description": "Access applications (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Access for Infrastructure SSH certificates are signed by an ECDSA P-256 CA, with no stronger or post-quantum option.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-5 Platform-limited cryptography (watch list)",
+        "specification": "Resources the vendor gives no way to reach post-quantum cryptography or a P-384, RSA-3072 or stronger key are tracked here. Nothing can be configured today; each finding names the limitation and any partial mitigation.",
+        "version": "2026"
+      },
+      "id": "cloudflare-zero-trust-access-application-infrastructure-key-size-platform-limited",
+      "message": "",
+      "name": "zero-trust-access-application-infrastructure-key-size-platform-limited",
+      "remediationSteps": "## Watch list: nothing to configure today\n\nAccess for Infrastructure already uses post-quantum key exchange (`mlkem768x25519-sha256`), but the\nSSH certificates it issues to users are signed by Cloudflare's ECDSA P-256 SSH CA\n(`ecdsa-sha2-nistp256 ... open-ssh-ca@cloudflareaccess.org`), and the CA takes no key parameters.\nCloudflare lists post-quantum short-lived certificates and host keys as not yet available. Review\nthis finding when Cloudflare ships post-quantum SSH certificates.\n\nhttps://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/use-cases/ssh/ssh-infrastructure-access/\nhttps://developers.cloudflare.com/ssl/post-quantum-cryptography/pqc-cloudflare-products/",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptApplications (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptApplications": {
+            "default": [],
+            "description": "Access applications (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Cloudflare Access browser-rendered SSH applications offer only classical key exchange; serve SSH through Access for Infrastructure instead.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-2 Post-quantum key exchange on SSH endpoints",
+        "specification": "Managed SSH and SFTP endpoints offer ML-KEM hybrid key exchange.",
+        "version": "2026"
+      },
+      "id": "cloudflare-zero-trust-access-application-ssh-post-quantum",
+      "message": "",
+      "name": "zero-trust-access-application-ssh-post-quantum",
+      "remediationSteps": "## Fix: Move SSH to an Access for Infrastructure application\n\nCloudflare's browser-rendered SSH terminal supports only curve25519 and NIST ECDH key exchange. The\nAccess for Infrastructure SSH proxy uses `mlkem768x25519-sha256` by default on both the client and\nserver legs. Users connect with the Cloudflare One Client instead of a browser.\n\n```typescript\nnew cloudflare.ZeroTrustAccessApplication(\"ssh\", {\n    accountId: accountId,\n    type: \"infrastructure\",\n    name: \"ssh-servers\",\n    targetCriterias: [{ port: 22, protocol: \"SSH\", targetAttributes: { hostname: [\"bastion\"] } }],\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptCertificates (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedKeyAlgorithms": {
+            "default": [
+              "RSA_3072",
+              "RSA_4096",
+              "EC_secp384r1",
+              "EC_secp521r1"
+            ],
+            "description": "Key algorithms a certificate may use (RSA_3072, EC_secp384r1, ...)",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptCertificates": {
+            "default": [],
+            "description": "Certificates (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "CA certificates that Cloudflare Access trusts for mTLS client authentication must use a P-384, P-521 or RSA-3072-or-larger key.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-3 Quantum-resistant signatures and key sizes",
+        "specification": "Signing keys and certificate authorities use ML-DSA (FIPS 204) where the relying parties support it. Where a classical key remains, it is P-384, P-521 or RSA-3072 or larger, and no asymmetric key is used for encryption or key agreement without a post-quantum replacement plan.",
+        "version": "2026"
+      },
+      "id": "cloudflare-zero-trust-access-mtls-certificate-strong-key-algorithm",
+      "message": "",
+      "name": "zero-trust-access-mtls-certificate-strong-key-algorithm",
+      "remediationSteps": "## Fix: Trust a client CA with a stronger key\n\nAccess accepts any client certificate this CA signs, so the CA key sets the strength of device\nauthentication. Issue client certificates from a P-384 or RSA-3072+ CA.\n\n```typescript\nnew cloudflare.ZeroTrustAccessMtlsCertificate(\"client-ca\", {\n    accountId: accountId,\n    name: \"client-ca\",\n    certificate: p384CaPem,\n    associatedHostnames: [\"app.example.com\"],\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptCertificates (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptCertificates": {
+            "default": [],
+            "description": "Short-lived certificate CAs (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Cloudflare Access SSH short-lived certificate CAs are ECDSA P-256, with no stronger or post-quantum option.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-5 Platform-limited cryptography (watch list)",
+        "specification": "Resources the vendor gives no way to reach post-quantum cryptography or a P-384, RSA-3072 or stronger key are tracked here. Nothing can be configured today; each finding names the limitation and any partial mitigation.",
+        "version": "2026"
+      },
+      "id": "cloudflare-zero-trust-access-short-lived-certificate-key-size-platform-limited",
+      "message": "",
+      "name": "zero-trust-access-short-lived-certificate-key-size-platform-limited",
+      "remediationSteps": "## Watch list: nothing to configure today\n\nCloudflare's SSH certificate authority signs short-lived user certificates with an ECDSA P-256 key\n(`ecdsa-sha2-nistp256 ... open-ssh-ca@cloudflareaccess.org`), and the CA takes no key parameters.\nCloudflare lists post-quantum short-lived certificates as not yet available. Keep certificate\nlifetimes short and review this finding when Cloudflare ships post-quantum SSH certificates.\n\nhttps://developers.cloudflare.com/cloudflare-one/access-controls/applications/non-http/short-lived-certificates-legacy/\nhttps://developers.cloudflare.com/ssl/post-quantum-cryptography/pqc-cloudflare-products/",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptDeviceProfiles (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedTunnelProtocols": {
+            "default": [
+              "masque"
+            ],
+            "description": "tunnelProtocol values a device profile may use",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptDeviceProfiles": {
+            "default": [],
+            "description": "Device profiles (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Custom Cloudflare One Client device profiles must use the MASQUE tunnel protocol, which carries post-quantum key agreement.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-1 Post-quantum key exchange on TLS endpoints",
+        "specification": "Endpoints that terminate TLS negotiate hybrid ML-KEM key exchange (FIPS 203) with TLS 1.3 clients and refuse TLS 1.0 and 1.1, so recorded traffic cannot be decrypted later by a quantum computer.",
+        "version": "2026"
+      },
+      "id": "cloudflare-zero-trust-device-custom-profile-masque-tunnel",
+      "message": "",
+      "name": "zero-trust-device-custom-profile-masque-tunnel",
+      "remediationSteps": "## Fix: Use MASQUE for device tunnels\n\nThe Cloudflare One Client (WARP) connects to Cloudflare over MASQUE using TLS 1.3 with hybrid ML-KEM.\nCloudflare documents post-quantum key agreement only for MASQUE, not for the WireGuard protocol.\nMASQUE is the default when `tunnelProtocol` is unset.\n\n```typescript\nnew cloudflare.ZeroTrustDeviceCustomProfile(\"contractors\", {\n    accountId: accountId,\n    name: \"contractors\",\n    match: \"identity.email == \"contractor@example.com\"\",\n    precedence: 100,\n    tunnelProtocol: \"masque\",\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptDeviceProfiles (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedTunnelProtocols": {
+            "default": [
+              "masque"
+            ],
+            "description": "tunnelProtocol values a device profile may use",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptDeviceProfiles": {
+            "default": [],
+            "description": "Device profiles (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "The default Cloudflare One Client device profile must use the MASQUE tunnel protocol, which carries post-quantum key agreement.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-1 Post-quantum key exchange on TLS endpoints",
+        "specification": "Endpoints that terminate TLS negotiate hybrid ML-KEM key exchange (FIPS 203) with TLS 1.3 clients and refuse TLS 1.0 and 1.1, so recorded traffic cannot be decrypted later by a quantum computer.",
+        "version": "2026"
+      },
+      "id": "cloudflare-zero-trust-device-default-profile-masque-tunnel",
+      "message": "",
+      "name": "zero-trust-device-default-profile-masque-tunnel",
+      "remediationSteps": "## Fix: Use MASQUE for device tunnels\n\nThe Cloudflare One Client (WARP) connects to Cloudflare over MASQUE using TLS 1.3 with hybrid ML-KEM.\nCloudflare documents post-quantum key agreement only for MASQUE, not for the WireGuard protocol.\nMASQUE is the default when `tunnelProtocol` is unset.\n\n```typescript\nnew cloudflare.ZeroTrustDeviceDefaultProfile(\"default\", {\n    accountId: accountId,\n    tunnelProtocol: \"masque\",\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptZones (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptZones": {
+            "default": [],
+            "description": "Automatic key exchange settings (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Cloudflare zones must keep automatic origin key exchange on, so Cloudflare prefers post-quantum key agreement with origins that support it.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-1 Post-quantum key exchange on TLS endpoints",
+        "specification": "Endpoints that terminate TLS negotiate hybrid ML-KEM key exchange (FIPS 203) with TLS 1.3 clients and refuse TLS 1.0 and 1.1, so recorded traffic cannot be decrypted later by a quantum computer.",
+        "version": "2026"
+      },
+      "id": "cloudflare-zone-auto-origin-tls-kex-enabled",
+      "message": "",
+      "name": "zone-auto-origin-tls-kex-enabled",
+      "remediationSteps": "## Fix: Turn automatic key exchange back on\n\nWith automatic key exchange on (the default), Cloudflare scans the zone's origins and sends an\nX25519MLKEM768 key share first to every origin that supports it. Turned off, Cloudflare stops\nselecting post-quantum key agreement per origin.\n\n```typescript\nnew cloudflare.ZoneAutoOriginTlsKex(\"auto-kex\", {\n    zoneId: zone.id,\n    enabled: true,\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptZoneSettings (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedCiphers": {
+            "default": [
+              "ECDHE-ECDSA-AES256-GCM-SHA384",
+              "ECDHE-RSA-AES256-GCM-SHA384",
+              "ECDHE-ECDSA-CHACHA20-POLY1305",
+              "ECDHE-RSA-CHACHA20-POLY1305"
+            ],
+            "description": "BoringSSL cipher names a zone may enable",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptZoneSettings": {
+            "default": [],
+            "description": "Zone settings (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Cloudflare zone cipher allowlists must contain only ECDHE suites with 256-bit AEAD ciphers.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-4 No legacy or weak cipher configuration",
+        "specification": "Protocols are pinned to algorithms of at least 128-bit classical strength with 256-bit symmetric keys, and to protocol versions that can carry post-quantum key exchange. Settings left to provider defaults are treated as weak where those defaults admit weak algorithms.",
+        "version": "2026"
+      },
+      "id": "cloudflare-zone-setting-ciphers-strong",
+      "message": "",
+      "name": "zone-setting-ciphers-strong",
+      "remediationSteps": "## Fix: Restrict the zone's TLS 1.2 cipher suites\n\nAn empty `ciphers` list resets the zone to Cloudflare's Legacy default, which includes 3DES,\nstatic-RSA key exchange and CBC suites. List only ECDHE suites with AES-256-GCM or ChaCha20-Poly1305.\nTLS 1.3 suites are not configurable and are unaffected. Cipher customization needs Advanced\nCertificate Manager; on other plans, set `min_tls_version` to `1.3` instead.\n\n```typescript\nnew cloudflare.ZoneSetting(\"ciphers\", {\n    zoneId: zone.id,\n    settingId: \"ciphers\",\n    value: [\n        \"ECDHE-ECDSA-AES256-GCM-SHA384\",\n        \"ECDHE-RSA-AES256-GCM-SHA384\",\n        \"ECDHE-ECDSA-CHACHA20-POLY1305\",\n        \"ECDHE-RSA-CHACHA20-POLY1305\",\n    ],\n});\n```",
+      "severity": "medium"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptZoneSettings (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedMinTlsVersions": {
+            "default": [
+              "1.2",
+              "1.3"
+            ],
+            "description": "min_tls_version values a zone may use",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptZoneSettings": {
+            "default": [],
+            "description": "Zone settings (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Cloudflare zone min_tls_version settings must be TLS 1.2 or higher.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-1 Post-quantum key exchange on TLS endpoints",
+        "specification": "Endpoints that terminate TLS negotiate hybrid ML-KEM key exchange (FIPS 203) with TLS 1.3 clients and refuse TLS 1.0 and 1.1, so recorded traffic cannot be decrypted later by a quantum computer.",
+        "version": "2026"
+      },
+      "id": "cloudflare-zone-setting-min-tls-version",
+      "message": "",
+      "name": "zone-setting-min-tls-version",
+      "remediationSteps": "## Fix: Raise the zone's minimum TLS version\n\nCloudflare accepts TLS 1.0 by default. Post-quantum key agreement is only negotiated over TLS 1.3,\nso visitors held on 1.0 or 1.1 never get it. Set `min_tls_version` to `1.2`, or `1.3` to make\nevery connection eligible for hybrid ML-KEM. A zone with no `min_tls_version` setting keeps the\nTLS 1.0 default; this policy only sees zones that declare the setting.\n\n```typescript\nnew cloudflare.ZoneSetting(\"min-tls\", {\n    zoneId: zone.id,\n    settingId: \"min_tls_version\",\n    value: \"1.2\",\n});\n```",
+      "severity": "high"
+    },
+    {
+      "configSchema": {
+        "properties": {
+          "allowPatternMatching": {
+            "default": false,
+            "description": "Allow '*' wildcards in exemptZoneSettings (e.g., 'legacy-*')",
+            "type": "boolean"
+          },
+          "allowedValues": {
+            "default": [
+              "on",
+              "zrt"
+            ],
+            "description": "tls_1_3 values a zone may use",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementLevel": {
+            "enum": [
+              "advisory",
+              "mandatory",
+              "remediate",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "exemptZoneSettings": {
+            "default": [],
+            "description": "Zone settings (by Pulumi resource name) exempt from this check",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Cloudflare zone tls_1_3 settings must keep TLS 1.3, which carries post-quantum key agreement, enabled.",
+      "displayName": "",
+      "enforcementLevel": "advisory",
+      "framework": {
+        "name": "Post-Quantum Cryptography Readiness",
+        "reference": "PQC-1 Post-quantum key exchange on TLS endpoints",
+        "specification": "Endpoints that terminate TLS negotiate hybrid ML-KEM key exchange (FIPS 203) with TLS 1.3 clients and refuse TLS 1.0 and 1.1, so recorded traffic cannot be decrypted later by a quantum computer.",
+        "version": "2026"
+      },
+      "id": "cloudflare-zone-setting-tls-1-3-enabled",
+      "message": "",
+      "name": "zone-setting-tls-1-3-enabled",
+      "remediationSteps": "## Fix: Keep TLS 1.3 on\n\nCloudflare offers hybrid X25519MLKEM768 key agreement to every visitor, but only over TLS 1.3.\nSetting `tls_1_3` to `off` turns post-quantum key agreement off for the whole zone. Use `on`\n(or `zrt`, which also enables 0-RTT).\n\n```typescript\nnew cloudflare.ZoneSetting(\"tls13\", {\n    zoneId: zone.id,\n    settingId: \"tls_1_3\",\n    value: \"on\",\n});\n```",
+      "severity": "high"
+    }
+  ],
+  "version": 2,
+  "versionTag": "1.0.1"
+}

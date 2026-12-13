@@ -73,7 +73,7 @@ pulumi package add hcl module terraform-aws-modules/s3-bucket/aws 4.1.2
 This will generate a local SDK in your programming language that you can import into your Pulumi program.
 
 {{% notes type="tip" %}}
-See [Local SDKs](/docs/iac/guides/building-extending/packages/local-sdks/) for details on generating and using SDKs from local or parameterized providers.
+See [Local SDKs](/docs/iac/guides/building-extending/packages/local-sdks/) for details on generating and using SDKs from local or parameterized providers. To share a module's SDK across projects through your language's package registry instead, see [Pre-publishing SDKs](/docs/iac/guides/building-extending/packages/pre-publishing-sdks/).
 {{% /notes %}}
 
 ### Use a local Terraform module

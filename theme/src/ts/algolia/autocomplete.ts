@@ -338,7 +338,7 @@ function initAutocomplete(el: HTMLElement) {
                 },
                 item: ({ state, item, components, html }) => {
                     return html`
-                        <div class="result my-3 px-1">
+                        <div class="result">
                             <a class="container" href="${ item.href }">
                                 <div class="ancestors">${ ((item.ancestors || []) as string[]).join(" / ") }</div>
                                 <div class="item">
@@ -368,9 +368,9 @@ function initAutocomplete(el: HTMLElement) {
                 footer: ({ html }) => {
                     return html`
                         <div>
-                            <span>↑ ↓ to navigate</span>
-                            <span>↵ to select</span>
-                            <span>esc to close</span>
+                            <span><kbd>↑</kbd><kbd>↓</kbd> to navigate</span>
+                            <span><kbd>↵</kbd> to open</span>
+                            <span><kbd>esc</kbd> to close</span>
                         </div>
                     `;
                 },
@@ -391,11 +391,13 @@ function initAutocomplete(el: HTMLElement) {
     // Start listening for keyboard events.
     const keyEventsState = listenForEvents();
 
+    el.querySelector("[data-search-placeholder]")?.remove();
+
     // Activate the autocomplete control. See the Algolia docs for configuration details.
     // https://www.algolia.com/doc/ui-libraries/autocomplete/api-reference/autocomplete-js/autocomplete
     autocomplete({
         container: el,
-        placeholder: "Search (⌘/ctrl-k)",
+        placeholder: "Search",
 
         // Whether to open the panel when the input gets focus (i.e., before a query is submitted).
         openOnFocus: false,
@@ -456,6 +458,14 @@ function initAutocomplete(el: HTMLElement) {
             getTagsPlugin(baseTags),
         ],
     });
+
+    const modKey = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl";
+    const trigger = el.querySelector(".aa-DetachedSearchButton");
+    trigger?.setAttribute("aria-label", "Search");
+    trigger?.insertAdjacentHTML(
+        "beforeend",
+        `<span class="aa-ShortcutHint" aria-hidden="true"><kbd>${modKey}</kbd><kbd>K</kbd></span>`,
+    );
 }
 
 // Wait until the DOM is ready before looking for any autocomplete controls on the page.

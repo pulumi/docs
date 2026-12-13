@@ -64,7 +64,9 @@ Pulumi Cloud [RBAC](/docs/administration/concepts/rbac/) decides who can view an
 
 ### Start from conservative defaults
 
-Set your organization's [default role](/docs/administration/concepts/rbac/default-roles/) to `Reader` or `Builder`, so people start with only read permissions, or permissions on what they create, and receive more through [teams](/docs/administration/concepts/rbac/teams/) when they need it.
+Set your organization's [default role](/docs/administration/concepts/rbac/default-roles/) to `Reader` or `Builder`, so people start with only read permissions, or permissions on what they create, and receive more through [teams](/docs/administration/concepts/rbac/teams/) or [access on individual stacks](/docs/administration/concepts/rbac/entities/#entity-access) when they need it.
+
+Use the restricted [permission mode](/docs/administration/concepts/rbac/permission-modes/) so that deployments and team tokens get only the access they were explicitly given. New organizations start in it.
 
 ### Grant access explicitly through permission sets and teams
 
@@ -107,7 +109,7 @@ When you grant a team environment access, Pulumi Cloud labels these Environment 
 A few practices keep ESC access tight:
 
 1. Reserve Environment Open on production environments for automation and a small set of trusted people, since it is the permission that exposes live secrets.
-1. Default the organization's environment permission to None or Read, and grant Open or Write deliberately.
+1. Choose a [default role](/docs/administration/concepts/rbac/default-roles/) that doesn't let every member open every environment, and grant Open or Write deliberately.
 1. Use [dynamic login credentials](/docs/esc/providers/login/) so that opening an environment hands back short-lived credentials instead of stored secrets.
 
 ### Scope the roles an environment can assume
@@ -130,7 +132,7 @@ For production and other sensitive environments, keep execution off individual m
 
 [Pulumi Deployments](/docs/deployments/concepts/) is Pulumi Cloud's managed execution service. It runs your Pulumi operations on Pulumi-hosted or self-hosted compute in response to version control events, a schedule, or the REST API, rather than on a laptop.
 
-Its default posture is already conservative. A deployment triggered by a git push or pull request runs with an ephemeral stack token that has admin rights on that stack alone and nothing else. When a deployment needs more, grant it through [role assignment](/docs/deployments/operations/permissions/): assign the deployment a least-privilege organization role instead of a broad token, and its stack token inherits only that role's permissions. For cloud credentials, pair this with [Deployments OIDC](/docs/deployments/guides/oidc/) so the runner assumes a scoped cloud role rather than carrying stored keys.
+Run each stack's deployments as a [service principal](/docs/administration/concepts/rbac/service-principals/) that has no organization-wide role, Stack Write on the stack, and access to only the stack references and environments the program uses. Every run then has the same narrow permissions, whether a person, a git push, or a schedule starts it. See [deployment permissions](/docs/deployments/operations/permissions/). For cloud credentials, pair this with [Deployments OIDC](/docs/deployments/guides/oidc/) so the runner assumes a scoped cloud role rather than carrying stored keys.
 
 ### CI/CD with OIDC
 
@@ -149,7 +151,7 @@ Where OIDC is not an option, you can fall back to a stored [Pulumi access token]
 
 Whichever credential a pipeline uses, creating a stack leaves a permanent mark on the identity that created it. The creator receives an automatic [creator grant](/docs/administration/concepts/rbac/#creator-grants) of Stack Admin on that stack, and because every grant in Pulumi Cloud is additive, no role, organization-wide setting, or tag-based rule takes it back. The grant belongs to the identity the token authenticates as (the organization for an organization token, or the team's [service principal](/docs/administration/concepts/access-tokens/#how-team-tokens-are-identified) for a team token), so it outlives the token itself, including a short-lived OIDC-issued one. Deleting a team also removes its service principal's creator grants.
 
-Automation that creates stacks accumulates administrative access to every stack it has ever created, which is rarely what the pipeline's role implies. Keep that under control by making the hand-off part of the run: once the stack exists, transfer its ownership to a break-glass user or team, or delete the automatic Stack Admin entry from the stack's **Access** tab. Then the automation keeps only the access its role grants, and elevated standing access to the stack sits with the audited break-glass identity instead.
+Automation that creates stacks accumulates administrative access to every stack it has ever created, which is rarely what the pipeline's role implies. Keep that under control by making the hand-off part of the run: once the stack exists, transfer its ownership to a break-glass user. Then the automation keeps only the access its role grants, and elevated standing access to the stack sits with the audited break-glass identity instead.
 
 ## Audit and review access
 
@@ -163,7 +165,7 @@ Least privilege drifts over time, so check it on a regular cadence:
 
 - **Both credential types matter equally.** Guard cloud provider credentials and Pulumi Cloud access with the same seriousness.
 - **Cloud credentials:** accept that IaC often needs broad access, but do not give every principal that access in every environment. Favor read-only production for people, production writes through automation, and short-lived credentials over stored keys.
-- **IaC:** default organization stack permissions to None or Read, and grant Stack Read, Write, or Admin explicitly through roles and teams.
+- **IaC:** keep the organization's [default role](/docs/administration/concepts/rbac/default-roles/) at `Builder` or `Reader`, and grant Stack Write or Admin explicitly through roles, teams, or entity access.
 - **ESC:** treat Environment Open as the sensitive permission, scope the cloud roles an environment can assume, and segment environments around their secret stores.
 - **CI/CD and Deployments:** run production changes through Pulumi Deployments or an OIDC-authenticated pipeline, reserve long-lived tokens for when OIDC is not available, and hand off ownership of the stacks your automation creates.
 - **Audit:** review logs and access grants regularly.

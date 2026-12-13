@@ -304,6 +304,7 @@ function getDefaultExcludedKeywords() {
         "https://github.com/pulumi/pulumi-azure-native/actions/workflows/nightly-sdk-generation.yml", // blog/pulumiup-native-providers: workflow was removed from the repo (HTTP 404), no equivalent replacement. Blog prose is historical.
         "https://github.com/pulumi/ci-workflow-templates", // blog/{infrastructure-ci-cd-with-github-actions-and-pulumi,pulumiup-ci-cd-assistant-all-plans}: repo is private + archived, so its issue-template link 404s for readers. Blog prose is historical; tracked in #20911.
         "https://github.com/pulumi/pulumi-azure-native/actions/workflows/nightly-sdk-generation.yml", // blog/pulumiup-native-providers: 404, workflow was removed from the repo; no equivalent replacement.
+        "https://www.deloitte.com/us/en/insights/industry/technology/technology-media-and-telecom-predictions/2026/compute-power-ai.html", // blog/kubecon-eu-2026-recap: 404, report page removed; no equivalent replacement found and no Wayback snapshot available. Blog prose is historical.
         "https://www.linkedin.com/",
         "https://linkedin.com/",
         "https://marketplace.visualstudio.com/items?itemName=pulumi.build-and-release-task",
@@ -510,6 +511,10 @@ function getDefaultExcludedKeywords() {
         // the specific snapshot URLs rather than the whole archive.org domain so a genuinely dead snapshot still gets caught.
         "https://web.archive.org/web/20260415184227/https://www.cs.colostate.edu/~fsieker/misc/debug/DEBUG.html",        // blog/next-level-iac-breakpoint-debugging
         "https://web.archive.org/web/20240301073955/https://engineering.statefarm.com/blog/terraform-s3-upload-with-mime/", // blog/next-level-iac-package-ecosystems
+        // The crawler reports these snapshot URLs with the embedded scheme collapsed to "https:/", so the "https://" forms above never match. Exclude the form it actually reports.
+        "https://web.archive.org/web/20260415184227/https:/www.cs.colostate.edu/~fsieker/misc/debug/DEBUG.html",         // blog/next-level-iac-breakpoint-debugging
+        "https://web.archive.org/web/20240301073955/https:/engineering.statefarm.com/blog/terraform-s3-upload-with-mime/", // blog/next-level-iac-package-ecosystems
+        "https://web.archive.org/web/20260817150314/https:/docs.aws.amazon.com/corretto/latest/corretto-11-ug/what-is-corretto-11.html", // blog/aws-lambda-snapstart
     ];
 }
 

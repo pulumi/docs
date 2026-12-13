@@ -875,8 +875,9 @@ AP = lambda who, at="2026-09-28T00:00:00Z", commit_id=None: {  # noqa: E731
 
 def test_own_approval_on_a_human_pr_waits_on_the_author_to_merge():
     """`--stamp` approves a human-authored PR without merging it; the next
-    move is the author's. With no push since, the row parks under "Waiting
-    on the author" rather than offering the same approval again."""
+    move is the author's. The row parks under "Waiting on the author" rather
+    than offering the same approval again, and a push since doesn't bring it
+    back (the Sentinel gates post-approval changes); a dismissal does."""
     head = HEAD_V3
     human = dict(author="jdoe", author_type="User")
     q = run([stampable(1, reviews=[AP("CamSoper", commit_id=head)], **human),
@@ -886,14 +887,19 @@ def test_own_approval_on_a_human_pr_waits_on_the_author_to_merge():
              stampable(4, title="Someone else", reviews=[AP("cnunciato", commit_id=head)], files=[_file("content/docs/d.md", ["x"])], **human),
              stampable(5, title="Approved, then sent back", reviews=[AP("CamSoper", commit_id=head),
                                                                     CR("CamSoper", at="2026-09-29T00:00:00Z", commit_id=head)],
-                       files=[_file("content/docs/e.md", ["x"])], **human)])
+                       files=[_file("content/docs/e.md", ["x"])], **human),
+             stampable(6, title="Dismissed", reviews=[dict(AP("CamSoper", commit_id=head), state="DISMISSED")],
+                       files=[_file("content/docs/f.md", ["x"])], **human)])
     p = row(q, 1)
     assert "approved:2026-09-28" in p["reasons"] and "merging-over:approved-by:CamSoper" not in p["reasons"]
     assert p["approved"] == {"at": "2026-09-28", "by": "CamSoper", "commit_id": head, "head_moved": False}
     assert p["waiting_on_author"] is True and p["actions"] == []
-    # a push since the approval brings the row back, decisions and all
+    # a push since the approval keeps the row parked: the approval still stands
     p = row(q, 2)
-    assert p["waiting_on_author"] is False and p["approved"]["head_moved"] is True and p["actions"][0]["cmd"] == "--stamp 2"
+    assert p["waiting_on_author"] is True and p["approved"]["head_moved"] is True and p["actions"] == []
+    # a dismissed approval is no approval: the row is back, decisions and all
+    d = row(q, 6)
+    assert d["approved"] is None and d["waiting_on_author"] is False and d["actions"][0]["cmd"] == "--stamp 6"
     # act.py merges bot PRs, so an approved-but-open bot row is still mine to merge
     b = row(q, 3)
     assert b["waiting_on_author"] is False and "approved:2026-09-28" in b["reasons"] and b["actions"][0]["id"] == "stamp"
@@ -903,7 +909,7 @@ def test_own_approval_on_a_human_pr_waits_on_the_author_to_merge():
     # the latest word wins: a send-back after the approval is a send-back
     s = row(q, 5)
     assert s["approved"] is None and "sent-back:2026-09-29" in s["reasons"] and s["waiting_on_author"] is True
-    assert q["counts"]["waiting-on-author"] == 2
+    assert q["counts"]["waiting-on-author"] == 3
     assert_every_row_has_a_button(q)
 
 
@@ -911,7 +917,8 @@ def test_the_lane_team_s_approval_waits_on_the_author_to_merge():
     """GitHub clears the team's review request when a member reviews for it,
     so an approved PR used to come back as a route row asking that same team
     to review it again (#21704). An approval from a member of every owning
-    team, on the live head, parks a human-authored row like my own does."""
+    team that GitHub still counts parks a human-authored row like my own
+    does, pushes since included; a dismissal brings it back."""
     head = HEAD_V3
     human = dict(author="jdoe", author_type="User")
     blog = dict(labels=["review:no-blockers", "domain:blog"],
@@ -926,14 +933,19 @@ def test_the_lane_team_s_approval_waits_on_the_author_to_merge():
                        **human),
              stampable(6, title="Bot", reviews=[AP("jmember", commit_id=head)], author="workprentice[bot]", author_type="Bot", **blog),
              stampable(7, title="Unreadable membership", reviews=[AP("hidden", commit_id=head)], **human, **blog),
-             stampable(8, title="No commit_id", reviews=[AP("jmember")], **human, **blog)],
+             stampable(8, title="No commit_id", reviews=[AP("jmember")], **human, **blog),
+             stampable(9, title="Dismissed", reviews=[dict(AP("jmember", commit_id=head), state="DISMISSED")], **human, **blog)],
             cfg=cfg(me=["docs"]),
             team_approvers={"pulumi/docs-marketing-review": {"jmember": True, "outsider": False, "hidden": None, "dmember": False},
                             "pulumi/docs-guild": {"jmember": False, "outsider": False, "hidden": None, "dmember": True}})
     p = row(q, 1)
     assert "approved-by-owner:jmember:2026-09-28" in p["reasons"]
     assert p["waiting_on_author"] is True and not [a for a in p["actions"] if a["id"] in analyze.DECISION_IDS]
-    for n in (2, 3, 4, 7, 8):
+    # an approval that predates a push, or carries no commit_id, still stands
+    for n in (2, 8):
+        assert row(q, n)["waiting_on_author"] is True, n
+        assert "approved-by-owner:jmember:2026-09-28" in row(q, n)["reasons"], n
+    for n in (3, 4, 7, 9):
         r = row(q, n)
         assert r["waiting_on_author"] is False, n
         assert not [c for c in r["reasons"] if c.startswith("approved-by-owner:")], n
@@ -942,7 +954,7 @@ def test_the_lane_team_s_approval_waits_on_the_author_to_merge():
     assert row(q, 5)["waiting_on_author"] is True
     # act.py merges bot PRs, so a team-approved bot row is still on the board
     assert row(q, 6)["waiting_on_author"] is False
-    assert q["counts"]["waiting-on-author"] == 2
+    assert q["counts"]["waiting-on-author"] == 4
     assert_every_row_has_a_button(q)
 
 
@@ -1057,6 +1069,30 @@ def test_the_sentinel_chip_counts_passing_gates_out_of_the_ones_that_apply():
     # no gate statuses at this head: no chip
     p = row(run([stampable(1)]), 1)
     assert not any(r.startswith("sentinel:") for r in p["reasons"]), p["reasons"]
+
+
+def test_a_red_sentinel_review_gate_blocks_the_row_with_the_remedy_it_names():
+    """#23011 / #23040: labeled review:trivial, so no review ran and the row
+    was judge with an approve & merge button, but the Sentinel's review gate
+    said the diff wasn't trivial. No approval clears that gate, so the merge
+    timed out. The row is blocked, and the unblock is the gate's own remedy."""
+    red = [_gate_status("review", "failure", "Waiting on a current review (/new-review)")]
+    p = row(run([stampable(labels=["review:trivial", "domain:docs"], comments=[], statuses=red)]), 100)
+    assert p["verdict"] == "blocked" and "review:sentinel-red" in p["blockers"], (p["verdict"], p["reasons"])
+    assert [a["cmd"] for a in p["actions"] if a["id"] == "rerun"] == ["--rerun 100"]
+    assert not any(a["id"] in ("stamp", "stamp-merge") for a in p["actions"])
+    # a gate asking for /update-review offers the refresh
+    red = [_gate_status("review", "failure", "Waiting on a current review (/update-review)")]
+    p = row(run([stampable(labels=["review:trivial", "domain:docs"], comments=[], statuses=red)]), 100)
+    assert p["verdict"] == "blocked" and [a["cmd"] for a in p["actions"] if a["id"] == "refresh"] == ["--refresh 100"]
+    # a green gate on the same skip leaves the row as it was: judge
+    ok = [_gate_status("review", "success", "trivial change — triage's prose check stands in")]
+    p = row(run([stampable(labels=["review:trivial", "domain:docs"], comments=[], statuses=ok)]), 100)
+    assert p["verdict"] == "judge" and "review:sentinel-red" not in p["reasons"]
+    # a stale review already carries the block and the refresh; no second code
+    red = [_gate_status("review", "failure", "Waiting on a current review (/update-review)")]
+    p = row(run([stampable(head_sha="f" * 40, statuses=red)]), 100)
+    assert "review:stale" in p["blockers"] and "review:sentinel-red" not in p["reasons"]
 
 
 def test_own_changes_requested_is_not_a_blocker_and_waits_on_the_author():

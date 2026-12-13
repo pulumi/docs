@@ -608,7 +608,7 @@ If you have an output in the form of a JSON string and you need to interact with
 
 The following example shows how to use a helper method to parse an IAM policy defined as a `pulumi.Output<string>` into a native object and then manipulate that object to remove all of the policy statements:
 
-{{< example-program path="aws-iampolicy-jsonparse" languages="typescript,python,go,csharp,java" >}}
+{{< example-program path="aws-iampolicy-jsonparse" languages="typescript,python,go,csharp,java,hcl" >}}
 
 {{% choosable language typescript %}}
 

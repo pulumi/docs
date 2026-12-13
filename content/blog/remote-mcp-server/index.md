@@ -1,6 +1,7 @@
 ---
 title: "Announcing Pulumi Remote MCP Server"
 date: 2025-10-07
+updated: 2026-12-10
 draft: false
 meta_desc: Announcing Pulumi Remote MCP Server with new tools and integration with Pulumi Neo
 authors:
@@ -24,7 +25,7 @@ As the MCP ecosystem has matured and more organizations have adopted the protoco
 
 Following industry trends and feedback from users and partners, we're introducing the Remote MCP Server to ease installation and version management. The remote server preserves everything developers love about the local version while adding powerful new capabilities like seamless Pulumi Neo integration.
 
-> **Note:** The local MCP server continues to be available and fully supported for developers who prefer local tooling or need offline capabilities.
+> **Note:** The local MCP server (`@pulumi/mcp-server`) is deprecated and no longer supported. Use the remote server instead. See the [Pulumi MCP server docs](/docs/ai/guides/set-up-mcp-server/).
 
 ## Why Remote MCP?
 

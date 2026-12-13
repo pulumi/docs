@@ -30,19 +30,20 @@ jobs:
   invalidate:
     name: Invalidate CloudFront marketing-web cache
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     environment: production
     steps:
       - name: Fetch secrets from ESC
         id: esc-secrets
-        uses: pulumi/esc-action@v3
+        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install Pulumi CLI
-        uses: pulumi/actions@v7
+        uses: pulumi/actions@0ce33695f880624d4f27bd6db25e680c7df4d551 # v7.2.0
 
       - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@v6
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           # Same delivery role build-and-deploy.yml uses; it already carries
           # cloudfront:CreateInvalidation on this distribution.
@@ -71,9 +72,29 @@ jobs:
             exit 1
           fi
           echo "Invalidating [$PATHS] on distribution $DISTRIBUTION_ID"
-          # Word-splitting on PATHS is intentional (one arg per path).
-          # shellcheck disable=SC2086
-          aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths $PATHS
+          # CloudFront caps the wildcard paths in progress on a distribution, and
+          # each docs deploy submits its own wildcard invalidation, so this one is
+          # rejected with TooManyInvalidationsInProgress when it lands during a
+          # deploy. Those finish within minutes, so wait and retry on that error.
+          max_attempts=10
+          for attempt in $(seq "$max_attempts"); do
+            # Word-splitting on PATHS is intentional (one arg per path).
+            # shellcheck disable=SC2086
+            if output=$(aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths $PATHS 2>&1); then
+              echo "$output"
+              exit 0
+            fi
+            echo "$output" >&2
+            if ! grep -q TooManyInvalidationsInProgress <<< "$output"; then
+              exit 1
+            fi
+            if [ "$attempt" -lt "$max_attempts" ]; then
+              echo "Other invalidations are still in progress; retrying in 60s (attempt $attempt of $max_attempts)."
+              sleep 60
+            fi
+          done
+          echo "Gave up after $max_attempts attempts while other invalidations were in progress." >&2
+          exit 1
 
 env:
   # Mirrors build-and-deploy.yml so pulumi/esc-action can mint the org token

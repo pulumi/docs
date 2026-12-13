@@ -26,7 +26,7 @@ A pack does nothing on its own. To enforce it, add it to a [policy group](/docs/
 
 ## Types of policy packs
 
-- <a id="pre-built-policy-packs"></a>**[Pre-built policy packs](/docs/discovery-governance/guides/pre-built-policy-packs/)** are written and maintained by Pulumi. They cover common compliance frameworks, including CIS, PCI DSS, HITRUST, NIST, ISO 27001, and CMMC, as well as security, cost, and operational best practices for AWS, Azure, and Google Cloud. You enable them from Pulumi Cloud without writing any code. The Pulumi Best Practices and AWS Organizations Tag Policies packs are included in the Essentials edition and above; the compliance-framework packs require the [Enterprise edition](/pricing/#pre-built-policy-packs).
+- <a id="pre-built-policy-packs"></a>**[Pre-built policy packs](/docs/discovery-governance/guides/pre-built-policy-packs/)** are written and maintained by Pulumi. They cover common compliance frameworks, including CIS, PCI DSS, HITRUST, NIST, ISO 27001, and CMMC, as well as security, cost, and operational best practices for AWS, Azure, and Google Cloud. You enable them from Pulumi Cloud without writing any code. The Pulumi Best Practices, AWS Organizations Tag Policies, and Post-Quantum Cryptography Readiness packs are included in the Essentials edition and above; the compliance-framework packs require the [Enterprise edition](/pricing/#pre-built-policy-packs).
 
 - <a id="custom-policy-packs"></a>**[Custom policy packs](/docs/discovery-governance/guides/write-a-policy-pack/)** are the ones you write yourself, in TypeScript, Python, or [OPA (Rego)](/docs/discovery-governance/guides/write-a-policy-pack/#opa), to enforce requirements specific to your organization. You can test a custom pack locally with `pulumi preview --policy-pack` before publishing it to Pulumi Cloud.
 
@@ -45,6 +45,7 @@ A policy can also define a configuration schema, which turns fixed values into p
 ## Versions
 
 Policy packs follow [semantic versioning](https://semver.org/). Publishing a pack with [`pulumi policy publish`](/docs/iac/cli/commands/pulumi_policy_publish/) creates a new version rather than replacing the existing one.
+Each version number can be published only once, so a pack can never reuse a version number.
 
 A policy group references a particular version, so publishing does not change what is enforced until a group is pointed at the new version. If you would rather track releases automatically, enable `latest` instead of a specific version.
 
@@ -58,7 +59,7 @@ Policy packs run on the machine that runs Pulumi, so the pack's runtime must be 
 | `python` | Python. Pulumi creates the virtual environment and installs dependencies for you. |
 | `opa` | The OPA language plugin. The CLI downloads it on first use. Where automatic downloads are disabled, such as on air-gapped machines, install it with `pulumi plugin install language opa`. |
 
-**Pulumi's pre-built policy packs all run on Node.js.** If you enable CIS, PCI DSS, NIST, HITRUST, ISO 27001, CMMC, or Pulumi Best Practices, every machine that runs `pulumi preview` or `pulumi up` against a governed stack needs Node.js installed.
+**Pulumi's pre-built policy packs all run on Node.js.** If you enable CIS, PCI DSS, NIST, HITRUST, ISO 27001, CMMC, Pulumi Best Practices, or Post-Quantum Cryptography Readiness, every machine that runs `pulumi preview` or `pulumi up` against a governed stack needs Node.js installed.
 
 Bun is not a substitute. Although Pulumi supports [`runtime: bun`](/docs/iac/languages-sdks/javascript/#bun-runtime) for Pulumi programs, a policy pack that declares `runtime: nodejs` is always executed with Node.js, even when the stack's own program uses Bun.
 

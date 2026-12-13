@@ -5,6 +5,7 @@ import * as pulumi from "@pulumi/pulumi";
 import * as fs from "fs";
 
 import { getAIRedirectAndGoneAssociation, getEdgeRedirectAssociation } from "./cloudfrontLambdaAssociations";
+import { GaugeExport } from "./gaugeExport";
 import { getMarkdownNegotiationFunctionAssociation, getMarketingMarkdownNegotiationFunctionAssociation, getApiCatalogContentTypeFunctionAssociation } from "./cloudfrontFunctions";
 import { marketingWebPaths } from "./marketingWebPaths";
 import { PricingApi } from "./pricingApi";
@@ -57,6 +58,8 @@ const config = {
 
     devStack: stackConfig.get("devStack"),
 
+    neoForceStack: stackConfig.get("neoForceStack"),
+
     answersStack: stackConfig.get("answersStack"),
 
     // the versioned-docs storage stack (infrastructure/versioned-docs). When set, the
@@ -91,6 +94,11 @@ const config = {
     // Pulumi Cloud monthly bill from usage for Intercom's Fin and other callers. Needs no secrets
     // or other config; see pricing-api/README.md.
     enablePricingApi: stackConfig.getBoolean("enablePricingApi") || false,
+
+    // enableGaugeExport sends the CDN access logs to Gauge for AI traffic analytics (see
+    // gaugeExport.ts). Requires cdnLogDeliverySourceName, and the gaugeEndpointUrl and
+    // gaugeBearerSecret secret config values from Gauge's manual AI Traffic integration.
+    enableGaugeExport: stackConfig.getBoolean("enableGaugeExport") || false,
 
     // supportRedirectDomain is a retired hostname (e.g. support.pulumi.com) permanently redirected to the
     // support-request form at /support/new/ via a dedicated CloudFront distribution — see supportRedirect.ts.
@@ -323,7 +331,7 @@ const uploadsBucketAcl = new aws.s3.BucketAcl("uploads-bucket-acl", {
     dependsOn: [uploadsBucketPublicAccessBlock, uploadsBucketOwnershipControls],
 });
 
-// Bucket for tracking social media post state (idempotency).
+// Social post state for pulumi/social's scheduler (it writes here; the DWH reads it).
 const socialStateBucket = new aws.s3.Bucket("social-post-state", {});
 
 new aws.s3.BucketVersioning("social-post-state-versioning", {
@@ -875,17 +883,6 @@ const DefaultCachePolicy = new aws.cloudfront.ResponseHeadersPolicy('default-cac
     },
 });
 
-const OneHourCachePolicy = new aws.cloudfront.ResponseHeadersPolicy('one-hour-cache-headers', {
-    securityHeadersConfig: baseSecurityHeadersConfig,
-    customHeadersConfig: {
-        items: [permissionsPolicyHeaderItem, crossDomainPolicyHeaderItem, {
-            header: "Cache-Control",
-            value: "public, max-age=3600",
-            override: true,
-        }],
-    },
-});
-
 const ImmutableCachePolicy = new aws.cloudfront.ResponseHeadersPolicy('immutable-cache-headers', {
     securityHeadersConfig: baseSecurityHeadersConfig,
     customHeadersConfig: {
@@ -1006,15 +1003,8 @@ if (config.registryStack) {
         {
             ...baseCacheBehavior,
             targetOriginId: registryCDN,
-            pathPattern: "/registry/css/bundle-registry.*.css",
-            cachePolicyId: oneYearCachePolicy.id,
-            originRequestPolicyId: allViewerExceptHostHeaderId,
-            responseHeadersPolicyId: ImmutableCachePolicy.id,
-        },
-        {
-            ...baseCacheBehavior,
-            targetOriginId: registryCDN,
-            pathPattern: "/registry/js/bundle-registry.*.js",
+            // One pattern for /registry/css/bundle-registry.*.css and /registry/js/bundle-registry.*.js.
+            pathPattern: "/registry/*/bundle-registry.*",
             cachePolicyId: oneYearCachePolicy.id,
             originRequestPolicyId: allViewerExceptHostHeaderId,
             responseHeadersPolicyId: ImmutableCachePolicy.id,
@@ -1075,6 +1065,34 @@ if (config.devStack) {
             originRequestPolicyId: allViewerExceptHostHeaderId,
         })),
     )
+}
+
+// CloudFront refuses a third distribution in a chain, so /neo-force* goes straight to the
+// game's distribution instead of through marketing-web's www-site distribution.
+const neoForceOrigins: aws.types.input.cloudfront.DistributionOrigin[] = [];
+const neoForceBehaviors: aws.types.input.cloudfront.DistributionOrderedCacheBehavior[] = [];
+
+if (config.neoForceStack) {
+    const neoForceStack = new pulumi.StackReference(config.neoForceStack);
+    const neoForceOriginId = "neo-force-origin";
+
+    neoForceOrigins.push({
+        originId: neoForceOriginId,
+        domainName: neoForceStack.getOutput("cloudFrontDomain"),
+        customOriginConfig: {
+            originProtocolPolicy: "https-only",
+            httpPort: 80,
+            httpsPort: 443,
+            originSslProtocols: ["TLSv1.2"],
+        },
+    });
+    neoForceBehaviors.push({
+        ...baseCacheBehavior,
+        targetOriginId: neoForceOriginId,
+        pathPattern: "/neo-force*",
+        cachePolicyId: thirtyMinuteCachePolicy.id,
+        originRequestPolicyId: allViewerExceptHostHeaderId,
+    });
 }
 
 // Versioned SDK & CLI docs: a permanent archive bucket (its own stack) reached as an
@@ -1281,6 +1299,7 @@ const distributionArgs: aws.cloudfront.DistributionArgs = {
         },
         ...registryOrigins,
         ...devOrigins,
+        ...neoForceOrigins,
         ...answersOrigins,
         ...versionedDocsOrigins,
         ...supportFormOrigins,
@@ -1314,6 +1333,7 @@ const distributionArgs: aws.cloudfront.DistributionArgs = {
 
         ...registryBehaviors,
         ...devBehaviors,
+        ...neoForceBehaviors,
         ...answersBehaviors,
 
         // Versioned docs archives. Must come BEFORE /docs/reference/pkg/dotnet/* and
@@ -1382,69 +1402,17 @@ const distributionArgs: aws.cloudfront.DistributionArgs = {
                 ],
             },
         },
+        // CSS bundles are named <name>.$CSS_BUNDLE_ID.css; versioned-docs-archive.css has one dot, so it is excluded.
         {
             ...baseCacheBehavior,
-            pathPattern: "/css/bundle.*.css",
+            pathPattern: "/css/*.*.css",
             cachePolicyId: oneYearCachePolicy.id,
             responseHeadersPolicyId: ImmutableCachePolicy.id,
         },
+        // Webpack bundles and chunks are named [name].[contenthash:8].js and chunk.[contenthash:8].js. Unhashed files (anchor-js.min.js) do not match.
         {
             ...baseCacheBehavior,
-            pathPattern: "/css/marketing.*.css",
-            cachePolicyId: oneYearCachePolicy.id,
-            responseHeadersPolicyId: ImmutableCachePolicy.id,
-        },
-        {
-            ...baseCacheBehavior,
-            pathPattern: "/css/homepage.*.css",
-            cachePolicyId: oneYearCachePolicy.id,
-            responseHeadersPolicyId: ImmutableCachePolicy.id,
-        },
-        {
-            ...baseCacheBehavior,
-            pathPattern: "/js/bundle.*.js",
-            cachePolicyId: oneYearCachePolicy.id,
-            responseHeadersPolicyId: ImmutableCachePolicy.id,
-        },
-        {
-            ...baseCacheBehavior,
-            pathPattern: "/js/search.*.js",
-            cachePolicyId: oneYearCachePolicy.id,
-            responseHeadersPolicyId: ImmutableCachePolicy.id,
-        },
-        {
-            ...baseCacheBehavior,
-            pathPattern: "/js/chunk-*.js",
-            cachePolicyId: oneYearCachePolicy.id,
-            responseHeadersPolicyId: ImmutableCachePolicy.id,
-        },
-        {
-            ...baseCacheBehavior,
-            pathPattern: "/js/consent-manager.*.js",
-            cachePolicyId: oneYearCachePolicy.id,
-            responseHeadersPolicyId: ImmutableCachePolicy.id,
-        },
-        {
-            ...baseCacheBehavior,
-            pathPattern: "/js/header-nav.*.js",
-            cachePolicyId: oneYearCachePolicy.id,
-            responseHeadersPolicyId: ImmutableCachePolicy.id,
-        },
-        {
-            ...baseCacheBehavior,
-            pathPattern: "/js/algolia.*.js",
-            cachePolicyId: oneYearCachePolicy.id,
-            responseHeadersPolicyId: ImmutableCachePolicy.id,
-        },
-        {
-            ...baseCacheBehavior,
-            pathPattern: "/js/homepage.*.js",
-            cachePolicyId: oneYearCachePolicy.id,
-            responseHeadersPolicyId: ImmutableCachePolicy.id,
-        },
-        {
-            ...baseCacheBehavior,
-            pathPattern: "/js/marketing.*.js",
+            pathPattern: "/js/*.????????.js",
             cachePolicyId: oneYearCachePolicy.id,
             responseHeadersPolicyId: ImmutableCachePolicy.id,
         },
@@ -1469,36 +1437,13 @@ const distributionArgs: aws.cloudfront.DistributionArgs = {
             cachePolicyId: oneHourCacheKeyPolicy.id,
             responseHeadersPolicyId: BrandLogoCachePolicy.id,
         },
-        {
-            ...baseCacheBehavior,
-            pathPattern: "/logos/brand/*",
-            cachePolicyId: oneHourCacheKeyPolicy.id,
-            responseHeadersPolicyId: BrandLogoCachePolicy.id,
-        },
+        // Includes /logos/brand/*, which gets the brand policy's shorter browser max-age.
         {
             ...baseCacheBehavior,
             pathPattern: "/logos/*",
             cachePolicyId: oneHourCacheKeyPolicy.id,
-            responseHeadersPolicyId: OneHourCachePolicy.id,
+            responseHeadersPolicyId: BrandLogoCachePolicy.id,
         },
-        // Web-component loaders must not be cached, because the names of the files they
-        // load will change between builds.
-        {
-            ...baseCacheBehavior,
-            pathPattern: "/js/components.js",
-            cachePolicyId: noCacheKeyPolicy.id,
-        },
-        {
-            ...baseCacheBehavior,
-            pathPattern: "/js/components/components.js",
-            cachePolicyId: noCacheKeyPolicy.id,
-        },
-        {
-            ...baseCacheBehavior,
-            pathPattern: "/js/components/components.esm.js",
-            cachePolicyId: noCacheKeyPolicy.id,
-        },
-
         // Build-metadata files are never cached.
         {
             ...baseCacheBehavior,
@@ -1506,16 +1451,10 @@ const distributionArgs: aws.cloudfront.DistributionArgs = {
             cachePolicyId: noCacheKeyPolicy.id,
         },
 
-        // /ai -> /product/neo/ redirect, /ai/* -> 410 Gone
+        // /ai -> /product/agents/ redirect, /ai/* -> 410 Gone. Other /ai* paths pass through to S3.
         {
             ...baseCacheBehavior,
-            pathPattern: '/ai',
-            cachePolicyId: oneWeekCacheKeyPolicy.id,
-            lambdaFunctionAssociations: [getAIRedirectAndGoneAssociation()],
-        },
-        {
-            ...baseCacheBehavior,
-            pathPattern: '/ai/*',
+            pathPattern: '/ai*',
             cachePolicyId: oneWeekCacheKeyPolicy.id,
             lambdaFunctionAssociations: [getAIRedirectAndGoneAssociation()],
         },
@@ -1605,6 +1544,18 @@ if (config.cdnLogDeliverySourceName) {
     });
 }
 
+if (config.enableGaugeExport) {
+    if (!config.cdnLogDeliverySourceName) {
+        throw new Error("enableGaugeExport requires cdnLogDeliverySourceName");
+    }
+
+    new GaugeExport("gauge-export", {
+        deliverySourceName: config.cdnLogDeliverySourceName,
+        endpointUrl: stackConfig.requireSecret("gaugeEndpointUrl"),
+        bearerSecret: stackConfig.requireSecret("gaugeBearerSecret"),
+    });
+}
+
 // Split a domain name into its subdomain and parent domain names.
 // e.g. "www.example.com" => "www", "example.com".
 function getDomainAndSubdomain(domain: string): { subdomain: string, parentDomain: string } {
@@ -1669,7 +1620,6 @@ if (config.supportRedirectDomain) {
 }
 
 export const uploadsBucketName = uploadsBucket.bucket;
-export const socialStateBucketName = socialStateBucket.bucket;
 export const contentReviewLedgerBucketName = contentReviewLedgerBucket.bucket;
 export const reviewEvidenceBucketName = reviewEvidenceBucket.bucket;
 export const reviewEvidenceBaseUrl = pulumi.interpolate`https://${reviewEvidenceBucket.bucketRegionalDomainName}`;

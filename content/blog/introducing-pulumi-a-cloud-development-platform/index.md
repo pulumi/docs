@@ -9,7 +9,7 @@ category: product
 
 Ahoy!
 
-Today [we launched](https://info.pulumi.com/press-release/pulumi-launches-cloud-development-platform-to-help-teams-get-code-to-the-cloud-faster)
+Today [we launched](/newsroom/pulumi-launches-cloud-development-platform-to-help-teams-get-code-to-the-cloud-faster/)
 [Pulumi](/), an open source cloud development platform,
 providing the cloud's first true programming model using real
 programming languages.

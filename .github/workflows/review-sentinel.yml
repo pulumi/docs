@@ -59,7 +59,8 @@ name: Sentinel
 # the burst), scripts/review-v3/publish_guard.py refuses to publish a
 # verdict when the PR head has moved or a newer run already published at
 # this head (every check-run carries `external_id = run id`), and the
-# only comment the job still writes (the author-card strip) is idempotent.
+# only comments the job still writes (the author-card and reviewer-brief
+# strips) are idempotent.
 # A guarded-out run concludes success with a
 # ::notice::, never cancelled.
 
@@ -224,7 +225,7 @@ jobs:
         if: steps.pr.outputs.pr != '' && steps.waive.outputs.waived == 'true'
         id: esc-secrets
         continue-on-error: true
-        uses: pulumi/esc-action@v3
+        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
 
       # Base repo default branch ONLY — see the SECURITY INVARIANT above.
       #
@@ -242,7 +243,7 @@ jobs:
       # suite rather than only the one PR whose code path reaches it.
       - name: Checkout base (default branch)
         if: steps.pr.outputs.pr != ''
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 1
@@ -266,7 +267,7 @@ jobs:
 
       - name: Set up Python
         if: steps.pr.outputs.pr != '' && steps.pyyaml.outputs.ok != 'true'
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
@@ -292,7 +293,7 @@ jobs:
           # --status-comment, in both modes: delete the retired pinned
           # status comment from any PR that still carries one (the per-gate
           # statuses replaced it). --update-strip stays enforcing-only:
-          # that one edits the author card.
+          # that one edits the author card and the reviewer brief.
           ARGS=(--repo "${{ github.repository }}" --pr "${{ steps.pr.outputs.pr }}"
                 --status-comment)
           if [ "$REPORT_ONLY" = "true" ]; then

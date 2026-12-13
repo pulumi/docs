@@ -241,7 +241,8 @@ def test_load_config_real_file_is_valid():
             assert cell[change_type] in cfg.teams, (subject, change_type)
     # Every bot that opens PRs on this repo is on the denylist.
     assert {"pulumi-bot", "workprentice[bot]", "github-copilot[bot]",
-            "eon-pulumi-agent[bot]", "dependabot[bot]"} <= set(cfg.bots)
+            "eon-pulumi-agent[bot]", "eon-pulumi[bot]",
+            "dependabot[bot]"} <= set(cfg.bots)
     assert not hasattr(cfg, "auto_approve")
 
 
@@ -530,7 +531,7 @@ def test_real_config_staging_gate_covers_the_deploy_and_nothing_else():
     The let-through half is the point of the section, and it grew a lot on
     2026-09-18. The gate exists for one thing: proving `pulumi up` lands.
     Every PR already runs the same pipeline in preview mode via
-    `make ci_pull_request`, so a build script is exercised for real on the
+    `make ci_pull_request_build` and `make ci_pull_request`, so a build script is exercised for real on the
     PR that changes it — the second deploy proved nothing the first had not.
     What a preview cannot do is APPLY, and that gap is the whole gate.
 

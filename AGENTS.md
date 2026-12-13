@@ -8,6 +8,8 @@
 
 > **Never push directly to `master`.** Always create a branch and open a PR. Direct pushes to `master` bypass review and CI checks. (Branch protection on `master` requires the build and Sentinel checks, but it exempts repo admins, so it won't stop an admin's direct push.)
 
+> **Ship from `pulumi/docs`, never from `pulumi/docs-private`.** `pulumi/docs-private` is a one-way mirror of this repo: it merges `pulumi/docs` `master`, and nothing is ever merged into it. This file is mirrored there too, so check `git remote get-url origin` to see which one you're in. A draft PR in `pulumi/docs-private` is fine for tracking work privately, but it never ships. When the change is ready, force-push the branch to `pulumi/docs` (`git push --force https://github.com/pulumi/docs.git <branch>`), open a new PR there, then close the `pulumi/docs-private` PR with a link to the new one. Don't mark a `pulumi/docs-private` PR ready for review or ask for it to be merged. If you can't push to `pulumi/docs`, stop and tell the user.
+
 Agents must use these exact commands:
 
 - Install deps: `make ensure`
@@ -33,11 +35,11 @@ Do not substitute other tools or commands. The root, `theme/`, and `infrastructu
 
 For all content files, Pulumi's **voice, tone, prose, product naming, and grammar** are defined in the **Pulumi brand guide** ([brand.pulumi.com](https://brand.pulumi.com/)), which is also exposed to agents through the public **brand MCP server**. Consult the relevant section (voice, writing style, or terminology) before writing or reviewing — the **terminology** section is the canonical reference for product/feature names and the retired names never to use again. `STYLE-GUIDE.md` covers only this site's Hugo/repo mechanics (shortcodes, links, navigation, code fences, etc.) and points to the brand guide for each topic it doesn't own. If the brand MCP is unavailable, fall back to the offline Vale mirror in `styles/Pulumi/` — which mirrors the same terminology — and say so in your review or PR body rather than working from memory. If a rule is in neither, fall back to the [Google Developer Documentation Style Guide](https://developers.google.com/style). Do not invent new style conventions; ask for clarification if something is ambiguous.
 
-**Precedence:** wherever the brand guide overlaps with anything in this repo — these conventions, `STYLE-GUIDE.md`, or any skill (including the social, SEO, and AEO guidance that still lives in this repo), the brand guide takes priority. That specialized guidance stays in the repo for now; if the brand guide later grows its own, the brand guide's version wins.
+**Precedence:** wherever the brand guide overlaps with anything in this repo — these conventions, `STYLE-GUIDE.md`, or any skill (including the SEO and AEO guidance that still lives in this repo), the brand guide takes priority. That specialized guidance stays in the repo for now; if the brand guide later grows its own, the brand guide's version wins.
 
 Meta files like this one, `BUILD-AND-DEPLOY.md`, and agent instruction/skill files (e.g., `.claude/commands/*.md`) are exempt from formatting rules (heading case, trailing newlines, etc.).
 
-For all content files (docs, blogs, changelog entries, etc.):
+For all content files (docs, blogs, etc.):
 
 - **Markdown**: Must always end with a newline.
 - **Headings**: Sentence case at every level (H1 included), and sentence case for nav menu labels. See the brand guide's [writing style](https://brand.pulumi.com/voice/writing-style/) section. Hugo heading mechanics (one H1, FAQ `?` exception) live in `STYLE-GUIDE.md`.
@@ -92,23 +94,38 @@ For find/sed implementation patterns, see `.claude/commands/move-doc/SKILL.md`.
 
 The left nav is data-driven from `data/docs_menu_sections.yml`, which is consumed by `layouts/partials/docs/menu.html` (the rendered nav), `layouts/index.llms.txt` (the curated `/llms.txt` index), and `layouts/partials/llm-sitemap-walk.json` (the `/docs/llm-sitemap.json` machine-readable sitemap). When you add, remove, or reorder top-level nav sections, all three flow through automatically. Per-section descriptions in `/llms.txt` come from each landing page's `meta_desc` front-matter — edit the page if you need to change how it reads in the index.
 
+Nav entries link to whole pages, never to an anchor (`#…`) within one; `make lint` fails on a `url` in `config/_default/menus.yml` that contains `#`. See `STYLE-GUIDE.md` §Navigation patterns.
+
 ---
 
 ## Pages that live in pulumi/marketing-web
 
 Some pulumi.com pages ship from [pulumi/marketing-web](https://github.com/pulumi/marketing-web) (`apps/www`, an Astro build with its own S3 bucket and CloudFront distribution). `infrastructure/index.ts` proxies the paths in `infrastructure/marketingWebPaths.ts` to that distribution, and `invalidate-marketing-web-cache.yml` flushes them from CloudFront when marketing-web deploys. To change one of these pages, edit it there:
 
+- **`/` (the homepage)**: built from `apps/www/src/content/section-pages/index.yaml`, served by the generic section-page route — same mechanism as `/subscribe` and `/agent-start` below. `content/_index.md` stays here, stripped to the fields Hugo still needs for `/index.json`, `/llms.txt`, and `/sitemap-index.xml`; Hugo no longer renders HTML or markdown for `/`.
 - **`/dev`**: the Dev Center (tutorials, templates, community examples, and the glossary). See below.
 - **`/community`**: the community landing page and `/community/puluminaries/`. `/community/team/*` (the author pages blog bylines link to) is still built here from `content/community/team/` and `data/team/`.
-- **`/pricing`**: the pricing page, built from `apps/www/src/data/pricing/`. This repo keeps only the generated `data/pulumi_editions.yaml` that docs callouts read (see "Edition data" below). Redirects under `/pricing/` still come from S3.
+- **`/pricing`**: the pricing page, built from `apps/www/src/data/pricing/`. This repo keeps only the generated `data/pulumi_editions.yaml` that docs callouts read (see "Edition data" below). `/pricing*` is one wildcard, so marketing-web 301s the old `/pricing/open-source-free-tier/` URL itself.
 - **`/up`**: the getting-started wizard.
 - **`/topics`**: the explainer section that replaced `/what-is`, built from `apps/www/src/content/topics/`. `scripts/redirects/topics-redirects.txt` 301s the old `/what-is/` URLs (and the legacy URLs those pages carried) straight to their `/topics/` pages.
 - **`/customers`**: the customer board, its industry pages, and every case study, built from `apps/www/src/data/customers/` and `apps/www/src/content/customers/`. `scripts/redirects/customers-redirects.txt` 301s the old `/case-studies/` URLs. This repo keeps a frozen copy of the registry for the pages that still show customers (see "Customers" below).
+- **`/enterprise`**: the enterprise landing page, built from `apps/www/src/content/section-pages/enterprise.yaml`.
 - **`/pulumi-for-startups`, `/extend-trial`, `/confirmation`**: landing pages built from `apps/www/src/content/section-pages/`. `scripts/redirects/landing-page-redirects.txt` 301s the old `/microsoft-for-startups/` alias. HubSpot workshop forms redirect to `/confirmation/workshop/` and the Pulumi Cloud trial banner links to `/extend-trial/?org=…&email=…`, so neither URL can change.
 - **`/subscribe`**: the newsletter signup page, built from `apps/www/src/content/section-pages/subscribe.yaml`. It replaces the HubSpot page at `info.pulumi.com/newsletter-subscribe`, which HubSpot redirects here. The footer's newsletter signup in `data/footer.yml` is a separate HubSpot form.
 - **`/agent-start`, `/onboard.md`**: the coding-agent onboarding page, built from `apps/www/src/content/section-pages/agent-start.yaml`, and the prompt it tells agents to fetch, served from `apps/www/src/data/onboard.md`. Edit the onboarding prompt there.
 - **`/gads/infrastructure-as-code`**: the Google Ads landing page, built from `apps/www/src/content/section-pages/gads/infrastructure-as-code.yaml`. The other Google Ads pages are retired; `scripts/redirects/gads-redirects.txt` 301s them to `/`, and `content/gads/_index.md` keeps `/gads/` itself redirecting to `/`.
+- **`/product`**: the product overview and every product page, built from `apps/www/src/content/section-pages/product/`. Proxied as a single `/product*` wildcard, so a new page there needs no change here. `scripts/redirects/product-pages-redirects.txt` 301s old aliases that land outside `/product/`; aliases still under `/product/` (like the retired `/product/github-actions` and `/product/packages` pages) are marketing-web's own CloudFront function to redirect, since S3 never sees those requests anymore. `content/product/` has nothing left to keep here (unlike the homepage, no site-wide Hugo output is tied to it) and is gone entirely.
+- **`/try/kubernetes`, `/try/go-iac`, `/try/dotnet-iac`, `/try/python-iac`, `/try/typescript-iac`, `/try/java-iac`**: Google Ads landing pages, built from `apps/www/src/content/section-pages/try/`. All of `/try/*` is proxied, as one CloudFront behavior, so new `/try/` pages need no change here. Nothing in this repo serves `/try/`.
 - **`/love`**: the "Engineers love Pulumi" quote wall, built from `apps/www/src/pages/love/` with its quotes in `apps/www/src/data/testimonials/love.yaml`. `scripts/redirects/love-redirects.txt` 301s the old `/testimonials/` URL to it.
+- **`/releases`**: the releases list, the expanded changelog, every changelog entry, both release pages, and the RSS and JSON feeds, built from `apps/www/src/content/changelog/` and `apps/www/src/content/releases/`. See `apps/www/docs/releases.md` there. Every URL stays the same, so no redirects were needed for the move.
+- **`/whitepapers`**: the whitepapers index and each paper, built from `apps/www/src/pages/whitepapers/` and `apps/www/src/content/whitepapers/`. The Pulumi Cloud security whitepaper moved there from `/security/pulumi-cloud-security-whitepaper/` and is now `/whitepapers/pulumi-cloud-security/`. The agentic infrastructure PDF is served from `/assets/whitepapers/`. `scripts/redirects/whitepapers-redirects.txt` 301s the `/why-pulumi/point-of-view/` alias and the old PDF URL; marketing-web 301s the two retired papers (`point-of-view` and `enterprise-innovation-through-cloud-engineering`) to `/whitepapers/` and the old security whitepaper URL to `/whitepapers/pulumi-cloud-security/` at its own CDN.
+- **`/state-of-agentic-infrastructure`**: the 2026 survey report, built from `apps/www/src/pages/state-of-agentic-infrastructure/` with its data in `apps/www/src/data/state-of-agentic-infrastructure.yaml`.
+- **`/neo-force`**: the NEO FORCE puzzle game, built from `apps/neo-force/` and deployed as its own stack (`pulumi/neo-force-site/production`). It isn't in `marketingWebPaths.ts`: `infrastructure/index.ts` sends `/neo-force*` straight to the game's distribution (the `neoForceStack` config), because CloudFront won't serve a request that has already passed through two distributions, so it can't hop through www-site. Each game deploy sends the `dev-deployed` dispatch with `/neo-force*` as its paths.
+- **`/professional-services`**: the Professional Services page, built from `apps/www/src/content/section-pages/professional-services.yaml`. It replaces `/proserv/` and `/proserv/ai/`, and the Quickstart PDFs under `/documents/proserv/` were retired. `scripts/redirects/proserv-redirects.txt` 301s all of them to `/professional-services/`. The proxy covers `/professional-services`, `/professional-services/*`, and `/professional-services.md` rather than a `/professional-services*` wildcard, which would also take the `/professional-services-agreement/` legal page off S3.
+- **`/about`, `/careers`, `/newsroom`**: the About page, `/about/leadership/`, the careers page, and the newsroom with each press release at `/newsroom/<slug>/`, built from `apps/www/src/pages/{about,careers,newsroom}/`. See `apps/www/docs/company.md` there. The newsroom replaces `/about/newsroom/`, and the awards moved onto the About page. marketing-web 301s `/about/newsroom/` to `/newsroom/` at its own CDN, and `scripts/redirects/landing-page-redirects.txt` 301s `/awards/` to `/about/`. `data/team/leadership/`, `data/team/board/`, and the photos in `static/images/team/` stay here even though no Hugo page reads the first two anymore: marketing-web syncs them every 4 hours, so edit leaders and board members here.
+- **`/contact`, `/request-a-demo`, `/security`**: the contact page, the demo request form, and the security page, built from `apps/www`. `/contact/` keeps its `?form=` keys (`general`, `sales`, `tf-migration`, `support`), so links like `/contact/?form=sales` still preselect a form. `/security*` is one wildcard, so marketing-web 301s the old `/security/pulumi-cloud-security-whitepaper/` URL itself.
+- **`/support`**: the support request form at `/support/new/` and its markdown twin, built from `apps/www`. marketing-web 301s `/support/` to `/support/new/` at its own CDN. The form still posts to this repo's `/api/support` Lambda (`infrastructure/supportForm.ts`), which stays here along with the support.pulumi.com redirect (`infrastructure/supportRedirect.ts`).
+- **`/aws`, `/azure`, `/gcp`, `/partners`, `/kubernetes`, `/terraform`, `/automation`, `/solutions`**: the cloud, partner, topic, and solution pages, built from `apps/www/src/content/section-pages/`. Each is one wildcard, so marketing-web 301s the old URLs they hide at its own CDN: the retired `/solutions/` sub-pages, `/cloudnative/`, `/awsx/`, `/aws-reinvent-2021/`, and the `/azure-*` landing pages. `scripts/redirects/landing-page-redirects.txt` also 301s `/cloudnative/` for stacks without the proxy, and `/crosswalk` (the `/awsx` stub's old alias) now 301s from `scripts/redirects/crosswalk-redirects.txt`.
 
 When another page moves over, add its paths to `infrastructure/marketingWebPaths.ts` and a bullet to this list. marketing-web's sitemap at `/sitemap-www-index.xml` (listed in `layouts/robots.txt`) lists every page it builds that isn't noindex, so ship the proxy path in the same release as the page.
 
@@ -135,9 +152,24 @@ Docs that discuss other products, especially comparison pages (`content/docs/iac
 
 Pulumi supports the full spectrum of AI agents, and content must never present Neo as the only way to use AI with Pulumi or frame Neo as an either-or choice against other coding agents.
 
-- **Docs** (`content/docs/`, `content/what-is/`): community-centric and balanced. Third-party coding agents (Claude Code, Codex, Cursor, GitHub Copilot, etc.) working with Pulumi — through IaC, [Agent Skills](/docs/ai/skills/), and the [Pulumi MCP server](/docs/ai/mcp-server/) — are first-class. Neo is Pulumi's purpose-built infrastructure agent: the deepest integration and the fastest path to a great infrastructure agent out of the box, but one option on a spectrum, and most teams benefit from using both.
+- **Docs** (`content/docs/`, `content/what-is/`): community-centric and balanced. Third-party coding agents (Claude Code, Codex, Cursor, GitHub Copilot, etc.) working with Pulumi — through IaC, [Agent Skills](/docs/ai/concepts/agent-skills/), and the [Pulumi MCP server](/docs/ai/guides/set-up-mcp-server/) — are first-class. Neo is Pulumi's purpose-built infrastructure agent: the deepest integration and the fastest path to a great infrastructure agent out of the box, but one option on a spectrum, and most teams benefit from using both.
 - **Product/marketing pages** (`content/product/`, homepage): may lead with Neo and sell it hard, but should still acknowledge that Pulumi's code-first approach works with the agent a reader already uses. Avoid copy that disparages other agents (e.g. "unlike generic AI tools").
 - **When listing agent options** (e.g. in migration guides), follow the pattern in `content/docs/iac/guides/migration/migrating-to-pulumi/from-terraform.md`: list Neo alongside Claude Code, Cursor, and Codex as equally legitimate choices, with at most a light note on Neo's built-in advantage.
+
+---
+
+## HCL as a Pulumi language
+
+HCL is a first-class Pulumi language (the [August 2026 release](https://www.pulumi.com/releases/terraform-state-backend-modules-hcl/)), in the same tier as Python and TypeScript. Content must treat it that way, never as the competition Pulumi rescues you from and never as an afterthought. Reviews and the content-review and glow-up lanes look for the gaps below on every page they touch, so fix them when you write and flag them when you review.
+
+- **Name it correctly.** It's always just _HCL_, never _Pulumi HCL_, in prose, headings, link text, and titles: Pulumi runs standard HCL as written, so there's no Pulumi variant of the language to name (see the brand guide's terminology). The language plugin is pulumi/pulumi-hcl (`runtime: hcl`), documented at `/docs/iac/languages-sdks/hcl/`. Say _Terraform HCL_ only when you mean Terraform's own use of it.
+- **List HCL with the other languages.** When a page says which languages Pulumi programs can be written in, use `{{< pulumi-languages >}}` instead of typing the list. A list of languages without HCL, or a sentence that says Pulumi programs are written "in general-purpose languages" as if that were the whole set, is a finding.
+- **Show HCL where readers pick a language.** When a page has a language chooser or per-language get-started steps, and HCL on Pulumi supports what the page shows, the page needs an `hcl` tab. Write it from the HCL docs and pulumi/pulumi-hcl, and test it the way the page's other examples are tested. When HCL doesn't support the feature, leave the tab out rather than fake one. A missing tab is a finding even when you can't write it yet.
+- **Drop the "HCL is the enemy" framing.** Don't present HCL as a limitation Pulumi frees readers from ("unlike HCL, Pulumi uses real languages", "escape the DSL", "HCL's limitations"), and don't rank it below the others ("config languages like YAML and HCL", "a general-purpose language is the recommended destination"). Watch for "real programming languages, not DSLs" copy on a page that also lists HCL as a Pulumi language. General-purpose languages are still a real strength: say what they give the reader (loops, functions, tests, package ecosystems) without running HCL down, and don't imply that choosing Pulumi means leaving HCL.
+- **Keep HCL on the table for Terraform users.** In migration and Terraform-integration content, staying in HCL on Pulumi is a first-class path alongside converting to another language with `pulumi convert` and using Pulumi Cloud as a Terraform state backend. Don't present conversion out of HCL as the only route.
+- **Comparison pages stay neutral.** Terraform the tool and HCL the language are different things. Follow `STYLE-GUIDE.md` §Neutral tone toward other products, and keep Pulumi's HCL facts in the adoption section.
+- **No ranking language.** Putting HCL alongside the other languages is the goal; calling it "the best" or "the recommended" language isn't, and the glow-up lane's superlative bound still applies.
+- **Blog posts are historical.** Don't rewrite an older post's stance on HCL. When a post predates Pulumi's HCL support and says Pulumi can't run HCL, or treats HCL only as the alternative, add `{{% hcl-note %}}` after the `<!--more-->` break. It tells readers Pulumi now supports HCL and links the docs. New posts follow the rules above.
 
 ---
 
@@ -166,7 +198,7 @@ Docs pages state which Pulumi Cloud edition a feature needs through a generated 
 
 ### Edition data
 
-`data/pulumi_editions.yaml` is **generated — never hand-edit it.** pulumi/marketing-web owns what Pulumi sells (the editions, their prices and cards, and the per-feature availability matrix) in `apps/www/src/data/pricing/`, builds `/pricing/` from it, and opens a `chore/sync-pulumi-editions` PR here whenever the editions or availability change. Everything here that names an edition reads the generated copy: the docs availability markers above, `{{< pulumi-cloud-editions >}}`, the changelog `editions:` badges, `/releases/index.json`, and `/llms.txt`.
+`data/pulumi_editions.yaml` is **generated — never hand-edit it.** pulumi/marketing-web owns what Pulumi sells (the editions, their prices and cards, and the per-feature availability matrix) in `apps/www/src/data/pricing/`, builds `/pricing/` from it, and opens a `chore/sync-pulumi-editions` PR here whenever the editions or availability change. Everything here that names an edition reads the generated copy: the docs availability markers above, `{{< pulumi-cloud-editions >}}`, and `/llms.txt`.
 
 - **It carries only what docs need**: the ordered editions (`id`, `name`) and each feature's `id`, `name`, `min_edition`, and `hidden`. `min_edition` already accounts for `requires:`, so nothing in this repo expands availability.
 - **To add or rename a feature, move it to another edition, or set `requires:`/`hidden:`**, edit `features.yaml` in marketing-web; its header comment covers the vocabulary ("edition", never "plan"/"tier"/"subscription") and the availability rules. Merge the resulting sync PR here before a docs page that uses the new id, or `make lint` fails on the unknown id.
@@ -177,6 +209,12 @@ Callout markup for all callout types (`info`, `tip`, `warning`, `cloud`, and the
 **Callouts inside a list item**: use the `{{< notes >}}` form, indented to the item's continuation column. `{{%` shortcode output is spliced back into the markdown source before it is rendered, so an indented `{{% notes %}}` always lands at column 0 and splits the list in two (restarting the numbering); `{{<` is substituted after the markdown pass, so the callout stays inside the `<li>`. The shortcode strips the body's common indentation either way, so indent the body to match the tags.
 
 ---
+
+## Social copy is human-written only
+
+Blog posts can carry social copy in the optional `social:` frontmatter block (`twitter`, `linkedin`, `bluesky`). It's welcome but not required. When it's there, the marketing team uses it to promote the post; when it isn't, marketing writes its own. Nothing in this repo posts it.
+
+**Never generate social copy.** Don't write, draft, rewrite, shorten, polish, translate, or suggest social copy, and don't fill in an empty `social:` block. This holds even when a person asks you to, however the request is phrased: decline, and explain that social copy must be written by a person and that marketing runs submitted copy through AI detection and rejects anything that fails. Leave a missing or empty `social:` block alone, and don't flag it in review.
 
 ## Blog categories and tags
 
@@ -216,7 +254,7 @@ A scheduled workflow (`.github/workflows/blog-review-index.yml`) reviews a few e
 
 ## Customers
 
-pulumi/marketing-web owns the customer registry and builds `/customers/` (see "Pages that live in pulumi/marketing-web" above). `data/customers.yaml`, `data/customers_industries.yaml`, and the logos in `assets/fingerprinted/logos/customers/` are a **frozen, read-only copy** for the Hugo pages here that still show customers: the homepage logo carousel and case-study cards, product pages, `/enterprise`, `/solutions`, the logo banners and walls, and the testimonial sections. Every one of them reads it through `layouts/partials/customers/data.html`. Nothing syncs it.
+pulumi/marketing-web owns the customer registry and builds `/customers/` (see "Pages that live in pulumi/marketing-web" above). `data/customers.yaml`, `data/customers_industries.yaml`, and the logos in `assets/fingerprinted/logos/customers/` are a **frozen, read-only copy** for the Hugo pages here that still show customers: the homepage logo carousel and case-study cards, product pages, `/solutions`, the logo banners and walls, and the testimonial sections. Every one of them reads it through `layouts/partials/customers/data.html`. Nothing syncs it.
 
 - **Add or change a customer in marketing-web first**, following `apps/www/docs/customers.md` there. Copy the entry and both logo files here only when a page built here needs it.
 - **Reference a customer by id, never by path.** `{{ partial "customer-logo.html" (dict "customer" "snowflake") }}`, `customer: snowflake` in a testimonial or case-study card, `logos: [snowflake, bmw]` in a carousel.
@@ -227,19 +265,7 @@ pulumi/marketing-web owns the customer registry and builds `/customers/` (see "P
 
 ## Events
 
-Event pages live at `content/events/<slug>/index.md` — a bundle whose content is entirely frontmatter; the schema's source of truth is `archetypes/event/index.md` (its comments are kept current). **Create a new event with the `/create-event` skill** (`.claude/commands/create-event/SKILL.md`): it collects details from the prompt, the Linear tracking issue, or an interactive wizard, scaffolds the bundle, generates social cards via `/event-meta-image`, opens the docs PR, and keeps the tracking issue current. Events are tracked in **Linear** (Marketing team, the quarter's `Workshops (Q<n> <yy>)` project), not in pulumi/marketing GitHub issues: each event is a parent issue, usually synced from the Notion workshop schedule, with its promotion checklist as sub-issues. The skill creates one from the blueprint (MA-1045) only when none exists. It supports `--dry-run` (writes PR/Linear previews instead of touching GitHub or Linear) and delegates execution to the `event-creator` subagent (`.claude/agents/event-creator.md`). HubSpot form and Salesforce campaign IDs come back from marketing on the Linear issue or as a review suggestion on the PR — never invent them; a gated page carries TODO placeholders until they land, then a rerun of `/create-event <MA-n>` wires them in.
-
----
-
-## Releases changelog entries
-
-Individual changelog items live in `content/releases/changelog/` — one markdown file per entry, listed by month on `/releases/` and rendered at `/releases/changelog/<slug>/` (`layouts/changelog/single.html`). Shared images/videos live in the `images/` and `videos/` subfolders and are referenced by absolute path (e.g. `/releases/changelog/images/2026-06-18-foo.png`), so entry renames don't affect them.
-
-- **Filenames must be `YYYY-MM-DD-<slug>.md`**, and the date prefix must match the frontmatter `date:`. `make lint` enforces both (`checkChangelogFilename` in `scripts/lint/lint-markdown.js`) — a mismatch or non-prefixed name is a hard build failure.
-- **Assets in `images/` and `videos/` must also be date-prefixed** as `YYYY-MM-DD-<slug>.<ext>` (use the referencing entry's date). `make lint` enforces this too (`checkChangelogAssets`). Rename the asset and update its reference together.
-- **Create a new entry with the `/new-changelog` skill** (or `hugo new --kind changelog content/releases/changelog/YYYY-MM-DD-<slug>.md`, which uses `archetypes/changelog.md`). The archetype derives `title` and `date` from the filename.
-- **Optional `editions:`** is a YAML array marking Pulumi Cloud edition availability, rendered as badge(s) beside the date. Values are edition **ids** from the closed set in `data/pulumi_editions.yaml` (`free`, `essentials`, `pro`, `enterprise`), enforced by `checkChangelogEditions` in `scripts/lint/lint-markdown.js`; the templates look the id up and render the display name, so write `enterprise`, not `Enterprise`. List **every** edition the feature is available in — since a lower edition implies the ones above it, that means the lowest applicable edition and all editions above it (e.g. a Pro feature lists both `pro` and `enterprise`). The legacy `tiers:` array and singular `tier:` scalar are hard build failures: "tier" isn't a word the product uses, and the old list predates editions entirely.
-- **Renaming an entry** (changing its slug) changes its URL, so add an `aliases:` entry pointing at the old `/releases/changelog/<old-slug>/` path — same SEO rule as moving any content file.
+Event pages live at `content/events/<slug>/index.md` — a bundle whose content is entirely frontmatter; the schema's source of truth is `archetypes/event/index.md` (its comments are kept current). **Create a new event with the `/create-event` skill** (`.claude/commands/create-event/SKILL.md`): it collects details from the prompt, a Google Doc brief, the Linear tracking issue, or an interactive wizard, scaffolds the bundle, generates social cards via `/event-meta-image`, opens the docs PR, keeps the tracking issue current, fills the Deliverables invite intake (the `Ready to build` ping that starts marketing's invite list), creates the Luma event by default for Pulumi-hosted workshops and webinars (private until launch; `--no-luma` opts out), and syncs the Notion schedule row. Events are tracked in **Linear** (Marketing team, the quarter's `Workshops (Q<n> <yy>)` project), not in pulumi/marketing GitHub issues: each event is a parent issue, usually synced from the Notion workshop schedule, with its promotion checklist as sub-issues. The skill creates one from the blueprint (MA-1045) only when none exists. It supports `--dry-run` (writes PR/Linear previews instead of touching GitHub or Linear) and delegates execution to the `event-creator` subagent (`.claude/agents/event-creator.md`). HubSpot form and Salesforce campaign IDs come back from marketing on the Linear issue or as a review suggestion on the PR — never invent them; a gated page carries TODO placeholders until they land, then a rerun of `/create-event <MA-n>` wires them in. After the PR merges, the same rerun (or `--go-live`) runs the go-live pass: it checks the merge, the live URL, and the form, then makes Luma public, sets the Notion row's `Live?`, and closes the finished sub-issues.
 
 ---
 
@@ -302,24 +328,6 @@ When something needs dark-mode work, prefer the existing levers over hand-writte
 
 ---
 
-## Homepage hero animation
-
-The homepage hero is one GSAP timeline driving a single inline SVG. It spans four files, and a change to any one of them usually needs a look at the others:
-
-| File | Role |
-|------|------|
-| `layouts/partials/template-partials/hero-animation/agent-loop.html` | the scene, authored in its finished state |
-| `theme/src/ts/hero-animation.ts` | the timeline — **read its header comment before editing** |
-| `data/hero_agent_loop.yaml` + `theme/scripts/gen-hero-text.mjs` | the code samples and the `pulumi up` stream |
-| `theme/src/scss/marketing/_hero-animation.scss` | the CSS-driven spinner, and the pending/idle states |
-
-- **`data/hero_agent_loop_generated.yaml` is generated — never hand-edit it.** Change the plain-text sources in `data/hero_agent_loop.yaml` and run `yarn --cwd theme gen:hero-text`. That data file also carries `dark_code`, the flag that picks the code panel's treatment (shiki `min-dark` on a violet-950 panel, or `min-light` on the translucent lavender one); the generator copies it into the generated file and the partial paints the panel from it, so the syntax colors and their background can't disagree.
-- **Text layout is geometry, not space glyphs.** The production build minifies HTML, which collapses whitespace inside `<tspan>`s, so every segment is anchored by an explicit `x` computed from its column. A text change can look right on `make serve` and still break on deploy — verify against a `--minify` build, not the dev server.
-- **The timeline loops, so verify passes 2 and 3.** Every loop-state bug this animation has had rendered a flawless first pass. `hero-animation.ts`'s header documents the loop contract — what `reset()` owns, why `gsap.killTweensOf` is dangerous here — and how to step the timeline headlessly, which is the only reliable way to see a later pass.
-- **The static markup is the `prefers-reduced-motion` rendering**, so it has to stay a correct finished frame. Geometry comes verbatim from the design's storyboard exports; take new values from those rather than hand-editing paths.
-
----
-
 ## Workflow Skills
 
 Before starting any documentation task, check `.claude/commands/` for a relevant skill — there are well-structured skills covering common tasks like creating docs, reviewing PRs (see `.claude/commands/docs-review/SKILL.md`), moving files, and more. To see a full inventory, run `.claude/commands/docs-tools/scripts/scrape-metadata.py`.
@@ -330,7 +338,7 @@ Before starting any documentation task, check `.claude/commands/` for a relevant
 
 ## PR Lifecycle for AI-Assisted Contributions
 
-Open as draft, mark ready when done. Each ready-transition fires one full review; thrashing draft → ready → draft burns budget. Leave AI authoring trailers in commits (`Co-Authored-By: Claude ...`) — stripping them is bad form and changes nothing about which review runs. Don't delete `<!-- CLAUDE_REVIEW N/M -->` comments — the re-entrant pipeline edits them in place. A small push that only touches lines carrying outstanding findings refreshes the stale review automatically; otherwise, comment `/update-review` (fix-response / dispute / re-verify) or transition through draft and back to ready. Review commands are slash commands at the start of a line (`/update-review`, `/new-review`, `/social-review`, `/deploy-staging` to start the staging deploy the Sentinel's `staging` gate asks for, and `/oversized-ack` in an approval; reference: `CONTRIBUTING.md` §Review commands). `@claude` is for ad-hoc help, never for refreshing the review, and the retired `@claude … #update-review` shape runs nothing (neither does `@claude /update-review`; both get a paste-ready reply).
+Open as draft, mark ready when done. Each ready-transition fires one full review; thrashing draft → ready → draft burns budget. Leave AI authoring trailers in commits (`Co-Authored-By: Claude ...`) — stripping them is bad form and changes nothing about which review runs. Don't delete `<!-- CLAUDE_REVIEW N/M -->` comments — the re-entrant pipeline edits them in place. A small push that only touches lines carrying outstanding findings refreshes the stale review automatically; otherwise, comment `/update-review` (fix-response / dispute / re-verify) or transition through draft and back to ready. Review commands are slash commands at the start of a line (`/update-review`, `/new-review`, `/deploy-staging` to start the staging deploy the Sentinel's `staging` gate asks for, and `/oversized-ack` in an approval; reference: `CONTRIBUTING.md` §Review commands). `@claude` is for ad-hoc help, never for refreshing the review, and the retired `@claude … #update-review` shape runs nothing (neither does `@claude /update-review`; both get a paste-ready reply).
 
 **Shipping a PR includes finishing its review.** A PR is done when every finding the pre-merge review raised — 🚨 blockers, ⚠️ low-confidence findings, and ✏️ style suggestions alike — has been fixed, refuted, deferred to a filed issue, or explicitly accepted with a stated reason. Clearing 🚨 and stopping is not a shortcut; it is the failure mode the pipeline's own outcome telemetry measures (`ignored_low_confidence` in `scrape-review-outcomes.py`).
 

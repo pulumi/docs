@@ -1,0 +1,72 @@
+{{- /* Mirrors marketing-web's AiTools (packages/ui/src/components/ai-tools.tsx) and its registry prompt. */ -}}
+{{- $page := .page -}}
+{{- $mdUrl := printf "%sindex.md" $page.Permalink -}}
+{{- $section := "" -}}
+{{- range site.Data.docs_menu_sections -}}
+    {{- if hasPrefix $page.RelPermalink (printf "/docs/%s/" .menu) }}{{ $section = .label }}{{ end -}}
+{{- end -}}
+{{- $details := slice (printf "- Title: %s" $page.Title) (printf "- URL: %s" $page.Permalink) -}}
+{{- with $section }}{{ $details = $details | append (printf "- Section: %s" .) }}{{ end -}}
+{{- $prompt := delimit (slice
+    (printf "I'm looking at the Pulumi docs page \"%s\"." $page.Title)
+    (printf "## Page details\n%s" (delimit $details "\n"))
+    (printf "## Documentation\n\nThe page is available as clean Markdown at:\n- %s\n\nEvery Pulumi docs page has a matching Markdown file: add \"index.md\" to any %sdocs/ page URL. The docs are indexed at %sllms.txt." $mdUrl site.BaseURL site.BaseURL)
+    "Fetch that Markdown before you answer."
+) "\n\n" -}}
+{{- /* Go's query escaping turns spaces into "+", which the desktop apps' URL schemes read literally. */ -}}
+{{- $q := replace (urlquery $prompt) "+" "%20" -}}
+{{- $row := "flex w-full items-center gap-2 text-left text-muted-foreground no-underline transition-colors hover:text-foreground" -}}
+{{- $menuItem := "flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-foreground no-underline hover:bg-muted" -}}
+{{- $chats := slice
+    (dict "label" "Claude" "icon" "brand/claude" "href" (printf "https://claude.ai/new?q=%s" $q) "action" "open-claude")
+    (dict "label" "ChatGPT" "icon" "brand/openai" "href" (printf "https://chatgpt.com/?q=%s" $q) "action" "open-chatgpt")
+-}}
+{{- $agents := slice
+    (dict "label" "Pulumi Neo" "icon" "custom/pulumi-neo" "href" (printf "https://app.pulumi.com/neo?prompt=%s&prefer_signup=true" $q) "action" "open-neo")
+    (dict "label" "Claude Code" "icon" "custom/claude-code" "href" (printf "claude-cli://open?q=%s" $q) "action" "open-claude-code" "app" true)
+    (dict "label" "Claude Desktop" "icon" "brand/claude" "href" (printf "claude://code/new?q=%s" $q) "action" "open-claude-desktop" "app" true)
+    (dict "label" "Claude in VS Code" "icon" "custom/vscode" "href" (printf "vscode://anthropic.claude-code/open?prompt=%s" $q) "action" "open-vscode-claude" "app" true)
+    (dict "label" "Codex" "icon" "brand/openai" "href" (printf "codex://threads/new?prompt=%s" $q) "action" "open-codex" "app" true)
+    (dict "label" "Cursor" "icon" "brand/cursor" "href" (printf "cursor://anysphere.cursor-deeplink/prompt?text=%s" $q) "action" "open-cursor" "app" true)
+-}}
+<ul data-docs-ai-tools data-page-url="{{ $page.Permalink }}" class="m-0 flex list-none flex-col gap-2 p-0 text-sm">
+    <li class="m-0">
+        <button type="button" data-llm-action="copy-prompt" data-prompt="{{ $prompt }}" class="{{ $row }} cursor-pointer">
+            {{ partial "icon.html" (dict "name" "chat-circle-dots" "class" "size-4 shrink-0") }}
+            <span data-llm-label aria-live="polite">Copy prompt</span>
+        </button>
+    </li>
+    <li class="m-0">
+        <button type="button" data-llm-action="copy-page" data-md-url="{{ $mdUrl }}" class="{{ $row }} cursor-pointer">
+            {{ partial "icon.html" (dict "name" "copy" "class" "size-4 shrink-0") }}
+            <span data-llm-label aria-live="polite">Copy page as Markdown</span>
+        </button>
+    </li>
+    <li class="m-0">
+        <a data-llm-action="view-markdown" href="{{ $mdUrl }}" target="_blank" rel="noopener" class="{{ $row }}">
+            {{ partial "icon.html" (dict "name" "file-md" "class" "size-4 shrink-0") }}
+            View as Markdown
+        </a>
+    </li>
+    {{ range slice (dict "label" "Open in chat" "icon" "chats" "rows" $chats) (dict "label" "Open in coding agent" "icon" "terminal-window" "rows" $agents) }}
+        <li class="m-0">
+            <details data-docs-ai-menu class="relative">
+                <summary class="{{ $row }} cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                    {{ partial "icon.html" (dict "name" .icon "class" "size-4 shrink-0") }}
+                    {{ .label }}
+                    {{ partial "icon.html" (dict "name" "caret-down" "weight" "bold" "class" "size-3 shrink-0 text-muted-foreground") }}
+                </summary>
+                <ul class="absolute top-full left-0 z-20 m-0 mt-1 flex min-w-48 list-none flex-col gap-0.5 rounded-lg border border-border bg-popover p-1 shadow-md">
+                    {{ range .rows }}
+                        <li class="m-0{{ if .app }} max-sm:hidden{{ end }}">
+                            <a data-llm-action="{{ .action }}" href="{{ .href | safeURL }}"{{ if not .app }} target="_blank" rel="noopener"{{ end }} class="{{ $menuItem }}">
+                                {{ partial "icon.html" (dict "name" .icon "class" "size-4 shrink-0") }}
+                                {{ .label }}
+                            </a>
+                        </li>
+                    {{ end }}
+                </ul>
+            </details>
+        </li>
+    {{ end }}
+</ul>

@@ -105,7 +105,7 @@ done
 
 # 3b. Drop the site JS <script src="/js/…"> bundles. CLI archives are static frozen pages:
 # the left nav is trimmed to a static version list (step 4b), so the dynamic nav/search the
-# site bundle drives is unnecessary — and that bundle lazy-loads fingerprinted /js/chunk-*.js
+# site bundle drives is unnecessary — and that bundle lazy-loads fingerprinted /js/chunk.*.js
 # that the snapshot never vendors, so it would 404 once the main site rotates. Stripping ALL
 # /js/ src tags (not a fixed name list) keeps future-added bundles from sneaking back in. The
 # evergreen selector loader (/js/versioned-docs.js) is added LATER by publish-version.sh, so
