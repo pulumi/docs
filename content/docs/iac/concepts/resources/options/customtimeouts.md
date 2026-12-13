@@ -14,11 +14,13 @@ aliases:
   - /docs/concepts/options/customtimeouts/
 ---
 
-The `customTimeouts` resource option provides a set of custom timeouts for `create`, `update`, and `delete` operations on a resource. These timeouts are specified using a duration string such as "5m" (5 minutes), "40s" (40 seconds), or "12h" (12 hours). Supported duration units are "ns", "us" (or "µs"), "ms", "s", "m", and "h" (nanoseconds, microseconds, milliseconds, seconds, minutes, and hours, respectively).
+The `customTimeouts` resource option provides a set of custom timeouts for `create`, `update`, `delete`, and `read` operations on a resource. These timeouts are specified using a duration string such as "5m" (5 minutes), "40s" (40 seconds), or "12h" (12 hours). Supported duration units are "ns", "us" (or "µs"), "ms", "s", "m", and "h" (nanoseconds, microseconds, milliseconds, seconds, minutes, and hours, respectively).
 
 {{< resource-option-scope "customTimeouts" >}}
 
 For the most part, Pulumi automatically waits for operations to complete and times out appropriately. In some circumstances, such as working around bugs in the infrastructure provider, custom timeouts may be necessary.
+
+The `read` timeout applies to read operations, such as when Pulumi refreshes a resource or reads the state of an existing resource. It is available in the Node.js, Python, and Go SDKs as of Pulumi 3.246.0. Pulumi passes the value to the provider, and a provider must implement support for it before it takes effect.
 
 This example specifies that the create operation should wait up to 30 minutes to complete before timing out:
 
