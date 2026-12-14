@@ -30,7 +30,8 @@ jobs:
   invalidate:
     name: Invalidate CloudFront marketing-web cache
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # The full path list goes in as several batches, each waited on until it completes.
+    timeout-minutes: 90
     environment: production
     steps:
       - name: Fetch secrets from ESC
@@ -72,29 +73,9 @@ jobs:
             exit 1
           fi
           echo "Invalidating [$PATHS] on distribution $DISTRIBUTION_ID"
-          # CloudFront caps the wildcard paths in progress on a distribution, and
-          # each docs deploy submits its own wildcard invalidation, so this one is
-          # rejected with TooManyInvalidationsInProgress when it lands during a
-          # deploy. Those finish within minutes, so wait and retry on that error.
-          max_attempts=10
-          for attempt in $(seq "$max_attempts"); do
-            # Word-splitting on PATHS is intentional (one arg per path).
-            # shellcheck disable=SC2086
-            if output=$(aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths $PATHS 2>&1); then
-              echo "$output"
-              exit 0
-            fi
-            echo "$output" >&2
-            if ! grep -q TooManyInvalidationsInProgress <<< "$output"; then
-              exit 1
-            fi
-            if [ "$attempt" -lt "$max_attempts" ]; then
-              echo "Other invalidations are still in progress; retrying in 60s (attempt $attempt of $max_attempts)."
-              sleep 60
-            fi
-          done
-          echo "Gave up after $max_attempts attempts while other invalidations were in progress." >&2
-          exit 1
+          # Word-splitting on PATHS is intentional (one arg per path).
+          # shellcheck disable=SC2086
+          ./scripts/invalidate-cloudfront-paths.sh "$DISTRIBUTION_ID" $PATHS
 
 env:
   # Mirrors build-and-deploy.yml so pulumi/esc-action can mint the org token

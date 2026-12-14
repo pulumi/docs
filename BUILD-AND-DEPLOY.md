@@ -1169,7 +1169,7 @@ Runs `make ci_update_search_index`, which indexes this repo's content and merges
 
 **Triggers:** `repository_dispatch` (`dev-deployed`) from pulumi/marketing-web; manual `workflow_dispatch`.
 
-Invalidates the paths in `infrastructure/marketingWebPaths.ts`, read from the `marketingWebPaths` stack output (a dispatch can override them with `client_payload.paths`), using the same delivery role as `build-and-deploy.yml`. A concurrency group collapses a burst of deploys into one in-flight invalidation.
+Invalidates the paths in `infrastructure/marketingWebPaths.ts`, read from the `marketingWebPaths` stack output (a dispatch can override them with `client_payload.paths`), using the same delivery role as `build-and-deploy.yml`. CloudFront allows only 15 wildcard paths in progress per distribution, and the full list has far more, so `scripts/invalidate-cloudfront-paths.sh` submits them in batches of at most 5 wildcards (room for a docs deploy's own 10) and waits for each batch to complete before the next. A full run takes several minutes per batch. A concurrency group collapses a burst of deploys into one in-flight invalidation.
 
 #### bucket-cleanup.yml and bucket-cleanup-testing.yml
 
