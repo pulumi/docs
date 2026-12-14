@@ -33,10 +33,10 @@ the [official Infisical documentation](https://infisical.com/docs/documentation/
 
 In the navigation pane of the [Infisical app](https://app.infisical.com):
 
-1. Select **Admin**, **Access Control**, **Identities** and then click **Create Identity**.
+1. Select **Admin**, **Access Control**, **Identities** and then select **Create Identity**.
 2. Provide a name for your application (ex: `pulumi-esc-oidc-app`).
 3. Select a **Role** for the identity.
-4. Click **Create**.
+4. Select **Create**.
 
 After the Identity has been created, take note of the Identity ID. This value will be necessary when enabling OIDC for your service.
 
@@ -46,7 +46,7 @@ Once you have created your new identity, you will be redirected to the identity'
 Authentication section:
 
 1. Remove the existing Universal Auth configuration.
-2. Click on the **Add Auth Method** button. This will start an "Add Auth Method" wizard.
+2. Select the **Add Auth Method** button. This will start an "Add Auth Method" wizard.
 3. In the wizard, select **OIDC Auth** as the **Auth Method**.
 4. Fill in the remaining form fields as follows:
     * **OIDC Discovery URL:** `https://api.pulumi.com/oidc`
@@ -60,14 +60,14 @@ prevent regressions for legacy environments.
 
 ## Configure ESC for OIDC
 
-To configure OIDC for Pulumi ESC, create a new environment in the [Pulumi Console](https://app.pulumi.com/signin). Make sure
+To configure OIDC for Pulumi ESC, create a new environment in the [Pulumi Cloud console](https://app.pulumi.com/signin). Make sure
 that you have the correct organization selected in the left-hand navigation menu. Then:
 
-1. Click the **Environments** link.
-2. Click the **Create environment** button.
+1. Select the **Environments** link.
+2. Select the **Create environment** button.
 3. Provide a project to create your new environment in and a name for your environment.
     * This should be the same as the identifier provided in the subject claim of your federated credentials.
-4. Click the  **Create environment** button.
+4. Select the **Create environment** button.
 5. You will be presented with a split-pane view. Delete the default placeholder content in the editor and replace it
    with the following code:
 
@@ -83,7 +83,7 @@ that you have the correct organization selected in the left-hand navigation menu
     ```
 
 6. Replace `<your-identity-id>` with the value from the previous steps.
-7. Click **Save**.
+7. Select **Save**.
 
 You can validate that your configuration is working by running either of the following:
 
