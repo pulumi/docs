@@ -82,5 +82,6 @@ export const marketingWebPaths = [
     "/automation*",
     // marketing-web 301s /support/ to /support/new/ at its own CDN, as the Hugo page's redirect_to did.
     "/support*",
+    // marketing-web 301s /why-pulumi/point-of-view/ to /whitepapers/ at its own CDN.
     "/why-pulumi*",
 ];
