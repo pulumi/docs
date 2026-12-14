@@ -16,8 +16,6 @@ import "./details-dropdown";
 import "./copybutton";
 import "./code-tabbed";
 import "./code-snippets-dropdown";
-import "./resources";
-import "./event-sessions";
 import "./developer-advocates";
 import "./docs-main";
 import { forwardDocsCampaignTags } from "./campaign-links";
