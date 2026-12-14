@@ -44,9 +44,8 @@
 # -----------------------------------------------------------------------------
 # BOTS
 # -----------------------------------------------------------------------------
-# `bots:` lists the machine accounts that open PRs here. The Sentinel reads it
-# to keep a bot's approval from carrying the `/oversized-ack` (the `oversized` gate), and the
-# review lanes' author whitelists mirror it. It no longer decides whose
+# `bots:` lists the machine accounts that open PRs here. The stale-PR sweep
+# reads it, and the review lanes' author whitelists mirror it. It no longer decides whose
 # approval counts for merging: branch protection does.
 #
 # `pulumi-bot` is the one that strictly needs to be here: it is a machine

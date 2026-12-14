@@ -1184,15 +1184,6 @@ def test_an_org_token_outage_refuses_the_waive_and_says_the_way_through():
     assert "repo admin merging past the check" in v.summary
 
 
-def test_g5_needs_no_org_token():
-    """G5 reads GitHub's author_association, never a permission endpoint."""
-    gh = StubGh(pr=pr_meta(labels=["review:oversized"]), files=[docs_file_substantive()],
-                reviews=[approval("mkt", body=sentinel.OVERSIZED_ACK)],
-                permission_error_users={"mkt"})
-    assert _gate(sentinel.evaluate(gh, CONFIG), "oversized").status == "ok"
-    assert gh.permission_calls == []
-
-
 def test_merge_box_title_says_what_the_merge_waits_on():
     """#22524: "2 gate(s) red" sent people to a Details page that started
     with the reviewer brief. The title is the only line most people read."""
@@ -1309,22 +1300,8 @@ def test_no_approval_gate_any_more():
     """G3 is gone: branch protection decides who can approve and merge."""
     card = author_card([], state=_state_with([]))
     v = sentinel.evaluate(StubGh(pr=pr_meta(), files=[docs_file_substantive()], comments=[card]), CONFIG)
-    assert [g.name for g in v.gates] == ["review", "findings", "staging", "oversized"]
+    assert [g.name for g in v.gates] == ["review", "findings", "staging"]
     assert v.conclusion == "success", v.to_json()
-
-
-def test_g5_ack_ignores_bots_the_author_and_read_only_accounts():
-    base = dict(pr=pr_meta(labels=["review:oversized"], author="writer"), files=[docs_file_substantive()])
-    ack = f"read it\n{sentinel.OVERSIZED_ACK}"
-    for reviews, perms in (([approval("writer", body=ack)], {"writer": "write"}),
-                           ([approval("pulumi-bot", body=ack)], {"pulumi-bot": "admin"}),
-                           ([approval("some-app[bot]", utype="Bot", body=ack)], {"some-app[bot]": "write"}),
-                           ([approval("rando", body=ack, assoc="CONTRIBUTOR")], {}),
-                           ([approval("late", body=ack, commit_id="b" * 40)], {"late": "write"})):
-        v = sentinel.evaluate(StubGh(**base, reviews=reviews, permissions=perms), CONFIG)
-        assert _gate(v, "oversized").status == "red", (reviews[0]["user"], _gate(v, "oversized"))
-    v = sentinel.evaluate(StubGh(**base, reviews=[approval("mkt", body=ack)], permissions={"mkt": "maintain"}), CONFIG)
-    assert _gate(v, "oversized").status == "ok" and "`mkt`" in _gate(v, "oversized").message
 
 
 def test_each_gate_gets_its_own_short_commit_status():
@@ -1334,7 +1311,7 @@ def test_each_gate_gets_its_own_short_commit_status():
     card["html_url"] = "https://github.com/pulumi/docs/pull/1#issuecomment-9"
     v = sentinel.evaluate(StubGh(pr=pr_meta(), files=[docs_file_substantive()], comments=[card]), CONFIG)
     st = {g["context"]: g for g in v.to_json()["gate_statuses"]}
-    assert set(st) == {"Sentinel / review", "Sentinel / findings", "Sentinel / staging", "Sentinel / oversized"}
+    assert set(st) == {"Sentinel / review", "Sentinel / findings", "Sentinel / staging"}
     f = st["Sentinel / findings"]
     assert f["state"] == "failure" and "/update-review accept F1" in f["description"], f
     assert f["target_url"] == card["html_url"]
@@ -1390,7 +1367,6 @@ def test_gate_details_links_go_where_you_act():
     v = sentinel.evaluate(StubGh(pr=pr, files=[infra_file()], comments=[card]), CONFIG)
     st = {x["context"]: x["target_url"] for x in v.to_json()["gate_statuses"]}
     assert st["Sentinel / review"] == card["html_url"] and st["Sentinel / findings"] == card["html_url"]
-    assert st["Sentinel / oversized"] == "https://github.com/pulumi/docs/pull/1/files"
     assert st["Sentinel / staging"] == "https://github.com/pulumi/docs/pull/1"
     assert not any("/actions/runs/" in u for u in st.values() if u), "never the Sentinel's own run"
 
@@ -1462,28 +1438,6 @@ class _AlreadyGoneGh(StubGh):
         raise sentinel.SentinelDataError(
             f"gh api repos/pulumi/docs/issues/comments/{comment_id} failed (exit 1): "
             "HTTP 404: Not Found")
-
-
-def test_the_oversized_ack_must_come_from_a_qualifying_approver():
-    """`review:oversized` skips G1 and G2 and nothing verifies the PR is
-    actually oversized, so G5 is the only thing left. It read the ack from
-    the unfiltered approver list — anyone with read access can post an
-    APPROVED review, so a bystander could supply the magic string while a
-    real team member clicked plain Approve."""
-    base = dict(pr=pr_meta(labels=["review:oversized"]),
-                files=[docs_file_substantive()],
-                permissions={"guild": "write"})
-
-    bystander = sentinel.evaluate(StubGh(**dict(base, reviews=[
-        approval("guild"),
-        approval("randomer", body=f"lgtm\n{sentinel.OVERSIZED_ACK}", assoc="NONE"),
-    ])), CONFIG)
-    assert _gate(bystander, "oversized").status == "red"
-
-    proper = sentinel.evaluate(StubGh(**dict(base, reviews=[
-        approval("guild", body=f"read it all\n{sentinel.OVERSIZED_ACK}"),
-    ])), CONFIG)
-    assert _gate(proper, "oversized").status == "ok"
 
 
 def test_role_comments_must_come_from_the_bot():
@@ -1564,70 +1518,17 @@ def test_the_status_comment_is_maintained_for_every_pr_in_report_only():
         assert '"sentinel:preview"' not in text, lane
 
 
-def test_oversized_ack_replaces_g1_g2():
-    gh = StubGh(pr=pr_meta(labels=["review:oversized"]), files=[docs_file_substantive()],
-                reviews=[approval("guild-member", body="LGTM\r\n/oversized-ack")],
-                permissions={"guild-member": "write"})
+def test_oversized_needs_only_the_approval_branch_protection_asks_for():
+    """No ack, no extra gate: on `review:oversized` the review and findings
+    gates skip, and the review gate's state warns that the approver is the
+    only reviewer."""
+    gh = StubGh(pr=pr_meta(labels=["review:oversized"]), files=[docs_file_substantive()])
     v = sentinel.evaluate(gh, CONFIG)
-    assert _gate(v, "review").status == "skip"
-    assert _gate(v, "oversized").status == "ok"
+    assert [g.name for g in v.gates] == ["review", "findings", "staging"]
+    assert _gate(v, "review").status == "skip" and _gate(v, "findings").status == "skip"
+    assert _gate(v, "review").message == sentinel.OVERSIZED_REVIEW_SKIP
+    assert "only reviewer" in sentinel.OVERSIZED_REVIEW_SKIP
     assert v.conclusion == "success", v.to_json()
-
-    gh2 = StubGh(pr=pr_meta(labels=["review:oversized"]), files=[docs_file_substantive()],
-                 reviews=[approval("guild-member")],
-                 permissions={"guild-member": "write"})
-    v2 = sentinel.evaluate(gh2, CONFIG)
-    assert _gate(v2, "oversized").status == "red"
-    assert "/oversized-ack" in _gate(v2, "oversized").message
-
-
-def test_oversized_ack_is_a_slash_command_not_a_substring():
-    """`/oversized-ack` follows the review-command grammar: it starts a line.
-    Mid-sentence, or spelled as the retired `sentinel:oversized-ack` token,
-    it records no hand review."""
-    def g5(body):
-        gh = StubGh(pr=pr_meta(labels=["review:oversized"]), files=[docs_file_substantive()],
-                    reviews=[approval("guild-member", body=body)],
-                    permissions={"guild-member": "write"})
-        return _gate(sentinel.evaluate(gh, CONFIG), "oversized").status
-
-    assert g5("/oversized-ack") == "ok"
-    assert g5("Read every file.\n/oversized-ack") == "ok"
-    assert g5("/Oversized-Ack") == "ok"
-    assert g5("LGTM /oversized-ack") == "red"
-    assert g5("LGTM sentinel:oversized-ack") == "red"
-    assert g5("/oversized-acknowledged") == "red"
-
-
-def test_the_oversized_ack_instruction_says_where_the_string_goes():
-    """"Include it in the approval body" left reviewers guessing which box
-    that was, and the near misses all look like they should work. The red
-    message names the box, the fix for an approval given without it, and
-    what doesn't count."""
-    gh = StubGh(pr=pr_meta(labels=["review:oversized"]), files=[docs_file_substantive()],
-                reviews=[approval("guild-member")],
-                permissions={"guild-member": "write"})
-    msg = _gate(sentinel.evaluate(gh, CONFIG), "oversized").message
-    for needle in (sentinel.OVERSIZED_ACK, "**Approve** review", "Approve again",
-                   "earlier commit", "PR comment",
-                   f"gh pr review <number> --approve --body {sentinel.OVERSIZED_ACK}"):
-        assert needle in msg, needle
-
-    numbered = StubGh(pr=dict(pr_meta(labels=["review:oversized"]), number=22251),
-                      files=[docs_file_substantive()], reviews=[approval("guild-member")],
-                      permissions={"guild-member": "write"})
-    assert "gh pr review 22251 --approve" in _gate(sentinel.evaluate(numbered, CONFIG), "oversized").message
-
-
-def test_approving_again_with_the_ack_clears_g5():
-    """The red message tells a reviewer who approved without the string to
-    approve again with it. That only holds because G3 reads each person's
-    LATEST stateful review, so pin it."""
-    gh = StubGh(pr=pr_meta(labels=["review:oversized"]), files=[docs_file_substantive()],
-                reviews=[approval("guild-member"),
-                         approval("guild-member", body=f"read by hand\n{sentinel.OVERSIZED_ACK}")],
-                permissions={"guild-member": "write"})
-    assert _gate(sentinel.evaluate(gh, CONFIG), "oversized").status == "ok"
 
 
 def test_legacy_v2_comment_passes_g1_with_note_and_g2_counts():
@@ -1727,10 +1628,10 @@ def test_strip_without_blocking_findings_says_what_merge_waits_on():
         assert wrong not in strip, (wrong, strip)
 
     two = sentinel.Verdict(conclusion="failure", title="", summary="", head_sha=HEAD,
-                           gates=v.gates + [sentinel.Gate("oversized", "red", "x")])
+                           gates=v.gates + [sentinel.Gate("findings", "red", "x")])
     sentinel.update_strip(gh, two, comments=[card])  # no status comment yet: no link
     strip = gh.patched[-1][1].split(sentinel.STRIP_OPEN)[1].split(sentinel.STRIP_CLOSE)[0]
-    assert "waiting on a staging deploy and /oversized-ack in an approval.**" in strip, strip
+    assert "waiting on a staging deploy and answers to open findings (/update-review).**" in strip, strip
     assert "Details:" not in strip, "the status comment it linked is gone"
 
 
@@ -1829,12 +1730,12 @@ def test_stuck_gate_beside_a_waiting_gate_names_both():
     gh = StubGh(pr=pr_meta(), files=[infra_file()], comments=[card])
     v = sentinel.Verdict(
         conclusion="failure", title="", summary="", head_sha=HEAD,
-        gates=[sentinel.Gate("oversized", "red", "x"),
+        gates=[sentinel.Gate("findings", "red", "x"),
                sentinel.Gate("staging", "red", "off", stuck="Staging deploys are turned off")])
     sentinel.update_strip(gh, v, comments=[card])
     strip = _strip_of(gh.patched[-1][1])
     assert "🚧" in strip and "Staging deploys are turned off." in strip, strip
-    assert "⏳ **Merge is also waiting on /oversized-ack in an approval.**" in strip, strip
+    assert "⏳ **Merge is also waiting on answers to open findings (/update-review).**" in strip, strip
     assert "staging deploy" not in strip.split("⏳")[1], "the stuck gate isn't repeated"
 
 
@@ -2529,7 +2430,7 @@ def test_g2_does_not_call_a_stale_card_answered():
 def test_oversized_is_the_label_not_the_size():
     """Adversarial review of #21948: deciding "oversized" by size flipped PRs
     reviewed before the size check existed -- G1/G2 skipped (so open 🚨
-    findings stopped blocking) and G5 newly red on approved PRs. The label is
+    findings stopped blocking). The label is
     the source of truth; triage re-dispatches the Sentinel when it moves it
     (#21936's race)."""
     meta = pr_meta()
@@ -2538,12 +2439,11 @@ def test_oversized_is_the_label_not_the_size():
                 comments=[author_card([("F1", "must")]), brief_comment()])
     v = sentinel.evaluate(gh, CONFIG)
     assert _gate(v, "findings").status == "red" and "F1" in _gate(v, "findings").message
-    assert _gate(v, "oversized").status == "skip"
     labelled = pr_meta(labels=["review:oversized"])
     labelled.update(additions=31000, deletions=382, changed_files=1156)
     v = sentinel.evaluate(StubGh(pr=labelled, files=[docs_file_substantive()]), CONFIG)
     assert _gate(v, "review").status == "skip" and "oversized" in _gate(v, "review").message
-    assert _gate(v, "oversized").status == "red"
+    assert _gate(v, "findings").status == "skip"
 
 
 def test_old_status_comments_are_removed_and_quotes_are_left_alone():
