@@ -45,6 +45,7 @@ This guide provides step-by-step instructions based on the official provider doc
 1. Select the issuer name.
 1. Set **Decision** to **Allow**.
 1. Set **Token type** to **Organization**.
+1. Set **Role** to the role the issued token should have, and pick the one with the least access your pipeline needs. In the Essentials edition, the field is **Organization-wide permissions**. See [Authorization policies](/docs/administration/concepts/oidc-issuers/#authorization-policies).
 1. Add a policy to allow OIDC and configure the audience and subject claims for your organization and repositories:
 
    <!-- markdownlint-disable no-bare-urls -->

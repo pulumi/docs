@@ -65,6 +65,7 @@ Organization tokens grant access on behalf of the entire Pulumi organization. Th
 1. Select the issuer name.
 1. Set **Decision** to **Allow**.
 1. Set **Token type** to **Organization**.
+1. Set **Role** to the role the issued token should have, and pick the one with the least access your workflow needs. In the Essentials edition, the field is **Organization-wide permissions**. See [Authorization policies](/docs/administration/concepts/oidc-issuers/#authorization-policies).
 1. Add a policy and configure the audience and subject claims for your organization and repositories:
 
    <!-- markdownlint-disable no-bare-urls -->
