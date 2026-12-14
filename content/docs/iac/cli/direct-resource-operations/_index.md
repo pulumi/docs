@@ -197,7 +197,7 @@ Providers need credentials and configuration to operate. `pulumi do` resolves pr
         --provider-file aws-config.yaml
     ```
 
-## See also
+## Learn more
 
 - [Pulumi CLI reference](/docs/iac/cli/)
 - [Pulumi ESC](/docs/esc/)
