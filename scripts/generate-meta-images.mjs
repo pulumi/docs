@@ -61,10 +61,11 @@ const OG_TEMPLATE_VERSION = "6"
 //   events r2: byline measured/fitted rather than -webkit-line-clamp'd (it used
 //     to be sliced mid-glyph), 3-line budget on square/portrait, names-only
 //     byline on square.
+//   events r3: accent lines paint behind the speaker photos instead of over them.
 //   title r2: optional violet label pill between the logo and the title;
 //     unlabelled title cards are unchanged.
 //   title r3: more clearance between the logo and the label pill.
-const TEMPLATE_REVISION = { events: 2, title: 3 }
+const TEMPLATE_REVISION = { events: 3, title: 3 }
 
 const SAMPLE = !!process.env.OG_SAMPLE // one card per sampleGroupBy group
 const ONLY = (process.env.OG_ONLY || "").split(",").map((s) => s.trim()).filter(Boolean)
