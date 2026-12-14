@@ -4,3 +4,6 @@ microsoft-for-startups/index.html|/pulumi-for-startups/
 cloudnative/index.html|/kubernetes/
 # marketing-web has no /awards/ page; the awards moved onto /about/.
 awards/index.html|/about/
+# Were aliases on the Hugo /events page, now served by pulumi/marketing-web.
+reinvent/index.html|/events/
+reinvent/aws-reinvent-2021/index.html|/events/
