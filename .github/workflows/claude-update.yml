@@ -19,8 +19,8 @@ name: Pre-merge Review (update-review)
 # body; there is no human mention author.
 #
 # Two jobs: `gate` decides whether the event is a real request (outside
-# the per-PR concurrency group, so a declined comment can't cancel a live
-# refresh), and `claude-update` does the work.
+# the per-PR concurrency group, so a declined comment never takes a turn in
+# its queue), and `claude-update` does the work.
 
 on:
   issue_comment:
@@ -56,11 +56,10 @@ jobs:
   # group. The job-level `if:` below is a substring match, which is all a
   # GitHub expression can do — it fires on a comment that merely *quotes*
   # the command in backticks or a blockquote (#21535), including the
-  # review's own progress and card comments. When the gate lived inside
-  # the worker job, every such no-op run still entered the concurrency
-  # group and cancelled a real in-flight refresh (#21585: the review's
-  # own comment cancelled workprentice's update mid-Claude). Here a
-  # declined comment ends in this cheap job and never touches the worker.
+  # review's own progress and card comments. Inside the worker job, every
+  # such no-op run would enter the concurrency group and take a turn ahead
+  # of real refreshes (#21585). Here a declined comment ends in this cheap
+  # job and never touches the worker.
   # The script comes from the default branch, never the PR head, and reads
   # the body from an env var, never argv. Dispatched runs skip it — there
   # is no comment to judge — and fire unconditionally.
@@ -258,9 +257,10 @@ jobs:
     # stand in for an earlier one. Without `queue: max` GitHub keeps one
     # pending run per group and cancels the rest, and cancel-in-progress
     # cancelled the running one too, so three comments posted together got
-    # one run (#23517). Stacked auto-refresh dispatches still cost one model
-    # run: each later one finds the head moved past its pinned SHA and no-ops
-    # (steps.head). Only runs that passed the gate job enter this group.
+    # one run (#23517). Stacked auto-refresh dispatches cost at most the
+    # in-flight run plus the newest: a dispatch still queued when the head
+    # moves finds it past its pinned SHA and no-ops (steps.head). Only runs
+    # that passed the gate job enter this group.
     concurrency:
       group: claude-update-${{ github.event.inputs.pr_number || github.event.pull_request.number || github.event.issue.number }}
       cancel-in-progress: false
