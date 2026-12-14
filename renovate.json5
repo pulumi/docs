@@ -30,24 +30,31 @@
     schedule: ["* * 1-7 * 1"],
     minimumReleaseAge: "7 days",
     internalChecksFilter: "strict",
-    automerge: false,
     labels: ["dependencies"],
 
-    // A merge here deploys production, and Renovate PRs get no preview deploy
-    // (pull-request.yml), so nothing automerges, security fixes included.
+    // Full-auto: minor, patch and digest updates, security fixes and lock file
+    // maintenance automerge once the required checks pass, and
+    // pulumi-renovate-approve supplies the approval. A merge deploys
+    // production, so a broken update is fixed forward on master. Majors,
+    // GitHub Actions, Hugo and the Lambda@Edge group open PRs that a person
+    // merges (packageRules below).
+    automerge: true,
     vulnerabilityAlerts: {
         enabled: true,
         groupName: "security fixes",
         groupSlug: "security-fixes",
-        automerge: false,
+        automerge: true,
         addLabels: ["deps-security-patch"],
     },
 
+    // Refreshes every lock file, which moves the nested (transitive)
+    // dependencies no package.json names. Security fixes alone only move
+    // direct dependencies.
     lockFileMaintenance: {
         enabled: true,
         schedule: ["* * 1-7 * 1"],
         dependencyDashboardApproval: false,
-        automerge: false,
+        automerge: true,
     },
 
     packageRules: [
@@ -75,12 +82,15 @@
         },
         { matchManagers: ["pipenv"], groupName: "pydocgen dependencies", groupSlug: "deps-pip" },
         { matchManagers: ["devcontainer"], groupName: "dev container", groupSlug: "deps-devcontainer" },
-        { matchManagers: ["github-actions"], groupName: "GitHub Actions", groupSlug: "github-actions" },
+        // Workflows run with deploy credentials, so action bumps get a person's
+        // review, as in pulumi/registry.
+        { matchManagers: ["github-actions"], groupName: "GitHub Actions", groupSlug: "github-actions", automerge: false },
 
-        // Majors wait for a tick on the Dependency Dashboard instead of opening.
+        // Majors open on their own but wait for a person to merge.
         {
             matchUpdateTypes: ["major"],
-            dependencyDashboardApproval: true,
+            dependencyDashboardApproval: false,
+            automerge: false,
         },
         {
             matchUpdateTypes: ["minor", "patch", "digest", "pinDigest"],
@@ -97,6 +107,7 @@
             groupName: "Lambda@Edge bundle dependencies",
             groupSlug: "deps-lambda-edge",
             addLabels: ["deps-lambda-edge-risk"],
+            automerge: false,
         },
 
         // Hugo's version is restated in three places that `make lint` requires to
@@ -112,6 +123,7 @@
             groupName: "Hugo",
             groupSlug: "hugo",
             dependencyDashboardApproval: false,
+            automerge: false,
         },
 
         // Yarn is the release committed under .yarn/releases, whose sha256

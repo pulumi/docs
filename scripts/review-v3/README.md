@@ -537,9 +537,9 @@ One optional config block still shapes what the Sentinel governs:
   content-review, glow-up, and broken-link PRs carry no such label and are
   governed, routed, and need a human — as are `workprentice[bot]`'s,
   `github-copilot[bot]`'s, `eon-pulumi-agent[bot]`'s, and `eon-pulumi[bot]`'s.
-  The dependency bots in `authors:` are the exception: nothing approves their
-  PRs automatically, so a maintainer approves and merges each one by hand.
-  They're exempt because the review lane skips dependency bumps, and gating
+  The dependency bots in `authors:` are the exception: `pulumi-renovate-approve`
+  approves the Renovate PRs that automerge, and a maintainer approves and
+  merges the rest by hand. They're exempt because the review lane skips dependency bumps, and gating
   them on a review that never runs would leave them stuck.
 
 `review:prose-flagged` (triage's Haiku + Vale pass on a short-circuited PR)

@@ -5,7 +5,7 @@ description: Renovate dependency PRs - labels, groups and handling
 
 # Dependency update PRs
 
-Renovate (`pulumi-renovate[bot]`) opens every dependency PR here, configured by `renovate.json5`. Nothing automerges: a person approves and merges each one once CI is green. Majors don't open at all until someone ticks them on the Dependency Dashboard issue.
+Renovate (`pulumi-renovate[bot]`) opens every dependency PR here, configured by `renovate.json5`. Minor, patch and digest updates, security fixes and lock file maintenance automerge once the required checks pass; `pulumi-renovate-approve` approves them. A person merges majors, the GitHub Actions group, Hugo bumps and the Lambda@Edge group. A Renovate PR left open with automerge on means its checks failed.
 
 ## Labels
 
@@ -20,11 +20,10 @@ Renovate (`pulumi-renovate[bot]`) opens every dependency PR here, configured by 
 ## Handling
 
 1. **Evaluate** - build and spot-check (the testing checklist lives in `pr-review:references:action-menus`).
-1. **Approve and merge** once CI is green.
+1. **Approve and merge** once CI is green, for the groups that don't automerge. For a failed automerge PR, fix the breakage on the branch or close it.
 
 Adjustments:
 
-- `deps-security-patch` - evaluate and merge promptly, ahead of the monthly batch.
 - `deps-lambda-edge-risk` - before merging, verify the Lambda@Edge function size against the 50 MB origin-request package limit and confirm a staging deploy succeeds. See the Infrastructure Change Review section of `BUILD-AND-DEPLOY.md`.
 - **Hugo** - Hugo is 0.x and can change rendered output with only build warnings. Run `/deploy-staging` and compare a few pages before merging.
 

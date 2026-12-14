@@ -3642,9 +3642,11 @@ Renovate is the only bot that updates dependencies here. Pulumi runs it self-hos
 
 **Schedule:** the first Monday of each month, after a 7-day release-age delay (`minimumReleaseAge`). Vulnerability fixes skip both and open as soon as GitHub raises the alert, grouped into one "security fixes" PR.
 
-**Majors** don't open on their own: they wait on the Dependency Dashboard issue until someone ticks them.
+**Automerge:** minor, patch and digest updates, the "security fixes" group and lock file maintenance merge themselves once the required checks pass. `pulumi-renovate-approve`, an org-wide app, posts the approval branch protection needs on any PR Renovate opens with automerge on. A merge deploys production and the PR's own tests don't run (see below), so a bad update shows up as a broken master build or deploy, and you fix it forward or revert it.
 
-**Nothing automerges**, security fixes included. A person approves and merges every Renovate PR once CI is green.
+**A person merges** majors, the GitHub Actions group (workflows run with deploy credentials), Hugo bumps and the Lambda@Edge group. Majors open on their own, without a tick on the Dependency Dashboard.
+
+**Nested dependencies:** a security fix moves only a dependency a `package.json` names. Lock file maintenance regenerates every lock file on the monthly schedule, which moves the transitive dependencies too.
 
 **Pinning:** third-party actions are pinned to a commit SHA with the release in a trailing comment (`@<sha> # v7.0.1`), and Docker actions as `docker://<image>:<tag>@sha256:<digest>`. Renovate reads both forms and moves the pins. A Docker digest with the tag only in a comment can't be looked up.
 
@@ -3658,7 +3660,7 @@ A Renovate PR is a same-repo branch, so unlike a Dependabot PR it would get Acti
 - `staging-deploy-auto.yml` doesn't dispatch a staging deploy.
 - `pr-closed.yml` skips both jobs on close: the preview bucket cleanup (there's no bucket) and the review-outcome record (there's no governed review).
 
-`scheduled-test.yml` skips Renovate PRs as well, and the triage and Claude review lanes skip them as bot-authored. The Sentinel doesn't govern them (`not_governed` in `.github/review-routing.yml`), and branch protection still requires a person's approval.
+`scheduled-test.yml` skips Renovate PRs as well, and the triage and Claude review lanes skip them as bot-authored. The Sentinel doesn't govern them (`not_governed` in `.github/review-routing.yml`). Branch protection still requires an approval: `pulumi-renovate-approve` gives it on automerge PRs, and a person gives it on the rest.
 
 When a PR needs a deployed check (Hugo, the Lambda@Edge group), a maintainer reads the diff, then comments `/deploy-staging`.
 
@@ -3670,11 +3672,10 @@ When a PR needs a deployed check (Hugo, the Lambda@Edge group), a maintainer rea
 
 ### Triage workflow
 
-For each PR:
+For each PR that doesn't automerge, and for an automerge PR whose checks failed:
 
 1. **Build and spot-check.** Run `make build` (or `make serve-all` when the PR touches browser-facing packages such as search, markdown rendering, or web components) and confirm the site builds and loads. Spot-check search, console errors, and markdown rendering.
 1. **Let CI gate it.** Merge once the PR's checks are green.
-1. **Prioritize security fixes.** `deps-security-patch` PRs arrive off-schedule. Evaluate and merge them promptly.
 1. **Give Lambda@Edge updates the bundle check.** For `deps-lambda-edge-risk` PRs, cross-reference the [Infrastructure Change Review](#infrastructure-change-review) section, check the Lambda@Edge function size against the 50 MB origin-request package limit, and run `/deploy-staging` to confirm the CloudFront deployment succeeds before merging.
 1. **Preview Hugo bumps.** Hugo is still 0.x and can change rendered output with only build warnings. Run `/deploy-staging` and compare a few pages.
 

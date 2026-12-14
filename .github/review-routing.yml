@@ -377,7 +377,7 @@ overrides:
 # Two shapes: `authors` matches on the PR author alone (the dependency
 # bots: Renovate, configured in `renovate.json5`, and Dependabot, which no
 # longer opens PRs but stays listed in case its security updates are turned
-# back on; a person still approves and merges their PRs);
+# back on);
 # `author_label_pairs` needs both the author and a label. The label half is
 # load-bearing — pulumi-bot's generated-docs regens all carry
 # `automation/merge`, while its content-review, glow-up, and broken-link PRs
@@ -388,11 +388,12 @@ overrides:
 # merge it?" If the answer is no, adding it here produces a PR the Sentinel
 # calls fine that nobody can merge — which is the failure this file spent a
 # release learning about. `authors` is the one exception, and it is only for
-# the dependency bots: nothing approves their PRs automatically, but the
-# review lane has nothing to say about a lockfile or pin bump, so gating
-# them on a review would leave them stuck. A maintainer approves and merges
-# them by hand, finding them by the `dependencies` label (see "Dependency
-# management" in BUILD-AND-DEPLOY.md). Put no other author there.
+# the dependency bots: the review lane has nothing to say about a lockfile
+# or pin bump, so gating them on a review would leave them stuck.
+# `pulumi-renovate-approve` approves the Renovate PRs that automerge, and a
+# maintainer approves and merges the rest by hand, finding them by the
+# `dependencies` label (see "Dependency management" in BUILD-AND-DEPLOY.md).
+# Put no other author there.
 #
 schema: 1
 
