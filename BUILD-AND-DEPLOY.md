@@ -1289,7 +1289,7 @@ flowchart TD
 
 | Workflow | Trigger | Purpose |
 |----------|---------|---------|
-| `claude-triage.yml` | PR opened (non-draft) or ready for review | Applies `domain:*` and skip labels (`review:trivial`, `review:frontmatter-only`), runs a Haiku and Vale prose check, and requests the review team that `.github/review-routing.yml` routes the PR to. With `REVIEW_V3_ROUTING=1` it also runs a label-only pass on every push. Skips pulumi-bot, Renovate and Dependabot PRs except `content-review/*` branches. |
+| `claude-triage.yml` | PR opened (non-draft) or ready for review | Applies `domain:*` and skip labels (`review:trivial`, `review:frontmatter-only`), runs a Haiku and Vale prose check, and requests the review team that `.github/review-routing.yml` routes the PR to. With `REVIEW_V3_ROUTING=1` it also runs a label-only pass on every push. Skips Renovate and Dependabot PRs, and pulumi-bot PRs except on `content-review/*`, `fix/broken-links-*` and `vale/brand-sync-*` branches. |
 | `claude-code-review.yml` | `workflow_run` after triage; PR `synchronize`; `workflow_dispatch` | The full review. On a push, `mark-stale` flips the label to `review:stale`, and `auto-refresh` dispatches `claude-update.yml` when `auto-refresh-gate.py` proves the push only touched lines carrying blocking findings. |
 | `claude-update.yml` | `/update-review` comment; auto-refresh dispatch | Refreshes the pinned review in place. A cheap `gate` job rejects quoted or self-authored commands before the worker's concurrency group, so a declined comment can't cancel a live refresh. |
 | `claude-new.yml` | `/new-review` comment | Deletes the pinned review and re-dispatches `claude-code-review.yml` with `force=true`. For corrupted or deleted reviews. |
@@ -3368,7 +3368,7 @@ Lambda@Edge failures are often caused by bundling problems that aren't caught un
 - **ESM/CommonJS incompatibility**: ESM-only packages (e.g., `url-pattern` >=7.0.0) break if webpack is misconfigured
 - **Webpack config changes**: Changes to `output.module` or `experiments.outputModule` can break bundling
 - **Dynamic imports**: `import()` statements may not work in Lambda@Edge runtime
-- **Bundle size**: Lambda@Edge has strict limits (1MB compressed, 50MB uncompressed)
+- **Bundle size**: Lambda@Edge caps the package at 50 MB for origin-request functions, which is how this site attaches them (viewer-event functions are capped at 1 MB)
 
 **What to flag in reviews:**
 
@@ -3665,7 +3665,7 @@ When a PR needs a deployed check (Hugo, the Lambda@Edge group), a maintainer rea
 
 - `dependencies` - every Renovate PR
 - `deps-security-patch` - the "security fixes" group, raised from GitHub's alerts
-- `deps-lambda-edge-risk` - the "Lambda@Edge bundle dependencies" group: `webpack`, `-loader` and `-webpack-plugin` packages, `esbuild`, `rollup`, `terser`, `@aws-sdk/*`, `@pulumi/aws` and `@pulumi/pulumi`. These go into the Lambda@Edge bundle, which has a 1 MB compressed limit.
+- `deps-lambda-edge-risk` - the "Lambda@Edge bundle dependencies" group: `webpack`, `-loader` and `-webpack-plugin` packages, `esbuild`, `rollup`, `terser`, `@aws-sdk/*`, `@pulumi/aws` and `@pulumi/pulumi`. These go into the Lambda@Edge bundle, which runs as an origin-request function with a 50 MB package limit.
 
 ### Triage workflow
 
@@ -3674,7 +3674,7 @@ For each PR:
 1. **Build and spot-check.** Run `make build` (or `make serve-all` when the PR touches browser-facing packages such as search, markdown rendering, or web components) and confirm the site builds and loads. Spot-check search, console errors, and markdown rendering.
 1. **Let CI gate it.** Merge once the PR's checks are green.
 1. **Prioritize security fixes.** `deps-security-patch` PRs arrive off-schedule. Evaluate and merge them promptly.
-1. **Give Lambda@Edge updates the bundle check.** For `deps-lambda-edge-risk` PRs, cross-reference the [Infrastructure Change Review](#infrastructure-change-review) section, check the Lambda@Edge function size against the 1MB compressed limit, and run `/deploy-staging` to confirm the CloudFront deployment succeeds before merging. `@pulumi/aws` and `@pulumi/pulumi` also live in `/infrastructure/versioned-docs`, which is never bundled, so a PR that only touches that project needs no bundle check.
+1. **Give Lambda@Edge updates the bundle check.** For `deps-lambda-edge-risk` PRs, cross-reference the [Infrastructure Change Review](#infrastructure-change-review) section, check the Lambda@Edge function size against the 50 MB origin-request package limit, and run `/deploy-staging` to confirm the CloudFront deployment succeeds before merging. `@pulumi/aws` and `@pulumi/pulumi` also live in `/infrastructure/versioned-docs`, which is never bundled, so a PR that only touches that project needs no bundle check.
 1. **Preview Hugo bumps.** Hugo is still 0.x and can change rendered output with only build warnings. Run `/deploy-staging` and compare a few pages.
 
 To get a Claude pass on a specific PR, run `/pr-review <number>`.
