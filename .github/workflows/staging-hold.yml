@@ -52,6 +52,7 @@ jobs:
       github.event_name == 'pull_request_target'
       && contains(fromJSON('["opened", "reopened", "ready_for_review", "synchronize"]'), github.event.action)
       && github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.pull_request.user.login != 'pulumi-renovate[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:
