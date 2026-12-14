@@ -1,6 +1,6 @@
 ---
 title_tag: Pulumi Delivery stacks and jobs
-meta_desc: Use Stacks to update existing stacks and Job to run commands in each stage of a Pulumi Delivery pipeline, and configure the runners they use.
+meta_desc: Update stacks and run jobs in each stage of a Pulumi Delivery pipeline, on Pulumi-managed or customer-managed runners.
 title: Stacks and jobs
 h1: Stacks and jobs
 menu:
@@ -361,7 +361,7 @@ A resource outside Delivery that uses a job's output waits for the job to finish
 
 `preRunCommands` is a list of bash commands that run in the project directory before the main command. For a `Stacks` entry, they run after `pulumi install` and before `pulumi up`. For a job, they run before the job's command. Each command runs separately, so environment changes don't carry over between them.
 
-`runner` selects the [runner pool](/docs/deployments/concepts/settings/runner-pools/) that the stack update or job runs on. It takes a `Runner` resource, and the `pool` of that resource is the name of one of the organization's workflow runner pools. Without `runner`, the work runs on the organization's default pool. A `Pipeline` also accepts `runner`, for the pool that runs the pipeline program.
+`runner` selects the [customer-managed runner pool](/docs/administration/concepts/customer-managed-runners/) that the stack update or job runs on. It takes a `Runner` resource whose `pool` is the pool's name. Without `runner`, the work runs on the organization's default pool, or on the Pulumi hosted pool. See [Run on customer-managed runners](#run-on-customer-managed-runners).
 
 {{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
 
@@ -476,6 +476,222 @@ resource "delivery_job" "smoke" {
 {{% /choosable %}}
 
 {{< /chooser >}}
+
+### Run on customer-managed runners
+
+{{< pulumi-cloud "customer-managed-runners" "named" />}}
+
+By default, stack updates and jobs run on Pulumi-managed runners. To run one inside your own network, for example to reach private resources, run it on a [customer-managed runner pool](/docs/administration/concepts/customer-managed-runners/). Before you set `runner`:
+
+- [Set up a runner pool](/docs/administration/guides/customer-managed-runners/) in the pipeline's organization. You can also create one with the REST API: `POST /api/orgs/{org}/agent-pools` with a body of `{"name": "<pool-name>"}` returns the pool and its token.
+- Run agent version v2.5.0 or later in the pool. Pulumi Delivery work reaches the agent as placed work, which earlier versions don't run.
+
+Then create a `Runner` resource whose `pool` is the pool's name, and set it as the `runner` of each `Job` or `Stacks` entry that should run on the pool:
+
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+
+{{% choosable language typescript %}}
+
+```typescript
+const privateRunner = new delivery.Runner("private", { pool: "private-network" });
+
+new delivery.Job("migrate", {
+    stage: dev,
+    source: repo,
+    directory: "db",
+    command: "./migrate.sh",
+    runner: privateRunner,
+});
+
+new delivery.Stacks("services", {
+    stage: dev,
+    stacks: {
+        api: { stack: "shop-api/dev", source: repo, directory: "api", runner: privateRunner },
+    },
+});
+```
+
+{{% /choosable %}}
+{{% choosable language python %}}
+
+```python
+private_runner = delivery.Runner("private", pool="private-network")
+
+delivery.Job(
+    "migrate",
+    stage=dev,
+    source=repo,
+    directory="db",
+    command="./migrate.sh",
+    runner=private_runner,
+)
+
+delivery.Stacks(
+    "services",
+    stage=dev,
+    stacks={
+        "api": {"stack": "shop-api/dev", "source": repo, "directory": "api", "runner": private_runner},
+    },
+)
+```
+
+{{% /choosable %}}
+{{% choosable language go %}}
+
+```go
+privateRunner, err := delivery.NewRunner(ctx, "private", &delivery.RunnerArgs{
+	Pool: pulumi.String("private-network"),
+})
+if err != nil {
+	return err
+}
+
+_, err = delivery.NewJob(ctx, "migrate", &delivery.JobArgs{
+	Stage:     dev,
+	Source:    repo,
+	Directory: pulumi.String("db"),
+	Command:   pulumi.String("./migrate.sh"),
+	Runner:    privateRunner,
+})
+if err != nil {
+	return err
+}
+
+_, err = delivery.NewStacks(ctx, "services", &delivery.StacksArgs{
+	Stage: dev,
+	Stacks: delivery.StacksEntryMap{
+		"api": delivery.StacksEntryArgs{Stack: pulumi.String("shop-api/dev"), Source: repo, Directory: pulumi.String("api"), Runner: privateRunner},
+	},
+})
+if err != nil {
+	return err
+}
+```
+
+{{% /choosable %}}
+{{% choosable language csharp %}}
+
+```csharp
+var privateRunner = new Runner("private", new RunnerArgs { Pool = "private-network" });
+
+new Job("migrate", new JobArgs
+{
+    Stage = dev,
+    Source = repo,
+    Directory = "db",
+    Command = "./migrate.sh",
+    Runner = privateRunner,
+});
+
+new Stacks("services", new StacksArgs
+{
+    Stage = dev,
+    Stacks =
+    {
+        ["api"] = new StacksEntryArgs { Stack = "shop-api/dev", Source = repo, Directory = "api", Runner = privateRunner },
+    },
+});
+```
+
+{{% /choosable %}}
+{{% choosable language java %}}
+
+```java
+var privateRunner = new Runner("private", RunnerArgs.builder()
+    .pool("private-network")
+    .build());
+
+new Job("migrate", JobArgs.builder()
+    .stage(dev)
+    .source(repo)
+    .directory("db")
+    .command("./migrate.sh")
+    .runner(privateRunner)
+    .build());
+
+new Stacks("services", StacksArgs.builder()
+    .stage(dev)
+    .stacks(Map.of(
+        "api", StacksEntryArgs.builder().stack("shop-api/dev").source(repo).directory("api").runner(privateRunner).build()))
+    .build());
+```
+
+{{% /choosable %}}
+{{% choosable language yaml %}}
+
+```yaml
+resources:
+  privateRunner:
+    type: delivery:Runner
+    properties:
+      pool: private-network
+  migrate:
+    type: delivery:Job
+    properties:
+      stage: ${dev}
+      source: ${repo}
+      directory: db
+      command: ./migrate.sh
+      runner: ${privateRunner}
+  services:
+    type: delivery:Stacks
+    properties:
+      stage: ${dev}
+      stacks:
+        api:
+          stack: shop-api/dev
+          source: ${repo}
+          directory: api
+          runner: ${privateRunner}
+```
+
+{{% /choosable %}}
+{{% choosable language hcl %}}
+
+```hcl
+resource "delivery_runner" "private" {
+  pool = "private-network"
+}
+
+resource "delivery_job" "migrate" {
+  stage     = delivery_stage.dev
+  source    = delivery_git_hub_source.repo
+  directory = "db"
+  command   = "./migrate.sh"
+  runner    = delivery_runner.private
+}
+
+resource "delivery_stacks" "services" {
+  stage = delivery_stage.dev
+  stacks = {
+    api = {
+      stack     = "shop-api/dev"
+      source    = delivery_git_hub_source.repo
+      directory = "api"
+      runner    = delivery_runner.private
+    }
+  }
+}
+```
+
+{{% /choosable %}}
+
+{{< /chooser >}}
+
+How a stack update or job chooses its pool:
+
+- With `runner`, it runs on the named pool. `pool` is the pool's name, not its ID, and the pool must be in the pipeline's organization. Registration doesn't check the name: if the organization has no pool of that name, the stack update or job fails when the run reaches it, with the message `The runner names the pool "<name>", and the organization has no workflow runner pool of that name.`
+- Without `runner`, it runs on the organization's [default runner pool](/docs/administration/guides/customer-managed-runners/#setting-an-organization-default-pool), or on the Pulumi hosted pool if the organization has no default.
+- A `Pipeline` also accepts `runner`, but Pulumi Delivery doesn't apply it yet. The pipeline program runs on the organization's default pool, or on the Pulumi hosted pool.
+
+The agent's `enabled_workflow_types` setting doesn't apply to Delivery work: every runner of v2.5.0 or later in the pool can run it. Each runner runs one Delivery job or stack update at a time, sharing that slot with Discovery scans and policy evaluations. To run more at once, add runners to the pool.
+
+The default image, `public.ecr.aws/pulumi/pulumi:latest`, is about 3 GB, so the first stack update or job on a new runner host can spend many minutes pulling it. To shorten that, set `image` to a smaller language image, such as `pulumi/pulumi-nodejs`, or pre-pull the image on your runner hosts. On Kubernetes, also keep it on the node between jobs with the [executor image pull policy](/docs/administration/concepts/customer-managed-runners/#executor-image-pull-policy).
+
+#### Troubleshooting
+
+- **A stack update or job stays `queued`**: no runner in the pool has picked it up. Pulumi Delivery doesn't time out or show a message while it waits. Check that the pool has an online runner of v2.5.0 or later. The work starts once one comes online, or you can cancel the run.
+- **A stack update or job fails with "no workflow runner pool of that name"**: `pool` doesn't match the name of a pool in the pipeline's organization. Use the pool's name as the **Workflow runner pools** tab shows it, not its ID.
 
 ## Environment variables
 

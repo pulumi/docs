@@ -1,7 +1,7 @@
 ---
 title: Customer-managed runners
 title_tag: Customer-managed runners | Pulumi Cloud
-meta_desc: Run Pulumi Deployments, Discovery scans, and audit policy evaluations on runners you host in your own infrastructure.
+meta_desc: Run Pulumi Deployments, Discovery scans, policy evaluations, and Pulumi Delivery work on runners you host in your own infrastructure.
 menu:
   administration:
     name: Customer-managed runners
@@ -18,7 +18,7 @@ aliases:
 - /docs/deployments/deployments/runs/
 pulumi_cloud_feature: customer-managed-runners
 ---
-Customer-managed runners let you run [Pulumi Deployments](/docs/deployments/), [Discovery](/docs/discovery-governance/concepts/discovery/) scans, and audit [policy evaluations](/docs/discovery-governance/concepts/policy-as-code/) on runners you host in your own infrastructure. By default, this work runs on [Pulumi-managed runners](/docs/deployments/concepts/pulumi-managed-runners/). You group your runners into one or more runner pools, then choose which pool each stack, cloud account, or policy group uses.
+Customer-managed runners let you run [Pulumi Deployments](/docs/deployments/), [Discovery](/docs/discovery-governance/concepts/discovery/) scans, audit [policy evaluations](/docs/discovery-governance/concepts/policy-as-code/), and the jobs and stack updates of [Pulumi Delivery](/docs/delivery/) pipelines on runners you host in your own infrastructure. By default, this work runs on [Pulumi-managed runners](/docs/deployments/concepts/pulumi-managed-runners/). You group your runners into one or more runner pools, then choose which pool each stack, cloud account, policy group, or Delivery job and stack update uses.
 
 Common reasons to use customer-managed runners:
 
@@ -32,13 +32,22 @@ To create, scale, and assign a runner pool, see the [customer-managed runners se
 
 ## What runs on customer-managed runners
 
-A runner can run three workflow types. All three are enabled by default, and the [`enabled_workflow_types`](#configuration-reference) setting lets you dedicate a runner to a subset.
+A runner can run four kinds of work. The first three are workflow types: all three are enabled by default, and the [`enabled_workflow_types`](#configuration-reference) setting lets you dedicate a runner to a subset. Pulumi Delivery work isn't a workflow type, and a runner always runs it.
 
 | Workflow type | `enabled_workflow_types` value | What it covers |
 |---|---|---|
 | Deployments | `deployment` | Every Pulumi Deployments operation on a stack, from any [deployment trigger](/docs/deployments/concepts/triggers/): on-demand runs from the console or REST API, git push to deploy, [review stacks](/docs/deployments/concepts/review-stacks/), remote Automation API, scheduled [drift detection and remediation](/docs/deployments/concepts/drift/), and [time-to-live stacks](/docs/deployments/concepts/ttl/). |
 | Discovery scans | `insights_scan` | On-demand and scheduled [scans of a cloud account](/docs/discovery-governance/concepts/discovery/cloud-accounts/). |
 | Policy evaluations | `policy_evaluation` | Evaluations run by [audit policy groups](/docs/discovery-governance/concepts/policy-as-code/policy-groups/). Preventative policy groups run inside `pulumi up` and `pulumi preview` wherever the CLI runs, so they don't use a runner pool. |
+| Pulumi Delivery | None | The [jobs and stack updates](/docs/delivery/concepts/stacks-and-jobs/) of a Pulumi Delivery pipeline: each `Job`, and each entry of a `Stacks` resource. |
+
+### Pulumi Delivery work
+
+Pulumi Delivery work reaches a runner as work that Pulumi Cloud places on the runner's pool, which requires agent version v2.5.0 or later. An older agent in the pool doesn't pick up Delivery work.
+
+`enabled_workflow_types` doesn't apply to Delivery work: every v2.5.0 or later runner in a pool runs the Delivery work placed on that pool, whatever the setting. To keep Delivery work away from some runners, put those runners in a pool that no Delivery job or stack update names.
+
+To run a Delivery job or stack update on a pool, set its `runner`. See [Run on customer-managed runners](/docs/delivery/concepts/stacks-and-jobs/#run-on-customer-managed-runners).
 
 ## How work chooses a runner pool
 
@@ -47,6 +56,7 @@ Each kind of work resolves its pool independently. If nothing more specific is s
 - **Deployments**: the pool set in the stack's **Settings** > **Deploy** page (the **Deployment runner pool** dropdown), then the organization default, then the Pulumi hosted pool. See [Runner pools](/docs/deployments/concepts/settings/runner-pools/).
 - **Discovery scans**: the cloud account's pool, then the organization default, then the Pulumi hosted pool. A scan started through the [REST API](/docs/reference/cloud-rest-api/) can name a different pool for that one scan. See [Run scans and policy evaluations on customer-managed runners](/docs/discovery-governance/operations/customer-managed-runners/).
 - **Policy evaluations**: the audit policy group's pool, then the organization default, then the Pulumi hosted pool.
+- **Pulumi Delivery jobs and stack updates**: the pool named by the `runner` of the `Job` or `Stacks` entry, then the organization default, then the Pulumi hosted pool. `runner` names the pool by its name, and the pool must be in the pipeline's organization. A `Pipeline` also accepts `runner`, but Pulumi Delivery doesn't apply it yet, so the pipeline program itself runs on the organization default, then the Pulumi hosted pool.
 
 Self-hosted Pulumi Cloud installations have no Pulumi hosted pool, so all of this work must run on a customer-managed runner pool.
 
@@ -126,7 +136,7 @@ For the settings, IAM permissions, and limitations of this target, see [ECS-mana
 
 ### One job per runner
 
-Regardless of the deploy target, each agent process runs **one deployment at a time** — plus, optionally, one Discovery scan or policy evaluation in parallel — and has no internal worker pool to configure. To run more jobs concurrently, add more agents to the pool rather than trying to scale a single agent. For the full set of scaling patterns, per-organization concurrency limits, and crash-recovery behavior, see [Scaling and concurrency](/docs/administration/guides/customer-managed-runners/#scaling-and-concurrency) in the setup guide.
+Regardless of the deploy target, each agent process runs **one deployment at a time** — plus, optionally, one Discovery scan, policy evaluation, or Pulumi Delivery job or stack update in parallel — and has no internal worker pool to configure. To run more jobs concurrently, add more agents to the pool rather than trying to scale a single agent. For the full set of scaling patterns, per-organization concurrency limits, and crash-recovery behavior, see [Scaling and concurrency](/docs/administration/guides/customer-managed-runners/#scaling-and-concurrency) in the setup guide.
 
 ### Choosing a deploy target
 
@@ -161,6 +171,10 @@ The runner needs network access to Pulumi Cloud, which it already has in order t
 ### Policy evaluations
 
 Policy evaluations don't call cloud provider APIs. They read stack state and discovered resources from Pulumi Cloud, so they need no cloud credentials. If a policy pack needs configuration or secrets, [attach an ESC environment](/docs/discovery-governance/concepts/policy-as-code/policy-groups/#esc-environments) to it. The runner opens that environment and passes its `environmentVariables` and `policyConfig` to the policy pack.
+
+### Pulumi Delivery
+
+Pulumi Delivery stack updates get their credentials from the target stack's configuration, such as an imported ESC environment, or from the `environment` of the `Stacks` entry. Jobs get them from their `environment`. See [Cloud credentials](/docs/delivery/guides/cloud-credentials/).
 
 ### Forwarding host environment variables
 
@@ -249,6 +263,8 @@ pull_image: true
 # Workflow types this runner is allowed to claim. All types are enabled by
 # default. Set this to dedicate runners to specific kinds of work.
 # Valid values: deployment, insights_scan, policy_evaluation.
+# Pulumi Delivery work isn't a workflow type here: a runner (v2.5.0 or later)
+# runs the Delivery work placed on its pool whatever this setting says.
 # Environment variable override: PULUMI_AGENT_ENABLED_WORKFLOW_TYPES
 # Environment variable format is comma-separated:
 #   PULUMI_AGENT_ENABLED_WORKFLOW_TYPES="deployment,insights_scan,policy_evaluation"
