@@ -680,18 +680,14 @@ resource "delivery_stacks" "services" {
 
 How a stack update or job chooses its pool:
 
-- With `runner`, it runs on the named pool. `pool` is the pool's name, not its ID, and the pool must be in the pipeline's organization. Registration doesn't check the name: if the organization has no pool of that name, the stack update or job fails when the run reaches it, with the message `The runner names the pool "<name>", and the organization has no workflow runner pool of that name.`
+- With `runner`, it runs on the named pool. `pool` is the pool's name, not its ID, and the pool must be in the pipeline's organization.
 - Without `runner`, it runs on the organization's [default runner pool](/docs/administration/guides/customer-managed-runners/#setting-an-organization-default-pool), or on the Pulumi hosted pool if the organization has no default.
-- A `Pipeline` also accepts `runner`, but Pulumi Delivery doesn't apply it yet. The pipeline program runs on the organization's default pool, or on the Pulumi hosted pool.
 
 The agent's `enabled_workflow_types` setting doesn't apply to Delivery work: every runner of v2.5.0 or later in the pool can run it. Each runner runs one Delivery job or stack update at a time, sharing that slot with Discovery scans and policy evaluations. To run more at once, add runners to the pool.
 
 The default image, `public.ecr.aws/pulumi/pulumi:latest`, is about 3 GB, so the first stack update or job on a new runner host can spend many minutes pulling it. To shorten that, set `image` to a smaller language image, such as `pulumi/pulumi-nodejs`, or pre-pull the image on your runner hosts. On Kubernetes, also keep it on the node between jobs with the [executor image pull policy](/docs/administration/concepts/customer-managed-runners/#executor-image-pull-policy).
 
-#### Troubleshooting
-
-- **A stack update or job stays `queued`**: no runner in the pool has picked it up. Pulumi Delivery doesn't time out or show a message while it waits. Check that the pool has an online runner of v2.5.0 or later. The work starts once one comes online, or you can cancel the run.
-- **A stack update or job fails with "no workflow runner pool of that name"**: `pool` doesn't match the name of a pool in the pipeline's organization. Use the pool's name as the **Workflow runner pools** tab shows it, not its ID.
+A stack update or job that stays `queued` is waiting for a runner in its pool. Check that the pool has an online runner of v2.5.0 or later. The work starts once one comes online.
 
 ## Environment variables
 

@@ -56,7 +56,7 @@ Each kind of work resolves its pool independently. If nothing more specific is s
 - **Deployments**: the pool set in the stack's **Settings** > **Deploy** page (the **Deployment runner pool** dropdown), then the organization default, then the Pulumi hosted pool. See [Runner pools](/docs/deployments/concepts/settings/runner-pools/).
 - **Discovery scans**: the cloud account's pool, then the organization default, then the Pulumi hosted pool. A scan started through the [REST API](/docs/reference/cloud-rest-api/) can name a different pool for that one scan. See [Run scans and policy evaluations on customer-managed runners](/docs/discovery-governance/operations/customer-managed-runners/).
 - **Policy evaluations**: the audit policy group's pool, then the organization default, then the Pulumi hosted pool.
-- **Pulumi Delivery jobs and stack updates**: the pool named by the `runner` of the `Job` or `Stacks` entry, then the organization default, then the Pulumi hosted pool. `runner` names the pool by its name, and the pool must be in the pipeline's organization. A `Pipeline` also accepts `runner`, but Pulumi Delivery doesn't apply it yet, so the pipeline program itself runs on the organization default, then the Pulumi hosted pool.
+- **Pulumi Delivery jobs and stack updates**: the pool named by the `runner` of the `Job` or `Stacks` entry, then the organization default, then the Pulumi hosted pool. `runner` names the pool by its name, and the pool must be in the pipeline's organization.
 
 Self-hosted Pulumi Cloud installations have no Pulumi hosted pool, so all of this work must run on a customer-managed runner pool.
 
