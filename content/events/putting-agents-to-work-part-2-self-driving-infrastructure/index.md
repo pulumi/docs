@@ -60,7 +60,6 @@ tags:
 
 # Registration form (only rendered when gated: true).
 form:
-    # TODO: wire in from MA-1348 (https://linear.app/pulumi/issue/MA-1348) once marketing creates the form and campaign.
-    hubspot_form_id: ""
-    salesforce_campaign_id: ""
+    hubspot_form_id: 72edd173-d526-406e-a2d0-ada3bc96012e
+    salesforce_campaign_id: 701PQ000012wfnVYAQ
 ---
