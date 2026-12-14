@@ -32,9 +32,9 @@ To create, scale, and assign a runner pool, see the [customer-managed runners se
 
 ## What runs on customer-managed runners
 
-A runner can run four kinds of work. The first three are workflow types: all three are enabled by default, and the [`enabled_workflow_types`](#configuration-reference) setting lets you dedicate a runner to a subset. Pulumi Delivery work isn't a workflow type, and a runner always runs it.
+A runner can run Pulumi Deployments, Discovery scans, policy evaluations, and Pulumi Delivery work. Deployments, Discovery scans, and policy evaluations are workflow types, enabled by default, and the [`enabled_workflow_types`](#configuration-reference) setting lets you dedicate a runner to a subset of them. Pulumi Delivery work arrives under a generic workflow type instead, so the setting doesn't turn it off. See [Pulumi Delivery work](#pulumi-delivery-work).
 
-| Workflow type | `enabled_workflow_types` value | What it covers |
+| Work | `enabled_workflow_types` value | What it covers |
 |---|---|---|
 | Deployments | `deployment` | Every Pulumi Deployments operation on a stack, from any [deployment trigger](/docs/deployments/concepts/triggers/): on-demand runs from the console or REST API, git push to deploy, [review stacks](/docs/deployments/concepts/review-stacks/), remote Automation API, scheduled [drift detection and remediation](/docs/deployments/concepts/drift/), and [time-to-live stacks](/docs/deployments/concepts/ttl/). |
 | Discovery scans | `insights_scan` | On-demand and scheduled [scans of a cloud account](/docs/discovery-governance/concepts/discovery/cloud-accounts/). |
