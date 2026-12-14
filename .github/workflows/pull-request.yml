@@ -61,8 +61,8 @@ jobs:
             theme/yarn.lock
             theme/stencil/yarn.lock
 
-      # Before any install. Yarn 1 also skips the projects' own lifecycle scripts
-      # this way; scripts/ensure.sh runs the one the build needs itself.
+      # Before any install. This skips the projects' own lifecycle scripts too;
+      # scripts/ensure.sh runs the one the build needs itself.
       - name: Turn off dependency install scripts
         run: ./scripts/ci-disable-install-scripts.sh
 
@@ -248,8 +248,8 @@ jobs:
       # Pulumi program. Install scripts stay off; nothing here needs one.
       - name: Install the deploy's dependencies
         run: |
-          yarn install --frozen-lockfile --ignore-engines
-          yarn --cwd infrastructure install --frozen-lockfile
+          yarn install --immutable --mode=skip-build
+          yarn --cwd infrastructure install --immutable --mode=skip-build
 
       - name: Deploy the preview
         run: make ci_pull_request
@@ -309,7 +309,7 @@ jobs:
       # has to be asked for.
       - name: Install the test dependencies
         run: |
-          yarn install --frozen-lockfile --ignore-engines
+          yarn install --immutable --mode=skip-build
           yarn run cypress install
 
       - name: Download bucket metadata

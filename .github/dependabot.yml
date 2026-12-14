@@ -29,10 +29,6 @@ updates:
   # Root package.json
   - package-ecosystem: "npm"
     directory: "/"
-    # Yarn 4 refuses versions published less than a day ago (npmMinimalAgeGate
-    # default), so wait before proposing them. Repeated on each Yarn project below.
-    cooldown:
-      default-days: 2
     schedule:
       interval: "monthly"
       day: "monday"
@@ -59,8 +55,6 @@ updates:
   # Theme package.json
   - package-ecosystem: "npm"
     directory: "/theme"
-    cooldown:
-      default-days: 2
     schedule:
       interval: "monthly"
       day: "monday"
@@ -86,8 +80,6 @@ updates:
   # theme/webpack.config.js shells out to its build.
   - package-ecosystem: "npm"
     directory: "/theme/stencil"
-    cooldown:
-      default-days: 2
     schedule:
       interval: "monthly"
       day: "monday"
@@ -111,8 +103,6 @@ updates:
   # Infrastructure package.json
   - package-ecosystem: "npm"
     directory: "/infrastructure"
-    cooldown:
-      default-days: 2
     schedule:
       interval: "monthly"
       day: "monday"
@@ -139,8 +129,6 @@ updates:
   # (e.g. #20772, "Bump js-yaml ... in the npm_and_yarn group").
   - package-ecosystem: "npm"
     directory: "/infrastructure/versioned-docs"
-    cooldown:
-      default-days: 2
     schedule:
       interval: "monthly"
       day: "monday"
