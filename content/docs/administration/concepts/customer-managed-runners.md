@@ -45,7 +45,7 @@ A runner can run four kinds of work. The first three are workflow types: all thr
 
 Pulumi Delivery work reaches a runner as work that Pulumi Cloud places on the runner's pool, which requires agent version v2.5.0 or later. An older agent in the pool doesn't pick up Delivery work.
 
-`enabled_workflow_types` doesn't apply to Delivery work: every v2.5.0 or later runner in a pool runs the Delivery work placed on that pool, whatever the setting. To keep Delivery work away from some runners, put those runners in a pool that no Delivery job or stack update names.
+`enabled_workflow_types` doesn't apply to Delivery work, by design. Placed work uses a generic workflow type rather than one of the types the setting names, so every v2.5.0 or later runner in a pool runs the Delivery work placed on that pool, whatever the setting. To keep Delivery work away from some runners, put those runners in a pool that no Delivery job or stack update names.
 
 To run a Delivery job or stack update on a pool, set its `runner`. See [Run on customer-managed runners](/docs/delivery/concepts/stacks-and-jobs/#run-on-customer-managed-runners).
 
