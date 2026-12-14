@@ -242,10 +242,10 @@ overrides:
 # THE BAR, narrowed 2026-09-18: could changing this path break or alter
 # `pulumi up`, in a way the PR's own build would not already have shown?
 #
-# That qualifier is doing the work. Every PR runs `make ci_pull_request`,
-# which is this same pipeline in preview mode -- build-site.sh,
-# sync-and-test-bucket.sh, generate-search-index.sh, run-pulumi.sh preview,
-# make-s3-redirects.sh, all of it, for real, against the preview bucket. A
+# That qualifier is doing the work. Every PR runs `make ci_pull_request_build`
+# and `make ci_pull_request`, which are this same pipeline in preview mode --
+# build-site.sh, sync-and-test-bucket.sh, the search index build, run-pulumi.sh
+# preview, make-s3-redirects.sh, all of it, for real, against the preview bucket. A
 # change to a build script is therefore already exercised on the PR that
 # makes it, and demanding a second nine-minute deploy to re-prove it is
 # theater. This list used to do exactly that for 20-odd paths.
@@ -430,6 +430,10 @@ staging_evidence:
     # immediately before the update, and exists for no other purpose than to
     # keep two of them off the stack at once.
     - scripts/await-in-progress.js
+    # Builds and uploads the search index in ci_push only. PR builds run
+    # scripts/search/main.js directly and upload from ci-pull-request.sh, so
+    # this script never runs on a PR.
+    - scripts/generate-search-index.sh
     # The two workflows that run `make ci_push`. Be honest about what the
     # evidence covers: a staging deploy runs testing-build-and-deploy.yml, so
     # a change THERE is directly demonstrated. build-and-deploy.yml is its

@@ -331,7 +331,7 @@ const uploadsBucketAcl = new aws.s3.BucketAcl("uploads-bucket-acl", {
     dependsOn: [uploadsBucketPublicAccessBlock, uploadsBucketOwnershipControls],
 });
 
-// Bucket for tracking social media post state (idempotency).
+// Social post state for pulumi/social's scheduler (it writes here; the DWH reads it).
 const socialStateBucket = new aws.s3.Bucket("social-post-state", {});
 
 new aws.s3.BucketVersioning("social-post-state-versioning", {
@@ -1620,7 +1620,6 @@ if (config.supportRedirectDomain) {
 }
 
 export const uploadsBucketName = uploadsBucket.bucket;
-export const socialStateBucketName = socialStateBucket.bucket;
 export const contentReviewLedgerBucketName = contentReviewLedgerBucket.bucket;
 export const reviewEvidenceBucketName = reviewEvidenceBucket.bucket;
 export const reviewEvidenceBaseUrl = pulumi.interpolate`https://${reviewEvidenceBucket.bucketRegionalDomainName}`;

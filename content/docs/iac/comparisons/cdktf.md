@@ -67,7 +67,7 @@ CDKTF provisioned and managed exclusively through the Terraform CLI: `cdktf synt
 
 ### Secrets handling
 
-Pulumi has built-in support for [secrets management](/docs/iac/concepts/secrets/), encrypting sensitive data in the state file in transit and at rest with per-stack encryption keys. The default encryption provider can be replaced with [AWS KMS, Azure Key Vault, Google Cloud KMS, or HashiCorp Vault](/docs/iac/concepts/secrets/#available-encryption-providers). [Pulumi ESC](/docs/esc/) adds centralized secrets management, integration with third-party services, and dynamic credential retrieval via OpenID Connect. CDKTF had no built-in secrets management.
+Pulumi has built-in support for [secrets management](/docs/iac/concepts/secrets/), encrypting sensitive data in the state file in transit and at rest with per-stack encryption keys. The default encryption provider can be replaced with [AWS KMS, Azure Key Vault, Google Cloud KMS, or HashiCorp Vault](/docs/iac/concepts/secrets/secrets-providers/#available-secrets-providers). [Pulumi ESC](/docs/esc/) adds centralized secrets management, integration with third-party services, and dynamic credential retrieval via OpenID Connect. CDKTF had no built-in secrets management.
 
 ### Policy as code
 
