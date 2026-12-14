@@ -50,7 +50,7 @@ jobs:
         with:
           node-version: 22
       - name: Install dependencies
-        run: yarn install --frozen-lockfile
+        run: yarn install --immutable
       - name: Fetch policy pack policies
         run: node scripts/fetch-policy-packs.js
         env:

@@ -8,5 +8,10 @@
     "dependencies": {
         "@pulumi/aws": "^7.56.0",
         "@pulumi/pulumi": "^3.273.0"
+    },
+    "dependenciesMeta": {
+        "protobufjs": {
+            "built": false
+        }
     }
 }

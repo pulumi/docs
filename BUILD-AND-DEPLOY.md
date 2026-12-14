@@ -66,7 +66,7 @@ make clean                # Remove build artifacts and dependencies
 
 - Node.js 24.x
 - Hugo, extended edition (version pinned in `mise.toml`)
-- Yarn 1.22.x (not strictly enforced in CI)
+- Yarn 4 (committed under `.yarn/releases`; any Yarn on `PATH`, including the 1.22 that mise and the runners install, hands off to it)
 - Go 1.26.x (for documentation generation)
 - Python 3.12 (for testing workflows) and 3.13 (for SDK documentation generation)
 - Pulumi CLI (for infrastructure deployments)
@@ -474,7 +474,7 @@ Installs and verifies all required dependencies.
 1. Checks for required tools:
    - Node.js 24.x
    - Hugo (the version pinned in `mise.toml`, read via `scripts/hugo-version.sh`)
-   - Yarn 1.22.x
+   - Yarn 4
 
 2. Installs dependencies for:
    - Root package.json
@@ -1193,7 +1193,7 @@ Both run `make ci_bucket_cleanup` (`scripts/ci-bucket-cleanup.sh`). Push, schedu
 
 **Jobs:** split by what each one holds, so the PR's dependencies never run next to a credential.
 
-1. **build** (no secrets, no AWS role, no `id-token`): `make test-unit`, then `make ci_pull_request_build`, which runs `make ensure` and `make lint`, builds the site with `build-site.sh preview`, and writes `public/search-index.json`. Yarn installs run with install scripts off (`scripts/ci-disable-install-scripts.sh` sets `YARN_IGNORE_SCRIPTS` for Yarn 1 or `YARN_ENABLE_SCRIPTS=false` for Yarn 4, which rejects the former); `scripts/ensure.sh` runs the one project script the build needs. The built site goes to the next job as a `site` artifact.
+1. **build** (no secrets, no AWS role, no `id-token`): `make test-unit`, then `make ci_pull_request_build`, which runs `make ensure` and `make lint`, builds the site with `build-site.sh preview`, and writes `public/search-index.json`. Yarn installs run with no install scripts (`scripts/ci-disable-install-scripts.sh` sets `DOCS_INSTALL_MODE=skip-build`, so `scripts/ensure.sh` installs with `--mode=skip-build`); `scripts/ensure.sh` runs the one project script the build needs. The built site goes to the next job as a `site` artifact.
 1. **deploy** (ESC, the testing AWS role): unpacks the site outside the checkout, refusing anything but regular files and directories, installs root and `infrastructure/` dependencies with scripts off and no dependency cache, then runs `make ci_pull_request` (`scripts/ci-pull-request.sh`): sync to the preview bucket, upload the search index, `run-pulumi.sh preview`, and the S3 redirects.
 1. **test** (no secrets): Cypress against the preview URL, then Lighthouse when the PR touches layouts, theme, assets, static CSS/JS/images, or config (`scripts/ci-pull-request-lighthouse.sh`).
 1. **lighthouse-comment** (ESC, no checkout): posts the Lighthouse report as a PR comment, using only the bot token. It runs no PR code. It posts the report only if its first line is the report heading and it's at most 20000 bytes; that bounds the text but doesn't sanitize it. It isn't part of the required check.
@@ -3492,18 +3492,16 @@ aws s3 ls | grep bucket-name
 - `theme/package.json`
 - `theme/stencil/package.json`
 - `infrastructure/package.json`
+- `infrastructure/versioned-docs/package.json`
 
 **Update Process:**
 
 ```bash
-# Check for outdated packages
-yarn outdated
+# Check for outdated packages and pick updates interactively
+yarn upgrade-interactive
 
-# Update all dependencies
-yarn upgrade
-
-# Update specific package
-yarn upgrade package-name
+# Update a specific package
+yarn up package-name
 
 # Run tests
 make test
@@ -3513,7 +3511,14 @@ git add package.json yarn.lock
 git commit -m "Update Node.js dependencies"
 ```
 
-**Automation:** Dependabot creates PRs for dependency updates weekly.
+**Automation:** Dependabot creates PRs for dependency updates monthly, with a 7-day cooldown, which also clears Yarn's rule against installing a version published less than a day ago.
+
+**Yarn's guardrails.** `make lint` runs `scripts/check-yarn-lockfiles.js`, which keeps Yarn's settings and lockfiles the way they're committed:
+
+- **Install scripts are off** (`enableScripts: false`). A dependency that needs its `postinstall` (today `cypress` and `puppeteer`) gets `"built": true` under `dependenciesMeta` in its project's `package.json`, and a line in `ALLOWED_BUILT`. Yarn prints `YN0004` for a new package whose script was skipped; decide whether it needs one, and set `"built": true` or `"built": false` to say so.
+- **Every lockfile entry needs a checksum.** Platform-specific packages (lockfile entries with `conditions:`) usually get none, so a missing checksum is allowed only for the names in `scripts/yarn-conditional-packages.txt`. When a dependency brings in a new platform-specific package, add its name there in the same PR.
+- **`.yarnrc.yml` and Yarn's environment are fixed.** Changing a setting, setting a `YARN_*` variable in a workflow or script, or letting another dependency run its install scripts means editing `ALLOWED_YARNRC`, `ALLOWED_ENV` or `ALLOWED_BUILT` in the check.
+- **Upgrading Yarn:** run `yarn set version <x.y.z>`, compare the new `.yarn/releases/yarn-<x.y.z>.cjs` with `bin/yarn.js` in `@yarnpkg/cli-dist@<x.y.z>` on npm, and update `YARN_RELEASE` in the check.
 
 #### Hugo Version Updates
 
@@ -4249,7 +4254,7 @@ Complete reference of all build and deployment scripts.
 |------------|---------|---------|
 | **Node.js** | 24.x | Runtime for build tools |
 | **Hugo** | pinned in `mise.toml` | Static site generator |
-| **Yarn** | 1.22.x | Package manager |
+| **Yarn** | 4.x (committed under `.yarn/releases`) | Package manager |
 | **Go** | 1.26+ | Doc generation |
 | **Python** | 3.13+ | Doc generation |
 | **Pulumi CLI** | Latest | Infrastructure deployment |

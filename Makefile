@@ -29,6 +29,12 @@ ensure: clean
 	$(MISE) node scripts/fetch-github-stars.js
 	$(MAKE) build-assets
 
+# A prerequisite of the targets that run Yarn, so a checkout last installed by
+# Yarn 1 gets reinstalled instead of failing.
+.PHONY: yarn-state
+yarn-state:
+	$(MISE) ./scripts/check-yarn-install.sh
+
 .PHONY: sync-icons
 sync-icons:
 	$(MISE) node scripts/sync-icons.js
@@ -44,11 +50,11 @@ update-versions:
 	$(MISE) node scripts/get-cli-versions.js
 
 .PHONY: serve
-serve:
+serve: yarn-state
 	$(MISE) ./scripts/serve.sh
 
 .PHONY: serve-static
-serve-static:
+serve-static: yarn-state
 	$(MISE) yarn run http-server public
 
 .PHONY: recent-posts
@@ -146,11 +152,11 @@ ci_update_search_index:
 	./scripts/ci-update-search-index.sh "${DEPLOYMENT_ENVIRONMENT}"
 
 .PHONY: serve-all
-serve-all:
+serve-all: yarn-state
 	./node_modules/.bin/concurrently --kill-others -r "$(MISE) ./scripts/serve.sh" "$(MISE) yarn --cwd ./theme run start"
 
 .PHONY: build-assets
-build-assets:
+build-assets: yarn-state
 	$(MISE) yarn --cwd ./theme run build
 
 # Regenerate the branded OpenGraph cards locally (e.g. to preview them). In CI
@@ -208,7 +214,7 @@ new-blog-post:
 	@bash -c 'read -p "Slug (e.g., \"my-new-post\"): " slug; hugo new --kind blog-post --contentDir content "blog/$$slug"'
 
 .PHONY: lint
-lint:
+lint: yarn-state
 	$(MISE) ./scripts/lint.sh
 
 .PHONY: lint-prose
@@ -217,7 +223,7 @@ lint-prose:
 	$(MISE) ./scripts/lint-prose.sh $(ARGS)
 
 .PHONY: format
-format:
+format: yarn-state
 	$(MISE) ./scripts/format.sh
 
 .PHONY: new-dev-stack

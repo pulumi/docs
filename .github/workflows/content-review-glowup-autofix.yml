@@ -446,7 +446,7 @@ jobs:
             mkdir -p "../master/$(dirname "$ARTICLE")"
             cp "$ARTICLE" "../master/$ARTICLE"
             ( cd ../master \
-              && yarn install --frozen-lockfile > /dev/null \
+              && yarn install --immutable > /dev/null \
               && make lint ) > ../lint.log 2>&1 \
               || { echo "::error::make lint failed"; tail -50 ../lint.log; exit 1; }
             git config --local user.name "pulumi-bot"
