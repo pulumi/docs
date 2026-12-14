@@ -5,8 +5,8 @@ allow_long_title: true
 meta_desc: Hand a Pulumi Neo agent its own identity, role, and triggers, and define it in Pulumi code so its autonomy stays bounded and reviewable.
 
 # Social card. Leave blank to auto-generate an on-brand event card at build time.
-meta_image:
-meta_image_square:
+meta_image: /events/putting-agents-to-work-part-2-self-driving-infrastructure/meta.png
+meta_image_square: /events/putting-agents-to-work-part-2-self-driving-infrastructure/meta-square.png
 
 # A featured event will display first in the list.
 featured: false

@@ -548,6 +548,8 @@ def test_real_config_staging_gate_covers_the_deploy_and_nothing_else():
         "scripts/ci-push.sh",
         # The serializer that keeps two `pulumi up`s off the stack.
         "scripts/await-in-progress.js",
+        # ci_push-only: PR builds upload the search index themselves.
+        "scripts/generate-search-index.sh",
         # The two workflows that run it.
         ".github/workflows/build-and-deploy.yml",
         ".github/workflows/testing-build-and-deploy.yml",

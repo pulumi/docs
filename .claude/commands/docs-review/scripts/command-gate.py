@@ -43,7 +43,7 @@ and `quick` write:
   pending  — given recent comments/reviews on a PR plus the in-flight
              workflow runs, is an explicit refresh already on its way? Used
              by the auto-refresh job so a push-then-comment sequence doesn't
-             cancel the human's request through the per-PR concurrency group.
+             queue a second refresh behind the human's request.
              Prints `yield=<bool>` and `reason=<text>`.
   legacy   — does a body use a retired `@claude … #<command>` shape (and no
              live slash command)? Prints `reply=<bool>` and `command=<name>`,

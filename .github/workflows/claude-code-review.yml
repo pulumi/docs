@@ -195,11 +195,11 @@ jobs:
   #   read-only token that can't dispatch workflows; they keep the manual
   #   refresh flow.
   # - Once per push comes free: one synchronize event per push, and
-  #   claude-update.yml's per-PR concurrency group (cancel-in-progress)
-  #   collapses stacked pushes onto the newest head.
+  #   claude-update.yml's per-PR concurrency group queues the runs; a
+  #   dispatch whose pinned head has moved on no-ops when its turn comes.
   # - An explicit `/update-review` already in flight wins: the yield step
-  #   skips the dispatch so the concurrency group can't cancel the
-  #   human's request (see that step's comment).
+  #   skips the dispatch, since the explicit run reads the PR live and a
+  #   second refresh behind it would only repeat it (see that step's comment).
   auto-refresh:
     needs: mark-stale
     if: |
@@ -269,19 +269,15 @@ jobs:
           echo "fire=$FIRE" >> "$GITHUB_OUTPUT"
           echo "auto-refresh gate: fire=$FIRE — $REASON" | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # Push-then-comment is the documented happy path, and it used to
-      # lose: the author pushes, then within seconds replies
-      # `/update-review …` with their reasoning; the explicit run starts, the
-      # dispatch below lands a few seconds later and cancels it through
-      # claude-update.yml's per-PR concurrency group (#21535, 20:35 —
-      # runs 34527254288 → 34527268414). The scoped auto pass then marked
-      # the findings fixed on diff evidence alone and the reasoning was
-      # never adjudicated. So before dispatching, look for a live explicit
-      # request in the last 15 minutes that still has a run in flight; an
-      # explicit run reads the PR live, so it covers this head too. Yield
-      # to it. (A request whose run already finished may have evaluated
-      # an older head; command-gate.py's `pending` only yields when the
-      # run is still in flight.) Fail open: if the lookup errors, dispatch.
+      # Push-then-comment is the documented happy path: the author pushes,
+      # then within seconds replies `/update-review …` with their reasoning.
+      # The explicit run reads the PR live, so it covers this head too, and a
+      # scoped auto pass queued behind it would only re-run the refresh. So
+      # before dispatching, look for a live explicit request in the last 15
+      # minutes that still has a run in flight, and yield to it. (A request
+      # whose run already finished may have evaluated an older head;
+      # command-gate.py's `pending` only yields when the run is still in
+      # flight.) Fail open: if the lookup errors, dispatch.
       - name: Yield to an explicit refresh already in flight
         id: yield
         if: steps.gate.outputs.fire == 'true'
@@ -439,6 +435,8 @@ jobs:
           fi
 
   claude-review:
+    # The model runs arbitrary code here, so it gets no Actions cache token to plant entries with.
+    cache-mode: none
     # Fire only for workflow_run events from Claude Triage that were
     # themselves triggered by a pull_request AND completed successfully.
     # The conclusion gate matters: triage is now skipped on draft opens
@@ -546,6 +544,10 @@ jobs:
         uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           cache: true
+          # Restore only. This job runs a model that can run commands (or
+          # code from a PR head), so it doesn't write cache entries that
+          # credentialed jobs on this branch restore.
+          cache_save: false
 
       # Resolve all PR state freshly via gh pr view so we see labels
       # that triage just wrote. Decides eligibility and skip reasons

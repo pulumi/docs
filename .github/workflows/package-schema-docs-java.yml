@@ -71,7 +71,7 @@ jobs:
         with:
           node-version: 22
       - name: Install dependencies
-        run: yarn install --frozen-lockfile
+        run: yarn install --immutable
       - name: Generate the schema reference data
         run: node scripts/fetch-package-schema.js --repo pulumi-java --version "$SOURCE_VERSION"
       - name: git status

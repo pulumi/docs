@@ -132,6 +132,8 @@ jobs:
           retention-days: 7
 
   fix:
+    # The model runs arbitrary code here, so it gets no Actions cache token to plant entries with.
+    cache-mode: none
     name: Fix PR ${{ matrix.pr.pr }} (model, unprivileged)
     needs: select
     if: needs.select.outputs.fix != '' && needs.select.outputs.fix != '[]'
@@ -444,7 +446,7 @@ jobs:
             mkdir -p "../master/$(dirname "$ARTICLE")"
             cp "$ARTICLE" "../master/$ARTICLE"
             ( cd ../master \
-              && yarn install --frozen-lockfile > /dev/null \
+              && yarn install --immutable > /dev/null \
               && make lint ) > ../lint.log 2>&1 \
               || { echo "::error::make lint failed"; tail -50 ../lint.log; exit 1; }
             git config --local user.name "pulumi-bot"

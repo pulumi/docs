@@ -103,6 +103,10 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.x'
+          # Yarn 4 checks every cached archive against yarn.lock before it installs it, and
+          # scripts/check-yarn-lockfiles.js plus the pruning in scripts/ensure.sh keep that
+          # true. The restore itself can still write files outside the cache folder, so this
+          # is only safe while every job that can save to the Actions cache is trusted.
           cache: 'yarn'
           cache-dependency-path: |
             yarn.lock
