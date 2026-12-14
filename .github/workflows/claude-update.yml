@@ -253,14 +253,18 @@ jobs:
       needs.gate.outputs.fire == 'true' &&
       needs.gate.outputs.has_write_access == 'true' &&
       needs.gate.outputs.same_repo == 'true'
-    # One update per PR at a time; a newer trigger (another push through the
-    # auto-refresh gate, or a fresh /update-review comment) cancels the
-    # in-flight run — the newest head wins. Also the once-per-push dedup for
-    # the auto path: stacked synchronize events collapse here. Only runs
-    # that passed the gate job enter this group.
+    # One update per PR at a time, and every request gets its turn: each
+    # /update-review comment carries its own reasoning, so a later one can't
+    # stand in for an earlier one. Without `queue: max` GitHub keeps one
+    # pending run per group and cancels the rest, and cancel-in-progress
+    # cancelled the running one too, so three comments posted together got
+    # one run (#23517). Stacked auto-refresh dispatches still cost one model
+    # run: each later one finds the head moved past its pinned SHA and no-ops
+    # (steps.head). Only runs that passed the gate job enter this group.
     concurrency:
       group: claude-update-${{ github.event.inputs.pr_number || github.event.pull_request.number || github.event.issue.number }}
-      cancel-in-progress: true
+      cancel-in-progress: false
+      queue: max
     runs-on: ubuntu-latest
     environment: production
     permissions:
