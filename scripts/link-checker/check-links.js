@@ -29,8 +29,6 @@ const RESULTS_FILE = ".broken-links.json";
 // Additional routes to check that are not included in the sitemap.
 const additionalRoutes = [
     "https://github.com/pulumi/pulumi",
-    // Alternative version of the home page for Google ads.
-    "https://www.pulumi.com/b/",
     "https://www.pulumi.com/registry/sitemap.xml",
     // Cloud REST API schema pages carry `block_external_search_index: true` (they're
     // a large, uniformly auto-generated set with no search intent of their own; see
