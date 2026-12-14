@@ -263,8 +263,7 @@ pull_image: true
 # Workflow types this runner is allowed to claim. All types are enabled by
 # default. Set this to dedicate runners to specific kinds of work.
 # Valid values: deployment, insights_scan, policy_evaluation.
-# Pulumi Delivery work isn't a workflow type here: a runner (v2.5.0 or later)
-# runs the Delivery work placed on its pool whatever this setting says.
+# Doesn't filter Pulumi Delivery work, which every v2.5.0+ runner runs.
 # Environment variable override: PULUMI_AGENT_ENABLED_WORKFLOW_TYPES
 # Environment variable format is comma-separated:
 #   PULUMI_AGENT_ENABLED_WORKFLOW_TYPES="deployment,insights_scan,policy_evaluation"
