@@ -685,8 +685,6 @@ How a stack update or job chooses its pool:
 
 The agent's `enabled_workflow_types` setting doesn't apply to Delivery work: every runner of v2.5.0 or later in the pool can run it. Each runner runs one Delivery job or stack update at a time, sharing that slot with Discovery scans and policy evaluations. To run more at once, add runners to the pool.
 
-The default image, `public.ecr.aws/pulumi/pulumi:latest`, is about 3 GB, so the first stack update or job on a new runner host can spend many minutes pulling it. To shorten that, set `image` to a smaller language image, such as `pulumi/pulumi-nodejs`, or pre-pull the image on your runner hosts. On Kubernetes, also keep it on the node between jobs with the [executor image pull policy](/docs/administration/concepts/customer-managed-runners/#executor-image-pull-policy).
-
 A stack update or job that stays `queued` is waiting for a runner in its pool. Check that the pool has an online runner of v2.5.0 or later. The work starts once one comes online.
 
 ## Environment variables
