@@ -534,7 +534,7 @@ Each banked item is split in two, and the split is the point:
    **Secondary sweep**.
 1. **Bounds** (code-enforced by `verify-glowup-scope.py` in the publish job;
    a violation rejects the whole run): only the queued page and its bundle's
-   non-markdown assets; at most 400 changed lines; never delete the page;
+   media files (images, video, audio, PDF); at most 400 changed lines; never delete the page;
    never change frontmatter `title`, `aliases`, or `redirect_to`; retirement
    is never a glow-up outcome. Preserve the page's purpose and technical
    accuracy — a glow-up reads better, it does not say different things
