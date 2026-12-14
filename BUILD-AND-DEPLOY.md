@@ -1169,7 +1169,7 @@ Runs `make ci_update_search_index`, which indexes this repo's content and merges
 
 **Triggers:** `repository_dispatch` (`dev-deployed`) from pulumi/marketing-web; manual `workflow_dispatch`.
 
-Invalidates `/*` with `scripts/invalidate-cdn.sh`, the same script every docs deploy runs, using the same delivery role as `build-and-deploy.yml`. `/*` counts as a single wildcard against CloudFront's limit of 15 in progress per distribution, which a list of the paths in `infrastructure/marketingWebPaths.ts` would exceed. Dispatch paths in `client_payload.paths` are ignored. A concurrency group collapses a burst of deploys into one in-flight invalidation.
+Invalidates `/*`, as every docs deploy does, using the same delivery role as `build-and-deploy.yml`. `/*` counts as a single wildcard against CloudFront's limit of 15 in progress per distribution, which a list of the paths in `infrastructure/marketingWebPaths.ts` would exceed. Dispatch paths in `client_payload.paths` are ignored. A concurrency group collapses a burst of deploys into one in-flight invalidation.
 
 #### bucket-cleanup.yml and bucket-cleanup-testing.yml
 
@@ -3981,7 +3981,7 @@ Default (HTML): 10 minutes
 **Post-deploy invalidation:**
 
 After each deploy, `scripts/run-pulumi.sh` invalidates the whole CloudFront cache with a
-single `/*` path (`scripts/invalidate-cdn.sh`), as `invalidate-marketing-web-cache.yml` does
+single `/*` path, as `invalidate-marketing-web-cache.yml` does
 after each marketing-web deploy. This allows aggressive TTLs without stale content after deploys.
 
 **Optimization:**

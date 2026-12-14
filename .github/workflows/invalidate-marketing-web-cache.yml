@@ -1,9 +1,9 @@
 name: Invalidate marketing-web cache
 run-name: Invalidate marketing-web cache
 
-# Invalidates the CloudFront CDN managed by pulumi/docs when pulumi/marketing-web deploys, since it caches
-# the pages marketing-web serves (the paths in infrastructure/marketingWebPaths.ts). We do this with a
-# workflow dispatch because marketing-web deploys on its own schedule (so its cache needs to be cleared independently of pulumi/docs
+# Invalidates the pages pulumi/marketing-web serves behind the CloudFront CDN managed by pulumi/docs
+# (the paths in infrastructure/marketingWebPaths.ts). We do this with a workflow dispatch because
+# marketing-web deploys on its own schedule (so its cache needs to be cleared independently of pulumi/docs
 # deployments), and it makes more sense for marketing-web to notify pulumi/docs of this event (so it can
 # handle the event on its own), rather than for us to reach into its live, running infrastructure from the outside.
 on:
@@ -58,7 +58,7 @@ jobs:
             echo "Could not resolve cloudFrontDistributionId from stack $PULUMI_STACK_NAME" >&2
             exit 1
           fi
-          ./scripts/invalidate-cdn.sh "$DISTRIBUTION_ID"
+          aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths "/*"
 
 env:
   # Mirrors build-and-deploy.yml so pulumi/esc-action can mint the org token

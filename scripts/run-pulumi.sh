@@ -150,7 +150,7 @@ case ${PULUMI_ACTION} in
         # Invalidate the CloudFront cache after deploy so updated content is served immediately.
         DISTRIBUTION_ID=$(pulumi -C infrastructure stack output cloudFrontDistributionId 2>/dev/null || true)
         if [ -n "${DISTRIBUTION_ID}" ]; then
-            if ./scripts/invalidate-cdn.sh "${DISTRIBUTION_ID}"; then
+            if aws cloudfront create-invalidation --distribution-id "${DISTRIBUTION_ID}" --paths "/*"; then
                 echo "CloudFront cache invalidation submitted successfully."
             else
                 echo "WARNING: CloudFront cache invalidation failed. Content will refresh within 30 minutes."
