@@ -17,6 +17,10 @@ aliases:
 
 Welcome to the final post in our series of articles focused on infrastructure as code best practices. In this post, we'll wrap up our recommendations for [IaC with Pulumi](/product/infrastructure-as-code/), summarizing the best practices from previous posts as well as highlighting some areas of potential future growth for the team at Zephyr Archaeotech Emporium---the fictional company at the center of the story throughout this series.<!--more-->
 
+{{% notes type="info" %}}
+**Updated November 2026.** Since this series was written, [Pulumi ESC](/docs/esc/) has become the recommended way to share data between stacks in Pulumi Cloud (see the [guide to migrating from stack references](/docs/esc/guides/pulumi-iac/migrate-from-stack-references/)), CrossGuard is now [Pulumi Policies](/docs/discovery-governance/concepts/policy-as-code/), and [components](/docs/iac/concepts/components/) can be [packaged and consumed from any Pulumi language](/docs/iac/guides/building-extending/components/packaging-components/).
+{{% /notes %}}
+
 ## Recapping IaC Best Practices
 
 As this series has progressed, we've been showing you how Zephyr's use of Pulumi has changed in response to how the organization, the team, and the application has changed. In case you haven't been following along---or in case you need a refresher---here's a brief summary of what's happened in the series:

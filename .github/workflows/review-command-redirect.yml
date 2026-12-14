@@ -1,7 +1,7 @@
 name: Review command redirect
 
 # Review commands are slash commands (`/update-review`, `/new-review`,
-# `/social-review`, and `/oversized-ack` in an approval); `@claude` is only
+# and `/oversized-ack` in an approval); `@claude` is only
 # ever the general assistant. The old `@claude … #update-review` and
 # `@claude … #new-review` shapes run nothing now: claude.yml screens them
 # out, and the review lanes trigger on the slash command alone. So does

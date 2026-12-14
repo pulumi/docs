@@ -92,7 +92,7 @@ Pulumi Cloud can also serve as the [state backend for Terraform and OpenTofu](/d
 
 ### Secrets handling
 
-Pulumi treats secrets as a first-class primitive. Values marked as secrets are encrypted in transit and at rest in the state file, values derived from secrets are automatically marked as secrets too, and each stack has its own encryption key. The default encryption provider can be replaced with [AWS KMS, Azure Key Vault, Google Cloud KMS, or HashiCorp Vault](/docs/iac/concepts/secrets/#available-encryption-providers). Terraform does not encrypt sensitive values in its state file; the recommended approach is to integrate with HashiCorp Vault, which is a separate product. HCP Terraform encrypts state at rest, but values inside that state are still readable to anyone with access to the workspace.
+Pulumi treats secrets as a first-class primitive. Values marked as secrets are encrypted in transit and at rest in the state file, values derived from secrets are automatically marked as secrets too, and each stack has its own encryption key. The default encryption provider can be replaced with [AWS KMS, Azure Key Vault, Google Cloud KMS, or HashiCorp Vault](/docs/iac/concepts/secrets/secrets-providers/#available-secrets-providers). Terraform does not encrypt sensitive values in its state file; the recommended approach is to integrate with HashiCorp Vault, which is a separate product. HCP Terraform encrypts state at rest, but values inside that state are still readable to anyone with access to the workspace.
 
 ### Policy as code
 

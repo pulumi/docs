@@ -47,6 +47,21 @@ div.highlight {
         }
     }
 
+    // The copy button covers the top-right corner, so scroll inside code to keep text clear of it.
+    &:not(.code-tabbed *) > pre {
+        @media (min-width: 768px) {
+            @apply overflow-x-hidden pr-11 pb-0;
+
+            > code {
+                @apply block overflow-x-auto pb-4;
+
+                .example-program & {
+                    @apply pb-0.5;
+                }
+            }
+        }
+    }
+
     .copy-button {
         @include transition;
         // Muted icon on the dark panel; the docs-light theme darkens it.

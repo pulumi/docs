@@ -104,6 +104,14 @@ while IFS=$'\t' read -r page_key page_name page_path; do
     done
 done < <(jq -r '.[] | [.key, .name, .path] | @tsv' "$pages_file")
 
+# The PR build measures in a job with no credentials and posts from another, so
+# there it only writes the comment body.
+if [[ -n "${LIGHTHOUSE_COMMENT_FILE:-}" ]]; then
+    printf '%s' "$comment_body" > "$LIGHTHOUSE_COMMENT_FILE"
+    echo "Lighthouse report written to ${LIGHTHOUSE_COMMENT_FILE}."
+    exit 0
+fi
+
 # Post (or update) a standalone Lighthouse comment on the PR.
 if [[ -n "$GITHUB_EVENT_PATH" ]]; then
     pr_comment_api_url="$(jq -r '.pull_request._links.comments.href' "$GITHUB_EVENT_PATH" 2>/dev/null)"

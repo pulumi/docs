@@ -98,7 +98,7 @@ PROMOTE_UNVERIFIABLE_TO = "warning"
 # but the claim's published meaning differs from what the source supports"
 # (widened denominator, usage → intent, dropped qualifier). It stubs into
 # ⚠️ Low-confidence by default — the reviewer promotes to 🚨 when the drifted
-# phrasing also rides `social.*` frontmatter (auto-posted on merge) or
+# phrasing also rides `social.*` frontmatter (marketing publishes it) or
 # otherwise misleads a reader. It is counted SEPARATELY from the contradiction
 # family in the headline tallies — see DRIFT_VERDICTS below.
 TRAIL_VERDICT_WORDS = ("verified", "matches", "not-a-claim", "unverifiable", "contradicted", "mismatch", "flagged", "framing-drift")
@@ -1593,7 +1593,7 @@ def build_stubs(verdicts: list[dict]) -> tuple[list[dict], list[dict]]:
                 v, "this is a `framing-drift` finding — the anchor value is accurate but the claim's published meaning "
                    "differs from what the source supports (see the framing note). Write the fix as a quote-and-rewrite "
                    "that restores the source's framing (scope, denominator, tense, qualifiers). PROMOTE to 🚨 Outstanding "
-                   "if the drifted phrasing also appears in `social.*` frontmatter (it auto-posts on merge) or would "
+                   "if the drifted phrasing also appears in `social.*` frontmatter (marketing publishes it) or would "
                    "materially mislead a reader; move to 📋 Triaged with `**Spurious:**` only if the framing comparison "
                    "itself is wrong."))
         elif verdict == "unverifiable":
