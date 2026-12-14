@@ -15,9 +15,9 @@ name: Support form tests
 # three handler tests started reaching api.intercom.io with no credentials and
 # failing, and CI stayed green because nothing was running them.
 #
-# Deliberately standalone rather than folded into the PR gate: ci_pull_request
-# needs AWS and Pulumi credentials and degrades to a plain build without them,
-# so it skips on fork PRs. A dependency-free unit suite should run for everyone.
+# Deliberately standalone rather than folded into the PR gate: pull-request.yml
+# skips fork PRs because its deploy job needs AWS and Pulumi credentials. A
+# dependency-free unit suite should run for everyone.
 #
 # The filter is the whole of infrastructure/, not just support-form/, because
 # tsconfig.json's `files` array starts at index.ts: `tsc -p tsconfig.json`

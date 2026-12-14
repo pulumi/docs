@@ -1193,9 +1193,9 @@ Both run `make ci_bucket_cleanup` (`scripts/ci-bucket-cleanup.sh`). Push, schedu
 
 **Jobs:** split by what each one holds, so the PR's dependencies never run next to a credential.
 
-1. **build** (no secrets, no AWS role, no `id-token`): `make test-unit`, then `make ci_pull_request_build`, which runs `make ensure` and `make lint`, builds the site with `build-site.sh preview`, and writes `public/search-index.json`. Yarn installs run with no install scripts (`scripts/ci-disable-install-scripts.sh` sets `DOCS_INSTALL_MODE=skip-build`, so `scripts/ensure.sh` installs with `--mode=skip-build`); `scripts/ensure.sh` runs the one project script the build needs. The built site goes to the next job as a `site` artifact.
+1. **build** (references no secrets, no AWS role, no `id-token`): `make test-unit`, then `make ci_pull_request_build`, which runs `make ensure` and `make lint`, builds the site with `build-site.sh preview`, and writes `public/search-index.json`. Yarn installs run with no install scripts (`scripts/ci-disable-install-scripts.sh` sets `DOCS_INSTALL_MODE=skip-build`, so `scripts/ensure.sh` installs with `--mode=skip-build`); `scripts/ensure.sh` runs the one project script the build needs. The built site goes to the next job as a `site` artifact.
 1. **deploy** (ESC, the testing AWS role): unpacks the site outside the checkout, refusing anything but regular files and directories, installs root and `infrastructure/` dependencies with scripts off and no dependency cache, then runs `make ci_pull_request` (`scripts/ci-pull-request.sh`): sync to the preview bucket, upload the search index, `run-pulumi.sh preview`, and the S3 redirects.
-1. **test** (no secrets): Cypress against the preview URL, then Lighthouse when the PR touches layouts, theme, assets, static CSS/JS/images, or config (`scripts/ci-pull-request-lighthouse.sh`).
+1. **test** (references no secrets): Cypress against the preview URL, then Lighthouse when the PR touches layouts, theme, assets, static CSS/JS/images, or config (`scripts/ci-pull-request-lighthouse.sh`).
 1. **lighthouse-comment** (ESC, no checkout): posts the Lighthouse report as a PR comment, using only the bot token. It runs no PR code. It posts the report only if its first line is the report heading and it's at most 20000 bytes; that bounds the text but doesn't sanitize it. It isn't part of the required check.
 1. **buildSite**: named `Install deps and build site`, the check branch protection requires. It fails unless every job above succeeded, since a skipped job would otherwise read as passing.
 
@@ -3511,7 +3511,7 @@ git add package.json yarn.lock
 git commit -m "Update Node.js dependencies"
 ```
 
-**Automation:** Dependabot creates PRs for dependency updates monthly, with a 7-day cooldown, which also clears Yarn's rule against installing a version published less than a day ago.
+**Automation:** Dependabot creates PRs for dependency updates monthly, with a 7-day `cooldown` on version updates (security updates skip it), which also clears Yarn's rule against installing a version published less than a day ago.
 
 **Yarn's guardrails.** `make lint` runs `scripts/check-yarn-lockfiles.js`, which keeps Yarn's settings and lockfiles the way they're committed:
 
