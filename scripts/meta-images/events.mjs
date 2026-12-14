@@ -220,7 +220,8 @@ function bgNode(spec, w, height) {
 function frame(w, height, spec, content) {
   return h("div", { style: { position: "relative", width: w, height, display: "flex", flexDirection: "column", backgroundColor: C.bg, fontFamily: "Inter", overflow: "hidden", padding: spec.padding } },
     bgNode(spec, w, height),
-    content)
+    // Satori paints absolute elements over in-flow ones; without this the lines cover the photos.
+    h("div", { style: { position: "relative", display: "flex" } }, content))
 }
 
 // fields: { overline, title, secondaryTitle?, additionalText?, additionalTextShort?,

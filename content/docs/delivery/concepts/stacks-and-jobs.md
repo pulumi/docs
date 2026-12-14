@@ -361,6 +361,8 @@ A resource outside Delivery that uses a job's output waits for the job to finish
 
 `preRunCommands` is a list of bash commands that run in the project directory before the main command. For a `Stacks` entry, they run after `pulumi install` and before `pulumi up`. For a job, they run before the job's command. Each command runs separately, so environment changes don't carry over between them.
 
+`runner` selects the [runner pool](/docs/deployments/concepts/settings/runner-pools/) that the stack update or job runs on. It takes a `Runner` resource, and the `pool` of that resource is the name of one of the organization's workflow runner pools. Without `runner`, the work runs on the organization's default pool. A `Pipeline` also accepts `runner`, for the pool that runs the pipeline program.
+
 {{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
 
 {{% choosable language typescript %}}

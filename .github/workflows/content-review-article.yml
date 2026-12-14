@@ -72,6 +72,8 @@ concurrency:
 
 jobs:
   review:
+    # The model runs arbitrary code here, so it gets no Actions cache token to plant entries with.
+    cache-mode: none
     name: Review one article (model, unprivileged)
     # Mirrors (pulumi/docs-private) inherit this file through the upstream sync
     # but must not run it: this lane belongs to pulumi/docs alone.
@@ -82,14 +84,14 @@ jobs:
     # pre-verification rounds (up to three verify passes and two narrow
     # repair turns after the main model step).
     timeout-minutes: ${{ github.event.inputs.mode == 'glowup' && 45 || 25 }}
-    # Deliberately minimal: `contents: read` to clone, `id-token: write`
-    # because anthropics/claude-code-action@v1 requests an OIDC token of its
-    # own at startup. No `environment: production`, no ESC, no AWS — the
-    # model must have nothing worth exfiltrating beyond the Anthropic API
-    # key it inherently runs on (bounded, rotatable blast radius).
+    # Deliberately minimal: `contents: read` to clone. No `id-token`: every
+    # claude-code-action step passes `github_token`, so the action never asks
+    # for an OIDC token, and the model can't mint one either. No
+    # `environment: production`, no ESC, no AWS — the model must have nothing
+    # worth exfiltrating beyond the Anthropic API key it inherently runs on
+    # (bounded, rotatable blast radius) and this job's read-only GITHUB_TOKEN.
     permissions:
       contents: read
-      id-token: write
       # build-glowup-backlog.py reads every prior review PR for the page by
       # head ref. Read-only, and the job still holds no push token.
       pull-requests: read
@@ -119,21 +121,23 @@ jobs:
             echo "::error::AWS credentials are present in the review job; they belong in the publish job only"
             FAIL=1
           fi
+          if [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
+            echo "::error::this job can mint OIDC tokens; remove id-token: write from it"
+            FAIL=1
+          fi
           if git config --local --get-regexp '^http\..*\.extraheader$' > /dev/null 2>&1; then
             echo "::error::a git credential extraheader is persisted in .git/config; set persist-credentials: false"
             FAIL=1
           fi
           exit "$FAIL"
+      # No yarn cache. setup-node saves its cache after the job's steps
+      # finish, so a job whose model can run commands would be writing an
+      # entry that the credentialed publish job (and others on this branch)
+      # later restore.
       - name: Install Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.x'
-          cache: 'yarn'
-          cache-dependency-path: |
-            yarn.lock
-            infrastructure/yarn.lock
-            theme/yarn.lock
-            theme/stencil/yarn.lock
       - name: Install Hugo (version pinned in mise.toml)
         uses: ./.github/actions/setup-hugo
       # Vale (and other mise-pinned tools) for the skill's whole-file
@@ -142,6 +146,10 @@ jobs:
         uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           cache: true
+          # Restore only. This job runs a model that can run commands, so it
+          # doesn't write cache entries that credentialed jobs on this
+          # branch restore.
+          cache_save: false
       - name: Install Python deps
         run: python3 -m pip install --quiet pyyaml
 
@@ -562,9 +570,10 @@ jobs:
         uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
-          # No github_token override: the action falls back to the job's
-          # read-scoped default token. The model has nothing to push — the
-          # publish job owns every write.
+          # Without this the action trades an OIDC token for a Claude GitHub App
+          # token that can write to the repo, and puts it in the model's environment.
+          github_token: ${{ github.token }}
+          # The model has nothing to push — the publish job owns every write.
           # This workflow is dispatched by the dispatcher via GITHUB_TOKEN, so
           # the run's actor is a Bot, which claude-code-action@v1 rejects by
           # default. Same allowance claude-code-review.yml makes for its
@@ -714,8 +723,8 @@ jobs:
               recommended", "where to start", "the only") without a verdict
               in this run's artifacts behind it.
             - Editing bounds (code-enforced by verify-glowup-scope.py in the
-              publish job): the one queued page plus its bundle's non-markdown
-              assets; at most 400 changed lines; never delete the page; never
+              publish job): the one queued page plus its bundle's media files
+              (images, video, audio, PDF); at most 400 changed lines; never delete the page; never
               change frontmatter `title`, `aliases`, or `redirect_to`; no
               retirement. Preserve the page's purpose and technical accuracy.
             - Self-check with the glow-up gate, NOT verify-fix-scope: stage
@@ -891,6 +900,9 @@ jobs:
         uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Without this the action trades an OIDC token for a Claude GitHub App
+          # token that can write to the repo, and puts it in the model's environment.
+          github_token: ${{ github.token }}
           allowed_bots: 'github-actions[bot]'
           # The repair instructions live in the skill (one copy for both
           # repair steps), under "Pre-verification repair".
@@ -961,6 +973,9 @@ jobs:
         uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Without this the action trades an OIDC token for a Claude GitHub App
+          # token that can write to the repo, and puts it in the model's environment.
+          github_token: ${{ github.token }}
           allowed_bots: 'github-actions[bot]'
           # The repair instructions live in the skill (one copy for both
           # repair steps), under "Pre-verification repair".
@@ -1175,21 +1190,17 @@ jobs:
           # shallow clone is safe and avoids the full-history clone that
           # regularly outlived this job's timeout.
           fetch-depth: 1
+      # No yarn cache: this job holds credentials, and the cache scope it
+      # would restore from is shared with jobs that don't.
       - name: Install Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.x'
-          cache: 'yarn'
-          cache-dependency-path: |
-            yarn.lock
-            infrastructure/yarn.lock
-            theme/yarn.lock
-            theme/stencil/yarn.lock
       # The authoritative re-lint below runs `make lint` (markdownlint +
       # prettier), which needs node_modules; the review job's install lives
       # in the other runner's workspace.
       - name: Install lint dependencies
-        run: yarn install --frozen-lockfile --prefer-offline
+        run: yarn install --immutable
 
       - name: Download handoff artifact
         continue-on-error: true
@@ -1204,6 +1215,8 @@ jobs:
       # the attempt cap.
       - name: Publish gate
         id: gate
+        env:
+          ARTICLE_PATH: ${{ github.event.inputs.path }}
         run: |
           # Same capture-and-replay as the publish step's gate call, so a
           # refusal here quotes its ::error:: lines in the Slack alert too.
@@ -1212,6 +1225,7 @@ jobs:
             --queue .content-review-queue.json \
             --verdict .content-review-verdict.json \
             --patch .review-changes.patch \
+            --article-path "$ARTICLE_PATH" \
             > .publish-gate.err 2>&1 || rc=$?
           cat .publish-gate.err
           [ "$rc" -eq 0 ] || exit "$rc"
@@ -1257,6 +1271,32 @@ jobs:
             echo "::error::guardrail snapshot is missing or carries no base-sha; refusing to publish"
             exit 1
           fi
+          # Judge the patch that will actually be applied, not the diff the
+          # handoff carries beside it: apply it to the index only, write the
+          # zero-context diff from that, and put the index back.
+          git apply --cached .review-changes.patch
+          git diff --cached --unified=0 --no-renames > .review-changes.u0.diff
+          # Check the staged paths and modes here, while the patch is only in
+          # the index. The publish step writes the patch to disk, and later
+          # `always()` steps run scripts from this tree with credentials, so a
+          # patch the gate refuses must never reach the working tree.
+          if git diff --cached --raw --no-renames | awk '{print $2}' | grep -qvE '^(100644|100755|000000)$'; then
+            git reset -q
+            echo "::error::the patch adds a symlink or submodule; nothing will be pushed"
+            exit 1
+          fi
+          git diff --cached --name-only --no-renames -z > .applied.paths
+          git reset -q
+          rc=0
+          python3 scripts/content-review/publish-gate.py \
+            --queue .content-review-queue.json \
+            --verdict .content-review-verdict.json \
+            --patch .review-changes.patch \
+            --article-path "$ARTICLE_PATH" \
+            --paths-from .applied.paths \
+            > .publish-gate.err 2>&1 || rc=$?
+          cat .publish-gate.err
+          [ "$rc" -eq 0 ] || exit "$rc"
           if [ "${{ steps.gate.outputs.retirement }}" = "true" ]; then
             python3 scripts/content-review/check-retire-veto.py \
               --path "$ARTICLE_PATH" \
@@ -1303,13 +1343,24 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
           ARTICLE_PATH: ${{ github.event.inputs.path }}
+          # `yarn install` set up husky's hooks; the bot's commit must not run
+          # them (lint-staged reads its config from the committed tree).
+          HUSKY: '0'
         run: |
           BRANCH="${{ steps.gate.outputs.branch }}"
           git config --local user.name "pulumi-bot"
           git config --local user.email "bot@pulumi.com"
           git checkout -b "$BRANCH"
           git apply --index .review-changes.patch
-          git diff --cached --name-only -z > .applied.paths
+          # Only regular files: a symlink or submodule in the patch is
+          # refused before anything is linted or pushed.
+          if git diff --cached --raw --no-renames | awk '{print $2}' | grep -qvE '^(100644|100755|000000)$'; then
+            echo "::error::the patch adds a symlink or submodule; nothing will be pushed"
+            git diff --cached --raw --no-renames
+            exit 1
+          fi
+          # --no-renames, so a rename lists its source path as well.
+          git diff --cached --name-only --no-renames -z > .applied.paths
           # For a glow-up the gate also reads the body against the reconciled
           # backlog snapshot: every composer-stubbed row must sit in Backlog
           # executed or Backlog declined, or nothing is pushed.
@@ -1323,6 +1374,7 @@ jobs:
             --queue .content-review-queue.json \
             --verdict .content-review-verdict.json \
             --patch .review-changes.patch \
+            --article-path "$ARTICLE_PATH" \
             --paths-from .applied.paths \
             --body-file .pr-body-draft.md \
             --backlog .review-snapshot/.glowup-backlog.json \
@@ -1335,7 +1387,7 @@ jobs:
           elif [ "${{ steps.gate.outputs.glowup }}" = "true" ]; then
             TITLE="Content glow-up: $ARTICLE_PATH"
           fi
-          git commit -m "$TITLE" -m "Automated existing-content review." \
+          git -c core.hooksPath=/dev/null commit -m "$TITLE" -m "Automated existing-content review." \
             -m "Co-Authored-By: Claude <noreply@anthropic.com>"
           # A stale branch from an earlier incomplete run (no open PR — the
           # review job's pre-check guarantees that) is safe to overwrite.
@@ -1383,6 +1435,17 @@ jobs:
           # workflow-authored PRs no longer buys anything.
           gh pr edit "$BRANCH" --add-label "content-review/$CLASS" \
             || echo "::warning::could not add label content-review/$CLASS (missing from repo?)"
+
+      # Backstop: if the publish step failed after writing the patch to disk,
+      # put the tracked tree back and drop files the patch added under the
+      # script directories, before the `always()` ledger steps below run
+      # `python3 scripts/...` with credentials. Downloaded artifacts are
+      # dotfiles at the root and survive.
+      - name: Restore the tree after a failed publish
+        if: always() && steps.publish.outcome == 'failure'
+        run: |
+          git reset -q --hard
+          git clean -fdq -- scripts .claude .github
 
       # Post-publish bookkeeping. The authoritative `make lint` already ran in
       # the publish step and decided whether the PR opened ready (PASS) or draft

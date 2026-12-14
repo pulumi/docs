@@ -42,20 +42,28 @@ check_version() {
 hugo_version="$(./scripts/hugo-version.sh)"
 check_version "Node.js"  "node"  "node -v | sed 's/v\([0-9\.]*\).*$/\1/'"            "24"
 check_version "Hugo"     "hugo"  "hugo version | sed 's/hugo v\([0-9\.]*\).*$/\1/'"  "${hugo_version}"
-check_version "Yarn"     "yarn"  "yarn -v | sed 's/v\([0-9\.]*\).*$/\1/'"            "1.22"
+# Any Yarn on PATH hands off to the release committed under .yarn/releases
+# (yarnPath in .yarnrc.yml), so this checks the version that actually runs.
+check_version "Yarn"     "yarn"  "yarn -v | sed 's/v\([0-9\.]*\).*$/\1/'"            '^4\.'
 
-# Install the Node dependencies for the website and the infrastructure.
-yarn install --ignore-engines
-yarn --cwd infrastructure install
-yarn --cwd theme install
-yarn --cwd theme/stencil install
+# Install the Node dependencies for the website and the infrastructure. CI sets
+# DOCS_INSTALL_MODE=skip-build (scripts/ci-disable-install-scripts.sh) to run no
+# install scripts at all.
+install_flags=()
+if [ -n "${DOCS_INSTALL_MODE:-}" ]; then
+    install_flags+=("--mode=${DOCS_INSTALL_MODE}")
+fi
+yarn install "${install_flags[@]}"
+yarn --cwd infrastructure install "${install_flags[@]}"
+yarn --cwd theme install "${install_flags[@]}"
+yarn --cwd theme/stencil install "${install_flags[@]}"
 
 # Warm up prettier cache for faster linting
 echo ""
 echo "${color_blue}Note:${color_end} Warming prettier cache (this will make 'make lint' faster)..."
 ./scripts/prettier.sh --check . --cache --loglevel warn
 
-# theme/stencil's own postinstall. CI installs with scripts off, which on Yarn 1
-# skips a project's own lifecycle scripts too; the patch is idempotent, so run it
-# here either way.
+# theme/stencil's own postinstall. CI installs with --mode=skip-build, which skips
+# a project's own lifecycle scripts too; the patch is idempotent, so run it here
+# either way.
 (cd theme/stencil && node scripts/patch-stencil-redux.js)

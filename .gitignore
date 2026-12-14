@@ -117,6 +117,11 @@ _vendor/
 # Link-checker outputs consumed by the check-links workflow (generated at runtime).
 /.broken-links.json
 /.broken-links-pr.txt
+/.broken-links-pr.md
+/.broken-links-issues.json
+/.brand-sync-pr.md
+/.brand-sync-validation
+/.handoff/
 
 # Existing-content review state files (generated at runtime by the
 # review-existing-content workflow; the ledger lives in S3, staged through
@@ -263,3 +268,8 @@ assets/images/generated/
 # Playwright MCP session artifacts (browser snapshots written into the repo root).
 .playwright-mcp/
 .pytest_cache/
+
+# Yarn 4: keep the committed release, ignore per-project install state and caches.
+**/.yarn/*
+!/.yarn/releases
+.pnp.*
