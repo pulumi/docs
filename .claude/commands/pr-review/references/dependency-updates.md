@@ -5,7 +5,7 @@ description: Renovate dependency PRs - labels, groups and handling
 
 # Dependency update PRs
 
-Renovate (`pulumi-renovate[bot]`) opens every dependency PR here, configured by `renovate.json5`. Minor, patch and digest updates, security fixes and lock file maintenance automerge once the required checks pass; `pulumi-renovate-approve` approves them. A person merges majors, the GitHub Actions group, Hugo bumps and the Lambda@Edge group. A Renovate PR left open with automerge on means its checks failed.
+Renovate (`pulumi-renovate[bot]`) opens every dependency PR here, configured by `renovate.json5`. Minor, patch and digest updates, security fixes and lock file maintenance automerge once the required checks pass; `pulumi-renovate-approve` approves them. A person merges majors, the GitHub Actions group, Hugo bumps and the Lambda@Edge group, except when the change is a security fix: the "security fixes" PR always automerges. A Renovate PR left open with automerge on means its checks failed.
 
 ## Labels
 

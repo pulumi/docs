@@ -37,7 +37,9 @@
     // pulumi-renovate-approve supplies the approval. A merge deploys
     // production, so a broken update is fixed forward on master. Majors,
     // GitHub Actions, Hugo and the Lambda@Edge group open PRs that a person
-    // merges (packageRules below).
+    // merges (packageRules below). Renovate forces the vulnerabilityAlerts
+    // settings over every packageRule, so a security fix automerges even
+    // when it's a major or touches one of those groups.
     automerge: true,
     vulnerabilityAlerts: {
         enabled: true,

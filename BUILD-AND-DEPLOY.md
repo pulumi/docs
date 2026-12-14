@@ -3644,7 +3644,7 @@ Renovate is the only bot that updates dependencies here. Pulumi runs it self-hos
 
 **Automerge:** minor, patch and digest updates, the "security fixes" group and lock file maintenance merge themselves once the required checks pass. `pulumi-renovate-approve`, an org-wide app, posts the approval branch protection needs on any PR Renovate opens with automerge on. A merge deploys production and the PR's own tests don't run (see below), so a bad update shows up as a broken master build or deploy, and you fix it forward or revert it.
 
-**A person merges** majors, the GitHub Actions group (workflows run with deploy credentials), Hugo bumps and the Lambda@Edge group. Majors open on their own, without a tick on the Dependency Dashboard.
+**A person merges** majors, the GitHub Actions group (workflows run with deploy credentials), Hugo bumps and the Lambda@Edge group. Majors open on their own, without a tick on the Dependency Dashboard. Security fixes are the exception: Renovate applies the `vulnerabilityAlerts` settings over every package rule, so the "security fixes" PR automerges even when it carries a major bump or a Lambda@Edge package. When one of those breaks the master deploy, fix it forward or revert it.
 
 **Nested dependencies:** a security fix moves only a dependency a `package.json` names. Lock file maintenance regenerates every lock file on the monthly schedule, which moves the transitive dependencies too.
 
