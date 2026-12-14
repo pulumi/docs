@@ -218,6 +218,7 @@ jobs:
           check_endpoint "/terraform/" "Terraform"
           check_endpoint "/automation/" "Automation API"
           check_endpoint "/solutions/" "Solutions"
+          check_endpoint "/why-pulumi/" "Why Pulumi"
           check_endpoint "/love/" "Wall of love"
           check_endpoint "/product/" "Product landing"
           check_endpoint "/releases/" "Releases landing"
