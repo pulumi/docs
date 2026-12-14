@@ -397,8 +397,9 @@ jobs:
           echo "noop=$NOOP" >> "$GITHUB_OUTPUT"
           echo "autofire-gate: PR #$PR noop=$NOOP"
 
-  # The review job checks out the PR head and runs its scripts with an OIDC
-  # token in reach, so a fork's head must never get there. A workflow_run
+  # The review job checks out the PR head and runs its scripts with the
+  # Anthropic API key and a write-scoped GITHUB_TOKEN in reach, so a fork's
+  # head must never get there. A workflow_run
   # only names same-repo PRs, but a dispatch takes any PR number, so look
   # it up. /new-review and /update-review refuse forks before dispatching;
   # this catches every other dispatcher.
@@ -503,16 +504,19 @@ jobs:
     # ESC because their claude-code-action invocations push fix commits
     # that need to be authored as pulumi-bot so downstream workflows
     # (build-and-deploy, etc.) re-fire.
-    # `id-token: write` IS still required — anthropics/claude-code-action@v1
-    # requests an OIDC token of its own (independent of ESC). Without
-    # this permission the action errors at startup with "Could not fetch
-    # an OIDC token. Did you remember to add 'id-token: write' to your
-    # workflow permissions?".
+    # No `id-token: write`. The model step passes GITHUB_TOKEN as
+    # `github_token`, so claude-code-action never asks for an OIDC token to
+    # mint its own app token. A job that can request an OIDC token can also
+    # exchange it for Pulumi credentials, and this one runs the model and
+    # scripts from the PR head.
+    # The model step therefore holds this job's GITHUB_TOKEN (instead of the
+    # Claude app's token), with the `pull-requests: write` and `checks: write`
+    # below. Splitting the model into a job with read-only permissions, as
+    # content-review-article.yml does, would take those away too.
     permissions:
       contents: read
       pull-requests: write
       issues: read
-      id-token: write
       checks: write
 
     steps:
@@ -1146,42 +1150,17 @@ jobs:
       # 🔍 Verification trail drifts from the artifact. safe_main() surfaces
       # failures *inside* the artifact (`errors: [...]`), so the `||` stub is
       # reserved for can't-even-start failures.
-      # Optional read-only token for a private implementing change (a docs PR
-      # citing a private pulumi/pulumi-service PR, which GITHUB_TOKEN 404s on
-      # and the review then can't check). Same-repo PRs only: this job runs
-      # scripts from the PR head, and a fork's head must never be handed a
-      # Pulumi credential. Only `keys` is exported, as a step output (never an
-      # env var), and only the verify step below reads it — as
-      # GH_TOKEN_IMPL_READ, which verify-claims.py uses for its own probe and
-      # gh_query calls against a repo the job's token 404s on, and nothing
-      # else. No other step, and not the main review model, sees it.
-      # continue-on-error: an unset secret, an ESC outage, or a trust policy
-      # that doesn't cover this job leaves the output empty, and the review
-      # runs exactly as it did without it.
-      - name: Fetch impl-read token (same-repo PRs only)
-        if: >-
-          steps.pr-context.outputs.skip_reason == '' &&
-          steps.pr-context.outputs.head_repo == github.repository
-        id: impl-read
-        continue-on-error: true
-        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
-        with:
-          keys: PULUMI_SERVICE_READ_TOKEN
-        env:
-          ESC_ACTION_OIDC_AUTH: true
-          ESC_ACTION_OIDC_ORGANIZATION: pulumi
-          ESC_ACTION_OIDC_REQUESTED_TOKEN_TYPE: urn:pulumi:token-type:access_token:organization
-          ESC_ACTION_ENVIRONMENT: github-secrets/pulumi-docs
-          ESC_ACTION_EXPORT_ENVIRONMENT_VARIABLES: false
-
+      # verify-claims.py can also read GH_TOKEN_IMPL_READ, a read token for
+      # private implementing repos. It is deliberately not set here: fetching
+      # it needs an OIDC token, and this job runs the review model and scripts
+      # from the PR head, so it holds no `id-token` permission. A claim that
+      # rests on a private repo is reported as one the review couldn't check.
       - name: Verify candidate claims → .verified-claims.json
         if: steps.pr-context.outputs.skip_reason == ''
         id: verify-claims
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Empty unless the step above ran and found the secret; see there.
-          GH_TOKEN_IMPL_READ: ${{ steps.impl-read.outputs.PULUMI_SERVICE_READ_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           PR: ${{ steps.pr-context.outputs.pr_number }}
         run: |
@@ -1551,6 +1530,9 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # An explicit token keeps the action from minting its own app token
+          # through OIDC, so this job needs no `id-token: write`.
+          github_token: ${{ secrets.GITHUB_TOKEN }}
           # Accept github-actions[bot] as a trigger actor. The /new-review
           # path dispatches this workflow from claude-new.yml using
           # GITHUB_TOKEN (so we don't burn pulumi-bot's shared rate-limit
