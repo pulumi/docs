@@ -117,6 +117,11 @@ _vendor/
 # Link-checker outputs consumed by the check-links workflow (generated at runtime).
 /.broken-links.json
 /.broken-links-pr.txt
+/.broken-links-pr.md
+/.broken-links-issues.json
+/.brand-sync-pr.md
+/.brand-sync-validation
+/.handoff/
 
 # Existing-content review state files (generated at runtime by the
 # review-existing-content workflow; the ledger lives in S3, staged through

@@ -72,6 +72,8 @@ concurrency:
 
 jobs:
   review:
+    # The model runs arbitrary code here, so it gets no Actions cache token to plant entries with.
+    cache-mode: none
     name: Review one article (model, unprivileged)
     # Mirrors (pulumi/docs-private) inherit this file through the upstream sync
     # but must not run it: this lane belongs to pulumi/docs alone.

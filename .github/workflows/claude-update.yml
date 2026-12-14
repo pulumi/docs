@@ -243,6 +243,8 @@ jobs:
           fi
 
   claude-update:
+    # The model runs arbitrary code here, so it gets no Actions cache token to plant entries with.
+    cache-mode: none
     needs: gate
     # This job opens the repo's secrets and runs the PR's code, so it runs
     # only when the gate found that the person asking has write access to the

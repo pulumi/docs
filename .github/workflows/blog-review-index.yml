@@ -306,6 +306,8 @@ jobs:
   # must stay clean (flag-only), and the record job below distrusts anything
   # that breaks that contract.
   review:
+    # The model runs arbitrary code here, so it gets no Actions cache token to plant entries with.
+    cache-mode: none
     name: "Review: ${{ matrix.post.slug }}"
     needs: [select, queue]
     if: needs.select.outputs.has_posts == 'true' && github.event.inputs.dry_run != 'true'
