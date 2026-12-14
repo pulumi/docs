@@ -4,169 +4,159 @@
 // as the alert feed that `vulnerabilityAlerts` reads; it opens no PRs.
 // Rules and triage: "Dependency management" in BUILD-AND-DEPLOY.md.
 {
-  $schema: "https://docs.renovatebot.com/renovate-schema.json",
-  extends: ["github>pulumi/renovate-config//default.json5"],
+    $schema: "https://docs.renovatebot.com/renovate-schema.json",
+    extends: ["github>pulumi/renovate-config//default.json5"],
 
-  // Everything Renovate may touch. /static/programs is here only so its
-  // dependencies are extracted for vulnerability alerts; the packageRules
-  // below turn off its version updates. The root, /scripts/python and
-  // /scripts/image-borders Pipfiles pin nothing and are left out.
-  includePaths: [
-    "package.json",
-    "theme/package.json",
-    "theme/stencil/package.json",
-    "infrastructure/package.json",
-    "infrastructure/versioned-docs/package.json",
-    "scripts/snippet-sweep/package.json",
-    "tools/pydocgen/Pipfile",
-    ".github/workflows/**",
-    ".github/actions/**",
-    ".devcontainer/devcontainer.json",
-    "mise.toml",
-    "static/programs/**",
-  ],
+    // Everything Renovate may touch. /static/programs is here only so its
+    // dependencies are extracted for vulnerability alerts; the packageRules
+    // below turn off its version updates. The root, /scripts/python and
+    // /scripts/image-borders Pipfiles pin nothing and are left out.
+    includePaths: [
+        "package.json",
+        "theme/package.json",
+        "theme/stencil/package.json",
+        "infrastructure/package.json",
+        "infrastructure/versioned-docs/package.json",
+        "scripts/snippet-sweep/package.json",
+        "tools/pydocgen/Pipfile",
+        ".github/workflows/**",
+        ".github/actions/**",
+        ".devcontainer/devcontainer.json",
+        "mise.toml",
+        "static/programs/**",
+    ],
 
-  // Monthly, as Dependabot was. Security fixes ignore the schedule.
-  schedule: ["* * 1-7 * 1"],
-  minimumReleaseAge: "7 days",
-  internalChecksFilter: "strict",
-  automerge: false,
-  labels: ["dependencies"],
-
-  // A merge here deploys production, and Renovate PRs get no preview deploy
-  // (pull-request.yml), so nothing automerges, security fixes included.
-  vulnerabilityAlerts: {
-    enabled: true,
-    groupName: "security fixes",
-    groupSlug: "security-fixes",
-    automerge: false,
-    addLabels: ["deps-security-patch"],
-  },
-
-  lockFileMaintenance: {
-    enabled: true,
+    // Monthly, as Dependabot was. Security fixes ignore the schedule.
     schedule: ["* * 1-7 * 1"],
-    dependencyDashboardApproval: false,
+    minimumReleaseAge: "7 days",
+    internalChecksFilter: "strict",
     automerge: false,
-  },
+    labels: ["dependencies"],
 
-  packageRules: [
-    // Version updates for the 444 sample programs are owned by
-    // scripts/programs/upgrade.sh; only vulnerability fixes come from here.
-    {
-      matchFileNames: ["static/programs/**"],
-      enabled: false,
-    },
-
-    // One grouped PR per npm project, as Dependabot had.
-    { matchFileNames: ["package.json"], groupName: "site dependencies", groupSlug: "deps-root" },
-    { matchFileNames: ["theme/package.json"], groupName: "theme dependencies", groupSlug: "deps-theme" },
-    { matchFileNames: ["theme/stencil/package.json"], groupName: "stencil dependencies", groupSlug: "deps-stencil" },
-    { matchFileNames: ["infrastructure/package.json"], groupName: "infrastructure dependencies", groupSlug: "deps-infra" },
-    {
-      matchFileNames: ["infrastructure/versioned-docs/package.json"],
-      groupName: "versioned-docs dependencies",
-      groupSlug: "deps-versioned-docs",
-    },
-    {
-      matchFileNames: ["scripts/snippet-sweep/package.json"],
-      groupName: "snippet-sweep dependencies",
-      groupSlug: "deps-snippet-sweep",
-    },
-    { matchManagers: ["pipenv"], groupName: "pydocgen dependencies", groupSlug: "deps-pip" },
-    { matchManagers: ["devcontainer"], groupName: "dev container", groupSlug: "deps-devcontainer" },
-    { matchManagers: ["github-actions"], groupName: "GitHub Actions", groupSlug: "github-actions" },
-
-    // Majors wait for a tick on the Dependency Dashboard instead of opening.
-    {
-      matchUpdateTypes: ["major"],
-      dependencyDashboardApproval: true,
-    },
-    {
-      matchUpdateTypes: ["minor", "patch", "digest", "pinDigest"],
-      dependencyDashboardApproval: false,
+    // A merge here deploys production, and Renovate PRs get no preview deploy
+    // (pull-request.yml), so nothing automerges, security fixes included.
+    vulnerabilityAlerts: {
+        enabled: true,
+        groupName: "security fixes",
+        groupSlug: "security-fixes",
+        automerge: false,
+        addLabels: ["deps-security-patch"],
     },
 
-    // These go into the Lambda@Edge bundle, which has a 1 MB compressed limit.
-    // Their own PR, so the bundle-size check in BUILD-AND-DEPLOY.md runs on it.
-    {
-      matchManagers: ["npm"],
-      matchPackageNames: [
-        "webpack",
-        "/-loader$/",
-        "/-webpack-plugin$/",
-        "@aws-sdk/**",
-        "@pulumi/aws",
-        "@pulumi/pulumi",
-        "esbuild",
-        "rollup",
-        "terser",
-      ],
-      groupName: "Lambda@Edge bundle dependencies",
-      groupSlug: "deps-lambda-edge",
-      addLabels: ["deps-lambda-edge-risk"],
+    lockFileMaintenance: {
+        enabled: true,
+        schedule: ["* * 1-7 * 1"],
+        dependencyDashboardApproval: false,
+        automerge: false,
     },
 
-    // Hugo's version is restated in three places that `make lint` requires to
-    // agree, so only the customManagers entry below may move it.
-    {
-      matchManagers: ["mise", "devcontainer"],
-      matchDepNames: ["hugo", "/hugo$/"],
-      enabled: false,
-    },
-    {
-      matchManagers: ["custom.regex"],
-      matchDepNames: ["gohugoio/hugo"],
-      groupName: "Hugo",
-      groupSlug: "hugo",
-      dependencyDashboardApproval: false,
-    },
+    packageRules: [
+        // Version updates for the 444 sample programs are owned by
+        // scripts/programs/upgrade.sh; only vulnerability fixes come from here.
+        {
+            matchFileNames: ["static/programs/**"],
+            enabled: false,
+        },
 
-    // Yarn is the release committed under .yarn/releases, whose sha256
-    // scripts/check-yarn-lockfiles.js pins: bump it with `yarn set version`.
-    {
-      matchDepNames: ["yarn"],
-      enabled: false,
-    },
+        // One grouped PR per npm project, as Dependabot had.
+        { matchFileNames: ["package.json"], groupName: "site dependencies", groupSlug: "deps-root" },
+        { matchFileNames: ["theme/package.json"], groupName: "theme dependencies", groupSlug: "deps-theme" },
+        { matchFileNames: ["theme/stencil/package.json"], groupName: "stencil dependencies", groupSlug: "deps-stencil" },
+        { matchFileNames: ["infrastructure/package.json"], groupName: "infrastructure dependencies", groupSlug: "deps-infra" },
+        {
+            matchFileNames: ["infrastructure/versioned-docs/package.json"],
+            groupName: "versioned-docs dependencies",
+            groupSlug: "deps-versioned-docs",
+        },
+        {
+            matchFileNames: ["scripts/snippet-sweep/package.json"],
+            groupName: "snippet-sweep dependencies",
+            groupSlug: "deps-snippet-sweep",
+        },
+        { matchManagers: ["pipenv"], groupName: "pydocgen dependencies", groupSlug: "deps-pip" },
+        { matchManagers: ["devcontainer"], groupName: "dev container", groupSlug: "deps-devcontainer" },
+        { matchManagers: ["github-actions"], groupName: "GitHub Actions", groupSlug: "github-actions" },
 
-    // Carried over from dependabot.yml.
-    // Prettier 3 is 5-10x slower than 2 on this repo.
-    {
-      matchPackageNames: ["prettier"],
-      matchUpdateTypes: ["major"],
-      enabled: false,
-    },
-    // Tailwind moves only with a planned design-system migration.
-    {
-      matchPackageNames: ["tailwindcss"],
-      enabled: false,
-    },
-    // v2+ needs a versions.json that the CLI release workflow creates.
-    {
-      matchPackageNames: ["pulumi/action-install-pulumi-cli"],
-      enabled: false,
-    },
-    // esc-action v4 dropped the OIDC exchange the workflows rely on: pulumi/docs#23322.
-    {
-      matchPackageNames: ["pulumi/esc-action"],
-      matchUpdateTypes: ["major"],
-      enabled: false,
-    },
-  ],
+        // Majors wait for a tick on the Dependency Dashboard instead of opening.
+        {
+            matchUpdateTypes: ["major"],
+            dependencyDashboardApproval: true,
+        },
+        {
+            matchUpdateTypes: ["minor", "patch", "digest", "pinDigest"],
+            dependencyDashboardApproval: false,
+        },
 
-  customManagers: [
-    {
-      customType: "regex",
-      description: "Hugo pin in mise.toml (Linux and the macOS asdf plugin) and the dev container feature",
-      managerFilePatterns: ["/^mise\\.toml$/", "/^\\.devcontainer/devcontainer\\.json$/"],
-      matchStrings: [
-        '(?:^|\\n)hugo\\s*=\\s*\\{\\s*version\\s*=\\s*"(?<currentValue>\\d+\\.\\d+\\.\\d+)"',
-        '(?:^|\\n)"asdf:NeoHsu/asdf-hugo"\\s*=\\s*\\{\\s*version\\s*=\\s*"extended_(?<currentValue>\\d+\\.\\d+\\.\\d+)"',
-        '"ghcr\\.io/devcontainers/features/hugo:\\d+"\\s*:\\s*\\{\\s*"version"\\s*:\\s*"(?<currentValue>\\d+\\.\\d+\\.\\d+)"',
-      ],
-      depNameTemplate: "gohugoio/hugo",
-      datasourceTemplate: "github-releases",
-      extractVersionTemplate: "^v(?<version>.*)$",
-    },
-  ],
+        // These go into the Lambda@Edge bundle, which has a 1 MB compressed limit.
+        // Their own PR, so the bundle-size check in BUILD-AND-DEPLOY.md runs on it.
+        {
+            matchManagers: ["npm"],
+            matchPackageNames: ["webpack", "/-loader$/", "/-webpack-plugin$/", "@aws-sdk/**", "@pulumi/aws", "@pulumi/pulumi", "esbuild", "rollup", "terser"],
+            groupName: "Lambda@Edge bundle dependencies",
+            groupSlug: "deps-lambda-edge",
+            addLabels: ["deps-lambda-edge-risk"],
+        },
+
+        // Hugo's version is restated in three places that `make lint` requires to
+        // agree, so only the customManagers entry below may move it.
+        {
+            matchManagers: ["mise", "devcontainer"],
+            matchDepNames: ["hugo", "/hugo$/"],
+            enabled: false,
+        },
+        {
+            matchManagers: ["custom.regex"],
+            matchDepNames: ["gohugoio/hugo"],
+            groupName: "Hugo",
+            groupSlug: "hugo",
+            dependencyDashboardApproval: false,
+        },
+
+        // Yarn is the release committed under .yarn/releases, whose sha256
+        // scripts/check-yarn-lockfiles.js pins: bump it with `yarn set version`.
+        {
+            matchDepNames: ["yarn"],
+            enabled: false,
+        },
+
+        // Carried over from dependabot.yml.
+        // Prettier 3 is 5-10x slower than 2 on this repo.
+        {
+            matchPackageNames: ["prettier"],
+            matchUpdateTypes: ["major"],
+            enabled: false,
+        },
+        // Tailwind moves only with a planned design-system migration.
+        {
+            matchPackageNames: ["tailwindcss"],
+            enabled: false,
+        },
+        // v2+ needs a versions.json that the CLI release workflow creates.
+        {
+            matchPackageNames: ["pulumi/action-install-pulumi-cli"],
+            enabled: false,
+        },
+        // esc-action v4 dropped the OIDC exchange the workflows rely on: pulumi/docs#23322.
+        {
+            matchPackageNames: ["pulumi/esc-action"],
+            matchUpdateTypes: ["major"],
+            enabled: false,
+        },
+    ],
+
+    customManagers: [
+        {
+            customType: "regex",
+            description: "Hugo pin in mise.toml (Linux and the macOS asdf plugin) and the dev container feature",
+            managerFilePatterns: ["/^mise\\.toml$/", "/^\\.devcontainer/devcontainer\\.json$/"],
+            matchStrings: [
+                '(?:^|\\n)hugo\\s*=\\s*\\{\\s*version\\s*=\\s*"(?<currentValue>\\d+\\.\\d+\\.\\d+)"',
+                '(?:^|\\n)"asdf:NeoHsu/asdf-hugo"\\s*=\\s*\\{\\s*version\\s*=\\s*"extended_(?<currentValue>\\d+\\.\\d+\\.\\d+)"',
+                '"ghcr\\.io/devcontainers/features/hugo:\\d+"\\s*:\\s*\\{\\s*"version"\\s*:\\s*"(?<currentValue>\\d+\\.\\d+\\.\\d+)"',
+            ],
+            depNameTemplate: "gohugoio/hugo",
+            datasourceTemplate: "github-releases",
+            extractVersionTemplate: "^v(?<version>.*)$",
+        },
+    ],
 }
