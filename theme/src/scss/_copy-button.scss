@@ -48,7 +48,7 @@ div.highlight {
     }
 
     // The copy button covers the top-right corner, so scroll inside code to keep text clear of it.
-    &:not(.code-tabbed *) > pre {
+    > pre {
         @media (min-width: 768px) {
             @apply overflow-x-hidden pr-11 pb-0;
 
