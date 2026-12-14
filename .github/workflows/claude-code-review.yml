@@ -74,7 +74,7 @@ jobs:
   # decide whether the push is a candidate for a scoped automatic update.
   #
   # The bot-author exclusion below skips the high-volume bot PRs nobody
-  # reviews (SDK doc regens, dependabot) — but it must carve out
+  # reviews (SDK doc regens, dependency bots) — but it must carve out
   # `content-review/*`, `fix/broken-links-*`, and `vale/brand-sync-*`,
   # matching the same carve-out the review job's own skip logic makes
   # ("Bot-authored PRs are slop-skipped
@@ -91,7 +91,8 @@ jobs:
       github.event.action == 'synchronize' &&
       (
         ( github.event.pull_request.user.login != 'pulumi-bot' &&
-          github.event.pull_request.user.login != 'dependabot[bot]' ) ||
+          github.event.pull_request.user.login != 'dependabot[bot]' &&
+          github.event.pull_request.user.login != 'pulumi-renovate[bot]' ) ||
         startsWith(github.event.pull_request.head.ref, 'content-review/') ||
         startsWith(github.event.pull_request.head.ref, 'fix/broken-links-') ||
         startsWith(github.event.pull_request.head.ref, 'vale/brand-sync-')
@@ -690,7 +691,7 @@ jobs:
             # ran on them and applied any trivial / frontmatter-only short-circuit
             # above — the point of this change: a trivial content-review PR skips
             # there instead of being force-reviewed.
-            elif [[ ( "$AUTHOR" == "pulumi-bot" || "$AUTHOR" == "dependabot[bot]" ) \
+            elif [[ ( "$AUTHOR" == "pulumi-bot" || "$AUTHOR" == "dependabot[bot]" || "$AUTHOR" == "pulumi-renovate[bot]" ) \
                     && "$HEAD_BRANCH" != content-review/* \
                     && "$HEAD_BRANCH" != fix/broken-links-* \
                     && "$HEAD_BRANCH" != vale/brand-sync-* ]]; then

@@ -30,7 +30,7 @@ on:
     types: [opened, ready_for_review, synchronize]
 
 # ESC OIDC, for the org-scoped token the reviewer-routing step needs. Same
-# environment the Sentinel and the dependabot lane mint from; harmless on
+# environment the Sentinel mints from; harmless on
 # every other run, since nothing but that one step reads it.
 env:
   ESC_ACTION_OIDC_AUTH: true
@@ -42,9 +42,9 @@ env:
 jobs:
   triage:
     # Skip drafts (the `opened` event fires for both draft and non-draft)
-    # and skip automated PRs from pulumi-bot and dependabot — they have
-    # their own labeling pipelines (label-dependabot.yml) and don't
-    # carry secrets. `ready_for_review` always has `draft: false`, so
+    # and skip automated PRs from pulumi-bot and the dependency bots —
+    # Renovate labels its own PRs (renovate.json5) and Dependabot's
+    # don't carry secrets. `ready_for_review` always has `draft: false`, so
     # the draft guard is a no-op for that event.
     #
     # Exception: content-review/* PRs are bot-authored but are first-class
@@ -63,6 +63,7 @@ jobs:
     if: >-
       !github.event.pull_request.draft
       && github.event.pull_request.user.login != 'dependabot[bot]'
+      && github.event.pull_request.user.login != 'pulumi-renovate[bot]'
       && (github.event.pull_request.user.login != 'pulumi-bot'
           || startsWith(github.event.pull_request.head.ref, 'content-review/')
           || startsWith(github.event.pull_request.head.ref, 'fix/broken-links-')

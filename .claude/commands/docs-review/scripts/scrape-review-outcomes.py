@@ -126,7 +126,7 @@ FINDING_START_RE = _vp.FINDING_START_RE
 # Branch prefixes of the repo's own automation; their PRs' review outcomes are
 # reported separately from human-authored PRs.
 BOT_BRANCH_PREFIXES = ("content-review/", "fix-broken-links")
-BOT_LOGINS = {"pulumi-bot", "dependabot[bot]", "github-actions[bot]"}
+BOT_LOGINS = {"pulumi-bot", "dependabot[bot]", "pulumi-renovate[bot]", "github-actions[bot]"}
 OUTCOME_KEYS = (
     "fixed",
     "conceded",

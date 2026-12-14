@@ -106,6 +106,8 @@ def args(**kw) -> argparse.Namespace:
 def test_push_policy_for_bot_branches():
     ok, _ = act.push_allowed({"author": {"login": "dependabot[bot]"}, "labels": [], "head": {}})
     assert ok is False
+    ok, why = act.push_allowed({"author": {"login": "pulumi-renovate[bot]"}, "labels": [], "head": {}})
+    assert ok is False and why == "renovate PRs are regenerated, never edited"
     ok, _ = act.push_allowed({"author": {"login": "pulumi-bot"}, "labels": ["automation/merge"], "head": {}})
     assert ok is False
     ok, _ = act.push_allowed({"author": {"login": "pulumi-bot"}, "labels": ["content-review/glow-up"], "head": {}})

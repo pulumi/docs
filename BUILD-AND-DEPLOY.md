@@ -1243,7 +1243,7 @@ Runs `make ci_pull_request_closed`, which deletes every bucket matching `*-pr-{P
 
 **Setup:** Go, Node.js, Python, .NET, and Java runtimes, Hugo (the `mise.toml` pin), the latest Pulumi CLI, and a Kubernetes KinD cluster. AWS credentials from static access-key secrets that assume a CI role (the role ARN comes from ESC), GCP via workload identity federation, and Azure credentials from ESC.
 
-**Scope:** On PRs, the job first asks the API which files changed and only tests programs the PR touched. Content-only PRs finish in seconds, but the job still reports so the required check name exists. The nightly run tests all ~425 programs across TypeScript, Python, Go, .NET, Java, and YAML on AWS, GCP, Azure, and Kubernetes. Dependabot PRs are skipped because they can't reach ESC.
+**Scope:** On PRs, the job first asks the API which files changed and only tests programs the PR touched. Content-only PRs finish in seconds, but the job still reports so the required check name exists. The nightly run tests all ~425 programs across TypeScript, Python, Go, .NET, Java, and YAML on AWS, GCP, Azure, and Kubernetes. Dependency-bot PRs are skipped: Dependabot's can't reach ESC, and Renovate's would run every program with cloud credentials.
 
 **Notification:** Slack alert for scheduled failures only.
 
@@ -1261,9 +1261,8 @@ To reproduce a failure locally: `ONLY_TEST="program-name" ./scripts/programs/tes
 
 If you add a script to a review pipeline outside the paths above, add its path to `review-pipeline-tests.yml`.
 
-#### Dependabot and bot PRs
+#### Bot PRs
 
-- **label-dependabot.yml** (Dependabot PRs; manual `workflow_dispatch`): labels each PR from Dependabot's signed commit metadata (flagging Lambda@Edge risk and bulk updates). When the `DEPS_AUTO_MERGE` variable is `'true'` and no risk flag applies, it approves the PR and arms auto-merge with `PULUMI_BOT_TOKEN`, so the merge still triggers a deploy. See [Dependency management](#dependency-management).
 - **auto-approve-for-auto-merge.yml** (pull request events): approves PRs authored by pulumi-bot from a same-repo branch that carry the `automation/merge` label. This is what lets the generated-docs PRs described below merge themselves. It approves nothing else.
 
 ### Pre-merge review pipeline
@@ -1290,7 +1289,7 @@ flowchart TD
 
 | Workflow | Trigger | Purpose |
 |----------|---------|---------|
-| `claude-triage.yml` | PR opened (non-draft) or ready for review | Applies `domain:*` and skip labels (`review:trivial`, `review:frontmatter-only`), runs a Haiku and Vale prose check, and requests the review team that `.github/review-routing.yml` routes the PR to. With `REVIEW_V3_ROUTING=1` it also runs a label-only pass on every push. Skips pulumi-bot and Dependabot PRs except `content-review/*` branches. |
+| `claude-triage.yml` | PR opened (non-draft) or ready for review | Applies `domain:*` and skip labels (`review:trivial`, `review:frontmatter-only`), runs a Haiku and Vale prose check, and requests the review team that `.github/review-routing.yml` routes the PR to. With `REVIEW_V3_ROUTING=1` it also runs a label-only pass on every push. Skips pulumi-bot, Renovate and Dependabot PRs except `content-review/*` branches. |
 | `claude-code-review.yml` | `workflow_run` after triage; PR `synchronize`; `workflow_dispatch` | The full review. On a push, `mark-stale` flips the label to `review:stale`, and `auto-refresh` dispatches `claude-update.yml` when `auto-refresh-gate.py` proves the push only touched lines carrying blocking findings. |
 | `claude-update.yml` | `/update-review` comment; auto-refresh dispatch | Refreshes the pinned review in place. A cheap `gate` job rejects quoted or self-authored commands before the worker's concurrency group, so a declined comment can't cancel a live refresh. |
 | `claude-new.yml` | `/new-review` comment | Deletes the pinned review and re-dispatches `claude-code-review.yml` with `force=true`. For corrupted or deleted reviews. |
@@ -1495,7 +1494,6 @@ These repository variables turn automation on, off, or up and down without a cod
 | `REVIEW_V3_SENTINEL` | Sentinel check | Doesn't run, which holds every PR for non-admins because `master` requires the status; `'report'` is a neutral preview; `'1'` enforces |
 | `REVIEW_V3_SLA` | Reviewer SLA escalations and author-staleness closes | Off; `'1'` on |
 | `STALE_PR_SWEEP` | Heads-ups and closes for PRs with no activity in 30 days (90 with `review:long-running`) | Off; `'1'` on |
-| `DEPS_AUTO_MERGE` | Dependabot auto-approve and auto-merge | Off; `'true'` on |
 
 Scheduled review lanes also run a `holiday-check` job and skip company holidays.
 
@@ -1547,7 +1545,6 @@ Every workflow in `.github/workflows/`, grouped by family.
 | `versioned-docs-check.yml` | PR checks | Pull request (paths) | Typecheck the versioned-docs program |
 | `staging-deploy-auto.yml` | PR checks | Pull request | Staging deploy for infra PRs |
 | `staging-status.yml` | PR checks | Every 10 min, after testing deploy, manual | Staging commit status and Sentinel poke |
-| `label-dependabot.yml` | PR checks | Pull request, manual | Dependabot labels and auto-merge |
 | `auto-approve-for-auto-merge.yml` | PR checks | Pull request | Approve `automation/merge` bot PRs |
 | `claude-triage.yml` | AI review | Pull request | Labels, prose check, team request |
 | `claude-code-review.yml` | AI review | After triage, PR push, manual | Full pre-merge review |
@@ -3394,7 +3391,7 @@ Lambda@Edge failures are often caused by bundling problems that aren't caught un
 
 **Dependency Updates:**
 
-Large batches of dependency updates (especially Dependabot PRs with 20+ updates) increase risk:
+Large batches of dependency updates (especially grouped Renovate PRs) increase risk:
 
 - Flag webpack/bundler updates for testing against Lambda@Edge bundling
 - Flag major version bumps for changelog review
@@ -3511,7 +3508,7 @@ git add package.json yarn.lock
 git commit -m "Update Node.js dependencies"
 ```
 
-**Automation:** Dependabot creates PRs for dependency updates monthly, with a 7-day cooldown, which also clears Yarn's rule against installing a version published less than a day ago.
+**Automation:** Renovate opens grouped PRs for dependency updates monthly, with a 7-day minimum release age, which also clears Yarn's rule against installing a version published less than a day ago. See [Dependency management](#dependency-management).
 
 **Yarn's guardrails.** `make lint` runs `scripts/check-yarn-lockfiles.js`, which keeps Yarn's settings and lockfiles the way they're committed:
 
@@ -3571,7 +3568,7 @@ NOBUILD=true PKGS=pulumi ./scripts/run_typedoc.sh
 
 #### GitHub Actions Versions
 
-Dependabot automatically updates GitHub Actions versions. Review and merge Dependabot PRs regularly.
+Renovate opens one grouped PR a month for GitHub Actions versions. Review and merge it like any other Renovate PR.
 
 **Current Action Versions (as of January 2026):**
 
@@ -3609,7 +3606,7 @@ Dependabot automatically updates GitHub Actions versions. Review and merge Depen
 # Before
 - uses: actions/setup-node@v4
 
-# After (Dependabot PR)
+# After (Renovate PR)
 - uses: actions/setup-node@v6
 ```
 
@@ -3630,167 +3627,69 @@ For reference, see [Google's documentation on submitting an updated robots.txt](
 
 ## Dependency management
 
-This section provides comprehensive guidance for triaging and managing Dependabot pull requests in this repository.
+Renovate is the only bot that updates dependencies here. Pulumi runs it self-hosted (`pulumi/home`, `infrastructure/github-automation/renovate`) as the `pulumi-renovate` GitHub App, and `renovate.json5` at the repo root layers this repo's rules over the org preset (`github>pulumi/renovate-config//default.json5`). Dependabot stays on as the vulnerability alert feed that Renovate reads, but opens no PRs: don't add a `.github/dependabot.yml` or turn on Dependabot security updates, since both open PRs that skip Renovate's grouping and release-age rules.
 
-### Dependabot configuration
+### What Renovate updates
 
-**Schedule:** Monthly version updates (09:00 UTC). Security updates ignore the schedule entirely — see below.
+`includePaths` in `renovate.json5` lists everything Renovate may touch:
 
-**Ecosystems:**
+- npm: root, `/theme`, `/theme/stencil`, `/infrastructure`, `/infrastructure/versioned-docs`, `/scripts/snippet-sweep`, one grouped PR per project
+- GitHub Actions, in `.github/workflows` and `.github/actions`, one grouped PR
+- pip: `/tools/pydocgen`, the only Pipfile with real constraints and a lock. The root, `/scripts/python` and `/scripts/image-borders` Pipfiles pin nothing and are left out.
+- The dev container, and the Node, Go and Vale pins in `mise.toml`
+- Hugo, through a custom regex manager that moves the three restatements `scripts/hugo-version.sh --check` requires to agree: both Hugo lines in `mise.toml` and the Hugo feature in `.devcontainer/devcontainer.json`
+- `/static/programs`, **vulnerability fixes only**. Version updates there are off (`enabled: false`); `scripts/programs/upgrade.sh` owns them.
 
-- npm — root, `/theme`, `/theme/stencil`, `/infrastructure`, `/infrastructure/versioned-docs`, `/scripts/snippet-sweep`
-- GitHub Actions
-- pip — `/scripts/python`, `/scripts/image-borders`, `/tools/pydocgen`. (The root `Pipfile` declares no packages; it only pins `python_version`.) **Only `/tools/pydocgen` is expected to produce updates today**: it is the sole directory with real version constraints (`sphinx >=7.1,<7.2`) and a `Pipfile.lock`. The other two pin every package as `"*"` and ship no lock, so there is no resolved version for Dependabot to bump or to match against an advisory range — the same "matches nothing" failure as the old `/scripts` entry, one level subtler. Committing a `Pipfile.lock` for those two directories is what would make them live.
-- devcontainers — `.devcontainer/devcontainer.json`
-- `/static/programs` — **security batching only**, across npm, gomod, pip, nuget, maven, and docker. These entries carry `open-pull-requests-limit: 0`, so they never produce version updates; they exist purely to collapse the security PRs GitHub opens against the 444 sample programs. `scripts/programs/upgrade.sh` owns version upgrades for those.
+**Schedule:** the first Monday of each month, after a 7-day release-age delay (`minimumReleaseAge`). Vulnerability fixes skip both and open as soon as GitHub raises the alert, grouped into one "security fixes" PR.
 
-**Grouping strategy:** every entry carries two groups — a catch-all for version updates, and a second catch-all with `applies-to: security-updates`.
+**Majors** don't open on their own: they wait on the Dependency Dashboard issue until someone ticks them.
 
-The second one matters more than the first. A `groups` entry without `applies-to` covers version updates *only*, so before it was added, security updates were completely ungrouped: one PR per affected package per manifest. That is how the repo saw 9 Dependabot PRs on 2026-07-23, 8 on 2026-08-03, and 11 on 2026-09-01, and why `js-yaml` alone produced 9 PRs between July and September.
+**Nothing automerges**, security fixes included. A person approves and merges every Renovate PR once CI is green.
 
-**Expected volume:** roughly 9 grouped version-update PRs per month (one per configured ecosystem/directory), plus one security PR per ecosystem per advisory day.
+**Pinning:** third-party actions are pinned to a commit SHA with the release in a trailing comment (`@<sha> # v7.0.1`), and Docker actions as `docker://<image>:<tag>@sha256:<digest>`. Renovate reads both forms and moves the pins. A Docker digest with the tag only in a comment can't be looked up.
 
-**PR limits:** 1 PR per ecosystem for version updates. **This limit does not apply to security updates** — GitHub's documentation is explicit that security PRs "are not subject to this limit and do not count toward it." Neither `schedule` nor `open-pull-requests-limit` constrains them; only grouping does.
+**Yarn** is the release committed under `.yarn/releases`, whose sha256 `scripts/check-yarn-lockfiles.js` pins, so Renovate never bumps it. Use `yarn set version`. Yarn's own `npmMinimalAgeGate` still applies when Renovate regenerates a lockfile, so a vulnerability fix published less than a day ago fails with an artifact error until the gate passes.
 
-**Major version updates:** Blocked for non-security updates via wildcard ignore rules. Note that `ignore` conditions apply to security updates too, so an advisory whose only fix is a major bump can be suppressed by these rules — see the caveat under Security patch handling.
+### How Renovate PRs run in CI
 
-**Security updates:** Arrive immediately regardless of schedule, and are the dominant source of PR volume. In the two months to 2026-09-02, 59 Dependabot PRs were opened: only 10 came from the monthly schedule and the other 49 were security updates. Treat that 5:1 ratio as a snapshot of one advisory-heavy window rather than a constant — the monthly figure is fixed by the config, but the security figure tracks whatever advisories land.
+A Renovate PR is a same-repo branch, so unlike a Dependabot PR it would get Actions secrets, the `testing` environment and OIDC. Two jobs that run PR code with credentials skip it:
 
-### Automated labeling
+- `pull-request.yml` skips the preview deploy and its tests. The required "Install deps and build site" check passes for a Renovate PR when the credential-free build succeeds and both of those are skipped.
+- `staging-deploy-auto.yml` doesn't dispatch a staging deploy.
 
-All Dependabot PRs automatically receive:
+`scheduled-test.yml` skips Renovate PRs as well, and the triage and Claude review lanes skip them as bot-authored. The Sentinel doesn't govern them (`not_governed` in `.github/review-routing.yml`), and branch protection still requires a person's approval.
 
-**Dependabot-applied labels:**
+When a PR needs a deployed check (Hugo, the Lambda@Edge group), a maintainer reads the diff, then comments `/deploy-staging`.
 
-- `dependencies` - Standard label applied by Dependabot
+### Labels
 
-**Auto-applied labels (via label-dependabot.yml workflow):**
+- `dependencies` - every Renovate PR
+- `deps-security-patch` - the "security fixes" group, raised from GitHub's alerts
+- `deps-lambda-edge-risk` - the "Lambda@Edge bundle dependencies" group: `webpack`, `-loader` and `-webpack-plugin` packages, `esbuild`, `rollup`, `terser`, `@aws-sdk/*`, `@pulumi/aws` and `@pulumi/pulumi`. These go into the Lambda@Edge bundle, which has a 1 MB compressed limit.
 
-- `deps-security-patch` - Genuine security update (derived from Dependabot's signed advisory metadata)
-- `deps-lambda-edge-risk` - Bundler, `@pulumi/aws` / `@pulumi/pulumi`, or AWS SDK updates (see Infrastructure Change Review)
-- `deps-bulk-update` - 5 or more dependencies in a single PR
-
-All three are computed from `dependabot/fetch-metadata` outputs rather than from the PR body. That distinction is load-bearing, because body parsing got both of the interesting labels wrong:
-
-- **`deps-security-patch` fired on nearly everything.** The old test was a `security` substring match on the title and body, and every single-dependency Dependabot PR carries boilerplate containing that word (a compatibility-score link to `about-dependabot-security-updates`, plus the footer "You can disable automated security fix PRs…"). Measured on this repo: 207 Dependabot PRs match that boilerplate; only 52 reference an actual advisory. A label reading "merge immediately" that appears on routine bumps carries no signal.
-- **`deps-bulk-update` and `deps-lambda-edge-risk` never fired on grouped PRs at all.** The old extractor matched `Bumps [name]`, but a grouped body reads `Bumps the all-dependencies group … with 7 updates:` followed by a markdown table and ``Updates `name` from x to y`` lines — no bracket in either. So the dependency list was empty for every grouped PR, which is the only kind that can be bulk. PR #21285 bumped 7 packages including `webpack` and `css-loader` and received neither label.
-
-The workflow does not classify PRs into risk tiers. The three flags surface the signals that change handling: `deps-lambda-edge-risk` PRs need the bundle-size check, and `deps-bulk-update` PRs warrant a closer read.
-
-### Auto-merge
-
-When the `DEPS_AUTO_MERGE` repository variable is set to `true`, `label-dependabot.yml` approves qualifying Dependabot PRs as `pulumi-bot` and hands them to GitHub's native auto-merge, which waits for the required build check on its own. **A PR qualifies unless it carries `deps-lambda-edge-risk` or `deps-bulk-update`** — those two stay in the human queue, and the triage comment says which flag held it. A PR is also withheld, with no flag set, whenever Dependabot's metadata was unavailable and the labels had to come from body parsing; the triage comment says so explicitly, because that is the one held state no label explains.
-
-Unset the variable to turn the whole thing off; PRs already armed can be released individually with `gh pr merge --disable-auto <number>`. Same switch pattern as `BLOG_REVIEW_COUNT`.
-
-Two details that are load-bearing rather than incidental:
-
-- **The approval is posted as `pulumi-bot`, using a token minted from Pulumi ESC over OIDC.** `master` requires an approving review, and GitHub's auto-merge waits for *every* branch protection requirement, not just checks — so an unapproved PR with a green build sits armed indefinitely. A bot approving a bot-authored PR gated on CI states that policy honestly, which a routine stamping every PR under a human's name did not.
-- **The merge must be armed with `PULUMI_BOT_TOKEN`, never `GITHUB_TOKEN`.** `build-and-deploy.yml` triggers on push to `master`, and events created with `GITHUB_TOKEN` do not trigger workflows. A `GITHUB_TOKEN` merge would land and never deploy — and the three daily scheduled rebuilds would hide that for hours rather than surfacing it.
-
-Because both risk flags were computed incorrectly before 2026-09 (see above), do not enable this switch against a build of the labelling workflow that predates that fix: PR #21285 bumped `webpack` and would have qualified.
-
-One detail worth recording, because it is easy to assume otherwise: the GitHub OIDC subject claim does **not** include the actor. A `pull_request` run presents `repo:pulumi/docs:pull_request` whether Dependabot or a person opened the PR, so the ESC token path was verifiable on an ordinary PR and needed no Dependabot event to test. It was confirmed on run `33815532057`: a token is issued with no `environment:` set, and it authenticates as `pulumi-bot`.
-
-### Monthly triage workflow
-
-Each month Dependabot generates one grouped version-update PR per configured ecosystem/directory, plus security patches as advisories land. With `DEPS_AUTO_MERGE` enabled, the small ones merge themselves; the larger grouped PRs — anything at five or more packages, and anything touching `@pulumi/aws`, `@pulumi/pulumi`, or a bundler — are held by a risk flag, and the list below applies to those. Since every entry uses a catch-all `patterns: ["*"]` group, expect a good share of the *monthly* PRs to be held; it is the off-schedule security PRs, which are usually one or two packages, that mostly merge unattended. With the variable unset, the policy is to **evaluate each PR and merge it as it comes in** — there is no risk tiering and no quarterly deferral.
+### Triage workflow
 
 For each PR:
 
 1. **Build and spot-check.** Run `make build` (or `make serve-all` when the PR touches browser-facing packages such as search, markdown rendering, or web components) and confirm the site builds and loads. Spot-check search, console errors, and markdown rendering.
-1. **Let CI gate it.** The PR's build/lint/Cypress checks (`pull-request.yml`) are the merge gate. Merge once they're green.
-1. **Prioritize security patches.** PRs labeled `deps-security-patch` arrive off-schedule — evaluate and merge them promptly rather than waiting for the monthly batch.
-1. **Give Lambda@Edge updates the bundle check.** For PRs labeled `deps-lambda-edge-risk` (webpack/bundler/AWS SDK), cross-reference the [Infrastructure Change Review](#infrastructure-change-review) section, check the Lambda@Edge function size against the 1MB compressed limit, and verify the CloudFront deployment succeeds in the testing environment before merging.
+1. **Let CI gate it.** Merge once the PR's checks are green.
+1. **Prioritize security fixes.** `deps-security-patch` PRs arrive off-schedule. Evaluate and merge them promptly.
+1. **Give Lambda@Edge updates the bundle check.** For `deps-lambda-edge-risk` PRs, cross-reference the [Infrastructure Change Review](#infrastructure-change-review) section, check the Lambda@Edge function size against the 1MB compressed limit, and run `/deploy-staging` to confirm the CloudFront deployment succeeds before merging. `@pulumi/aws` and `@pulumi/pulumi` also live in `/infrastructure/versioned-docs`, which is never bundled, so a PR that only touches that project needs no bundle check.
+1. **Preview Hugo bumps.** Hugo is still 0.x and can change rendered output with only build warnings. Run `/deploy-staging` and compare a few pages.
 
-Automated Claude review does not run on Dependabot PRs (the review pipeline is built for prose, not dependency bumps). To get a Claude pass on a specific PR, run `/pr-review <number>`.
-
-**Expected Monthly Time:** 5-10 minutes for triage + extra time only for Lambda@Edge or bulk PRs that warrant deeper testing.
-
-### Security patch handling
-
-**Override Rule:** Security patches bypass all other processes
-
-**Arrival:** Immediately when vulnerability discovered (ignores monthly schedule)
-
-**Labels:** Auto-labeled with `deps-security-patch`
-
-**Workflow:**
-
-1. Dependabot opens PR immediately (any time of month)
-1. Auto-labeling workflow adds `deps-security-patch`
-1. Build and spot-check (`make build`, or `make serve-all` for browser-facing packages)
-1. Merge within 24 hours once CI is green
-1. Deploy to production immediately
-
-**Example:** CVE in `marked`
-
-- PR arrives immediately
-- Labels: `deps-security-patch` (and `deps-lambda-edge-risk` if a bundler/AWS SDK update)
-- Build and spot-check search/markdown rendering
-- Merge and deploy within 24 hours
-
-### Bulk updates (10+ dependencies)
-
-**Label:** `deps-bulk-update`
-
-**Risk:** Higher chance of conflicts or breaking changes
-
-**Process:**
-
-1. Review PR carefully—don't rely solely on automated labels
-1. Check for major version updates within the bulk (may be hidden)
-1. Test more thoroughly than single-dependency updates
-1. Consider splitting into smaller batches if failures occur
-
-**Testing:**
-
-1. Full test suite: `make test && make lint`
-1. Local build: `make serve-all`
-1. Visual regression testing on key pages
-1. Extended soak testing (leave `make serve-all` running for 30 minutes)
-
-### Cross-references
-
-**Lambda@Edge Deployment Risks:**
-
-- See [Infrastructure Change Review](#infrastructure-change-review) section
-- Webpack, bundlers, and AWS SDK updates affect Lambda@Edge function size
-- 1MB compressed size limit—test after bundler updates
-
-**Infrastructure Changes:**
-
-- Pulumi infrastructure updates (`@pulumi/*`, `@aws-sdk/*`)
-- See [Infrastructure Change Review](#infrastructure-change-review) for deployment process
+To get a Claude pass on a specific PR, run `/pr-review <number>`.
 
 ### Known exceptions
 
-**Prettier v3.x:**
+Each is a `packageRules` entry in `renovate.json5`:
 
-- Ignored in root and theme `dependabot.yml`
-- Reason: Performance regression (5-10x slower than v2.x)
-- Revisit: When performance regression is fixed upstream
+**Prettier majors:** v3 is 5-10x slower than v2 on this repo. Revisit when the regression is fixed upstream.
 
-**Tailwindcss Major Versions:**
+**Tailwind CSS:** off entirely. It moves only with a planned design-system migration.
 
-- Ignored in root and theme `dependabot.yml`
-- Currently on v4.x (migrated from v2)
-- Reason: Breaking changes require manual migration
-- Revisit: During planned design system updates
+**pulumi/action-install-pulumi-cli:** off. v2+ has a circular dependency on `versions.json`, which the CLI release workflow creates. Used only in `.github/workflows/pulumi-cli.yml`; use `pulumi/actions` elsewhere.
 
-**pulumi/action-install-pulumi-cli:**
-
-- Ignored in `dependabot.yml` GitHub Actions section
-- Reason: v2+ has circular dependency on `versions.json` which the CLI release workflow creates
-- Current version: v1.0.1 (downloads directly from GitHub releases)
-- Usage: `.github/workflows/pulumi-cli.yml` only; `pulumi/actions` should be used elsewhere
-- Revisit: When action is fixed to support direct GitHub release downloads without `versions.json`
-
-**Major Versions (Wildcard):**
-
-- Ignored across all ecosystems via wildcard rule
-- Reason: Breaking changes require manual review and testing
-- Exception: Security patches override this rule
+**pulumi/esc-action majors:** v4 dropped the OIDC exchange with Pulumi Cloud that nearly every workflow relies on. Remove the rule once the workflows move to `pulumi/auth-actions` ([#23322](https://github.com/pulumi/docs/issues/23322)).
 
 ### Search Index Management
 
@@ -4055,11 +3954,9 @@ Static assets (images, icons) used on the homepage and product pages can be fing
 
 ### Security Updates
 
-#### Dependabot Configuration
+#### Dependency updates
 
-See [Dependency management](#dependency-management) for the schedule, grouping strategy, labels, and triage workflow. The configuration itself lives in `.github/dependabot.yml` and is documented by comments in that file.
-
-This section previously inlined a copy of the config. It had drifted badly — it still described a two-entry, weekly, `open-pull-requests-limit: 10` setup that had not existed for a long time, and its process steps contradicted the triage workflow documented above. An inline copy of a config file will always drift, so it is deliberately not reproduced here.
+See [Dependency management](#dependency-management). The configuration is `renovate.json5`.
 
 #### Secret Rotation
 

@@ -172,6 +172,10 @@ jobs:
   deploy:
     name: Deploy preview
     needs: [build]
+    # Renovate PRs are same-repo PRs, so unlike Dependabot's they would get the
+    # testing environment and AWS. This job runs the PR's infrastructure
+    # dependencies with those credentials, so a dependency bump never deploys.
+    if: github.event.pull_request.user.login != 'pulumi-renovate[bot]'
     runs-on: ubuntu-latest
     environment: testing
     permissions:
@@ -402,9 +406,14 @@ jobs:
           BUILD: ${{ needs.build.result }}
           DEPLOY: ${{ needs.deploy.result }}
           TEST: ${{ needs.test.result }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
-          echo "build=$BUILD deploy=$DEPLOY test=$TEST"
-          [ "$BUILD" = success ] && [ "$DEPLOY" = success ] && [ "$TEST" = success ]
+          echo "build=$BUILD deploy=$DEPLOY test=$TEST author=$AUTHOR"
+          if [ "$AUTHOR" = "pulumi-renovate[bot]" ]; then
+            [ "$BUILD" = success ] && [ "$DEPLOY" = skipped ] && [ "$TEST" = skipped ]
+          else
+            [ "$BUILD" = success ] && [ "$DEPLOY" = success ] && [ "$TEST" = success ]
+          fi
 
   notify:
     # !cancelled(): the gate also runs, and fails, on a run a newer push superseded.
@@ -420,7 +429,7 @@ jobs:
         id: esc-secrets
         uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
       - name: Slack Notification
-        uses: docker://sholung/action-slack-notify@sha256:9a2504d760da48e43e20b584245f362d19ae41158373e1e26e96e244ba99ee3b # v2.3.0
+        uses: docker://sholung/action-slack-notify:v2.3.0@sha256:9a2504d760da48e43e20b584245f362d19ae41158373e1e26e96e244ba99ee3b
         env:
           SLACK_CHANNEL: docs-ops
           SLACK_COLOR: "#F54242"

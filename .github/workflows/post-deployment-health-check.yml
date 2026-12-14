@@ -466,7 +466,7 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Send Slack notification
-        uses: docker://sholung/action-slack-notify@sha256:9a2504d760da48e43e20b584245f362d19ae41158373e1e26e96e244ba99ee3b # v2.3.0
+        uses: docker://sholung/action-slack-notify:v2.3.0@sha256:9a2504d760da48e43e20b584245f362d19ae41158373e1e26e96e244ba99ee3b
         env:
           SLACK_CHANNEL: ${{ needs.health-check.outputs.slack_channel || 'docs-ops' }}
           SLACK_COLOR: "#F54242"
