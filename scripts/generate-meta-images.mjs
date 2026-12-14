@@ -10,8 +10,8 @@
 // partials/meta-image-url.html; a page-level `meta_image` overrides it.
 //
 // Templates (all from the Figma "Social assets — banners" file):
-//   - "title"      — centered title on the LIGHT brand field (migrate, partner,
-//     topics). Simple frame.
+//   - "title"      — centered title on the LIGHT brand field (partner, events
+//     index). Simple frame.
 //   - "info"       — 4-field DARK docs card (section badge, corner label, title,
 //     description) — docs and blog term pages.
 //   - "events"     — per-size event / workshop card (see meta-images/events.mjs).
@@ -96,9 +96,7 @@ const titleSection = (name, recursive) => ({
 // "what-is/what-is-yaml" or "docs/iac/concepts/inputs-outputs".
 const SECTIONS = [
   // Small marketing sections converted from off-brand meta images to light title cards.
-  titleSection("migrate", true),
   titleSection("partner", true),
-  titleSection("topics", true),
   {
     name: "docs",
     template: "info",

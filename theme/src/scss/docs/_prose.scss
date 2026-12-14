@@ -116,7 +116,7 @@
         @apply my-[0.75em];
     }
 
-    :where(.highlight:not(pulumi-chooser *, .example-program *, .code-chrome *, .code-tabbed *)) {
+    :where(.highlight:not(pulumi-chooser *, .example-program *)) {
         @apply my-[1.5em];
     }
 
