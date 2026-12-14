@@ -1406,8 +1406,8 @@ def evaluate(gh: Gh, config: routing.Config, *, report_only: bool = False) -> Ve
         verdict = Verdict(
             conclusion="success", title="Not governed",
             summary=(f"**Not governed** — {ng_reason} (`.github/review-routing.yml` "
-                     "`not_governed`). This automation lane merges on its own checks; "
-                     "the Sentinel evaluates no gates for it."),
+                     "`not_governed`). The Sentinel evaluates no gates for this lane; "
+                     "branch protection's checks and approval still apply."),
             head_sha=head_sha, governed=False,
         )
         if report_only:

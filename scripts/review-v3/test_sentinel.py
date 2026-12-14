@@ -45,7 +45,7 @@ RAW_CONFIG = {
     # Mirrors the live config: every bot that opens PRs on this repo.
     "bots": ["pulumi-bot", "workprentice[bot]", "github-copilot[bot]",
              "eon-pulumi-agent[bot]", "eon-pulumi[bot]",
-             "dependabot[bot]"],
+             "dependabot[bot]", "pulumi-renovate[bot]"],
     "matrix": {
         "docs": {"mechanical": "docs-guild", "substantive": "docs-guild"},
         "blog": {"mechanical": "marketing", "substantive": "marketing"},
@@ -69,7 +69,7 @@ RAW_CONFIG = {
     "author_staleness": {"warn_days": 14, "close_days": 21},
     "waive": {"label": "review:waived", "log_prefix": "pr-review/waives/"},
     "not_governed": {
-        "authors": ["dependabot[bot]"],
+        "authors": ["dependabot[bot]", "pulumi-renovate[bot]"],
         "author_label_pairs": [{"author": "pulumi-bot", "label": "automation/merge"}],
     },
 }
@@ -1878,12 +1878,13 @@ def test_frontend_routes_to_marketing_without_staging():
 
 
 def test_not_governed_dependabot_success_no_gates():
-    gh = StubGh(pr=pr_meta(author="dependabot[bot]"))
-    v = sentinel.evaluate(gh, CONFIG)
-    assert v.conclusion == "success" and v.title == "Not governed"
-    assert v.gates == [] and v.governed is False
-    assert "not_governed.authors" in v.summary
-    assert v.to_json()["governed"] is False
+    for author in ("dependabot[bot]", "pulumi-renovate[bot]"):
+        gh = StubGh(pr=pr_meta(author=author))
+        v = sentinel.evaluate(gh, CONFIG)
+        assert v.conclusion == "success" and v.title == "Not governed", author
+        assert v.gates == [] and v.governed is False
+        assert "not_governed.authors" in v.summary
+        assert v.to_json()["governed"] is False
 
 
 def test_not_governed_regen_needs_author_and_label():

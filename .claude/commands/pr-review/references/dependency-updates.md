@@ -11,7 +11,7 @@ Renovate (`pulumi-renovate[bot]`) opens every dependency PR here, configured by 
 
 - `dependencies` - every Renovate PR
 - `deps-security-patch` - a vulnerability fix from GitHub's alerts; prioritize it
-- `deps-lambda-edge-risk` - the "Lambda@Edge bundle dependencies" group (bundlers, `-loader` and `-webpack-plugin` packages, `@pulumi/aws`, `@pulumi/pulumi`, `@aws-sdk/*`), which can push the Lambda@Edge bundle (an origin-request function) past its 50 MB package limit
+- `deps-lambda-edge-risk` - the "Lambda@Edge bundle dependencies" group (`@pulumi/aws`, `@pulumi/pulumi`, `@aws-sdk/*` and bundlers in `infrastructure/package.json` only), which can push the Lambda@Edge bundle (an origin-request function) past its 50 MB package limit
 
 ## What CI does and doesn't run
 
@@ -25,7 +25,7 @@ Renovate (`pulumi-renovate[bot]`) opens every dependency PR here, configured by 
 Adjustments:
 
 - `deps-security-patch` - evaluate and merge promptly, ahead of the monthly batch.
-- `deps-lambda-edge-risk` - before merging, verify the Lambda@Edge function size against the 50 MB origin-request package limit and confirm a staging deploy succeeds. See the Infrastructure Change Review section of `BUILD-AND-DEPLOY.md`. `@pulumi/aws` and `@pulumi/pulumi` also live in `infrastructure/versioned-docs`, which is never bundled, so a group that only touches that project needs no bundle check.
+- `deps-lambda-edge-risk` - before merging, verify the Lambda@Edge function size against the 50 MB origin-request package limit and confirm a staging deploy succeeds. See the Infrastructure Change Review section of `BUILD-AND-DEPLOY.md`.
 - **Hugo** - Hugo is 0.x and can change rendered output with only build warnings. Run `/deploy-staging` and compare a few pages before merging.
 
 Never push to a Renovate branch: Renovate rebases it and drops the edit. To change what it proposes, edit `renovate.json5`.

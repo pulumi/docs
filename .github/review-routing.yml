@@ -383,11 +383,16 @@ overrides:
 # `automation/merge`, while its content-review, glow-up, and broken-link PRs
 # do not, and those ARE governed, routed, and need a human.
 #
-# **Do not add a bot here to make its PRs quieter.** The test for this list
-# is "does something already post a real approval and merge it?" If the
-# answer is no, adding it here produces a PR the Sentinel calls fine that
-# nobody can merge — which is the failure this file spent a release
-# learning about.
+# **Do not add a bot here to make its PRs quieter.** The test for
+# `author_label_pairs` is "does something already post a real approval and
+# merge it?" If the answer is no, adding it here produces a PR the Sentinel
+# calls fine that nobody can merge — which is the failure this file spent a
+# release learning about. `authors` is the one exception, and it is only for
+# the dependency bots: nothing approves their PRs automatically, but the
+# review lane has nothing to say about a lockfile or pin bump, so gating
+# them on a review would leave them stuck. A maintainer approves and merges
+# them by hand, finding them by the `dependencies` label (see "Dependency
+# management" in BUILD-AND-DEPLOY.md). Put no other author there.
 #
 schema: 1
 

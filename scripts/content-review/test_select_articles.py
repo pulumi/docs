@@ -333,7 +333,8 @@ def main() -> int:
         # "Pulumi Bot" and "workprentice[bot]" are precisely what was missing.
         # Add to this list whenever a new automation starts committing.
         for required in ("pulumi-bot", "Pulumi Bot", "workprentice[bot]",
-                         "dependabot[bot]", "github-actions[bot]"):
+                         "dependabot[bot]", "pulumi-renovate[bot]",
+                         "github-actions[bot]"):
             check(required in bot_names,
                   f"{required!r} is missing from BOT_AUTHORS, so its commits "
                   f"reset the staleness clock as if a human made them")

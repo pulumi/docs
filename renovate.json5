@@ -87,10 +87,12 @@
             dependencyDashboardApproval: false,
         },
 
-        // These go into the Lambda@Edge bundle, which has a 1 MB compressed limit.
-        // Their own PR, so the bundle-size check in BUILD-AND-DEPLOY.md runs on it.
+        // Pulumi serializes the Lambda@Edge functions (an origin-request trigger,
+        // 50 MB package limit) from infrastructure/, so these bumps get their own PR
+        // and the bundle-size check in BUILD-AND-DEPLOY.md.
         {
             matchManagers: ["npm"],
+            matchFileNames: ["infrastructure/package.json"],
             matchPackageNames: ["webpack", "/-loader$/", "/-webpack-plugin$/", "@aws-sdk/**", "@pulumi/aws", "@pulumi/pulumi", "esbuild", "rollup", "terser"],
             groupName: "Lambda@Edge bundle dependencies",
             groupSlug: "deps-lambda-edge",

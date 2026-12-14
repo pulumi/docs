@@ -1134,9 +1134,10 @@ def test_unblock_is_replaced_where_act_refuses_to_push():
                        files=[_file("content/docs/b.md", ["x"])]),
              stampable(3, title="Regen", author="pulumi-bot", author_type="User", labels=["review:no-blockers", "automation/merge"],
                        mergeable_state="dirty", files=[_file("content/docs/c.md", ["x"])]),
-             stampable(4, title="Pushable", mergeable_state="dirty", files=[_file("content/docs/d.md", ["x"])])])
+             stampable(4, title="Pushable", mergeable_state="dirty", files=[_file("content/docs/d.md", ["x"])]),
+             stampable(5, title="Renovate", author="pulumi-renovate[bot]", mergeable_state="dirty", files=[_file("package.json", ["x"])])])
     import act  # noqa: PLC0415
-    for n, why in ((1, "dependabot"), (2, "fork"), (3, "generated")):
+    for n, why in ((1, "dependabot"), (2, "fork"), (3, "generated"), (5, "renovate")):
         p = row(q, n)
         assert p["verdict"] == "blocked" and f"unblock:refused:{why}" in p["reasons"], p["reasons"]
         assert not any(a["id"] == "unblock" for a in p["actions"]), p["actions"]

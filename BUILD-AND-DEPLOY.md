@@ -3652,10 +3652,11 @@ Renovate is the only bot that updates dependencies here. Pulumi runs it self-hos
 
 ### How Renovate PRs run in CI
 
-A Renovate PR is a same-repo branch, so unlike a Dependabot PR it would get Actions secrets, the `testing` environment and OIDC. Two jobs that run PR code with credentials skip it:
+A Renovate PR is a same-repo branch, so unlike a Dependabot PR it would get Actions secrets, the `testing` environment and OIDC. The workflows that run the PR's own workflow files with credentials skip it:
 
 - `pull-request.yml` skips the preview deploy and its tests. The required "Install deps and build site" check passes for a Renovate PR when the credential-free build succeeds and both of those are skipped.
 - `staging-deploy-auto.yml` doesn't dispatch a staging deploy.
+- `pr-closed.yml` skips both jobs on close: the preview bucket cleanup (there's no bucket) and the review-outcome record (there's no governed review).
 
 `scheduled-test.yml` skips Renovate PRs as well, and the triage and Claude review lanes skip them as bot-authored. The Sentinel doesn't govern them (`not_governed` in `.github/review-routing.yml`), and branch protection still requires a person's approval.
 
@@ -3665,7 +3666,7 @@ When a PR needs a deployed check (Hugo, the Lambda@Edge group), a maintainer rea
 
 - `dependencies` - every Renovate PR
 - `deps-security-patch` - the "security fixes" group, raised from GitHub's alerts
-- `deps-lambda-edge-risk` - the "Lambda@Edge bundle dependencies" group: `webpack`, `-loader` and `-webpack-plugin` packages, `esbuild`, `rollup`, `terser`, `@aws-sdk/*`, `@pulumi/aws` and `@pulumi/pulumi`. These go into the Lambda@Edge bundle, which runs as an origin-request function with a 50 MB package limit.
+- `deps-lambda-edge-risk` - the "Lambda@Edge bundle dependencies" group: `@pulumi/aws`, `@pulumi/pulumi`, `@aws-sdk/*` and any bundler in `/infrastructure/package.json`. Pulumi serializes the Lambda@Edge functions from that project, and they run as origin-request functions with a 50 MB package limit. The same names in other projects stay in those projects' groups.
 
 ### Triage workflow
 
@@ -3674,7 +3675,7 @@ For each PR:
 1. **Build and spot-check.** Run `make build` (or `make serve-all` when the PR touches browser-facing packages such as search, markdown rendering, or web components) and confirm the site builds and loads. Spot-check search, console errors, and markdown rendering.
 1. **Let CI gate it.** Merge once the PR's checks are green.
 1. **Prioritize security fixes.** `deps-security-patch` PRs arrive off-schedule. Evaluate and merge them promptly.
-1. **Give Lambda@Edge updates the bundle check.** For `deps-lambda-edge-risk` PRs, cross-reference the [Infrastructure Change Review](#infrastructure-change-review) section, check the Lambda@Edge function size against the 50 MB origin-request package limit, and run `/deploy-staging` to confirm the CloudFront deployment succeeds before merging. `@pulumi/aws` and `@pulumi/pulumi` also live in `/infrastructure/versioned-docs`, which is never bundled, so a PR that only touches that project needs no bundle check.
+1. **Give Lambda@Edge updates the bundle check.** For `deps-lambda-edge-risk` PRs, cross-reference the [Infrastructure Change Review](#infrastructure-change-review) section, check the Lambda@Edge function size against the 50 MB origin-request package limit, and run `/deploy-staging` to confirm the CloudFront deployment succeeds before merging.
 1. **Preview Hugo bumps.** Hugo is still 0.x and can change rendered output with only build warnings. Run `/deploy-staging` and compare a few pages.
 
 To get a Claude pass on a specific PR, run `/pr-review <number>`.

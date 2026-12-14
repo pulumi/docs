@@ -9,7 +9,12 @@ permissions:
 jobs:
   do_cleanup:
     # Only run this job for events that originate on this repository.
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    # Not for Renovate: its PRs are same-repo, so this run would take the workflow
+    # file (and the action pins it bumps) from the PR's ref next to credentials.
+    # A Renovate PR never gets a preview bucket or a governed review.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'pulumi-renovate[bot]'
     name: Do cleanup
     runs-on: ubuntu-latest
     environment: testing
@@ -53,7 +58,12 @@ jobs:
   # Scripts come from the default branch, never the PR head. Telemetry only:
   # a failure here never fails the close (record-outcome.py exits 0).
   record-review-outcome:
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    # Not for Renovate: its PRs are same-repo, so this run would take the workflow
+    # file (and the action pins it bumps) from the PR's ref next to credentials.
+    # A Renovate PR never gets a preview bucket or a governed review.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'pulumi-renovate[bot]'
     name: Record review outcome
     runs-on: ubuntu-latest
     timeout-minutes: 10
