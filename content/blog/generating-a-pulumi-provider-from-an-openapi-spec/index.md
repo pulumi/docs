@@ -1,6 +1,7 @@
 ---
 title: "Generating a Pulumi Provider from an OpenAPI Spec"
 date: 2026-05-28
+updated: 2026-12-14
 draft: false
 meta_desc: "Pulumi Service Provider v1.0 generates its pulumiservice:api/* surface from Pulumi Cloud's OpenAPI spec at runtime, so new features land without provider PRs."
 feature_image: feature.png
@@ -192,7 +193,7 @@ Most of that metadata is auto-derived by a scaffolder, but the editorial layer, 
 
 The `api` namespace already spans most of Pulumi Cloud's resource model.
 
-For resources that have an ancestor under `pulumiservice:index:*`, the mapping lives in [`docs/v0-api-coverage.md`](https://github.com/pulumi/pulumi-pulumiservice/blob/main/docs/v0-api-coverage.md). That file is auto-generated, so it stays in sync. Each `api/*` resource ships hand-maintained per-language examples in TypeScript, Python, Go, .NET, Java, and YAML.
+For resources that have an ancestor under `pulumiservice:index:*`, the mapping lives in [`docs/v0-api-coverage.md`](https://github.com/pulumi/pulumi-pulumiservice/blob/185a3d4daf5c4552aab8e7f5cb25fe9abf57989c/docs/v0-api-coverage.md). That file is auto-generated, so it stays in sync. Each `api/*` resource ships hand-maintained per-language examples in TypeScript, Python, Go, .NET, Java, and YAML.
 
 ## What to know before adopting the preview
 
