@@ -47,14 +47,15 @@ Pulumi Cloud assigns each pending job to exactly one runner using an exclusive c
 
 - **Discovery scans and policy evaluations** are lease-based: if a runner crashes or loses connectivity mid-job, the lease eventually expires and another runner in the pool picks up the job.
 - **Deployments** are not redelivered. If a runner stops heartbeating for 10 minutes mid-deployment, the deployment is marked failed rather than handed to another runner.
+- **Pulumi Delivery jobs and stack updates** are not redelivered either. If a runner stops heartbeating for 10 minutes mid-job, the job or stack update fails, and so does its stage. Retry the run to run it again.
 
 Per-organization concurrency limits are enforced server-side: even with many runners available, deployments for a given organization will not exceed that organization's configured concurrency limit. Increasing the number of runners beyond that limit lets the pool absorb bursts and serve other workflow types (Discovery scans, policy evaluations) in parallel, but it does not raise the deployment cap for a single organization.
 
 Patterns for scaling:
 
-- **Long-running runners**: Run multiple instances (for example, replicas of a Kubernetes Deployment, or several systemd units across hosts). Each replica adds one deployment slot, plus a Discovery/policy slot if those workflow types are enabled on the pool.
+- **Long-running runners**: Run multiple instances (for example, replicas of a Kubernetes Deployment, or several systemd units across hosts). Each replica adds one deployment slot, plus one slot shared by Discovery scans, policy evaluations, and Pulumi Delivery work.
 - **Ephemeral runners**: Set `single_run: true` and use a Kubernetes `Job`/`CronJob` (or equivalent) to start a runner per job; the process exits after completing the job.
-- **Specialized pools**: Use `enabled_workflow_types` to dedicate some runners to deployments and others to Discovery scans or policy evaluations, so heavy deployments do not crowd out faster scan jobs.
+- **Specialized pools**: Use `enabled_workflow_types` to dedicate some runners to deployments and others to Discovery scans or policy evaluations, so heavy deployments do not crowd out faster scan jobs. `enabled_workflow_types` doesn't filter Pulumi Delivery work, so to keep Delivery work off some runners, put those runners in a pool that no Delivery job or stack update names.
 
 {{% notes type="info" %}}
 If you are running the workflow runner inside a firewall ensure to allow outbound requests to api.pulumi.com. Ensure workflow runners have the cloud provider credentials to be able to deploy in your environments.
