@@ -19,7 +19,7 @@ Decline without working the guide (COMMENT, one sentence naming which rule appli
 - **External contribution.** The PR's head repository is not `pulumi/docs` (a fork, or a deleted fork), or a human author's `author_association` is not `MEMBER`, `OWNER`, or `COLLABORATOR`. (App identities often show `NONE` or `CONTRIBUTOR`; for a bot author the head repository is the test.)
 - **Your own PR.** Never approve a PR you opened.
 - **Out-of-scope paths.** Any changed file outside the `docs` and `programs` subjects. In scope means the path starts with `content/docs/`, `content/what-is/`, `static/programs/`, or `scripts/programs/`, or is one of the docs data files `classify_path()` maps to `domain:docs` in `.claude/commands/docs-review/scripts/triage-classify.py`. Everything else stays with a person: blog and customer stories, marketing and pricing pages, `layouts/`, `theme/`, `assets/`, `static/`, `infrastructure/`, `scripts/`, `.github/`, `Makefile`, the review pipelines, rule files (this file, `AGENTS.md`, `CLAUDE.md`, `.claude/`), and anything unclassified. When you aren't sure how a path classifies, decline. One exception, for the people who own the tooling: see [PRs from docs-tools](#prs-from-docs-tools).
-- **Waived or oversized.** The PR carries `review:waived` or `review:oversized`. Both mean the normal gates were set aside, and that call stays human: on an oversized PR the approval is the only review, so an agent never gives it.
+- **Waived or oversized.** The PR carries `review:waived` or `review:oversized`. Both mean the normal gates were set aside, and that call stays human. Never post `/oversized-ack`.
 
 ## PRs from docs-tools
 
@@ -68,7 +68,7 @@ The pipeline posts both cards as issue comments from `github-actions[bot]`. A co
 
 - **Author card:** the comment with `<!-- CLAUDE_REVIEW_AUTHOR -->` among its first three lines, headed `## Author action guide vN`. It carries `<!-- CLAUDE_REVIEW_HEAD <sha> -->` (the commit it reviewed) and the `<!-- REVIEW_STATE {...} -->` block (every finding's recorded answer).
 - **Reviewer's guide:** the comment with `<!-- CLAUDE_REVIEW_BRIEF -->` among its first three lines, headed `## Reviewer's guide vN — not for the author`.
-- **Sentinel:** commit statuses on the head SHA, not a comment. `Sentinel` is the required one; `Sentinel / review`, `Sentinel / findings`, and `Sentinel / staging` each say what their gate needs. Only statuses posted by `github-actions[bot]` count.
+- **Sentinel:** commit statuses on the head SHA, not a comment. `Sentinel` is the required one; `Sentinel / review`, `Sentinel / findings`, `Sentinel / staging`, and `Sentinel / oversized` each say what their gate needs. Only statuses posted by `github-actions[bot]` count.
 
 Don't approve, and say which one, when:
 
