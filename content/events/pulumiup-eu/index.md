@@ -16,7 +16,7 @@ gated: false
 
 block_external_search_index: true
 
-event_url: /pulumi-up
+event_url: /events/
 
 # The event type (workshop, webinar, talk).
 event_type: event
