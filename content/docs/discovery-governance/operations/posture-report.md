@@ -10,9 +10,7 @@ menu:
     weight: 15
 ---
 
-{{< pulumi-cloud >}}
-The infrastructure posture report is available in the Essentials, Pro, and Enterprise editions.
-{{< /pulumi-cloud >}}
+{{< pulumi-cloud "posture-report" />}}
 
 The infrastructure posture report is a regular snapshot of how your organization's stacks measure up against the [Pulumi Best Practices](/docs/discovery-governance/guides/pre-built-policy-packs/) policy packs. On a schedule set by your edition, Pulumi Cloud scans the latest state of every stack in your organization against those packs and summarizes what it found: how many resources were evaluated, how many have no findings, and which issues affect the most resources.
 
