@@ -1,9 +1,9 @@
 name: Invalidate marketing-web cache
 run-name: Invalidate marketing-web cache
 
-# Invalidates the pages pulumi/marketing-web serves behind the CloudFront CDN managed by pulumi/docs
-# (the paths in infrastructure/marketingWebPaths.ts). We do this with a workflow dispatch because
-# marketing-web deploys on its own schedule (so its cache needs to be cleared independently of pulumi/docs
+# Invalidates the CloudFront CDN managed by pulumi/docs when pulumi/marketing-web deploys, since it caches
+# the pages marketing-web serves (the paths in infrastructure/marketingWebPaths.ts). We do this with a
+# workflow dispatch because marketing-web deploys on its own schedule (so its cache needs to be cleared independently of pulumi/docs
 # deployments), and it makes more sense for marketing-web to notify pulumi/docs of this event (so it can
 # handle the event on its own), rather than for us to reach into its live, running infrastructure from the outside.
 on:
@@ -11,10 +11,6 @@ on:
     types: [dev-deployed]
   # Manual escape hatch / for testing.
   workflow_dispatch:
-    inputs:
-      paths:
-        description: "Space-separated CloudFront paths to invalidate (default: the marketingWebPaths stack output)"
-        default: ""
 
 permissions:
   id-token: write # OIDC for the AWS + ESC logins
@@ -51,50 +47,18 @@ jobs:
           role-session-name: marketing-web-cache-invalidation
           aws-region: us-west-2
 
-      - name: Invalidate marketing-web paths
+      - name: Invalidate the CDN
         env:
           PULUMI_ACCESS_TOKEN: ${{ steps.esc-secrets.outputs.PULUMI_ACCESS_TOKEN }}
           PULUMI_STACK_NAME: ${{ vars.PULUMI_STACK_NAME }}
-          PATHS: ${{ github.event.client_payload.paths || github.event.inputs.paths }}
         run: |
-          # noglob keeps paths like /dev/* from expanding against the runner's filesystem.
-          set -o errexit -o pipefail -o noglob
-          if [ -z "$PATHS" ]; then
-            PATHS=$(pulumi -C infrastructure stack output marketingWebPaths --json --stack "$PULUMI_STACK_NAME" | jq -r 'join(" ")')
-          fi
-          if [ -z "$PATHS" ]; then
-            echo "Could not resolve marketingWebPaths from stack $PULUMI_STACK_NAME" >&2
-            exit 1
-          fi
+          set -o errexit -o pipefail
           DISTRIBUTION_ID=$(pulumi -C infrastructure stack output cloudFrontDistributionId --stack "$PULUMI_STACK_NAME")
           if [ -z "$DISTRIBUTION_ID" ]; then
             echo "Could not resolve cloudFrontDistributionId from stack $PULUMI_STACK_NAME" >&2
             exit 1
           fi
-          echo "Invalidating [$PATHS] on distribution $DISTRIBUTION_ID"
-          # CloudFront caps the wildcard paths in progress on a distribution, and
-          # each docs deploy submits its own wildcard invalidation, so this one is
-          # rejected with TooManyInvalidationsInProgress when it lands during a
-          # deploy. Those finish within minutes, so wait and retry on that error.
-          max_attempts=10
-          for attempt in $(seq "$max_attempts"); do
-            # Word-splitting on PATHS is intentional (one arg per path).
-            # shellcheck disable=SC2086
-            if output=$(aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths $PATHS 2>&1); then
-              echo "$output"
-              exit 0
-            fi
-            echo "$output" >&2
-            if ! grep -q TooManyInvalidationsInProgress <<< "$output"; then
-              exit 1
-            fi
-            if [ "$attempt" -lt "$max_attempts" ]; then
-              echo "Other invalidations are still in progress; retrying in 60s (attempt $attempt of $max_attempts)."
-              sleep 60
-            fi
-          done
-          echo "Gave up after $max_attempts attempts while other invalidations were in progress." >&2
-          exit 1
+          ./scripts/invalidate-cdn.sh "$DISTRIBUTION_ID"
 
 env:
   # Mirrors build-and-deploy.yml so pulumi/esc-action can mint the org token
