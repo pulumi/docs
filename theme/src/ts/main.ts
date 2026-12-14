@@ -4,7 +4,6 @@ import "../scss/main.scss";
 
 import "./misc";
 import "./nav";
-import "./carousel";
 import "./chooser";
 import "./noselect";
 import "./tracking";
