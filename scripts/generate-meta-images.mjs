@@ -14,7 +14,6 @@
 //     topics). Simple frame.
 //   - "info"       — 4-field DARK docs card (section badge, corner label, title,
 //     description) — docs and blog term pages.
-//   - "events"     — per-size event / workshop card (see meta-images/events.mjs).
 //   - "blog"       — DARK blog-post card: the post's feature image bled off the
 //     right, faded into the field, with a "Blog" badge + title (meta-images/blog.mjs).
 //
@@ -33,7 +32,6 @@ import { createRequire } from "module"
 import {
   REPO_ROOT, clean, once, loadFonts, titleFont,
 } from "./meta-images/lib.mjs"
-import { eventFieldsFromFrontmatter } from "./meta-images/events.mjs"
 import { renderPng, CANVAS_W, CANVAS_H } from "./meta-images/render.mjs"
 import { termPages } from "./meta-images/terms.mjs"
 
@@ -45,27 +43,15 @@ const OUT_ROOT = join(REPO_ROOT, "assets", "images", "generated")
 const MANIFEST = join(OUT_ROOT, ".manifest.json")
 
 // Bump when any template changes visually so cached cards regenerate.
-// v3: added the og-info (4-field) template + multi-template/recursive support.
-// v4: title flipped to LIGHT + optional label badge; added the case-study
-//     template (co-branded Pulumi + customer logo lockup). info (docs) unchanged.
-// v5: extracted shared primitives to meta-images/lib.mjs (no visual change);
-//     added the per-size "events" template + multi-size variants. The cache key
-//     now folds in w/h, so this bump re-renders every section's cards once.
-// v6: events card polish — vertical speaker stack on landscape, adaptive sizing,
-//     no photo halo, 2-up gap (no overlap), role/company in the 1–2 person byline.
 const OG_TEMPLATE_VERSION = "6"
 
 // Per-template revision. Bump one of these — instead of OG_TEMPLATE_VERSION —
 // when a change is confined to a single card template, so only that template's
 // cards re-render and every other section keeps its cache.
-//   events r2: byline measured/fitted rather than -webkit-line-clamp'd (it used
-//     to be sliced mid-glyph), 3-line budget on square/portrait, names-only
-//     byline on square.
-//   events r3: accent lines paint behind the speaker photos instead of over them.
 //   title r2: optional violet label pill between the logo and the title;
 //     unlabelled title cards are unchanged.
 //   title r3: more clearance between the logo and the label pill.
-const TEMPLATE_REVISION = { events: 3, title: 3 }
+const TEMPLATE_REVISION = { title: 3 }
 
 const SAMPLE = !!process.env.OG_SAMPLE // one card per sampleGroupBy group
 const ONLY = (process.env.OG_ONLY || "").split(",").map((s) => s.trim()).filter(Boolean)
@@ -111,30 +97,6 @@ const SECTIONS = [
       const sub = dropIfEchoesTitle(menuLabels()[id.split("/")[1]] || "", title)
       return { sectionLabel: "Docs", subSectionLabel: sub, title, description: clean(fm.meta_desc) }
     },
-    valid: (f) => !!f.title,
-  },
-  {
-    // Event / workshop cards (content/events/<slug>/index.md leaf bundles).
-    // Individual events → the events card in two sizes (landscape OG meta image
-    // + square second og:image). The /events/ index page → a plain title card,
-    // landscape only. The /event-meta-image skill produces enriched, committed
-    // overrides.
-    name: "events",
-    template: (fm, id) => (id === "events" ? "title" : "events"),
-    recursive: true,
-    // Only the events card is size-aware; the title card renders landscape only.
-    variantsFor: (template) =>
-      template === "events"
-        ? [{ suffix: "", w: 1200, h: 628 }, { suffix: ".square", w: 628, h: 628 }]
-        : [{ suffix: "", w: 1200, h: 628 }],
-    // OG_SAMPLE → one representative EVENT (both variants); exclude the index so
-    // the sample exercises the events renderer, not the index title card.
-    sampleGroupBy: (id) => (id === "events" ? null : "events"),
-    // An off-page event (event_url) still publishes an on-site stub, but it's
-    // never linked (the list links straight out) and is noindexed/redirected —
-    // not worth a card; the default og image covers it.
-    skip: (fm) => Boolean(fm.event_url),
-    fields: (fm, id) => (id === "events" ? { title: clean(fm.title) } : eventFieldsFromFrontmatter(fm, id)),
     valid: (f) => !!f.title,
   },
   {
@@ -187,9 +149,7 @@ function pageId(file) {
   let rel = relative(CONTENT_DIR, file).replace(/\\/g, "/").replace(/\.md$/, "")
   return rel.replace(/\/_index$/, "")
 }
-// The manifest/cache key is per-OUTPUT (mid = id + variant suffix), and folds in
-// the rendered size so the two variants of one page never collide. `r` is the
-// template's own revision; JSON.stringify drops it when undefined, so templates
+// `r` is the template's own revision; JSON.stringify drops it when undefined, so templates
 // without one hash exactly as they did before TEMPLATE_REVISION existed.
 function cacheKey(page) {
   return createHash("sha1").update(JSON.stringify({ t: page.template, f: page.fields, v: OG_TEMPLATE_VERSION, r: TEMPLATE_REVISION[page.template], w: page.w, h: page.h })).digest("hex")
@@ -200,7 +160,6 @@ function listPages() {
     if (ONLY.length && !ONLY.includes(sec.name)) continue
     const dir = join(CONTENT_DIR, sec.name)
     if (!existsSync(dir)) continue
-    const defaultVariants = [{ suffix: "", w: CANVAS_W, h: CANVAS_H }]
     let secPages = []
     for (const file of walkMd(dir, sec.recursive)) {
       const fm = frontMatter(readFileSync(file, "utf-8")).data
@@ -212,16 +171,10 @@ function listPages() {
       const template = typeof sec.template === "function" ? sec.template(fm, id) : sec.template
       const fields = sec.fields(fm, id)
       if (!sec.valid(fields, template)) continue
-      // A section can vary output sizes per page (sec.variantsFor) or for all
-      // pages (sec.variants); otherwise it renders the single landscape size.
-      const variants = sec.variantsFor ? sec.variantsFor(template) : sec.variants || defaultVariants
-      for (const v of variants) {
-        const mid = id + v.suffix // manifest / cache id, one per output file
-        secPages.push({ id, mid, section: sec.name, template, fields, w: v.w, h: v.h, out: join(OUT_ROOT, `${id}${v.suffix}.png`) })
-      }
+      secPages.push({ id, mid: id, section: sec.name, template, fields, w: CANVAS_W, h: CANVAS_H, out: join(OUT_ROOT, `${id}.png`) })
     }
     if (SAMPLE && sec.sampleGroupBy) {
-      // One representative page per group (keeping all of its variants).
+      // One representative page per group.
       // OG_SAMPLE_LEVEL=N picks a page N path levels below the group's
       // shallowest (0 = landing, 1 = one down).
       const level = parseInt(process.env.OG_SAMPLE_LEVEL || "0", 10)

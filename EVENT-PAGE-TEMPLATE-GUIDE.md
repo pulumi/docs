@@ -2,7 +2,7 @@
 
 Widget-based event marketing landing pages (e.g. `content/kubecon/`, `content/google-cloud-next/`) are **not** a separate system — they use the shared **template-page** section system, the same one that drives product pages under `content/product/`.
 
-> For the workshop/webinar event *bundles* under `content/events/` (a different thing), see [EVENT-SOCIAL-CARDS.md](./EVENT-SOCIAL-CARDS.md).
+> Workshop and webinar event pages under `/events/` are a different thing: they live in pulumi/marketing-web; see its `apps/www/docs/events.md`.
 
 ## How it works
 

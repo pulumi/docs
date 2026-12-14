@@ -249,7 +249,6 @@ jobs:
           # (which only exercise the proxy hop itself) are the fallback.
           check_endpoint "/dev/tutorials/" "Tutorials landing"
           check_endpoint "/dev/templates/" "Templates landing"
-          check_endpoint "/events/" "Events landing"
           check_endpoint "/robots.txt" "robots.txt"
           check_endpoint "/sitemap.xml" "sitemap.xml"
 
