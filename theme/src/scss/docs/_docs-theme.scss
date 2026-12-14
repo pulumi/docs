@@ -312,12 +312,6 @@ html[data-theme="dark"] body.section-docs {
             }
         }
     }
-
-    // Footer badge: the default logo (div.icon-pulumi-logo, _icons.scss) has a
-    // near-black disc that vanishes on the dark footer. Swap to a light disc.
-    footer.docs-footer div.icon-pulumi-logo {
-        background: url(/images/docs/footer/pulumi-light-logo.svg);
-    }
 }
 
 // ===========================================================================
@@ -590,14 +584,11 @@ html[data-theme="dark"] body.section-docs {
         background-color: color-mix(in srgb, var(--color-violet-950) 50%, transparent);
     }
 
-    .example-program .example-program-footer,
-    .code-tabbed .code-tabbed-tabs,
-    .code-tabbed .code-tabbed-content,
-    .code-tabbed .code-tabbed-status {
+    .example-program .example-program-footer {
         background: color-mix(in srgb, var(--color-violet-950) 50%, transparent);
     }
 
-    pre:not(.mermaid, :where(pulumi-chooser[type="language"]:not([option-style="none"])) *, .example-program *, .code-chrome *, .code-tabbed *) {
+    pre:not(.mermaid, :where(pulumi-chooser[type="language"]:not([option-style="none"])) *, .example-program *) {
         border: 1px solid var(--chrome-border);
     }
 
