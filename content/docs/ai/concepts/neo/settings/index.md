@@ -35,7 +35,7 @@ menu:
 
 <span id="organization-settings"></span>
 
-Open your organization's **Agent Settings** in Pulumi Cloud to enable AI features, connect model providers, and set defaults for Neo tasks. Organization administrators manage these settings. Each member manages their own [task notifications](#notifications).
+Open your organization's **AI settings** in Pulumi Cloud to enable AI features, connect model providers, and set defaults for Neo tasks. Organization administrators manage these settings. Each member manages their own [task notifications](#notifications).
 
 <span id="agents-your-team-creates"></span>
 
@@ -47,7 +47,7 @@ Use the organization switch to enable or disable AI features together. To disabl
 
 ### Enable organization AI features {#enable-neo-for-organization}
 
-1. Open your organization's **Agent Settings** and select **General**.
+1. Open your organization's **AI settings** and select **General**.
 1. Set **Enable AI features for this organization** on or off.
 1. Select **Save changes**.
 
@@ -79,7 +79,7 @@ Configure reusable prompts for Neo tasks in the slash commands section of the **
 
 ## Integrations
 
-Connect external MCP servers, CLI tools, and the Slack app in **Settings** > **Integrations**, not in **Agent Settings**. Configure repository access in **Version control** settings. Follow the [integration guides](/docs/ai/agents/integrations/) for connection and access requirements.
+Connect external MCP servers, CLI tools, and the Slack app in **Settings** > **Integrations**, not in **AI settings**. Configure repository access in **Version control** settings. Follow the [integration guides](/docs/ai/agents/integrations/) for connection and access requirements.
 
 ## Neo task approval modes {#task-modes}
 
@@ -91,7 +91,7 @@ Choose **Review**, **Balanced**, or **Auto**. See [permission and approval modes
 
 ### Set the default Neo task mode {#configuring-default-task-mode}
 
-1. Open your organization's **Agent Settings** and select **General**.
+1. Open your organization's **AI settings** and select **General**.
 1. Find the **Task mode** section.
 1. Choose a **Default task mode**.
 1. Select **Save changes**.
