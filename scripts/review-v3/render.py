@@ -684,7 +684,7 @@ def md_inline(text: str) -> str:
 
 
 FINDING_CLAIM = re.compile(r'^\s*\*"(.+?)"\*', re.S)
-FINDING_VERDICT = re.compile(r"verdict:\s*([a-z-]+)|—\s*(needs acknowledgment)\b", re.I)
+FINDING_VERDICT = re.compile(r"verdict:\s*([a-z-]+)|(?:^|[\s—–:-])(needs acknowledgment)\b", re.I)
 
 
 def one_sentence(text: str, limit: int = 240) -> str:
@@ -708,7 +708,7 @@ def split_finding(body: str) -> dict:
         out["claim"] = " ".join(m.group(1).split())
     m = FINDING_VERDICT.search(body or "")
     if m:
-        out["verdict"] = (m.group(1) or m.group(2)).replace("-", " ")
+        out["verdict"] = (m.group(1) or m.group(2)).replace("-", " ").lower()
     for marker, cls, label, why in REVIEW_STANCE:
         plain = marker.strip("*").rstrip(":")
         idx = (body or "").lower().find(plain.lower())

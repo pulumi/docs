@@ -787,3 +787,41 @@ def test_a_blog_claim_resting_on_a_private_change_keeps_the_private_check_row(tm
     assert f["bucket"] == "reviewer-check" and f["file"] == BLOG_POST
     row = next(ln for ln in brief.splitlines() if ln.startswith(f"| **{f['id']}** |"))
     assert UNREADABLE in row and "can't read" in row and "<TODO" not in row, row
+
+
+def test_an_outage_or_source_gate_still_blocks_on_a_blog(tmp_path):
+    vs = [_verdict(1, file=BLOG_POST, source_discipline_gate="same-site-only"),
+          _verdict(2, file=BLOG_POST, route="pass3", source='WebSearch ran query "oidc"')]
+    outage_ev = next(iter(cr._VERIFIER_OUTAGE_TOKENS))
+    vs.append(_verdict(3, file=BLOG_POST, evidence=outage_ev))
+    author, _brief, base = _compose(tmp_path, vs)
+    by_line = {f["lines"][0]: f for f in base["findings"]}
+    assert by_line[11]["bucket"] == "author-answer"
+    assert by_line[12]["bucket"] == "reviewer-check"
+    assert by_line[13]["bucket"] == "author-answer"
+
+
+def test_the_facts_line_counts_blog_acknowledgments_in_the_check_list(tmp_path):
+    vs = [_verdict(1, file=BLOG_POST, route="pass3", source='WebSearch ran query "oidc"'),
+          _verdict(2, file=PAGE, route="pass3", source='WebSearch ran query "oidc"')]
+    _author, brief, _base = _compose(tmp_path, vs)
+    facts = next(ln for ln in brief.splitlines() if ln.startswith("- **Facts:**"))
+    assert "1 open on the author's card" in facts and "1 flagged in the ⚠️ list" in facts, facts
+
+
+def test_the_validator_accepts_a_blog_unverifiable_left_on_the_brief(tmp_path):
+    vp = _load("validate_pinned_blog", HERE / "validate-pinned.py")
+    vs = [_verdict(1, file=BLOG_POST, route="pass3", source='WebSearch ran query "oidc"')]
+    author, brief, base = _compose(tmp_path, vs)
+
+    def split_violations(b: str) -> list:
+        ctx = vp.Context(body=author, body_lines=author.splitlines(), pr=None, repo=None,
+                         diff_files=[], diff_files_added=set(), diff_text="",
+                         repo_root=HERE.parents[3], is_blog=True, surface="v3",
+                         brief=b, evidence_base=base)
+        return vp.check_v3_bucket_split_faithful(ctx)
+
+    assert split_violations(brief) == []
+    fid = base["findings"][0]["id"]
+    vanished = "\n".join(ln for ln in brief.splitlines() if not ln.startswith(f"| **{fid}** |"))
+    assert [v.rule_id for v in split_violations(vanished)] == ["bucket-split-faithful"]

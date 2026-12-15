@@ -69,8 +69,9 @@ quote PR text) (`review_state.py high-water-marker`).
 - `preexisting` (💡 not this PR's fault — optional)
 
 The ⚠️→❓/⚠️ split is verdict-driven in the composer: `unverifiable` →
-`author-answer`; `framing-drift`, low-confidence hunches, soft cross-sibling
-mismatches → `reviewer-check`. The model may promote
+`author-answer` (in a `content/blog/` file, the ordinary and turn-cap kinds go
+to `reviewer-check` instead); `framing-drift`, low-confidence hunches, soft
+cross-sibling mismatches → `reviewer-check`. The model may promote
 (reviewer-check → author-answer → outstanding) with a stated reason, never
 demote.
 

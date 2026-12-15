@@ -104,6 +104,10 @@ UNVERIFIABLE_FRAMING = (
 # `unverifiable` claim in one is advisory: it goes to the brief's ⚠️ list, not
 # the author card's ❓. A contradicted claim still blocks on a blog.
 BLOG_PREFIX = "content/blog/"
+# Only the kinds where nobody found a source. A verifier outage leaves every
+# claim unchecked, and a source-discipline gate can be a contradiction the
+# gate couldn't confirm, so both keep blocking on a blog.
+BLOG_ADVISORY_KINDS = ("ordinary", "turn-cap")
 
 # `flagged` is the detector verdict: anything synthesized from a deterministic
 # pre-flight check (Hugo build, frontmatter collisions, readthrough coherence)
@@ -2157,7 +2161,7 @@ def split_v3_buckets(lowconf_stubs: list[dict]) -> tuple[list[dict], list[dict]]
     for s in lowconf_stubs:
         if s.get("verdict") != "unverifiable":
             reviewer_check.append(s)
-        elif is_blog_path(s.get("file") or ""):
+        elif is_blog_path(s.get("file") or "") and s.get("unverifiable_kind") in BLOG_ADVISORY_KINDS:
             reviewer_check.append(dict(s, bullet=blog_ack_bullet(s), blog_ack=True))
         else:
             author_answer.append(s)
@@ -2168,18 +2172,19 @@ def is_blog_path(path: str) -> bool:
     return path.strip().startswith(BLOG_PREFIX)
 
 
+def is_blog_advisory_verdict(v: dict) -> bool:
+    """A verdict split_v3_buckets files as advisory, read off the verdict
+    itself (the same kinds _stub_bullet records as `unverifiable_kind`)."""
+    return (v.get("verdict") == "unverifiable" and is_blog_path(v.get("file") or "")
+            and not v.get("source_discipline_gate") and not is_verifier_outage(v))
+
+
 def blog_ack_bullet(stub: dict) -> str:
     """The brief's ⚠️ row for an `unverifiable` claim in a blog post: the
     stub's claim, the card label, and a TODO written for the reviewer brief
     (the stub's own TODO speaks to an author-card question)."""
-    kind = stub.get("unverifiable_kind") or "ordinary"
-    why = {
-        "turn-cap": " The verifier ran out of turn budget on this one, so say the claim is "
-                    "retryable rather than that nothing covers it.",
-        "source-gate": " The verifier's only source couldn't settle it (see the note opening the "
-                       "evidence); name what it would take to confirm.",
-        "outage": " The verifier failed on this one; say so rather than that nothing covers it.",
-    }.get(kind, "")
+    why = (" The verifier ran out of turn budget on this one, so say the claim is retryable "
+           "rather than that nothing covers it." if stub.get("unverifiable_kind") == "turn-cap" else "")
     todo = ("blog post: this row is advisory on the reviewer brief and does not block the merge. "
             + UNVERIFIABLE_FRAMING + why +
             " Move it to the author card's `### ❓ Questions for you` only if a reader acting on it "
@@ -3205,7 +3210,8 @@ def _render_facts_line(verdicts: list[dict], nxyz: tuple[int, int, int, int]) ->
     """The brief's rubber-stamp **Facts** bullet.
 
     Counts only what is SETTLED — open findings belong to "Waiting on the
-    author", never under a ✅ heading (2026-09-01 persona pass: all three
+    author" (or, for a blog post's unverifiable claims, the ⚠️ list), never
+    under a ✅ heading (2026-09-01 persona pass: all three
     reviewer personas read "✅ rubber-stamp … 1 contradicted" as being asked
     to bless a false claim). Extraction candidates the verifier ruled
     non-claims live on the evidence page only.
@@ -3219,11 +3225,12 @@ def _render_facts_line(verdicts: list[dict], nxyz: tuple[int, int, int, int]) ->
     parts: list[str] = []
     if x:
         parts.append(f"{x} verified clean")
-    open_ct = y + z
+    n_blog_ack = sum(1 for v in verdicts if is_blog_advisory_verdict(v))
+    open_ct = y + z - n_blog_ack
     if open_ct:
         parts.append(f'{open_ct} open on the author\'s card ("Waiting on the author" above)')
-    if n_drift:
-        parts.append(f"{n_drift} flagged in the ⚠️ list")
+    if n_drift + n_blog_ack:
+        parts.append(f"{n_drift + n_blog_ack} flagged in the ⚠️ list")
     unaccounted = checked - (x + y + z + n_drift)
     if unaccounted > 0:
         parts.append(f"{unaccounted} other — see the evidence page")

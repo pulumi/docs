@@ -330,7 +330,7 @@ Computation rules live in `docs-review:references:blog` §Priority 2.5.
 
   If either answer is no, default to ⚠️. Findings that are confident but recoverable, or where the author has a sensible refusal path, belong in ⚠️.
 
-- **⚠️ Low-confidence** is for findings outside the always-🚨 carve-out list that fail the two-question test, plus `unverifiable` factual claims (the verifier couldn't confirm them — surface one bullet quoting the claim and asking the author to cite a source, the "author-question buffer line" per `docs-review:references:fact-check`), plus findings where the reviewer is <80% sure of the rule, the diagnosis, or the fix. Don't pad with hedging on confident findings — frame the bullet as "do X" with a suggestion block; don't soften the prose to fit the bucket name.
+- **⚠️ Low-confidence** is for findings outside the always-🚨 carve-out list that fail the two-question test, plus `unverifiable` factual claims (the verifier couldn't confirm them — surface one bullet quoting the claim and saying it needs acknowledgment: no public source found for it, and the author or an approver can confirm it — the "author-question buffer line" per `docs-review:references:fact-check`), plus findings where the reviewer is <80% sure of the rule, the diagnosis, or the fix. Don't pad with hedging on confident findings — frame the bullet as "do X" with a suggestion block; don't soften the prose to fit the bucket name.
   - **Style suggestions (advisory tier).** Vale findings split into two tiers on the `blocker` field in `.vale-findings.json`. Blocker-tier findings render in 🚨 Outstanding (see the carve-out above) as `- **[L<n>]** <file-in-backticks> — [style-blocker] _category_ — <message>` and count in the 🚨 cell. Everything else is advisory: render each entry as a bullet `- **line N:** [style] _category_ — <message>`, citing the line in the bullet prefix. Use the `category` field from the JSON; never surface the `rule` field (it's an internal linter implementation detail). Bold the line number for skim-scanning; italicize the category; keep the literal `[style]` tag so a finding stays self-labeled when quoted out of the `#### Style suggestions` block. On v3 the block also carries `[nit]` bullets — mechanical fixes the review found itself, which have no other non-blocking author-facing home; see §Nits below for when one qualifies, and never tag your own find `[style]` (`style-advisory-provenance` matches every `[style]` bullet against the artifact). Examples:
     - `- **line 42:** [style] _wordiness_ — 'prioritize' is too wordy.`
     - `- **line 87:** [style] _weasel word_ — 'usually' is a weasel word!`
@@ -559,7 +559,10 @@ low-confidence stubs → ⚠️ Check these (whether it is really an issue is th
 reviewer's judgment).
 
 **Blog posts.** An `unverifiable` claim in a file under `content/blog/` goes
-to ⚠️ Check these instead, so it shows but doesn't block the merge. A launch
+to ⚠️ Check these instead, so it shows but doesn't block the merge. This
+covers the ordinary and turn-cap kinds (`BLOG_ADVISORY_KINDS`). A verifier
+outage or a source-discipline gate still lands in ❓ on a blog: an outage left
+every claim unchecked, and a gate can be a contradiction it couldn't confirm. A launch
 post routinely makes claims nothing public covers yet. A `contradicted` or
 `mismatch` claim in a blog post still lands in 🚨. Move a blog unverifiable up
 to ❓ only when a reader acting on it would be hurt if it's wrong (a price, a
@@ -570,8 +573,9 @@ security property, a command they'll run), and say why in the row.
 (`UNVERIFIABLE_LABEL`). The verdict is still `unverifiable` on the trail and in
 the evidence object. Write the row's text as `needs acknowledgment: no public
 source found for <what>; the author or an approver can confirm it`. It asks
-someone to vouch for the claim, and the acknowledgment (`/update-review accept
-F<n> <reason>`) records who did. Don't write that the claim looks made up, and
+someone to vouch for the claim, and the acknowledgment records who did: the
+PR author runs `/update-review accept F<n> <reason>`, and an approver replies
+`/update-review F<n>: <who confirmed it>`. Don't write that the claim looks made up, and
 don't tell the author to cite a source.
 
 **Private-source checks.** One exception to `unverifiable` → ❓: a pass1 claim

@@ -943,3 +943,13 @@ def test_split_finding_reads_the_card_label_for_an_unverifiable_claim():
     old = render.split_finding('*"Entire is free to use"* — verdict: unverifiable. No public source.')
     assert new["claim"] == old["claim"] == "Entire is free to use"
     assert new["verdict"] == "needs acknowledgment" and old["verdict"] == "unverifiable"
+    cap = render.split_finding('Needs acknowledgment: no public source found for the pricing')
+    assert cap["verdict"] == "needs acknowledgment"
+
+
+def test_a_pending_needs_acknowledgment_row_says_so_plainly():
+    pr = {"number": 1, "verdict": "judge", "review": {"items": [
+        {"id": "F2", "bucket": "reviewer-check", "file": "content/blog/x/index.md", "anchor": "L5",
+         "summary": '*"Entire is free"* — Needs acknowledgment: no public source found for pricing'}]}}
+    html = render.pending_judgment({"repo": "pulumi/docs"}, pr)
+    assert "it needs someone&#x27;s acknowledgment" in html and "The checker called this" not in html
