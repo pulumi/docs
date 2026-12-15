@@ -41,7 +41,7 @@ A lane may be able to read things the public can't: a private repository, an iss
 - Don't link to those systems. A link's path and title leak on their own.
 - **Closed-source Pulumi code is an internal source.** Most of Pulumi is open source, and public repositories are fair game. Pulumi Cloud's service and console code and anything else in a private repository are not. Don't describe how that code works: its architecture, data model, algorithms, function or type names, internal API routes, feature flags, configuration, limits that aren't documented, or what is planned or half-built in it. When closed-source code shows that a docs claim is wrong, say the claim doesn't match the product's current behavior and ask the author to confirm with the owning team. Don't say what the code does instead.
 - If you aren't sure whether a repository is public, treat it as private.
-- A claim backed only by a private repository is cited the way `verify-claims.py` cites it, by ref and `path:line`, with no excerpt. Say the source is private and stop.
+- A claim backed only by a private repository is cited by the ref the PR's own description gives (`pulumi/<repo>#<n>`), which the author has already made public, or as "a private source" when the description gives none. No excerpt, file path, line number, or identifier from that repository. Say the source is private and stop.
 - Don't publish anything a people or team directory returned.
 
 ## Things that aren't public yet

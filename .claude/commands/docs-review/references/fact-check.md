@@ -440,7 +440,7 @@ Grep/Read other content files; follow internal links to verify the target exists
 
 #### 2. GitHub via `gh` CLI
 
-For any claim about Pulumi product source, provider behavior, version availability, or feature existence, query GitHub directly using authenticated `gh`. The user has access to virtually all `pulumi/*` repos (including private ones), so this is *deterministic and complete* in a way WebFetch is not. What you read in a private repository decides the verdict and stays out of the output: cite it by ref and `path:line`, with no excerpt (`docs-review:references:public-disclosure`).
+For any claim about Pulumi product source, provider behavior, version availability, or feature existence, query GitHub directly using authenticated `gh`. The user has access to virtually all `pulumi/*` repos (including private ones), so this is *deterministic and complete* in a way WebFetch is not. What you read in a private repository decides the verdict and stays out of the output: name only the ref the PR description already gives, with no excerpt, file path, or line number (`docs-review:references:public-disclosure`).
 
 Patterns to use:
 
