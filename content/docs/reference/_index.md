@@ -45,12 +45,12 @@ sections:
     description: API reference for the .NET SDK.
     link: /docs/reference/pkg/dotnet/pulumi/pulumi.html
 
-  - image: /logos/tech/java.svg
+  - image: /images/docs/icons/languages/java-color-32-32.svg
     heading: Java ↗
     description: API reference for the Java SDK.
     link: /docs/reference/pkg/java/
 
-  - image: /logos/tech/yaml.svg
+  - image: /images/docs/icons/languages/yaml-color-32-32.svg
     heading: YAML
     description: Reference for writing Pulumi programs in YAML.
     link: /docs/iac/languages-sdks/yaml/
@@ -114,7 +114,7 @@ sections:
     description: API reference for calling the Pulumi Cloud REST API from .NET.
     link: /docs/reference/pkg/dotnet/cloud-sdk/pulumi.cloud.sdk/pulumi.cloud.sdk.html
 
-  - image: /logos/tech/java.svg
+  - image: /images/docs/icons/languages/java-color-32-32.svg
     heading: Java Cloud SDK ↗
     description: API reference for calling the Pulumi Cloud REST API from Java.
     link: /docs/reference/pkg/java/cloud-sdk/

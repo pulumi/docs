@@ -50,12 +50,12 @@ sections:
     link: /docs/administration/self-hosting/deployment-options/eks-hosted/
     description: Production deployment on Amazon EKS with TypeScript automation.
 
-  - image: /logos/tech/azure.svg
+  - image: /logos/tech/azure-logo.svg
     heading: AKS-Hosted
     link: /docs/administration/self-hosting/deployment-options/aks-hosted/
     description: Production deployment on Azure Kubernetes Service with TypeScript automation.
 
-  - image: /logos/tech/gcp.svg
+  - image: /logos/tech/gcp-logo.svg
     heading: GKE-Hosted
     link: /docs/administration/self-hosting/deployment-options/gke-hosted/
     description: Production deployment on Google Kubernetes Engine with TypeScript automation.

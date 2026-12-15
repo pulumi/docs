@@ -20,11 +20,11 @@ sections:
     heading: AWS
     description: Build and manage AWS infrastructure with Pulumi providers, packages, templates, guides, ESC integrations, Discovery, and policy packs.
     link: /docs/integrations/clouds/aws/
-  - image: /logos/tech/azure.svg
+  - image: /logos/tech/azure-logo.svg
     heading: Azure
     description: Build and manage Azure infrastructure with Pulumi providers, packages, templates, guides, ESC integrations, Discovery, and policy packs.
     link: /docs/integrations/clouds/azure/
-  - image: /logos/tech/gcp.svg
+  - image: /logos/tech/gcp-logo.svg
     heading: Google Cloud
     description: Build and manage Google Cloud infrastructure with Pulumi providers, packages, templates, guides, ESC integrations, Discovery, and policy packs.
     link: /docs/integrations/clouds/gcp/
@@ -52,7 +52,7 @@ sections:
 - type: button-cards
   heading: Terraform & OpenTofu
   cards:
-  - image: /logos/tech/terraform.svg
+  - image: /logos/tech/terraform-logo.svg
     heading: Terraform & OpenTofu
     description: Store Terraform state and run plans in Pulumi Cloud, use Terraform providers and modules in Pulumi programs, or convert HCL.
     link: /docs/integrations/terraform/
