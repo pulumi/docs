@@ -29,6 +29,16 @@ test("npm, pnpm and bun pass", () => {
     }
 });
 
+test("quotes, comments and four-space indentation are read", () => {
+    const text = 'name: example\nruntime:\n    name: "nodejs" # runtime\n\n    options:\n        packagemanager: \'npm\' # npm\ndescription: x\n';
+    assert.deepEqual(checkProject(file, text), []);
+});
+
+test("options belonging to a later top-level key are not read", () => {
+    const text = "runtime:\n  name: nodejs\nconfig:\n  options:\n    packagemanager: npm\n";
+    assert.equal(checkProject(file, text).length, 1);
+});
+
 test("other runtimes are ignored", () => {
     assert.deepEqual(checkProject(file, "runtime: python\n"), []);
     assert.deepEqual(checkProject(file, "runtime:\n  name: go\n"), []);
