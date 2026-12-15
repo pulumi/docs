@@ -779,3 +779,11 @@ def test_group_and_private_check_rows_use_the_card_label(tmp_path):
     group = next(f for f in base["findings"] if f.get("members"))
     assert group["text"].endswith(f"— {cr.UNVERIFIABLE_LABEL}")
     assert "verdict: unverifiable" not in author
+
+
+def test_a_blog_claim_resting_on_a_private_change_keeps_the_private_check_row(tmp_path):
+    _author, brief, base = _compose(tmp_path, [_private(1, file=BLOG_POST)], [UNREADABLE])
+    [f] = [f for f in base["findings"] if f["bucket"] != "preexisting"]
+    assert f["bucket"] == "reviewer-check" and f["file"] == BLOG_POST
+    row = next(ln for ln in brief.splitlines() if ln.startswith(f"| **{f['id']}** |"))
+    assert UNREADABLE in row and "can't read" in row and "<TODO" not in row, row

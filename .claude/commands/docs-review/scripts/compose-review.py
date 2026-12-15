@@ -2158,7 +2158,7 @@ def split_v3_buckets(lowconf_stubs: list[dict]) -> tuple[list[dict], list[dict]]
         if s.get("verdict") != "unverifiable":
             reviewer_check.append(s)
         elif is_blog_path(s.get("file") or ""):
-            reviewer_check.append(dict(s, bullet=blog_ack_bullet(s)))
+            reviewer_check.append(dict(s, bullet=blog_ack_bullet(s), blog_ack=True))
         else:
             author_answer.append(s)
     return author_answer, reviewer_check
@@ -2826,6 +2826,14 @@ def compose_v3(args: argparse.Namespace) -> tuple[str, str, dict]:
     author_answer_stubs, reviewer_check_stubs = split_v3_buckets(lowconf_kept)
     private_checks, author_answer_stubs = split_private_source_checks(
         author_answer_stubs, prep["impl_refs_unreadable"])
+    # A blog claim that rests on a private implementing change keeps the
+    # private-check row, which names the change to check it against.
+    blog_private, _ = split_private_source_checks(
+        [s for s in reviewer_check_stubs if s.get("blog_ack")], prep["impl_refs_unreadable"])
+    if blog_private:
+        picked = {id(s) for s in blog_private}
+        reviewer_check_stubs = [s for s in reviewer_check_stubs if id(s) not in picked]
+        private_checks += blog_private
     group_members, author_answer_stubs = split_private_source_unverifiable(
         author_answer_stubs, prep["impl_refs_unreadable"])
 
