@@ -1,3 +1,7 @@
-# /community/ and /community/puluminaries/ are served by pulumi/marketing-web (apps/www).
+# Everything under /community is served by pulumi/marketing-web (apps/www).
 # /puluminaries/ was a Hugo alias on the Puluminaries page that used to live in this repo.
 puluminaries/index.html|/community/puluminaries/
+# Were aliases on the Hugo team profile pages. marketing-web has a profile for Engin only.
+engin/index.html|/community/team/engin-diri/
+adam/index.html|/community/
+elisabeth/index.html|/community/

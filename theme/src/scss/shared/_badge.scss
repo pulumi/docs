@@ -6,7 +6,7 @@
 // `@extend .badge; @extend .badge-<variant>;`.
 //
 // Variants live as top-level classes (not nested `&.badge-*`) so `@extend` consumers
-// (chooser preview pill, docs nav count, Algolia count, event-card tag) can pull in a
+// (chooser preview pill, docs nav count, Algolia count) can pull in a
 // single variant. `ghost`/`link` from the cva source are omitted — no consumers yet.
 
 .badge {

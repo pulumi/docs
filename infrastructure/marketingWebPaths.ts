@@ -10,11 +10,8 @@ export const marketingWebPaths = [
     "/dev*",
     // The Dev Center's root-relative CSS/JS/images; this repo serves its own from /css and /js.
     "/assets*",
-    // Exact paths: /community* would also take /community/team/* and the redirects under /community/ off S3.
-    "/community",
-    "/community/",
-    "/community.md",
-    "/community/puluminaries*",
+    // marketing-web 301s the old /community/community-engineering/ profile URLs at its own CDN.
+    "/community*",
     // marketing-web 301s the old /pricing/open-source-free-tier/ URL at its own CDN.
     "/pricing*",
     // Exact paths: /up* would also take the /updateplans/ alias off S3. /up/* also matches /up/.
@@ -84,4 +81,9 @@ export const marketingWebPaths = [
     "/support*",
     // marketing-web 301s /why-pulumi/point-of-view/ to /whitepapers/ at its own CDN.
     "/why-pulumi*",
+    // marketing-web 301s the retired event URLs, /resources/* and /webinar(s) at its own CDN.
+    "/events*",
+    "/resources*",
+    // Also matches /webinars.
+    "/webinar*",
 ];

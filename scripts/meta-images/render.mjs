@@ -9,7 +9,6 @@ import { Resvg } from "@resvg/resvg-js"
 import {
   h, fitTitle, clampText, titleTextStyle, badge, svgDataUri, titleFont,
 } from "./lib.mjs"
-import { eventsTree } from "./events.mjs"
 import { blogTree } from "./blog.mjs"
 
 export const CANVAS_W = 1200
@@ -47,7 +46,7 @@ const LOGO = svgDataUri("pulumi-logo-horizontal-color-dark.svg") // light text �
 const LOGO_LIGHT = svgDataUri("pulumi-logo-horizontal-color-light.svg") // dark text → light cards
 INFO_DARK.logo = LOGO
 
-// --- Template: "title" (partner, events index)
+// --- Template: "title" (partner)
 // — centered title on the light brand field. ----------------------------------
 const T_PAD_X = 152
 const T_BOX_W = CANVAS_W - 2 * T_PAD_X
@@ -100,12 +99,10 @@ async function infoTree(fields, P) {
       descText ? h("div", { style: { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 3, overflow: "hidden", fontSize: 32, fontWeight: 400, lineHeight: 1.3, color: P.desc, width: 1088 } }, descText) : null))
 }
 
-// Every template takes (fields, { w, h }). The fixed-size light/dark cards
-// ignore the size arg (they hard-code CANVAS_W/H); only "events" honors it.
+// Every template takes (fields, { w, h }).
 const TEMPLATES = {
   title: titleTree,
   info: (f) => infoTree(f, INFO_DARK),
-  events: eventsTree,
   blog: blogTree,
 }
 

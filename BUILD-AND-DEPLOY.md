@@ -867,14 +867,13 @@ Hugo generates:
 
 **Markdown output format:** Hugo generates clean markdown versions of documentation pages alongside HTML. These are served via CloudFront content negotiation when clients send `Accept: text/markdown`. The conversion is handled by an 8-phase pipeline in `layouts/partials/docs/markdown-pipeline.md` that converts rendered HTML back to markdown (Chroma → fenced code blocks, HTML tags → markdown syntax, choosable options → chooser comment blocks, etc.).
 
-The same negotiation covers the marketing front door: the homepage, `/what-is/`, and `/product/` emit `index.md` artifacts (enabled via `outputs`/`cascade` front matter), served by a second viewer-request CloudFront Function on the default cache behavior (`marketing-markdown-negotiation` in `infrastructure/cloudfrontFunctions.ts`). That function rewrites only an allowlist of prefixes — a rewrite on a path with no `.md` artifact would 404, so extending coverage to a new section means BOTH enabling the `markdown` output for that section AND adding its prefix to the function. Template-driven pages (frontmatter `sections:` arrays) render markdown via `layouts/partials/markdown/sections.md`, a type-agnostic walker over the sections' textual fields.
+The same negotiation covers the marketing front door: the homepage, `/what-is/`, and `/product/` emit `index.md` artifacts (enabled via `outputs`/`cascade` front matter), served by a second viewer-request CloudFront Function on the default cache behavior (`marketing-markdown-negotiation` in `infrastructure/cloudfrontFunctions.ts`). That function rewrites only an allowlist of prefixes — a rewrite on a path with no `.md` artifact would 404, so extending coverage to a new section means BOTH enabling the `markdown` output for that section AND adding its prefix to the function. Pages with a frontmatter `sections:` array render markdown via `layouts/partials/markdown/sections.md`, a type-agnostic walker over the sections' textual fields.
 
 **Layout files:**
 
 - `layouts/docs/single.md` — Markdown output for single pages
 - `layouts/docs/list.md` — Markdown output for list pages
 - `layouts/index.md` — Markdown output for the homepage
-- `layouts/page/template-page.md` — Markdown output for template-driven pages (frontmatter `sections:`)
 - `layouts/_default/single.md`, `layouts/_default/list.md` — generic markdown fallbacks for markdown-enabled sections whose pages use bespoke layouts
 - `layouts/docs/list.llmsitemap.json` — Hierarchical JSON sitemap
 - `layouts/index.llms.txt` — Curated text overview at `/llms.txt`
@@ -2537,7 +2536,7 @@ After Pulumi updates complete, automated health checks validate the deployed sit
 - Core pages (homepage, docs, registry)
 - SDK documentation endpoints (Node.js, Python, .NET, Java)
 - High-traffic documentation pages
-- Section landing pages (blog, what-is, case studies, tutorials, templates, events)
+- Section landing pages (blog, what-is, case studies, tutorials, templates, events, community)
 - Crawler endpoints (robots.txt, sitemap.xml)
 - Lambda@Edge redirect functionality
 - Soft 404s: a page that returns HTTP 200 but whose body is actually the site's 404 page is treated as a failure, not a pass

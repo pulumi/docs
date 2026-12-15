@@ -219,6 +219,9 @@ jobs:
           check_endpoint "/automation/" "Automation API"
           check_endpoint "/solutions/" "Solutions"
           check_endpoint "/why-pulumi/" "Why Pulumi"
+          check_endpoint "/events/" "Events landing"
+          check_endpoint "/community/" "Community landing"
+          check_endpoint "/community/team/engin-diri/" "Community team profile"
           check_endpoint "/love/" "Wall of love"
           check_endpoint "/product/" "Product landing"
           check_endpoint "/releases/" "Releases landing"
@@ -250,7 +253,6 @@ jobs:
           # (which only exercise the proxy hop itself) are the fallback.
           check_endpoint "/dev/tutorials/" "Tutorials landing"
           check_endpoint "/dev/templates/" "Templates landing"
-          check_endpoint "/events/" "Events landing"
           check_endpoint "/robots.txt" "robots.txt"
           check_endpoint "/sitemap.xml" "sitemap.xml"
 
@@ -395,6 +397,10 @@ jobs:
           check_redirect "/security/pulumi-cloud-security-whitepaper/" "/whitepapers/pulumi-cloud-security/" "Security whitepaper redirect"
           check_redirect "/whitepapers/point-of-view/" "/whitepapers/" "Retired whitepaper redirect"
           check_redirect "/why-pulumi/point-of-view/" "/whitepapers/" "Why Pulumi point-of-view redirect"
+          check_redirect "/resources/" "/events/" "Resources redirect"
+          check_redirect "/webinars/" "/events/" "Webinars redirect"
+          check_redirect "/kubecon/" "/events/" "Retired conference page redirect"
+          check_redirect "/community/community-engineering/engin-diri/" "/community/team/engin-diri/" "Old team profile redirect"
           check_redirect "/documents/whitepapers/pulumi-whitepaper-agentic-infrastructure-operating-model.pdf" "/assets/whitepapers/agentic-infrastructure-operating-model\\.pdf" "Whitepaper PDF redirect"
           check_redirect "/ai" "/product/agents/" "AI redirect"
           check_redirect "/deployments/" "/product/delivery/" "Deployments redirect"
