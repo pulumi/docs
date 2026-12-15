@@ -24,8 +24,8 @@ See Atlassian's [MCP authentication settings](https://support.atlassian.com/secu
 
 To connect Atlassian, you need permission to manage organization integrations (`org_integrations:update`):
 
-1. Open **Agent settings** > **Integrations** > **MCP servers**.
-1. Find **Atlassian** under **Available** and select **Authorize**.
-1. Enter the **Service Account API Token** and your **Site URL**, such as `https://yoursite.atlassian.net`, then select **Save**.
+1. Open **Settings** > **Integrations** and select **Atlassian**.
+1. Select **Add connection**.
+1. Enter the **Service Account API Token** and your **Site URL**, such as `https://yoursite.atlassian.net`, then select **Connect**.
 
 Before you assign a task to an agent your team created, [select Atlassian in the agent's integrations](/docs/ai/agents/configure/#select-integrations). Neo tasks have access to Atlassian by default; turn it off in the task composer when a task doesn't need it.

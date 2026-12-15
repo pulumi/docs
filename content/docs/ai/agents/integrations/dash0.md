@@ -23,8 +23,8 @@ Use your organization's regional endpoint. See Dash0's [auth token documentation
 
 To connect Dash0, you need permission to manage organization integrations (`org_integrations:update`):
 
-1. Open **Agent settings** > **Integrations** > **MCP servers**.
-1. Find **Dash0** under **Available** and select **Authorize**.
-1. Enter the **MCP Endpoint URL** and **Organization Auth Token**, then select **Save**.
+1. Open **Settings** > **Integrations** and select **Dash0**.
+1. Select **Add connection**.
+1. Enter the **MCP Endpoint URL** and **Organization Auth Token**, then select **Connect**.
 
 Before you assign a task to an agent your team created, [select Dash0 in the agent's integrations](/docs/ai/agents/configure/#select-integrations). Neo tasks have access to Dash0 by default; turn it off in the task composer when a task doesn't need it.
