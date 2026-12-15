@@ -193,4 +193,4 @@ Open items:
 ## Known gaps
 
 - **CODEOWNERS is entirely commented out** (`.github/CODEOWNERS`), so no ownership is enforced.
-- **Untyped campaign directories:** ~20 one-off landing directories under `content/` (`gads/`, `cjs26/`, `kubecon/`, `reinvent/`, …) carry no declared type in repo metadata beyond falling into the "website" review domain. They are all Marketing-owned and treated here as product/campaign pages.
+- **Untyped campaign directories:** One-off landing directories under `content/` (`gads/`, `pulumi-up/`, `workshop-signup/`, …) carry no declared type in repo metadata beyond falling into the "website" review domain. They are all Marketing-owned and treated here as product/campaign pages.
