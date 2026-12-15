@@ -327,6 +327,20 @@ def test_upsert_refuses_to_publish_without_a_working_guard(env, tmp_path, role):
         assert not (stub_dir / "patched-81.body").exists()
 
 
+def test_upsert_uses_the_guard_named_by_the_environment(env, tmp_path):
+    stub_dir, e = env
+    stub = tmp_path / "guard.py"
+    stub.write_text(
+        "import sys, pathlib\n"
+        "p = pathlib.Path(sys.argv[-1])\n"
+        "p.write_text(p.read_text().replace('ZEBRA', 'STUBBED'))\n")
+    card = author_card().replace("### ", "ZEBRA\n\n### ", 1)
+    r = run((stub_dir, {**e, "DISCLOSURE_GUARD": str(stub)}),
+            "upsert", "--pr", "7", "--role", "author", body=card)
+    assert r.returncode == 0, r.stderr
+    assert (stub_dir / "posted.body").read_text() == card.replace("ZEBRA", "STUBBED")
+
+
 def test_upserts_publish_through_the_disclosure_guard(env):
     """Both publish paths strip internal links and credential-shaped strings
     (references/public-disclosure.md), and leave the caller's file alone."""

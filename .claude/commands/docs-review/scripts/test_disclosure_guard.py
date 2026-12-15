@@ -122,6 +122,13 @@ def test_an_unterminated_key_loses_its_base64_lines_and_nothing_else():
     assert out == "[REDACTED]\n\nNext paragraph.\n<!-- CLAUDE_REVIEW_FOOTER -->"
 
 
+def test_a_pgp_key_block_is_removed_whole():
+    block = ("-----BEGIN " + "PGP PRIVATE KEY BLOCK-----\n\nlQOYBGabcdefghijklmnop\n=AbCd\n-----END "
+             + "PGP PRIVATE KEY BLOCK-----")
+    out, _ = guard.scan(f"before\n{block}\nafter")
+    assert out == "before\n[REDACTED]\nafter"
+
+
 def test_two_key_headers_keep_the_text_between_them():
     begin = "-----BEGIN " + "PRIVATE KEY-----"
     end = "-----END " + "PRIVATE KEY-----"

@@ -1067,3 +1067,11 @@ def test_model_written_text_passes_the_disclosure_guard():
     fix = pss.comment_body({"kind": "fix", "ids": ["F1"], "whys": [f"see {link}"],
                             "new_line": page_line})
     assert "see [internal link removed]" in fix and page_line in fix
+    assert "_[internal link removed]_" in pss.comment_body(
+        {"category": link, "note": "", "new_line": page_line})
+
+
+def test_a_replacement_that_adds_guarded_text_is_dropped(repo):
+    link = "https://linear.app/acme/issue/SEC-1"
+    valid, dropped = pss.validate_entries([entry(replacement=f"use ({link})")], added(), repo)
+    assert not valid and "disclosure guard" in dropped[0]

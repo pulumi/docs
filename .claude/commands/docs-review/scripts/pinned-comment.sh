@@ -448,8 +448,9 @@ except ValueError:
 # changed. Every upsert passes through here, and it takes no flag: the model
 # composes its own upsert command on the v2 update lane, so an opt-out would be
 # one it could use. DISCLOSURE_GUARD names the guard for a workflow that runs
-# this script beside a PR head's files; the allow-list requires the model's
-# command to begin `bash .claude/…`, so the model can't set it.
+# this script in a PR head's checkout (claude-update.yml sets it to a copy
+# outside the workspace); the allow-list requires the model's command to begin
+# `bash .claude/…`, so the model can't set it.
 guard_disclosure() {
     local src="$1" guard
     guard="${DISCLOSURE_GUARD:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/disclosure-guard.py}"

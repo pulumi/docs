@@ -57,8 +57,8 @@ _PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     # and END lines. Otherwise the header and the base64 lines directly under
     # it, so a card that only quotes the header loses the header alone.
     (CREDENTIAL, re.compile(
-        r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----(?:"
-        r"(?:[A-Za-z0-9+/=\s>]|\\n)*-----END [A-Z0-9 ]*PRIVATE KEY-----"
+        r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----(?:"
+        r"(?:[A-Za-z0-9+/=\s>]|\\n)*-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----"
         r"|(?:[ \t]*" + _SEP + r"[ \t>]*[A-Za-z0-9+/=]{16,})*)")),
     (CREDENTIAL, re.compile(_L + r"gh[pousr]_[A-Za-z0-9]{20,}")),
     (CREDENTIAL, re.compile(_L + r"github_pat_[A-Za-z0-9_]{20,}")),

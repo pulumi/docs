@@ -213,6 +213,9 @@ def validate_entries(
         if not original or original == replacement:
             dropped.append(f"{tag}: empty original or no-op replacement")
             continue
+        if _scan(replacement)[1] - _scan(original)[1]:
+            dropped.append(f"{tag}: replacement adds text the disclosure guard removes")
+            continue
         if (fname, line) in seen:
             dropped.append(f"{tag}: duplicate anchor")
             continue
@@ -266,8 +269,9 @@ _scan = _load_guard()
 
 
 def _public(text: str) -> str:
-    # Model-written text in a public inline comment. The suggestion line itself
-    # is the page's own content and is posted as written.
+    # Model-written text in a public inline comment. The suggested line isn't
+    # rewritten here, since it has to apply cleanly; validation drops an entry
+    # whose replacement adds something the guard would remove.
     return _scan(text)[0]
 
 
@@ -284,7 +288,7 @@ def comment_body(e: dict) -> str:
             f"{e['new_line']}\n"
             "```"
         )
-    cat = str(e.get("category") or "style")
+    cat = _public(str(e.get("category") or "style"))
     note = _public(str(e.get("note") or "").strip())
     note_part = f" — {note}" if note else ""
     return (
