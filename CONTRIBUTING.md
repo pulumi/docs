@@ -98,6 +98,8 @@ Rare. Use when the pinned-review state is corrupted (the 1/M comment was manuall
 
 A review is finished when every finding it raised has an outcome — not when the 🚨 count hits zero. On a v3 PR the author card carries **🚨 Fix or disagree** and **❓ Questions for you** (both block merge) plus the **✏️ style suggestions** posted inline on the Files-changed tab; the reviewer's guide carries **⚠️ Check these before approving** for your reviewer. On a legacy monolith the buckets are **🚨 Outstanding** (must be resolved or refuted before merge), **⚠️ Low-confidence** (doesn't block, still needs a decision), and the same ✏️ suggestions. 💡 Pre-existing is the one optional bucket — that's not debt this PR created.
 
+A claim the review couldn't find a public source for reads **needs acknowledgment**. That doesn't mean the review doubts it, only that someone who knows has to vouch for it. In docs it's a ❓ row: you confirm it with `/update-review accept F<n> <who confirmed it>`, or an approver replies `/update-review F<n>: <who confirmed it>`, and the review records who accepted it. In a blog post it's a ⚠️ row on the reviewer's guide and doesn't block the merge.
+
 Five outcomes count as done, and no others:
 
 | Outcome | When | What it takes |

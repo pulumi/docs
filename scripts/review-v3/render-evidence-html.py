@@ -50,7 +50,7 @@ VERDICT_VOCAB = [
     ("verified", "✅", "Verified"),
     ("matches", "🤝", "Matches"),
     ("not-a-claim", "➖", "Not a claim"),
-    ("unverifiable", "🤷", "Unverifiable"),
+    ("unverifiable", "🤷", "Needs acknowledgment"),
     ("contradicted", "❌", "Contradicted"),
     ("mismatch", "⚔️", "Mismatch"),
     ("framing-drift", "🌀", "Framing drift"),

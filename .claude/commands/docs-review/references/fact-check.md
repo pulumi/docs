@@ -238,10 +238,10 @@ After verification, render each claim in the bucket dictated by its verification
 | Verification result | `intuition_check=true` renders in | Evidence-line note |
 |---|---|---|
 | `contradicted` (any confidence) | 🚨 Needs your eyes | No 🤔 note needed; the contradiction already demands a fix |
-| `unverifiable` | ⚠️ Low-confidence | "Shape also suggests fabrication; cite a source" (plus the author-question line) |
+| `unverifiable` | ⚠️ Low-confidence | "Specific figure with no public source; needs acknowledgment from the author or an approver" (plus the author-question line) |
 | `verified` with `confidence: low` | ⚠️ Low-confidence verified | "Shape was suspect; verifier found a low-confidence match" |
 | `verified` with `confidence: medium` or `high` | ✅ Verified | No 🤔 note; evidence resolves the shape concern |
-| **verification timed out / inconclusive** | 🤔 Intuition-check | "Verifier couldn't resolve; author should cite a source" |
+| **verification timed out / inconclusive** | 🤔 Intuition-check | "Verifier couldn't resolve; needs acknowledgment from the author or an approver" |
 
 The 🤔 bucket is therefore **small and specific**: claims whose shape was suspect AND whose verification returned neither a confirmation nor a contradiction. The model should not render 🤔 when the verifier produced a decisive answer either way.
 
@@ -604,12 +604,14 @@ Patterns that trigger redaction on sight:
 
 ## Author-question buffer
 
-For every `unverifiable` claim and every 🤔 intuition-check finding, add a line-anchored entry:
+For every `unverifiable` claim and every 🤔 intuition-check finding, add a line-anchored entry. Word it as a request to vouch for the claim, not as doubt about the author: say what no public source covers, and that the author or an approver can confirm it.
 
 ```
-- content/blog/esc-rotation.md:88 — Source for "ESC supports automatic rotation for Vault secrets"?
-- content/blog/perf.md:14 — Cite a source for "chardet is 41x faster at encoding detection"?
+- content/docs/esc/rotation.md:88 — Needs acknowledgment: no public source found for "ESC supports automatic rotation for Vault secrets"; the author or an approver can confirm it.
+- content/docs/perf.md:14 — Needs acknowledgment: no public benchmark found for "chardet is 41x faster at encoding detection"; the author or an approver can confirm it, or link the benchmark.
 ```
+
+On the v3 cards, an entry for a file under `content/blog/` is advisory (the reviewer brief's ⚠️ list) and doesn't block the merge. See `docs-review:references:output-format` §The ❓/⚠️ split.
 
 ---
 
