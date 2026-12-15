@@ -39,7 +39,7 @@ will be notified of events specific to the stack. Organization
 webhooks will be notified for events happening within each of the organization's
 stacks.
 
-The organization Webhooks page is located at **Settings** > **Webhooks**. Links to the former location, **Settings** > **Integrations** > **Webhooks**, redirect to it.
+Organization webhooks are in **Settings** > **Webhooks**. Saved URLs for the former location, **Settings** > **Integrations** > **Webhooks**, redirect there.
 
 If you are looking for Environment Webhook documentation, it's [here](/docs/esc/concepts/webhooks/).
 

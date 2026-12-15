@@ -79,7 +79,7 @@ Configure reusable prompts for Neo tasks in the slash commands section of the **
 
 ## Integrations
 
-Connect external MCP servers, CLI tools, and the Slack app in **Settings** > **Integrations**, not in Agent Settings. Configure repository access in **Version control** settings. Follow the [integration guides](/docs/ai/agents/integrations/) for connection and access requirements.
+Connect external MCP servers, CLI tools, and the Slack app in **Settings** > **Integrations**, not in **Agent Settings**. Configure repository access in **Version control** settings. Follow the [integration guides](/docs/ai/agents/integrations/) for connection and access requirements.
 
 ## Neo task approval modes {#task-modes}
 

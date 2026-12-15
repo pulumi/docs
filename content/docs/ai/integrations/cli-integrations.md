@@ -51,7 +51,7 @@ The connection stores the environment's organization, project, and name. It does
 - [Google Cloud](/docs/ai/agents/integrations/google-cloud/): export the `gcp-login` provider's access token as `CLOUDSDK_AUTH_ACCESS_TOKEN`.
 - [Azure](/docs/ai/agents/integrations/azure/): supply service principal credentials and include the Azure CLI sign-in instructions in the connection notes.
 - [Kubernetes](/docs/ai/agents/integrations/kubernetes/)
-- [Grafana](/docs/ai/agents/integrations/grafana/): supply a service account token with the Viewer role and the instance URL.
+- [Grafana](/docs/ai/agents/integrations/grafana/): supply the instance URL and a token for a service account that has the Viewer role.
 
 The **Login provider setup** wizard on the **Environments** page can create cloud trust relationships and ESC environments. Check the environment's outputs against the CLI requirements above before connecting it. An environment configured for a Pulumi provider may use different variables from its cloud CLI.
 
@@ -94,7 +94,7 @@ The submenu also includes a **Manage integrations** shortcut that opens **Settin
 
 ## Disconnecting an integration
 
-To remove a CLI integration, open **Settings** > **Integrations** and select the provider. In **Connections**, select **Manage** for the connection, then select **Disconnect** and confirm. New tasks can no longer use the connection. Existing tasks stop using it when the agent next resumes work. To change the ESC environment or notes instead, edit them in the same panel and select **Save**.
+To remove a CLI connection, open **Settings** > **Integrations** and select the integration. In **Connections**, select **Manage** for the connection, then select **Disconnect** and confirm. New tasks can no longer use the connection. Existing tasks stop using it when the agent next resumes work. To change a connection's ESC environment or notes, select **Manage** for the connection, edit them, and select **Save**.
 
 Disconnecting leaves the ESC environment unchanged. It does not revoke permission to open that environment or invalidate credentials already issued. To remove access immediately, revoke it in ESC or at the cloud provider as appropriate.
 

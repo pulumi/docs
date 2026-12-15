@@ -2,7 +2,7 @@
 title: Integrations
 title_tag: Integrations | Pulumi Agents
 h1: Integrations
-meta_desc: Connect Pulumi Agents to repositories, cloud providers, monitoring tools, issue trackers, and Slack from Settings > Integrations.
+meta_desc: Connect Pulumi Agents to repositories, cloud providers, monitoring tools, issue trackers, and Slack.
 aliases:
 - /docs/ai/neo/integrations/
 menu:
@@ -115,19 +115,19 @@ Connections belong to your organization and can be used by more than one agent. 
 
 ## Integrations and connections
 
-Manage connections in **Settings** > **Integrations** in Pulumi Cloud. The page lists each integration, a service such as Datadog or Slack, with the ways Pulumi can connect to it and whether your organization has connected it. Connected integrations are listed first.
+Manage connections in **Settings** > **Integrations** in Pulumi Cloud. The page lists each integration. An integration is a service, such as Datadog or Slack. Each entry shows the connection types the service supports and whether your organization has connected it. Connected integrations are listed first.
 
-A connection links one account at that service. Select an integration to see its connections, with each connection's type, who connected it, and when. Each connection uses one of these types:
+A connection links your organization to one account at a service. Select an integration to see its connections, with each connection's type, who connected it, and when. Each connection uses one of these types:
 
-- **MCP server:** the service's [MCP server](/docs/ai/integrations/external-mcp-servers/) gives agents tools to read and act in the service during a task. An organization can have one connection to each MCP server.
+- **MCP server:** the service's [MCP server](/docs/ai/integrations/external-mcp-servers/) gives agents tools to read data and take actions in the service during a task. An organization can have only one connection to each MCP server.
 - **CLI:** the agent runs the service's [command-line tool](/docs/ai/integrations/cli-integrations/), such as `aws` or `kubectl`, with credentials from a Pulumi ESC environment. An organization can have several CLI connections to the same service, each with its own name and environment.
-- **App install:** Pulumi's app, installed in the service, takes requests and posts results there. [Slack](/docs/ai/integrations/slack/) uses this type.
+- **App install:** the Pulumi app, installed in the service, takes requests and posts results there. [Slack](/docs/ai/integrations/slack/) uses this type.
 
 To add a connection, select the integration, then select **Add connection**. To change or remove one, select **Manage** beside it.
 
-Organization members with Pulumi Agents access and `org_integrations:read` can view the page. Adding, changing, and removing connections also needs `org_integrations:update`. Without it, those controls are unavailable.
+Organization members with Pulumi Agents access and `org_integrations:read` can view the page. To add, change, or remove a connection, you also need `org_integrations:update`. Without it, **Add connection**, **Connect**, **Save**, and **Disconnect** are disabled.
 
-Repository access is configured separately, in [Version control](/docs/integrations/version-control/) settings. Organization webhooks that send Pulumi Cloud events to other services are in **Settings** > **Webhooks**. See [Webhooks](/docs/deployments/concepts/webhooks/).
+Configure repository access in [Version control](/docs/integrations/version-control/) settings. [Organization webhooks](/docs/deployments/concepts/webhooks/), which send Pulumi Cloud events to other services, are in **Settings** > **Webhooks**.
 
 ## Connect your tools
 
@@ -145,7 +145,7 @@ For AWS, Google Cloud, Azure, and Kubernetes, store the credential settings in [
 
 {{< integration-links "tools" >}}
 
-Grafana uses a CLI connection, so its credentials are also stored in an ESC environment. The other services in this group connect through their MCP servers.
+Grafana uses a CLI connection. Store its credentials in an ESC environment, as you do for the cloud CLIs. The other integrations in this group use MCP server connections.
 
 ### Team messaging
 

@@ -12,7 +12,7 @@ menu:
 
 Connect Render so an agent can inspect services, deploy history, logs, and metrics. The connection uses Render's hosted MCP server, an API key, and the name or ID of one Render workspace.
 
-Render's MCP server can also create resources, trigger deploys, and change environment variables. The API key's permissions decide which of these actions the agent can take.
+Render's MCP server can also create resources, trigger deploys, and change environment variables. The API key's permissions determine which of these actions the agent can take.
 
 ## Create the credentials
 
@@ -24,7 +24,7 @@ See [Choose integration permissions](/docs/ai/agents/permissions/#scope-credenti
 
 ## Connect Render
 
-With permission to manage organization integrations (`org_integrations:update`):
+To connect Render, you need permission to manage organization integrations (`org_integrations:update`):
 
 1. Open **Settings** > **Integrations** and select **Render**.
 1. Select **Add connection**.
