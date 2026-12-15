@@ -38,8 +38,8 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.x'
-          # No dependency cache in a job that holds secrets: any run on master can
-          # write cache entries, and Yarn 1 trusts its cache without checking yarn.lock.
+          # No dependency cache: this job runs Claude Code in the workspace after
+          # installing, so it mustn't save a cache that build-and-deploy restores.
           package-manager-cache: false
       - name: Install Hugo (version pinned in mise.toml)
         uses: ./.github/actions/setup-hugo

@@ -46,7 +46,7 @@ const LOGO = svgDataUri("pulumi-logo-horizontal-color-dark.svg") // light text �
 const LOGO_LIGHT = svgDataUri("pulumi-logo-horizontal-color-light.svg") // dark text → light cards
 INFO_DARK.logo = LOGO
 
-// --- Template: "title" (migrate, partner, topics)
+// --- Template: "title" (partner)
 // — centered title on the light brand field. ----------------------------------
 const T_PAD_X = 152
 const T_BOX_W = CANVAS_W - 2 * T_PAD_X

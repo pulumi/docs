@@ -58,7 +58,7 @@ Changes that alter *when* CI runs produce large blast radii. Flag any change to:
 
 - A workflow's `on:` block (especially adding/removing events like `push`, `pull_request`, `workflow_run`)
 - `paths:` / `paths-ignore:` filters that change which changes kick off CI
-- `concurrency:` keys -- loss of `cancel-in-progress: true` can create runaway job accumulation
+- `concurrency:` keys -- dropping `cancel-in-progress: true` lets runs pile up unless something else bounds them (`queue: max` holds up to 100 waiting runs, so each one must stay cheap or no-op when superseded); adding it can cancel work a later trigger doesn't redo
 - Cron schedules -- a typo silently disables the scheduled job
 
 ### Secret handling

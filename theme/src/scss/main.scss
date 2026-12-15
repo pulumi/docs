@@ -140,15 +140,12 @@ $sitenav-offset: calc($sitenav-height + 16px);
     // partials (_hubspot, _blog, _footer) @include its mixins, and Sass @mixin is
     // order-dependent — so it can't join the shared/ block below.
     @import "shared/forms";
-    @import "about";
     @import "accordion";
     @import "algolia";
     @import "animation";
     @import "api-nodejs";
     @import "api-python";
     @import "api-symbol";
-    @import "marketing/automation-api";
-    @import "benefits";
     @import "blog";
 
     // Shared design-system primitives (theme/src/scss/shared/). Reuse these —
@@ -158,7 +155,6 @@ $sitenav-offset: calc($sitenav-height + 16px);
     @import "shared/button";
     @import "shared/card";
 
-    @import "marketing/cloud-engineering";
     @import "announcement-banner";
     @import "code";
     @import "container";
@@ -170,9 +166,7 @@ $sitenav-offset: calc($sitenav-height + 16px);
     @import "docs/cards";
     @import "customer-logo";
     @import "marketing/developer-advocates";
-    @import "docs/footer";
     @import "docs/icons";
-    @import "event-schedule";
     @import "fonts";
     @import "footer";
     @import "glossary";
@@ -186,13 +180,9 @@ $sitenav-offset: calc($sitenav-height + 16px);
     @import "notes";
     @import "github-card";
     @import "neo-card";
-    @import "marketing/product";
-    @import "responsive-video";
-    @import "marketing/pulumi-up";
     @import "section-nav";
     // NOTE: marketing/shape-backgrounds intentionally removed
     @import "marketing/signup";
-    @import "marketing/workshop-signup";
     @import "marketing/slot-machine";
     @import "tables";
     @import "tiles";

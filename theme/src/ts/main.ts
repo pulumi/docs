@@ -4,7 +4,6 @@ import "../scss/main.scss";
 
 import "./misc";
 import "./nav";
-import "./carousel";
 import "./chooser";
 import "./noselect";
 import "./tracking";
@@ -14,7 +13,6 @@ import "./blog-post";
 import "./blog-lightbox";
 import "./details-dropdown";
 import "./copybutton";
-import "./code-tabbed";
 import "./developer-advocates";
 import "./docs-main";
 import { forwardDocsCampaignTags } from "./campaign-links";

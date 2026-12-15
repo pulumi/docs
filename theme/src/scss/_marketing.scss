@@ -25,11 +25,6 @@
     body {
         @apply overflow-x-hidden;
 
-        .large-container {
-            width: 100%;
-            max-width: 1680px;
-        }
-
         .description a,
         a.link {
             @apply text-violet-primary font-semibold;
@@ -56,41 +51,6 @@
             &:focus {
                 @apply bg-violet-400;
             }
-        }
-    }
-
-    .home-page-build-section-background {
-        @apply w-full h-full overflow-hidden absolute top-0 left-0 border-gray-300;
-        .home-page-build-section-image {
-            @apply w-full h-full;
-            opacity: 0.5;
-        }
-    }
-
-    .home-page-manage-section-background {
-        @apply w-full h-full overflow-hidden absolute top-0 left-0 border-gray-300;
-
-        .home-page-manage-section-image {
-            @apply w-full h-full;
-            opacity: 0.5;
-        }
-    }
-
-    .home-page-cloud-section-background {
-        @apply w-full h-full overflow-hidden absolute top-0 left-0 border-gray-300;
-
-        .home-page-cloud-section-image {
-            @apply w-full h-full;
-            opacity: 0.6;
-        }
-    }
-
-    .home-page-science-section-background {
-        @apply w-full h-full overflow-hidden absolute top-0 left-0 border-gray-300;
-
-        .home-page-science-section-image {
-            @apply w-full h-full;
-            opacity: 0.2;
         }
     }
 
