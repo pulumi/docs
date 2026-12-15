@@ -97,7 +97,7 @@ sections:
     link: /docs/iac/operations/stack-management/targeted-updates/
     description: Limit operations to specific resources with `--target` and `--exclude` when a stuck or misbehaving resource is blocking a wider update.
 
-  - icon: chart-bar
+  - icon: scroll
     heading: Logging
     link: /docs/iac/operations/debugging/logging/
     description: Automatic logging, CLI verbose logging, and program logging for debugging and diagnostics.

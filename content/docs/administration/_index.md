@@ -31,22 +31,22 @@ sections:
     link: /docs/administration/get-started/
     description: Set up Pulumi for your organization with guidance on editions, security, team structure, and migration.
 
-  - icon: buildings
+  - icon: lightbulb
     heading: Concepts
     link: /docs/administration/concepts/
     description: Organizations, accounts, billing managers, access tokens, role-based access control, audit logs, and customer managed keys.
 
-  - icon: gear
+  - icon: books
     heading: Guides
     link: /docs/administration/guides/
     description: Configure SAML SSO, SCIM provisioning, OIDC issuers, audit log export, customer managed keys, and least privilege.
 
-  - icon: books
+  - icon: book-open
     heading: Reference
     link: /docs/administration/reference/
     description: Lookup tables, including the complete catalogs of RBAC scopes and audit log events.
 
-  - icon: cloud
+  - icon: hard-drives
     heading: Self-Hosting
     link: /docs/administration/self-hosting/
     description: Deploy Pulumi Cloud in your own infrastructure with the Enterprise edition.
