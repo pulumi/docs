@@ -26,7 +26,7 @@ Infrastructure makes this harder. A two-line diff can look harmless and still re
 
 Today we're announcing the Pulumi integration with [Entire](https://entire.com), the agentic Git forge. Engineers and agents working in Entire repositories can now:
 
-- Preview infrastructure changes on every trail and report the results as checks
+- Preview infrastructure diffs on every change (called a [Trail](https://docs.entire.com/guides/trails/overview) on Entire) and report the results as checks
 - Block merges when a Pulumi check fails, using Entire gates
 - Run [Pulumi Delivery](/docs/delivery/) pipelines from Entire repositories with `EntireSource`
 - Let [Pulumi Agents](/docs/ai/) clone Entire repos, push branches, and open trails for their changes
