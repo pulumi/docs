@@ -94,7 +94,7 @@ The submenu also includes a **Manage integrations** shortcut that opens **Settin
 
 ## Disconnecting an integration
 
-To remove a CLI integration, open **Settings** > **Integrations** and select the provider. In **Connections**, select **Manage** for the connection, then select **Disconnect** and confirm. To change the ESC environment or notes instead, edit them in the same panel and select **Save**. New tasks can no longer use the connection. Existing tasks stop using it when the agent next resumes work.
+To remove a CLI integration, open **Settings** > **Integrations** and select the provider. In **Connections**, select **Manage** for the connection, then select **Disconnect** and confirm. New tasks can no longer use the connection. Existing tasks stop using it when the agent next resumes work. To change the ESC environment or notes instead, edit them in the same panel and select **Save**.
 
 Disconnecting leaves the ESC environment unchanged. It does not revoke permission to open that environment or invalidate credentials already issued. To remove access immediately, revoke it in ESC or at the cloud provider as appropriate.
 
