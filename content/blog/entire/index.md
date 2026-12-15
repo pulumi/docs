@@ -3,6 +3,7 @@ title: "Pulumi + Entire: Infrastructure workflows for humans and agents"
 date: 2026-12-15
 draft: false
 meta_desc: "Pulumi now integrates with Entire: preview infrastructure on every trail, gate merges on Pulumi checks, and run Pulumi Delivery pipelines from Entire repos."
+feature_image: feature.png
 authors:
     - engin-diri
     - lizzie-siegle
@@ -18,28 +19,28 @@ social:
     linkedin:
 ---
 
-Most of us aren't typing much code anymore. Coding agents write it, often more of it than a team can read line by line. Writing the code is no longer the bottleneck. Reviewing it and shipping it safely are.
+Most of us aren't typing much code anymore. Coding agents write it, often more of it than any of us could ever read line by line. Writing the code is no longer the bottleneck. Reviewing it and shipping it safely are.
 
-Infrastructure makes this harder. A two-line diff can look harmless and still replace a production database. Reviewers need more than the code. They need to know what the change will do in the cloud, why the agent made it, and whether it's safe to merge.
+Infrastructure makes this harder; a two-line diff can look harmless, yet still replace a production database. Reviewers need more than the code, they need to know what the change will do in the cloud, why it was made, and whether it's safe to merge.
 
 <!--more-->
 
 Today we're announcing the Pulumi integration with [Entire](https://entire.com), the agentic Git forge. Engineers and agents working in Entire repositories can now:
 
-- Preview infrastructure diffs on every change (called a [Trail](https://docs.entire.com/guides/trails/overview) on Entire) and report the results as checks
-- Block merges when a Pulumi check fails, using Entire gates
-- Run [Pulumi Delivery](/docs/delivery/) pipelines from Entire repositories with `EntireSource`
+- Preview infrastructure changes on every [Entire trail](https://docs.entire.com/guides/trails/overview) and report the results as checks
+- Block merges when a Pulumi check fails with Entire gates
+- Run [Pulumi Delivery](/docs/delivery/) pipelines from Entire repositories with [`EntireSource`](/registry/packages/delivery/api-docs/entiresource/)
 - Let [Pulumi Agents](/docs/ai/) clone Entire repos, push branches, and open trails for their changes
 
-No webhooks are needed. Pulumi receives events directly through the Entire plugin.
+And this is without webhooks: Pulumi receives events directly through the Entire plugin.
 
 ![Workflow: an engineer or agent opens a trail in Entire, Pulumi previews it and reports a check, the Entire gate requires passing checks and approval, the merge starts a Pulumi Delivery run, and the run writes lessons to Entire memory for the next agent](pulumi-entire-workflow.svg)
 
 ## Version control is where humans and agents meet
 
-Version control is where an agent's work becomes something a team can review, approve, and ship. Every change passes through it, so it's the natural place for policy guardrails.
+Version control is where an agent's work gets reviewed, approved, and shipped, so it's the natural place for policy guardrails.
 
-That's why we keep investing in [version control integrations](/docs/integrations/version-control/) across Pulumi Cloud. Earlier this year we [expanded version control support](/blog/expanded-version-control-support/) so one Pulumi organization can connect to several VCS providers at once, since many teams rely on more than one tool across their software delivery lifecycle. Each VCS integration brings the same workflow:
+That's why we're continuing to invest in [version control integrations](/docs/integrations/version-control/) across Pulumi Cloud. Earlier this year we [expanded version control support](/blog/expanded-version-control-support/) so one Pulumi organization can connect to several VCS providers at once, since many teams rely on more than one tool across their software delivery lifecycle. Each VCS integration brings the same workflow:
 
 - Infrastructure previews on every pull request
 - Deploy on push, with path filters, and no separate CI/CD system required
@@ -54,7 +55,7 @@ Pulumi brings the infrastructure side of that picture: what will change in the c
 
 Entire hosts Git repositories and lets you review changes in a way that's optimized for coding agents. These are the pieces that matter for this integration:
 
-- **Checkpoints.** Run `entire enable` in a repo, and every commit links the agent session that produced it: prompts, outputs, and tool calls from Codex, Claude Code, Cursor, OpenCode, and others. You or another agent can reopen that session later to see why a change happened, or to pick up where it left off.
+- **Checkpoints.** Run `entire enable` in a repo, and each commit links the agent session that produced it — prompts, outputs, and tool calls from Codex, Claude Code, Cursor, OpenCode, and others. You or another agent can reopen that session later to see why a change happened, or pick up where it left off.
 - **Trails.** Entire's alternative to the pull request. A trail opens with the intent (what "done" looks like) and collects linked changes, agent sessions, review-agent findings, and checks in one place, so you can confirm the code matches the intent.
 - **Gates.** Gates turn a repository's merge policy into enforced requirements: branch freshness, human approvals, blocking findings, and required checks.
 - **Continuous memory.** Entire Brain and Entire Graph give the next agent the decisions, lessons, and code relationships from earlier sessions, even if it's a different agent.
@@ -122,7 +123,7 @@ const repo = new delivery.EntireSource("repo", {
 
 Commit the pipeline program, run `pulumi delivery register`, and push. Each push to `main` starts a run, which you can follow under **Delivery** in Pulumi Cloud. Runs check out code with a short-lived, read-only token scoped to that repository.
 
-Pipelines can do more than deploy. In the workshop, a Delivery pipeline wrote each release's lessons back into Entire's memory, so the next agent knew about them before it started.
+Pipelines can do more than deploy. In the walkthrough below, a Delivery pipeline wrote each release's lessons back into Entire's memory, so the next agent knew about them before it started.
 
 ![Pulumi Delivery pipeline with a memory stage and recent releases](pulumi-delivery-release-entire-memory.jpg)
 
@@ -130,7 +131,7 @@ See the [Delivery quickstart](/docs/delivery/get-started/) and the [`EntireSourc
 
 ## Walkthrough: onboarding an agent
 
-In our joint workshop, we onboarded an agent the way you'd onboard a new hire: a scoped badge, a handbook, a small first task, and room to make mistakes without taking production down. The project was a brownfield e-commerce platform on AWS, with an API Gateway, internal load balancers, two Fargate services, and DynamoDB, all managed with Pulumi.
+In this example, we onboard an agent the way you'd onboard a new hire: a scoped badge, a handbook, a small first task, and room to make mistakes without taking production down.
 
 ### Day one: badge and handbook
 
@@ -173,8 +174,8 @@ That's the pattern: agents do the work, and humans decide what ships. Pulumi and
 1. [Sign up for Pulumi Cloud](https://app.pulumi.com/signup) or sign in to your organization.
 1. Connect Entire under **Settings** > **Version control**, following the [Entire integration docs](/docs/integrations/version-control/entire/).
 1. Turn on trail previews for a stack, or point a Delivery pipeline at an Entire repo with `EntireSource`.
-1. Watch the [workshop recording](/events/onboarding-your-first-non-human-platform-engineer/) to see the full flow. The [workshop repo](https://github.com/pulumi/workshops/tree/main/onboarding-your-first-non-human-platform-engineer) has the example code.
+1. Browse the [example code](https://github.com/pulumi/workshops/tree/main/onboarding-your-first-non-human-platform-engineer) from the walkthrough.
 
-Entire is free to use, and new accounts get credits for trail runners.
+Entire is free to use. You can [sign up here](https://entire.com/login).
 
-We'd love to hear what you build. Find us in the [Pulumi Community Slack](https://slack.pulumi.com) and in [Entire's Discord](https://discord.gg/jZJs3Tue4S).
+We'd love to hear what you build! Come find us in the [Pulumi Community Slack](https://slack.pulumi.com) or in the [Entire Discord](https://discord.gg/jZJs3Tue4S).
