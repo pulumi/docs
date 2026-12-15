@@ -648,21 +648,6 @@ html[data-theme="dark"] body.section-docs {
         border-color: var(--docs-border);
         color: var(--docs-fg);
     }
-
-    // --- Resource-links (right-rail, docs-only) -----------------------------
-    pulumi-resource-links {
-        .heading {
-            color: var(--docs-fg-muted);
-        }
-
-        .links {
-            color: var(--docs-link);
-
-            a:hover {
-                color: var(--color-violet-200);
-            }
-        }
-    }
 }
 
 // ---------------------------------------------------------------------------

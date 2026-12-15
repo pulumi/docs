@@ -109,7 +109,7 @@ Some pulumi.com pages ship from [pulumi/marketing-web](https://github.com/pulumi
 - **`/pricing`**: the pricing page, built from `apps/www/src/data/pricing/`. This repo keeps only the generated `data/pulumi_editions.yaml` that docs callouts read (see "Edition data" below). `/pricing*` is one wildcard, so marketing-web 301s the old `/pricing/open-source-free-tier/` URL itself.
 - **`/up`**: the getting-started wizard.
 - **`/topics`**: the explainer section that replaced `/what-is`, built from `apps/www/src/content/topics/`. `scripts/redirects/topics-redirects.txt` 301s the old `/what-is/` URLs (and the legacy URLs those pages carried) straight to their `/topics/` pages.
-- **`/customers`**: the customer board, its industry pages, and every case study, built from `apps/www/src/data/customers/` and `apps/www/src/content/customers/`. `scripts/redirects/customers-redirects.txt` 301s the old `/case-studies/` URLs. This repo keeps a frozen copy of the registry for the pages that still show customers (see "Customers" below).
+- **`/customers`**: the customer board, its industry pages, and every case study, built from `apps/www/src/data/customers/` and `apps/www/src/content/customers/`. `scripts/redirects/customers-redirects.txt` 301s the old `/case-studies/` URLs.
 - **`/enterprise`**: the enterprise landing page, built from `apps/www/src/content/section-pages/enterprise.yaml`.
 - **`/pulumi-for-startups`, `/extend-trial`, `/confirmation`**: landing pages built from `apps/www/src/content/section-pages/`. `scripts/redirects/landing-page-redirects.txt` 301s the old `/microsoft-for-startups/` alias. HubSpot workshop forms redirect to `/confirmation/workshop/` and the Pulumi Cloud trial banner links to `/extend-trial/?org=…&email=…`, so neither URL can change.
 - **`/subscribe`**: the newsletter signup page, built from `apps/www/src/content/section-pages/subscribe.yaml`. It replaces the HubSpot page at `info.pulumi.com/newsletter-subscribe`, which HubSpot redirects here. The footer's newsletter signup in `data/footer.yml` is a separate HubSpot form.
@@ -259,12 +259,7 @@ A scheduled workflow (`.github/workflows/blog-review-index.yml`) reviews a few e
 
 ## Customers
 
-pulumi/marketing-web owns the customer registry and builds `/customers/` (see "Pages that live in pulumi/marketing-web" above). `data/customers.yaml`, `data/customers_industries.yaml`, and the logos in `assets/fingerprinted/logos/customers/` are a **frozen, read-only copy** for the Hugo pages here that still show customers: `/cloud-engineering`, `/b/`, the PulumiUP thank-you page, and the CloudFormation migration page. Every one of them reads it through `layouts/partials/customers/data.html`. Nothing syncs it.
-
-- **Add or change a customer in marketing-web first**, following `apps/www/docs/customers.md` there. Copy the entry and both logo files here only when a page built here needs it.
-- **Reference a customer by id, never by path.** `{{ partial "customer-logo.html" (dict "customer" "snowflake") }}`, `customer: snowflake` in a quote.
-- **Case-study links and quotes come from the registry.** An entry's `case_study:` block (`href`, `title`, `stat`, `stat_label`, `quote`, `attribution`) feeds `layouts/partials/customers/href.html`.
-- **Link to a case study with a plain href** (`/customers/<slug>/`). The pages aren't built here, so `relref` to them fails the build.
+Customers and case studies live in pulumi/marketing-web; see its `apps/www/docs/customers.md`. Link to a case study with a plain href (`/customers/<slug>/`): the pages aren't built here, so `relref` to them fails the build.
 
 ---
 

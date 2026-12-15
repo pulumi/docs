@@ -85,8 +85,6 @@ CONTENT_DATA_EXACT = {
     "data/blog_series.yml": "domain:blog",
     "data/blog_home.yaml": "domain:blog",
     "data/blog_link_types.yaml": "domain:blog",
-    "data/customers_industries.yaml": "domain:blog",
-    "data/customers.yaml": "domain:blog",
     # website: the edition availability data (also PRICING_SENSITIVE) and site
     # chrome / marketing data rendered on landing pages
     "data/pulumi_editions.yaml": "domain:website",
