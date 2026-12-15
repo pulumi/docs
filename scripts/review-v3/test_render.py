@@ -934,3 +934,12 @@ def test_a_blocked_row_shows_the_findings_holding_it():
     person = html.split('data-pr="19" data-verdict="blocked"')[1].split('<div class="mrow')[0]
     assert "No author will answer them here" in gen and "No author will answer them here" not in person
     assert "the author&#x27;s to answer" in person
+
+
+def test_split_finding_reads_the_card_label_for_an_unverifiable_claim():
+    """Cards label an `unverifiable` claim "needs acknowledgment"; older cards
+    still say `verdict: unverifiable`. Both read as the same verdict."""
+    new = render.split_finding('*"Entire is free to use"* — needs acknowledgment: no public source found for the pricing')
+    old = render.split_finding('*"Entire is free to use"* — verdict: unverifiable. No public source.')
+    assert new["claim"] == old["claim"] == "Entire is free to use"
+    assert new["verdict"] == "needs acknowledgment" and old["verdict"] == "unverifiable"

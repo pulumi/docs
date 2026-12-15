@@ -44,7 +44,7 @@ ve = _load("validate_evidence", REPO_ROOT / "scripts" / "review-v3" / "validate-
 
 UNREADABLE = "pulumi/pulumi-service#49283"
 PAGE = "content/docs/esc/providers/login/oidc.md"
-BLOG = "content/blog/esc-oidc/index.md"
+OTHER_PAGE = "content/docs/esc/integrations/oidc.md"
 
 
 def _verdict(n: int, *, route="pass1", verdict="unverifiable", file=PAGE, **extra) -> dict:
@@ -330,7 +330,7 @@ def test_the_prompt_names_the_unreadable_ref_instead_of_asking_for_it(unreadable
 
 def _carve_out_verdicts() -> list[dict]:
     vs = [_verdict(n) for n in range(1, 7)]                                    # grouped
-    vs.append(_verdict(7, file=BLOG))                                           # grouped, 2nd file
+    vs.append(_verdict(7, file=OTHER_PAGE))                                           # grouped, 2nd file
     vs.append(_verdict(8, route="pass3", source='WebSearch ran query "aembit oidc"'))  # own row
     vs.append(_verdict(9, turn_cap_exhausted=True))                             # own row
     vs.append(_verdict(10, source_discipline_gate="self-reference"))           # own row
@@ -347,7 +347,7 @@ def test_pass1_unverifiables_become_one_group_question(tmp_path):
     assert group["bucket"] == "author-answer" and group["origin"] == "verdict:unverifiable"
     assert group["file"] == cr.GROUP_FILE
     assert [m["lines"][0] for m in group["members"]] == [11, 12, 13, 14, 15, 16, 17]
-    assert {m["file"] for m in group["members"]} == {PAGE, BLOG}
+    assert {m["file"] for m in group["members"]} == {PAGE, OTHER_PAGE}
     assert UNREADABLE in group["text"] and group["text"].startswith("7 claims")
     # Its row has no Where (the members span files) and its block is composed
     # in full: one Fix, no TODO, every member named.
@@ -359,7 +359,7 @@ def test_pass1_unverifiables_become_one_group_question(tmp_path):
     assert sum(1 for ln in block.splitlines() if ln.startswith("- **Fix:**")) == 1
     assert f"`/update-review {gid}: <what you checked them against>`" in block
     assert f"<summary>The 7{cr.GROUP_LIST_SUMMARY_SUFFIX}" in block
-    assert f"**`{BLOG}`**" in block and "- L17 — " in block
+    assert f"**`{OTHER_PAGE}`**" in block and "- L17 — " in block
     # The group leads ❓; the other unverifiables keep their own rows.
     q_ids = _row_ids(author, "author-answer")
     assert q_ids[0] == gid and len(q_ids) == 5, q_ids  # group + pass3, turn-cap, source-gate, pass2
@@ -406,9 +406,9 @@ def test_a_card_under_budget_is_untouched(tmp_path):
 def _big(tmp_path: Path, n: int = 90, unreadable=None) -> tuple[str, str, dict]:
     """A #22200-shaped card: n ❓ unverifiables (pass2, so never grouped),
     each with Files-view and ✏️ links, plus two 🚨 contradictions."""
-    vs = [_verdict(i, route="pass2", file=PAGE if i % 2 else BLOG) for i in range(1, n + 1)]
+    vs = [_verdict(i, route="pass2", file=PAGE if i % 2 else OTHER_PAGE) for i in range(1, n + 1)]
     vs += [_verdict(n + 1, verdict="contradicted", confidence="high"),
-           _verdict(n + 2, verdict="contradicted", confidence="high", file=BLOG)]
+           _verdict(n + 2, verdict="contradicted", confidence="high", file=OTHER_PAGE)]
     return _compose(tmp_path, vs, unreadable)
 
 
@@ -689,7 +689,7 @@ def test_a_claim_only_the_private_change_can_settle_is_a_reviewer_check(tmp_path
 
 
 def test_several_private_source_claims_share_one_check_row(tmp_path):
-    vs = [_private(n) for n in range(1, 5)] + [_private(5, file=BLOG)]
+    vs = [_private(n) for n in range(1, 5)] + [_private(5, file=OTHER_PAGE)]
     vs.append(_verdict(6))                                         # names nothing: stays ❓
     vs.append(_private(7, route="pass2"))                          # a cited page: stays ❓
     vs.append(_private(8, turn_cap_exhausted=True))                # its own ask: stays ❓
@@ -719,3 +719,63 @@ def test_naming_a_readable_repo_is_not_naming_the_private_one():
     assert cr.refs_named_in("gh pr view 1 -R PULUMI/pulumi-service", refs) == refs
     assert cr.refs_named_in("checked pulumi/pulumi-service-extras instead", refs) == []
     assert cr.refs_named_in("checked pulumi/pulumi", refs) == []
+
+
+# ---- blog posts: an unverifiable claim is advisory --------------------------
+#
+# A launch post makes claims nothing public covers yet. On a blog the composer
+# files those on the reviewer brief's ⚠️ list (non-blocking) instead of the
+# author card's ❓; a contradicted claim still blocks. Docs keep the ❓.
+
+BLOG_POST = "content/blog/esc-oidc/index.md"
+
+
+def _brief_row_ids(body: str) -> list[str]:
+    return [p["id"] for b, _i, p, _r in be._walk(body, be.BRIEF_SECTIONS, "brief") if b == "reviewer-check"]
+
+
+def test_blog_unverifiable_is_an_advisory_row_on_the_brief(tmp_path):
+    vs = [_verdict(1, file=BLOG_POST, route="pass3", source='WebSearch ran query "oidc"'),
+          _verdict(2, file=BLOG_POST, turn_cap_exhausted=True),
+          _verdict(3, file=BLOG_POST, verdict="contradicted", confidence="high"),
+          _verdict(4, file=PAGE, route="pass3", source='WebSearch ran query "oidc"')]
+    author, brief, base = _compose(tmp_path, vs)
+    by_line = {f["lines"][0]: f for f in base["findings"]}
+    assert by_line[11]["bucket"] == "reviewer-check"
+    assert by_line[12]["bucket"] == "reviewer-check"
+    assert by_line[13]["bucket"] == "outstanding"
+    assert by_line[14]["bucket"] == "author-answer"
+    assert by_line[11]["origin"] == "verdict:unverifiable"
+    assert _row_ids(author, "author-answer") == [by_line[14]["id"]]
+    assert _row_ids(author, "outstanding") == [by_line[13]["id"]]
+    assert set(_brief_row_ids(brief)) >= {by_line[11]["id"], by_line[12]["id"]}
+    blog_rows = [ln for ln in brief.splitlines() if ln.startswith(f"| **{by_line[11]['id']}** |")]
+    assert len(blog_rows) == 1 and "— needs acknowledgment <TODO: blog post:" in blog_rows[0]
+    turn_cap = next(ln for ln in brief.splitlines() if ln.startswith(f"| **{by_line[12]['id']}** |"))
+    assert "retryable" in turn_cap
+    assert ve.validate_evidence(base) == [], ve.validate_evidence(base)
+
+
+def test_blog_private_source_unverifiables_stay_off_the_author_card(tmp_path):
+    vs = [_verdict(n, file=BLOG_POST) for n in range(1, 5)]
+    author, _brief, base = _compose(tmp_path, vs, [UNREADABLE])
+    assert not any(f.get("members") for f in base["findings"])
+    assert {f["bucket"] for f in base["findings"]} == {"reviewer-check"}
+    assert _row_ids(author, "author-answer") == []
+
+
+def test_cards_say_needs_acknowledgment_not_unverifiable(tmp_path):
+    vs = [_verdict(1, route="pass3", source='WebSearch ran query "oidc"'),
+          _verdict(2, file=BLOG_POST, route="pass3", source='WebSearch ran query "oidc"')]
+    author, brief, _base = _compose(tmp_path, vs)
+    for card in (author, brief):
+        assert "verdict: unverifiable" not in card
+        assert "— needs acknowledgment" in card
+    assert "tell the author to cite a source" in author
+
+
+def test_group_and_private_check_rows_use_the_card_label(tmp_path):
+    author, _b, base = _compose(tmp_path, _carve_out_verdicts(), [UNREADABLE])
+    group = next(f for f in base["findings"] if f.get("members"))
+    assert group["text"].endswith(f"— {cr.UNVERIFIABLE_LABEL}")
+    assert "verdict: unverifiable" not in author

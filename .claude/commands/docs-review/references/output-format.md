@@ -558,6 +558,22 @@ author's job — turn-cap unverifiables included); `framing-drift` and other
 low-confidence stubs → ⚠️ Check these (whether it is really an issue is the
 reviewer's judgment).
 
+**Blog posts.** An `unverifiable` claim in a file under `content/blog/` goes
+to ⚠️ Check these instead, so it shows but doesn't block the merge. A launch
+post routinely makes claims nothing public covers yet. A `contradicted` or
+`mismatch` claim in a blog post still lands in 🚨. Move a blog unverifiable up
+to ❓ only when a reader acting on it would be hurt if it's wrong (a price, a
+security property, a command they'll run), and say why in the row.
+
+**How the cards word it.** On both cards an `unverifiable` row reads
+`needs acknowledgment` where other rows read `verdict: <word>`
+(`UNVERIFIABLE_LABEL`). The verdict is still `unverifiable` on the trail and in
+the evidence object. Write the row's text as `needs acknowledgment: no public
+source found for <what>; the author or an approver can confirm it`. It asks
+someone to vouch for the claim, and the acknowledgment (`/update-review accept
+F<n> <reason>`) records who did. Don't write that the claim looks made up, and
+don't tell the author to cite a source.
+
 **Private-source checks.** One exception to `unverifiable` → ❓: a pass1 claim
 whose verdict names an implementing change the review's token got a 404 on
 (`meta.impl_refs_unreadable`) is unverifiable only because that change is

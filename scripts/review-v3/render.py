@@ -684,7 +684,7 @@ def md_inline(text: str) -> str:
 
 
 FINDING_CLAIM = re.compile(r'^\s*\*"(.+?)"\*', re.S)
-FINDING_VERDICT = re.compile(r"verdict:\s*([a-z-]+)", re.I)
+FINDING_VERDICT = re.compile(r"verdict:\s*([a-z-]+)|—\s*(needs acknowledgment)\b", re.I)
 
 
 def one_sentence(text: str, limit: int = 240) -> str:
@@ -708,7 +708,7 @@ def split_finding(body: str) -> dict:
         out["claim"] = " ".join(m.group(1).split())
     m = FINDING_VERDICT.search(body or "")
     if m:
-        out["verdict"] = m.group(1).replace("-", " ")
+        out["verdict"] = (m.group(1) or m.group(2)).replace("-", " ")
     for marker, cls, label, why in REVIEW_STANCE:
         plain = marker.strip("*").rstrip(":")
         idx = (body or "").lower().find(plain.lower())
@@ -888,7 +888,11 @@ def pending_judgment(queue: dict, pr: dict) -> str:
         parts = split_finding(body)
         cls, label, why = parts["stance"] or NO_STANCE
         head = parts["claim"] or one_sentence(body, 140)
-        note = parts["take"] or parts["verdict"] and f"The checker called this {parts['verdict']}." or ""
+        if parts["verdict"] in ("needs acknowledgment", "unverifiable"):
+            called = "No public source covers this, so it needs someone's acknowledgment."
+        else:
+            called = parts["verdict"] and f"The checker called this {parts['verdict']}."
+        note = parts["take"] or called or ""
         rows.append(
             '<div class="jbox pending">'
             f'<div class="qrow"><div class="q">{esc(i.get("id") or "")} {esc(one_sentence(head, 150))}</div>'

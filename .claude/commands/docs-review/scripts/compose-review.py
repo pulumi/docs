@@ -88,6 +88,23 @@ FOOTER_PATH = Path(__file__).resolve().parent.parent / "footer.md"
 # value keeps the draft structurally valid.)
 PROMOTE_UNVERIFIABLE_TO = "warning"
 
+# What an `unverifiable` row says on the v3 cards. The verdict word stays
+# `unverifiable` everywhere a machine reads it (the trail, `origin`, the
+# evidence object); on the cards it read as the bot doubting the author, when
+# all it means is that no public source covers the claim and someone who knows
+# has to vouch for it.
+UNVERIFIABLE_LABEL = "needs acknowledgment"
+UNVERIFIABLE_FRAMING = (
+    "Write the row's text as `needs acknowledgment: no public source found for <what>; "
+    "the author or an approver can confirm it` — it asks someone to vouch for the claim, "
+    "and the acknowledgment records who did. Never say the claim looks made up or tell "
+    "the author to cite a source.")
+
+# Blog posts announce things before any public source exists, so an
+# `unverifiable` claim in one is advisory: it goes to the brief's ⚠️ list, not
+# the author card's ❓. A contradicted claim still blocks on a blog.
+BLOG_PREFIX = "content/blog/"
+
 # `flagged` is the detector verdict: anything synthesized from a deterministic
 # pre-flight check (Hugo build, frontmatter collisions, readthrough coherence)
 # carries `verdict: "flagged"` + `route: "preflight"`. It is NOT a fact-check
@@ -2119,26 +2136,59 @@ def _lines_from_ref(ref: str) -> list[int] | None:
 
 
 def split_v3_buckets(lowconf_stubs: list[dict]) -> tuple[list[dict], list[dict]]:
-    """Deterministic ❓/⚠️ split of the v2 ⚠️ bucket, keyed on verdict alone.
+    """Deterministic ❓/⚠️ split of the v2 ⚠️ bucket, keyed on verdict and path.
 
     `unverifiable` → ❓ (only the author can source or soften their own claim —
     a turn-cap unverifiable still ends the same way: the author supplies the
     source). compose_v3 then lifts out the one exception,
     split_private_source_checks: unverifiable only because the implementing
-    change is private, which a reviewer settles and the author can't. Everything else the composer stubs at low confidence
-    (framing-drift, weakly-verified) → ⚠️: there might be an issue, and that
-    judgment belongs to the reviewer, not the author. The model may PROMOTE
-    (⚠️ → ❓ → 🚨) with a stated reason, never demote — bucket-split-faithful
-    in the validator holds it to that.
+    change is private, which a reviewer settles and the author can't.
+    An `unverifiable` in a blog post (BLOG_PREFIX) goes to ⚠️ instead, with
+    blog_ack_bullet's TODO: a launch post routinely makes claims nothing
+    public covers yet, and blocking the merge on each one taught approvers
+    to bulk-acknowledge them. Everything else the composer stubs at low
+    confidence (framing-drift, weakly-verified) → ⚠️: there might be an
+    issue, and that judgment belongs to the reviewer, not the author. The
+    model may PROMOTE (⚠️ → ❓ → 🚨) with a stated reason, never demote —
+    bucket-split-faithful in the validator holds it to that.
     """
     author_answer: list[dict] = []
     reviewer_check: list[dict] = []
     for s in lowconf_stubs:
-        if s.get("verdict") == "unverifiable":
-            author_answer.append(s)
-        else:
+        if s.get("verdict") != "unverifiable":
             reviewer_check.append(s)
+        elif is_blog_path(s.get("file") or ""):
+            reviewer_check.append(dict(s, bullet=blog_ack_bullet(s)))
+        else:
+            author_answer.append(s)
     return author_answer, reviewer_check
+
+
+def is_blog_path(path: str) -> bool:
+    return path.strip().startswith(BLOG_PREFIX)
+
+
+def blog_ack_bullet(stub: dict) -> str:
+    """The brief's ⚠️ row for an `unverifiable` claim in a blog post: the
+    stub's claim, the card label, and a TODO written for the reviewer brief
+    (the stub's own TODO speaks to an author-card question)."""
+    kind = stub.get("unverifiable_kind") or "ordinary"
+    why = {
+        "turn-cap": " The verifier ran out of turn budget on this one, so say the claim is "
+                    "retryable rather than that nothing covers it.",
+        "source-gate": " The verifier's only source couldn't settle it (see the note opening the "
+                       "evidence); name what it would take to confirm.",
+        "outage": " The verifier failed on this one; say so rather than that nothing covers it.",
+    }.get(kind, "")
+    todo = ("blog post: this row is advisory on the reviewer brief and does not block the merge. "
+            + UNVERIFIABLE_FRAMING + why +
+            " Move it to the author card's `### ❓ Questions for you` only if a reader acting on it "
+            "would be hurt if it's wrong (a price, a security property, a command they'll run), and "
+            "say why. Never call the claim wrong.")
+    text = stub.get("text") or ""
+    excerpt = f"*{quote(trunc(text, AUTHOR_CELL_TRUNC))}* " if text else ""
+    file_part = f" `{stub['file']}` —" if stub.get("file") else ""
+    return f"- **[{stub.get('ref') or 'L?'}]**{file_part} {excerpt}— {UNVERIFIABLE_LABEL} <TODO: {todo}>"
 
 
 # ---- the new-feature carve-out ----------------------------------------------
@@ -2222,12 +2272,12 @@ def render_private_check(checks: list[dict], unreadable_refs: list[str]
         text = s.get("text") or ""
         excerpt = f"*{quote(trunc(text, AUTHOR_CELL_TRUNC))}* " if text else ""
         body = (f"{excerpt}— rests on {_refs_phrase(refs)}, which this review can't read "
-                f"(private); check it against that {noun} before approving — verdict: unverifiable")
+                f"(private); check it against that {noun} before approving — {UNVERIFIABLE_LABEL}")
         stub = dict(s)
         return stub, body
     body = (f"{len(checks)} claims about Pulumi's own behavior rest on {_refs_phrase(refs)}, which "
             f"this review can't read (private); check them against that {noun} before approving "
-            "(each is listed on the evidence page) — verdict: unverifiable")
+            f"(each is listed on the evidence page) — {UNVERIFIABLE_LABEL}")
     stub = {"file": GROUP_FILE, "ref": "", "text": body, "origin": "verdict:unverifiable"}
     return stub, body
 
@@ -2271,7 +2321,7 @@ def group_member_records(members: list[dict]) -> list[dict]:
 def render_group_cell(n_members: int, refs: list[str]) -> str:
     """The group's Finding cell. Its Where cell is `—`: the members span files."""
     return (f"{n_members} claims about Pulumi's own behavior, unchecked because the "
-            f"review can't read {_refs_phrase(refs)} — verdict: unverifiable")
+            f"review can't read {_refs_phrase(refs)} — {UNVERIFIABLE_LABEL}")
 
 
 def render_group_detail_block(fid: str, members: list[dict], refs: list[str]) -> list[str]:
@@ -2670,7 +2720,7 @@ _V3_TODO_REWRITES: tuple[tuple[str, str], ...] = (
     ),
     (
         "either way file the author-question buffer line",
-        "otherwise keep it here — this row IS the question the author must answer",
+        "otherwise keep it here — this row IS the question the author must answer. " + UNVERIFIABLE_FRAMING.rstrip("."),
     ),
     (
         "file the author-question line saying verification ran out of budget and the claim is retryable",
@@ -2679,6 +2729,10 @@ _V3_TODO_REWRITES: tuple[tuple[str, str], ...] = (
     (
         " `trail-verdict-bucket-promotion` accepts the bullet under 🚨, 📋, or 💡.",
         "",
+    ),
+    (
+        "— verdict: unverifiable",
+        f"— {UNVERIFIABLE_LABEL}",
     ),
 )
 
