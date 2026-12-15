@@ -18,7 +18,7 @@ sections:
 - type: button-cards
   heading: Work with AI agents
   cards:
-  - icon: rocket-launch
+  - icon: custom/pulumi-agents
     heading: Delegate work to Pulumi Agents
     link: /docs/ai/agents/
     description: Respond to incidents, troubleshoot failed deployments, and prepare infrastructure changes for review. Start a task with Neo or create an agent your team can use.

@@ -40,22 +40,22 @@ sections:
     link: /docs/administration/self-hosting/deployment-options/quickstart-docker-compose/
     description: Testing deployment using Docker Compose for local environments.
 
-  - icon: cloud
+  - image: /logos/tech/aws.svg
     heading: ECS-Hosted
     link: /docs/administration/self-hosting/deployment-options/ecs-hosted/
     description: Production deployment on AWS ECS with TypeScript or Go automation.
 
-  - icon: cube
+  - image: /logos/tech/aws.svg
     heading: EKS-Hosted
     link: /docs/administration/self-hosting/deployment-options/eks-hosted/
     description: Production deployment on Amazon EKS with TypeScript automation.
 
-  - icon: file-code
+  - image: /logos/tech/azure.svg
     heading: AKS-Hosted
     link: /docs/administration/self-hosting/deployment-options/aks-hosted/
     description: Production deployment on Azure Kubernetes Service with TypeScript automation.
 
-  - icon: globe
+  - image: /logos/tech/gcp.svg
     heading: GKE-Hosted
     link: /docs/administration/self-hosting/deployment-options/gke-hosted/
     description: Production deployment on Google Kubernetes Engine with TypeScript automation.

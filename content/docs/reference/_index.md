@@ -17,7 +17,7 @@ sections:
 - type: button-cards
   heading: Command-line tools
   cards:
-  - icon: pulumi-iac
+  - icon: terminal-window
     heading: Pulumi CLI
     description: Command reference for the Pulumi infrastructure as code CLI.
     link: /docs/iac/cli/

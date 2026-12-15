@@ -65,7 +65,7 @@ sections:
     heading: Concepts
     description: Dive deeper into how infrastructure as code works with Pulumi.
     link: /docs/iac/concepts/
-  - icon: pulumi-iac
+  - icon: terminal-window
     heading: Pulumi CLI
     description: Browse the complete documentation of available CLI commands.
     link: /docs/iac/cli/
@@ -88,7 +88,7 @@ sections:
     heading: Migration
     description: Move existing infrastructure to Pulumi.
     link: /docs/iac/guides/migration/
-  - icon: pulumi-neo
+  - icon: custom/pulumi-agents
     heading: AI Integration
     description: Integrate AI assistants with Pulumi infrastructure.
     link: /docs/ai/

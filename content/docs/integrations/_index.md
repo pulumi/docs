@@ -60,7 +60,7 @@ sections:
 - type: button-cards
   heading: Developer tools
   cards:
-  - icon: code-window
+  - icon: custom/vscode
     heading: VS Code
     description: Debug Pulumi programs, get Pulumi YAML language support, and manage ESC environments without leaving your editor.
     link: /docs/integrations/vs-code/

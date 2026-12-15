@@ -40,7 +40,7 @@ sections:
     link: /docs/idp/concepts/private-registry/
     description: Centralized registry for your organization's templates, components, and infrastructure building blocks.
 
-  - icon: target
+  - icon: blueprint
     heading: Organization Templates
     link: /docs/idp/concepts/organization-templates/
     description: Scaffold new projects from organization templates that encode standards and best practices.

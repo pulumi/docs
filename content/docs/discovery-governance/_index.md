@@ -90,7 +90,7 @@ sections:
     heading: Context API overview
     link: /docs/discovery-governance/concepts/context-api/
     description: Learn how graph queries help people investigate infrastructure dependencies, ownership, consumers, and change impact.
-  - icon: code-window
+  - icon: brackets-curly
     heading: Query the Context API
     link: /docs/discovery-governance/guides/context-api/
     description: Build selectors, follow relationships, interpret responses, and check whether an answer is complete.

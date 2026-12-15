@@ -76,7 +76,7 @@ sections:
 - type: button-cards
   heading: Capabilities
   cards:
-  - icon: desktop
+  - icon: terminal-window
     heading: Pulumi CLI
     link: /docs/iac/cli/commands/pulumi_env/
     description: Command-line interface for managing environments, secrets, and configuration.

@@ -40,7 +40,7 @@ sections:
     heading: Stacks and jobs
     description: Update stacks and run commands inside a stage.
     link: /docs/delivery/concepts/stacks-and-jobs/
-  - icon: pulumi-neo
+  - icon: custom/pulumi-agent-custom
     heading: Agents
     description: Run a custom agent in a stage and use its structured response.
     link: /docs/delivery/concepts/agents/
@@ -52,7 +52,7 @@ sections:
     heading: Cloud credentials
     description: Give each stage the cloud credentials it needs to deploy your stacks.
     link: /docs/delivery/guides/cloud-credentials/
-  - icon: blueprint
+  - icon: flow-arrow
     heading: Pipeline patterns
     description: Per-environment helper functions, smoke tests after each deploy, and container image building.
     link: /docs/delivery/guides/pipeline-patterns/
