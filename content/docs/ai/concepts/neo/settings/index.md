@@ -35,7 +35,7 @@ menu:
 
 <span id="organization-settings"></span>
 
-Open your organization's **Agent Settings** in Pulumi Cloud to enable AI features, connect model providers and tools, and set defaults for Neo tasks. Organization administrators manage these settings. Each member manages their own [task notifications](#notifications).
+Open your organization's **Agent Settings** in Pulumi Cloud to enable AI features, connect model providers, and set defaults for Neo tasks. Organization administrators manage these settings. Each member manages their own [task notifications](#notifications).
 
 <span id="agents-your-team-creates"></span>
 
@@ -79,7 +79,7 @@ Configure reusable prompts for Neo tasks in the slash commands section of the **
 
 ## Integrations
 
-Use the **Integrations** tab for external MCP servers and cloud CLI tools. Configure repository access in **Version control** settings. Follow the [integration guides](/docs/ai/agents/integrations/) for connection and access requirements.
+Connect external MCP servers, CLI tools, and the Slack app in **Settings** > **Integrations**, not in Agent Settings. Configure repository access in **Version control** settings. Follow the [integration guides](/docs/ai/agents/integrations/) for connection and access requirements.
 
 ## Neo task approval modes {#task-modes}
 

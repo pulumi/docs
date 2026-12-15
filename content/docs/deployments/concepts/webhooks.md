@@ -39,7 +39,7 @@ will be notified of events specific to the stack. Organization
 webhooks will be notified for events happening within each of the organization's
 stacks.
 
-The Webhooks page is located at **Settings** > **Integrations** > **Webhooks**.
+The organization Webhooks page is located at **Settings** > **Webhooks**. Links to the former location, **Settings** > **Integrations** > **Webhooks**, redirect to it.
 
 If you are looking for Environment Webhook documentation, it's [here](/docs/esc/concepts/webhooks/).
 
@@ -511,7 +511,7 @@ it was sent, and the HTTP response status returned by the payload URL.
 ### Viewing recent deliveries
 
 1. Navigate to the webhook you want to inspect:
-   1. For an organization webhook, navigate to **Settings** > **Integrations** > **Webhooks**.
+   1. For an organization webhook, navigate to **Settings** > **Webhooks**.
    1. For a stack webhook, navigate to the stack, then **Settings** > **Webhooks**.
 1. Select the webhook to open its page.
 1. Review the list of recent deliveries. Each entry shows the event kind, when it was

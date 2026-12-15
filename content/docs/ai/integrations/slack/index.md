@@ -22,11 +22,23 @@ Delegate work by mentioning the Pulumi app in a channel or sending it a direct m
 
 ### 1. Install the Slack app {#1-install-the-pulumi-neo-slack-app}
 
-A Slack workspace admin installs the [**Pulumi Slack app**](https://api.pulumi.com/api/slack/neo/install) to the workspace.
+A Pulumi Cloud administrator with permission to manage organization integrations (`org_integrations:update`) adds the app. The administrator must also be able to approve apps in the Slack workspace, or work with a Slack workspace admin who can.
+
+1. In Pulumi Cloud, open **Settings** > **Integrations** and select **Slack**.
+1. Select **Add connection**, then select **Continue to Slack**. Slack opens in a new tab.
+1. Approve the **Pulumi Slack app** for the workspace. Slack returns to Pulumi Cloud and confirms the approval.
+
+The Slack page lists the workspace after the first member links their Slack account in the next step. The page shows each workspace with the date of that first link.
 
 ### 2. Connect your Pulumi user to Slack
 
-In Pulumi Cloud, open **Account settings** > **Pulumi Agents** and connect your Slack account. This links requests from your Slack account to your Pulumi account.
+Each member links their own Slack account:
+
+1. In Pulumi Cloud, open **Account settings** and find the **Slack** section.
+1. Select **Connect** for the organization.
+1. Approve the request in Slack to share your Slack identity with Pulumi.
+
+This links requests from your Slack account to your Pulumi account. To unlink, select **Disconnect** in the same section. If the app is not installed yet, the connect error directs you to **Settings** > **Integrations** > **Slack**.
 
 ### 3. Start a task {#3-mention-neo-in-a-channel}
 

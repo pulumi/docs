@@ -2,7 +2,7 @@
 title: Integrations
 title_tag: Integrations | Pulumi Agents
 h1: Integrations
-meta_desc: Connect Pulumi Agents to repositories, cloud providers, monitoring tools, and issue trackers.
+meta_desc: Connect Pulumi Agents to repositories, cloud providers, monitoring tools, issue trackers, and Slack from Settings > Integrations.
 aliases:
 - /docs/ai/neo/integrations/
 menu:
@@ -57,6 +57,15 @@ integration_groups:
         - name: Datadog
           image: /logos/agents/datadog.svg
           link: /docs/ai/agents/integrations/datadog/
+        - name: Dynatrace
+          image: /logos/agents/dynatrace.svg
+          link: /docs/ai/agents/integrations/dynatrace/
+        - name: Elastic
+          image: /logos/agents/elastic.svg
+          link: /docs/ai/agents/integrations/elastic/
+        - name: Grafana
+          image: /logos/agents/grafana.svg
+          link: /docs/ai/agents/integrations/grafana/
         - name: Honeycomb
           image: /logos/agents/honeycomb.svg
           link: /docs/ai/agents/integrations/honeycomb/
@@ -66,12 +75,22 @@ integration_groups:
         - name: New Relic
           image: /logos/agents/newrelic.svg
           link: /docs/ai/agents/integrations/new-relic/
-        - name: Sentry
-          image: /logos/agents/sentry.svg
-          link: /docs/ai/agents/integrations/sentry/
         - name: PagerDuty
           image: /logos/agents/pagerduty.svg
           link: /docs/ai/agents/integrations/pagerduty/
+        - name: Render
+          image: /logos/agents/render.svg
+          link: /docs/ai/agents/integrations/render/
+        - name: Sentry
+          image: /logos/agents/sentry.svg
+          link: /docs/ai/agents/integrations/sentry/
+        - name: Splunk Cloud Platform
+          image: /logos/agents/splunk.svg
+          link: /docs/ai/agents/integrations/splunk/
+    messaging:
+        - name: Slack
+          image: /logos/tech/slack.svg
+          link: /docs/ai/integrations/slack/
 
 ---
 
@@ -94,6 +113,22 @@ Connect the tools an agent needs to do its work, such as a repository for code c
 
 Connections belong to your organization and can be used by more than one agent. Give each agent access to the connections it needs.
 
+## Integrations and connections
+
+Manage connections in **Settings** > **Integrations** in Pulumi Cloud. The page lists each integration, a service such as Datadog or Slack, with the ways Pulumi can connect to it and whether your organization has connected it. Connected integrations are listed first.
+
+A connection links one account at that service. Select an integration to see its connections, with each connection's type, who connected it, and when. Each connection uses one of these types:
+
+- **MCP server:** the service's [MCP server](/docs/ai/integrations/external-mcp-servers/) gives agents tools to read and act in the service during a task. An organization can have one connection to each MCP server.
+- **CLI:** the agent runs the service's [command-line tool](/docs/ai/integrations/cli-integrations/), such as `aws` or `kubectl`, with credentials from a Pulumi ESC environment. An organization can have several CLI connections to the same service, each with its own name and environment.
+- **App install:** Pulumi's app, installed in the service, takes requests and posts results there. [Slack](/docs/ai/integrations/slack/) uses this type.
+
+To add a connection, select the integration, then select **Add connection**. To change or remove one, select **Manage** beside it.
+
+Organization members with Pulumi Agents access and `org_integrations:read` can view the page. Adding, changing, and removing connections also needs `org_integrations:update`. Without it, those controls are unavailable.
+
+Repository access is configured separately, in [Version control](/docs/integrations/version-control/) settings. Organization webhooks that send Pulumi Cloud events to other services are in **Settings** > **Webhooks**. See [Webhooks](/docs/deployments/concepts/webhooks/).
+
 ## Connect your tools
 
 ### Repositories
@@ -109,6 +144,12 @@ For AWS, Google Cloud, Azure, and Kubernetes, store the credential settings in [
 ### Monitoring and issue tracking
 
 {{< integration-links "tools" >}}
+
+Grafana uses a CLI connection, so its credentials are also stored in an ESC environment. The other services in this group connect through their MCP servers.
+
+### Team messaging
+
+{{< integration-links "messaging" >}}
 
 ## Give an agent access
 

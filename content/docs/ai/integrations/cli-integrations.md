@@ -2,7 +2,7 @@
 title: CLI integrations
 title_tag: CLI integrations | Pulumi Agents
 h1: CLI integrations
-meta_desc: Give Pulumi Agents scoped access to cloud CLIs (aws, gcloud, az, kubectl) using credentials managed by Pulumi ESC.
+meta_desc: Give Pulumi Agents scoped access to cloud and observability CLIs (aws, gcloud, az, kubectl, gcx) using credentials managed by Pulumi ESC.
 aliases:
 - /docs/ai/integrations/cli/
 - /docs/ai/neo/integrations/cli/
@@ -21,7 +21,7 @@ if (window.location.hash === '#kubernetes') {
 }
 </script>
 
-Connect a cloud CLI so an agent can inspect resources in AWS, Google Cloud, Azure, or Kubernetes. Each connection uses a [Pulumi ESC](/docs/esc/) environment to supply credentials when the agent runs a command. Those credentials determine which resources the agent can access and whether it can change them.
+Connect a CLI so an agent can inspect resources in AWS, Google Cloud, Azure, or Kubernetes, or query Grafana. Each connection uses a [Pulumi ESC](/docs/esc/) environment to supply credentials when the agent runs a command. Those credentials determine which resources the agent can access and whether it can change them.
 
 ## How CLI integrations work
 
@@ -43,6 +43,7 @@ The connection stores the environment's organization, project, and name. It does
 | `gcp` | Google Cloud CLI (`gcloud`) | `CLOUDSDK_AUTH_ACCESS_TOKEN` (access token) | `CLOUDSDK_CORE_PROJECT` |
 | `azure` | Azure CLI (`az`) | `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_TENANT_ID` | `AZURE_SUBSCRIPTION_ID` |
 | `kubernetes` | Kubernetes CLI (`kubectl`) | `KUBECONFIG` (path to a kubeconfig file) | None |
+| `grafana` | Grafana CLI (`gcx`) | `GRAFANA_SERVER`, `GRAFANA_TOKEN` | `GCX_CONFIG` (file), `GRAFANA_ORG_ID`, `GRAFANA_STACK_ID` |
 
 ### Recommended credential setup
 
@@ -50,12 +51,13 @@ The connection stores the environment's organization, project, and name. It does
 - [Google Cloud](/docs/ai/agents/integrations/google-cloud/): export the `gcp-login` provider's access token as `CLOUDSDK_AUTH_ACCESS_TOKEN`.
 - [Azure](/docs/ai/agents/integrations/azure/): supply service principal credentials and include the Azure CLI sign-in instructions in the connection notes.
 - [Kubernetes](/docs/ai/agents/integrations/kubernetes/)
+- [Grafana](/docs/ai/agents/integrations/grafana/): supply a service account token with the Viewer role and the instance URL.
 
 The **Login provider setup** wizard on the **Environments** page can create cloud trust relationships and ESC environments. Check the environment's outputs against the CLI requirements above before connecting it. An environment configured for a Pulumi provider may use different variables from its cloud CLI.
 
 ## Setting up a CLI integration
 
-You need permission to manage organization integrations (`org_integrations:update`) to create a connection. You also need an ESC environment that supplies credentials for the cloud account or Kubernetes cluster.
+You need permission to manage organization integrations (`org_integrations:update`) to create a connection. You also need an ESC environment that supplies credentials for the cloud account, Kubernetes cluster, or Grafana instance.
 
 To use the connection, the agent must be able to retrieve those credentials by opening the ESC environment (`environment:open`):
 
@@ -88,11 +90,11 @@ Selecting connections does not narrow their credentials or revoke access to othe
 
 If you keep all connections selected, the task can also use connections added later. If you deselect every connection, the task has no CLI integrations.
 
-The submenu also includes a **Manage integrations** shortcut that takes you to the organization settings page. If your organization hasn't connected any CLI integrations yet, the submenu shows "No CLI tools connected".
+The submenu also includes a **Manage integrations** shortcut that opens **Settings** > **Integrations**. If your organization hasn't connected any CLI integrations yet, the submenu shows "No CLI tools connected".
 
 ## Disconnecting an integration
 
-To remove a CLI integration, navigate to **Agent settings**, **Integrations**, **CLI tools**, find the connected row, select **Manage integration**, then select **Disconnect integration**. New tasks can no longer use the connection. Existing tasks stop using it when the agent next resumes work.
+To remove a CLI integration, open **Settings** > **Integrations** and select the provider. In **Connections**, select **Manage** for the connection, then select **Disconnect** and confirm. To change the ESC environment or notes instead, edit them in the same panel and select **Save**. New tasks can no longer use the connection. Existing tasks stop using it when the agent next resumes work.
 
 Disconnecting leaves the ESC environment unchanged. It does not revoke permission to open that environment or invalidate credentials already issued. To remove access immediately, revoke it in ESC or at the cloud provider as appropriate.
 

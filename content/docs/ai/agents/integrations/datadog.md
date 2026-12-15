@@ -32,8 +32,8 @@ See [Datadog MCP authentication](https://docs.datadoghq.com/mcp_server/setup/#ap
 
 With permission to manage organization integrations (`org_integrations:update`):
 
-1. Open **Agent settings** > **Integrations** > **MCP servers**.
-1. Find **Datadog** under **Available** and select **Authorize**.
-1. Enter **Datadog site**, **API Key**, and **App Key**, then select **Save**.
+1. Open **Settings** > **Integrations** and select **Datadog**.
+1. Select **Add connection**.
+1. Enter **Datadog site**, **API Key**, and **App Key**, then select **Connect**.
 
 Before assigning work to an agent your team created, [select Datadog in the agent's tools](/docs/ai/agents/configure/#select-integrations). Neo tasks have access to Datadog by default; turn it off in the task composer when a task does not need it.
