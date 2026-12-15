@@ -1,2 +1,5 @@
 name: awsx-root-directory-typescript
-runtime: nodejs
+runtime:
+  name: nodejs
+  options:
+    packagemanager: npm

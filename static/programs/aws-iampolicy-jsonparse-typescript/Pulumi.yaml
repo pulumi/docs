@@ -1,5 +1,8 @@
 name: aws-iampolicy-jsonparse-typescript
-runtime: nodejs
+runtime:
+  name: nodejs
+  options:
+    packagemanager: npm
 description: An example that deploys an IAM policy and manipulates it using JSON parsing.
 config:
   pulumi:tags:
