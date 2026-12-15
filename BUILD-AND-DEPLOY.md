@@ -2536,7 +2536,7 @@ After Pulumi updates complete, automated health checks validate the deployed sit
 - Core pages (homepage, docs, registry)
 - SDK documentation endpoints (Node.js, Python, .NET, Java)
 - High-traffic documentation pages
-- Section landing pages (blog, what-is, case studies, tutorials, templates)
+- Section landing pages (blog, what-is, case studies, tutorials, templates, events, community)
 - Crawler endpoints (robots.txt, sitemap.xml)
 - Lambda@Edge redirect functionality
 - Soft 404s: a page that returns HTTP 200 but whose body is actually the site's 404 page is treated as a failure, not a pass
