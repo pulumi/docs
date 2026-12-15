@@ -18,7 +18,7 @@ Connect Datadog so an agent can query monitoring data during an investigation. T
 1. Open **Service Accounts** and create or select the account that the integration will use.
 1. Give the service account **MCP Read** (`mcp_read`) and the permissions for the data the agent needs. Reading monitors, for example, also requires **Monitors Read**. See [Datadog's required permissions](https://docs.datadoghq.com/mcp_server/setup/#required-permissions).
 
-When you create the application key below, limit its permissions to the monitoring data the agent needs, such as monitors or logs. Omit write permissions unless the assignment requires them. See [Choose integration permissions](/docs/ai/agents/permissions/#scope-credentials-for-connected-tools) to choose which permissions to grant.
+When you create the application key below, limit its permissions to the monitoring data the agent needs, such as monitors or logs. Omit write permissions unless the assignment requires them. See [Connected credentials](/docs/ai/agents/permissions/#scope-credentials-for-connected-tools) to choose which permissions to grant.
 
 ## Create the credentials
 

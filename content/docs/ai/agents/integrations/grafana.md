@@ -22,7 +22,7 @@ On Azure Managed Grafana, an administrator must enable service accounts before y
 1. Give the service account access to only the data sources and dashboards the agent needs. The token's Grafana permissions determine which queries succeed.
 1. Create a token for the service account. On Azure Managed Grafana, a new token expires after one day by default, so set the token to last as long as you plan to use the connection.
 
-See [Choose integration permissions](/docs/ai/agents/permissions/#scope-credentials-for-connected-tools) to decide which access to grant.
+See [Connected credentials](/docs/ai/agents/permissions/#scope-credentials-for-connected-tools) to decide which access to grant.
 
 ## Prepare an ESC environment
 
@@ -47,7 +47,7 @@ values:
       current-context: default
 ```
 
-- `GRAFANA_SERVER` is the instance's HTTPS URL. For Azure Managed Grafana, use the **Endpoint** value on the workspace's **Overview** page.
+- `GRAFANA_SERVER` is the instance's HTTPS URL. For Azure Managed Grafana, use the **Endpoint** value on the **Overview** page of the workspace.
 - `GRAFANA_TOKEN` is the service account token. Store it with `fn::secret`.
 - `files.GCX_CONFIG` gives each command its own configuration file, so saved local `gcx` settings do not carry over between connections. The example file sets the Grafana organization ID to `1`, the default organization. Keep credentials out of this file.
 - On self-hosted Grafana, set `GRAFANA_ORG_ID` under `environmentVariables` only if the service account belongs to an organization other than `1`.

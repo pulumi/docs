@@ -20,7 +20,7 @@ Render's MCP server can also create resources, trigger deploys, and change envir
 1. Create an API key scoped to one workspace. To limit the agent to investigation, choose **Read only** permissions. See [Render API keys](https://render.com/docs/api-keys).
 1. Note the exact name or ID of that workspace.
 
-See [Choose integration permissions](/docs/ai/agents/permissions/#scope-credentials-for-connected-tools) to decide which permissions to grant.
+See [Connected credentials](/docs/ai/agents/permissions/#scope-credentials-for-connected-tools) to decide which permissions to grant.
 
 ## Connect Render
 

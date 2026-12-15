@@ -10,7 +10,7 @@ menu:
         weight: 45
 ---
 
-Connect Dynatrace so an agent can run DQL queries on your operational and security data to investigate problems. The connection uses Dynatrace's hosted MCP server, your environment ID, and a platform token.
+Connect Dynatrace so an agent can run DQL queries on your operational and security data to investigate problems. The connection uses the hosted Dynatrace MCP server, your environment ID, and a platform token.
 
 ## Create the credentials
 
@@ -20,7 +20,7 @@ Connect Dynatrace so an agent can run DQL queries on your operational and securi
 1. Add read permissions only for the data the agent should query, such as `storage:logs:read`, `storage:metrics:read`, `storage:spans:read`, `storage:events:read`, `storage:entities:read`, or `storage:buckets:read`.
 1. To let the agent generate or explain DQL and ask questions about Dynatrace, also add `davis-copilot:nl2dql:execute`, `davis-copilot:dql2nl:execute`, and `davis-copilot:conversations:execute`.
 
-See [Dynatrace MCP server](https://docs.dynatrace.com/docs/dynatrace-intelligence/dynatrace-mcp) for the permissions each tool needs, and [Choose integration permissions](/docs/ai/agents/permissions/#scope-credentials-for-connected-tools) to decide which to grant.
+See [Dynatrace MCP server](https://docs.dynatrace.com/docs/dynatrace-intelligence/dynatrace-mcp) for the permissions each tool needs, and [Connected credentials](/docs/ai/agents/permissions/#scope-credentials-for-connected-tools) to decide which to grant.
 
 ## Connect Dynatrace
 

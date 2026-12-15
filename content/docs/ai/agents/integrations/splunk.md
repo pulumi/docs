@@ -21,7 +21,7 @@ The integration supports Splunk Cloud Platform. It does not support Splunk Enter
 1. In the Splunk MCP Server app, confirm that an encryption key is active.
 1. Give the user who owns the token the `mcp_tool_execute` capability and access to only the indexes the agent needs.
 
-See [Choose integration permissions](/docs/ai/agents/permissions/#scope-credentials-for-connected-tools) to decide which access to grant.
+See [Connected credentials](/docs/ai/agents/permissions/#scope-credentials-for-connected-tools) to decide which access to grant.
 
 ## Create the credentials
 
