@@ -39,7 +39,7 @@ kubectl create secret generic <NAME_OF_KUBE_SECRET> --from-literal=<KEY_IN_KUBE_
 A Pulumi `SecretStore` can be created by specifying the `organization`, `project` and `environment` and referencing a Kubernetes secret containing the `accessToken`.
 
 ```yaml
-apiVersion: external-secrets.io/v1beta1
+apiVersion: external-secrets.io/v1
 kind: SecretStore
 metadata:
   name: secret-store
@@ -84,7 +84,7 @@ spec:
 Secrets can be referenced by defining the `key` containing the Pulumi path to the secret. Pulumi ESC secrets are internally organized as a JSON object.
 
 ```yaml
-apiVersion: external-secrets.io/v1beta1
+apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
   name: secret
