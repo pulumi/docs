@@ -162,4 +162,19 @@ newsletter:
   heading: Get our newsletter
   hubspot_form_id: 027b4c6d-9b73-4ad8-b149-3c8b07fff608
 
-# Legal links come from .Site.Menus.legal (content/legal/*.md frontmatter).
+legal:
+  - label: Trademark Usage
+    href: /trademark/
+    track: footer-legal-trademark-usage
+  - label: Acceptable Use Policy
+    href: /acceptable-use/
+    track: footer-legal-acceptable-use-policy
+  - label: Terms & Conditions
+    href: /terms-and-conditions/
+    track: footer-legal-terms-conditions
+  - label: Privacy Policy
+    href: /privacy/
+    track: footer-legal-privacy-policy
+  - label: Professional Services Agreement
+    href: /professional-services-agreement/
+    track: footer-legal-professional-services-agreement
