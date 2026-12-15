@@ -304,7 +304,7 @@ check summary embeds the reviewer brief (merge-box delivery), and on red or
 pending the sentinel PATCHes a strip into the author card.
 With blocking findings it reads "⛔ N item(s) block merge" and names the reply
 that answers them; with none, the card already says nothing blocks merge, so
-the strip reads "⏳ Merge is waiting on" the red or pending gate (a deploy or an ack is
+the strip reads "⏳ Merge is waiting on" the red or pending gate (a deploy is
 nothing the author can fix or answer), and points at the gate statuses.
 A gate nobody on the PR can clear carries `Gate.stuck` (today: the staging
 gate while the staging workflow is disabled). The author strip then says

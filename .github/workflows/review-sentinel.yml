@@ -268,13 +268,10 @@ jobs:
         id: verdict
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Org-scoped token for the two endpoints the default token can't
-          # read: the waiver's team membership (`review:waived`) and, on an
-          # oversized PR, the acking approver's effective repo permission
-          # (the `oversized` gate), which wants push access.
-          # The default GITHUB_TOKEN can do neither. sentinel.py treats
-          # lookup failures as action_required, never as "not a member", so
-          # a missing/expired token degrades loud, not wrong.
+          # Org-scoped token for the waiver's team membership
+          # (`review:waived`), which the default GITHUB_TOKEN can't read.
+          # sentinel.py treats lookup failures as action_required, never as
+          # "not a member", so a missing/expired token degrades loud, not wrong.
           GH_TOKEN_TEAM_READ: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
           REPORT_ONLY: ${{ vars.REVIEW_V3_SENTINEL != '1' }}
         run: |

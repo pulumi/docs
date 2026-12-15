@@ -11,7 +11,6 @@ Runs under pytest (make test-review-pipeline) and standalone via
 from __future__ import annotations
 
 import importlib.util
-import json
 import re
 import sys
 from pathlib import Path
@@ -89,12 +88,9 @@ class StubGh:
         pr=None,
         files=None,
         comments=None,
-        reviews=None,
         statuses=None,
         memberships=None,
         membership_error_users=(),
-        permissions=None,
-        permission_error_users=(),
         label_events=None,
         workflow_runs=None,
         workflow_runs_error=False,
@@ -109,13 +105,9 @@ class StubGh:
         self.pr = pr or {}
         self.files = files or []
         self.comments = list(comments or [])  # a copy: posts must not leak into a shared fixture
-        self.reviews = reviews or []
         self.statuses = statuses or []
         self.memberships = memberships or {}  # (slug, user) -> state
         self.membership_error_users = set(membership_error_users)
-        self.permissions = permissions or {}  # user -> admin/write/read/none
-        self.permission_error_users = set(permission_error_users)
-        self.permission_calls = []
         self.label_events = label_events or []
         self.workflow_runs = workflow_runs or []
         self.workflow_runs_error = workflow_runs_error
@@ -140,9 +132,6 @@ class StubGh:
 
     def list_issue_comments(self):
         return self.comments
-
-    def list_reviews(self):
-        return self.reviews
 
     def get_commit_statuses(self, sha):
         if self.statuses_by_sha is not None:
@@ -172,11 +161,6 @@ class StubGh:
             raise sentinel.SentinelDataError(f"lookup failed for {user}")
         return self.memberships.get((team_slug, user), "none")
 
-    def get_repo_permission(self, user):
-        self.permission_calls.append(user)
-        if user in self.permission_error_users:
-            raise sentinel.SentinelDataError(f"permission lookup failed for {user}")
-        return self.permissions.get(user, "none")
 
     def get_label_events(self):
         return self.label_events
@@ -428,14 +412,6 @@ def brief_comment():
     }
 
 
-def approval(user, utype="User", body="", commit_id=None, assoc="MEMBER"):
-    """An APPROVED review. `commit_id` defaults to the PR head, as GitHub
-    always sends it — pass an older SHA to model a pre-push approval.
-    `assoc` is GitHub's `author_association` (NONE for a passer-by)."""
-    return {"state": "APPROVED", "user": {"login": user, "type": utype},
-            "body": body, "commit_id": commit_id or HEAD, "author_association": assoc}
-
-
 def _state_with(fids, disposition="refuted", note="because"):
     st = review_state.empty_state()
     st["high_water"] = len(fids)
@@ -469,7 +445,6 @@ def test_mechanical_skips_the_review():
 
 def test_mechanical_pr_succeeds_once_the_lane_team_approves():
     gh = StubGh(pr=pr_meta(), files=[docs_file_mechanical()],
-                reviews=[approval("guild")],
                 memberships={("docs-guild", "guild"): "active"})
     v = sentinel.evaluate(gh, CONFIG)
     assert v.conclusion == "success", v.to_json()
@@ -498,7 +473,6 @@ def test_substantive_no_review_g1_pending():
 def test_findings_undecided_g2_red_lists_ids():
     card = author_card([("F1", "must"), ("F2", "answer")])
     gh = StubGh(pr=pr_meta(), files=[docs_file_substantive()], comments=[card],
-                reviews=[approval("guild-member")],
                 memberships={("docs-guild", "guild-member"): "active"})
     v = sentinel.evaluate(gh, CONFIG)
     g2 = _gate(v, "findings")
@@ -512,7 +486,6 @@ def test_dispositions_flip_g2_green():
     st = _state_with(["F1", "F2"])
     card = author_card([("F1", "must"), ("F2", "answer")], state=st)
     gh = StubGh(pr=pr_meta(), files=[docs_file_substantive()], comments=[card],
-                reviews=[approval("guild-member")],
                 memberships={("docs-guild", "guild-member"): "active"})
     v = sentinel.evaluate(gh, CONFIG)
     assert _gate(v, "findings").status == "ok"
@@ -551,7 +524,7 @@ def test_external_contributor_is_a_fork_head_repo():
     # A fork PR — even from a write-access user — is external: G1/G2 skip,
     # the matrix approver's review is the review.
     gh = StubGh(pr=pr_meta(author="staff-on-a-fork", head_repo="staff-on-a-fork/docs"),
-                files=[docs_file_substantive()], reviews=[approval("guild-member")],
+                files=[docs_file_substantive()],
                 memberships={("docs-guild", "guild-member"): "active"})
     v = sentinel.evaluate(gh, CONFIG)
     assert _gate(v, "review").status == "skip"
@@ -662,7 +635,7 @@ def test_frontmatter_only_skip_passes_g1():
     assert st["Sentinel / review"]["state"] == "success"
     assert st["Sentinel / review"]["description"].startswith("frontmatter-only change")
     approved = sentinel.evaluate(
-        StubGh(**base, reviews=[approval("mkt")],
+        StubGh(**base,
                memberships={("docs-marketing-review", "mkt"): "active"}), CONFIG)
     assert approved.conclusion == "success", approved.to_json()
 
@@ -682,7 +655,7 @@ def test_clean_trivial_skip_that_misses_the_mechanical_bar_passes_g1():
     assert g1.message.startswith("trivial change") and "left no nits" in g1.message
     assert _gate(v, "findings").status == "ok"
     approved = sentinel.evaluate(
-        StubGh(**base, reviews=[approval("guild")],
+        StubGh(**base,
                memberships={("docs-guild", "guild"): "active"}), CONFIG)
     assert approved.conclusion == "success", approved.to_json()
 
@@ -903,7 +876,7 @@ def test_bot_authored_pr_the_review_lane_skips_passes_g1_not_g3():
     assert _gate(v, "findings").status == "ok"
     assert "Automation PR" in v.summary
     approved = sentinel.evaluate(
-        StubGh(**base, reviews=[approval("mkt")],
+        StubGh(**base,
                memberships={("docs-marketing-review", "mkt"): "active"}), CONFIG)
     assert approved.conclusion == "success", approved.to_json()
     # The branches the lane DOES review wait for that review.
@@ -972,7 +945,6 @@ def test_triage_redispatches_the_sentinel_when_a_label_it_reads_moves():
 def test_infra_needs_staging_status_g4():
     card = author_card([], state=_state_with([]))
     base = dict(pr=pr_meta(), files=[infra_file()], comments=[card],
-                reviews=[approval("tools-member")],
                 memberships={("docs-tools", "tools-member"): "active"})
     v_red = sentinel.evaluate(StubGh(**base), CONFIG)
     assert _gate(v_red, "staging").status == "red"
@@ -1071,7 +1043,6 @@ def _deploy_run(conclusion="success", run_id=99):
 
 def test_g4_accepts_a_successful_deploy_run_when_the_status_is_missing():
     gh = StubGh(pr=pr_meta(), files=[infra_file()],
-                reviews=[approval("tools-member")],
                 memberships={("docs-tools", "tools-member"): "active"},
                 workflow_runs=[_deploy_run()])
     g4 = _gate(sentinel.evaluate(gh, CONFIG), "staging")
@@ -1105,7 +1076,6 @@ def test_g4_skips_an_infra_subject_path_that_is_not_a_staging_path():
     """
     card = author_card([], state=_state_with([]))
     gh = StubGh(pr=pr_meta(), files=[infra_data_file()], comments=[card],
-                reviews=[approval("tools-member")],
                 memberships={("docs-tools", "tools-member"): "active"})
     v = sentinel.evaluate(gh, CONFIG)
     assert _gate(v, "staging").status == "skip"
@@ -1161,7 +1131,7 @@ def test_a_waive_clears_an_error_and_g4():
 
     # G3 errors (token cannot read membership for the approver) — waived wins.
     errored = sentinel.evaluate(StubGh(**dict(
-        base, reviews=[approval("flaky")], membership_error_users={"flaky"})), CONFIG)
+        base, membership_error_users={"flaky"})), CONFIG)
     assert errored.conclusion == "success", errored.to_json()
     assert errored.title == "Waived by boss"
 
@@ -1188,8 +1158,7 @@ def test_merge_box_title_says_what_the_merge_waits_on():
     """#22524: "2 gate(s) red" sent people to a Details page that started
     with the reviewer brief. The title is the only line most people read."""
     stale = author_card([], state=_state_with([]), head="b" * 40)
-    v = sentinel.evaluate(StubGh(pr=pr_meta(), files=[infra_file()], comments=[stale],
-                                 reviews=[approval("chris", commit_id="b" * 40)]), CONFIG)
+    v = sentinel.evaluate(StubGh(pr=pr_meta(), files=[infra_file()], comments=[stale]), CONFIG)
     assert v.title == "Waiting on a current review (/update-review); a staging deploy", v.title
     assert len(v.title) <= 140
 
@@ -1252,7 +1221,6 @@ def test_a_staging_deploy_carries_across_update_branch():
     re-prove a change the first deploy had already applied."""
     card = author_card([], state=_state_with([]))
     base = dict(pr=_based_pr(), files=[infra_file()], comments=[card],
-                reviews=[approval("chris")], permissions={"chris": "write"},
                 statuses_by_sha={}, workflow_runs_by_sha={EARLIER: [_deploy_run()]})
     v = sentinel.evaluate(StubGh(**base, commits=[_treed(EARLIER, "t1"), _treed(HEAD, "t2", 2)],
                                  compare={EARLIER: [_moved(infra_file())]}), CONFIG)
@@ -1527,8 +1495,9 @@ def test_oversized_needs_only_the_approval_branch_protection_asks_for():
     assert [g.name for g in v.gates] == ["review", "findings", "staging"]
     assert _gate(v, "review").status == "skip" and _gate(v, "findings").status == "skip"
     assert _gate(v, "review").message == sentinel.OVERSIZED_REVIEW_SKIP
-    assert "only reviewer" in sentinel.OVERSIZED_REVIEW_SKIP
     assert v.conclusion == "success", v.to_json()
+    desc = {s["context"]: s["description"] for s in v.to_json()["gate_statuses"]}["Sentinel / review"]
+    assert len(desc) <= sentinel.STATUS_DESCRIPTION_MAX and "only reviewer" in desc, desc
 
 
 def test_legacy_v2_comment_passes_g1_with_note_and_g2_counts():
@@ -1537,7 +1506,6 @@ def test_legacy_v2_comment_passes_g1_with_note_and_g2_counts():
                       f"<!-- CLAUDE_REVIEW_HEAD {HEAD} -->\n"
                       "### 🚨 Outstanding in this PR\n\n_none_\n\n### 📜 Review history\n")}
     gh = StubGh(pr=pr_meta(), files=[docs_file_substantive()], comments=[clean],
-                reviews=[approval("guild-member")],
                 memberships={("docs-guild", "guild-member"): "active"})
     v = sentinel.evaluate(gh, CONFIG)
     assert _gate(v, "review").status == "ok" and "legacy" in _gate(v, "review").message
@@ -1548,7 +1516,6 @@ def test_legacy_v2_comment_passes_g1_with_note_and_g2_counts():
     dirty["body"] = clean["body"].replace(
         "_none_", "- **[L10-12]** `f.md` — broken thing")
     gh2 = StubGh(pr=pr_meta(), files=[docs_file_substantive()], comments=[dirty],
-                 reviews=[approval("guild-member")],
                  memberships={("docs-guild", "guild-member"): "active"})
     v2 = sentinel.evaluate(gh2, CONFIG)
     assert _gate(v2, "findings").status == "red"
@@ -1772,7 +1739,7 @@ def test_frontend_routes_to_marketing_without_staging():
     v_red = sentinel.evaluate(StubGh(**base), CONFIG)
     assert _gate(v_red, "staging").status == "skip"
     v_ok = sentinel.evaluate(
-        StubGh(**base, reviews=[approval("mkt")],
+        StubGh(**base,
                memberships={("docs-marketing-review", "mkt"): "active"}),
         CONFIG)
     assert v_ok.conclusion == "success", v_ok.to_json()
@@ -2328,7 +2295,6 @@ def test_a_split_legacy_review_is_counted_whole_by_g2():
              "body": ("<!-- CLAUDE_REVIEW 2/2 -->\n### 🚨 Outstanding in this PR\n\n"
                       "- **[L10-12]** `f.md` — broken thing\n")}
     gh = StubGh(pr=pr_meta(), files=[docs_file_substantive()], comments=[page2, page1],
-                reviews=[approval("guild-member")],
                 memberships={("docs-guild", "guild-member"): "active"})
     v = sentinel.evaluate(gh, CONFIG)
     assert _gate(v, "review").status == "ok" and "legacy" in _gate(v, "review").message
@@ -2343,7 +2309,6 @@ def test_a_legacy_review_missing_a_page_errors_g2_rather_than_passing_it():
              "body": (f"<!-- CLAUDE_REVIEW 1/2 -->\n## Pre-merge Review\n"
                       f"<!-- CLAUDE_REVIEW_HEAD {HEAD} -->\n### 📜 Review history\n")}
     gh = StubGh(pr=pr_meta(), files=[docs_file_substantive()], comments=[page1],
-                reviews=[approval("guild-member")],
                 memberships={("docs-guild", "guild-member"): "active"})
     v = sentinel.evaluate(gh, CONFIG)
     assert _gate(v, "findings").status == "error"
@@ -2362,7 +2327,6 @@ def test_a_legacy_page_the_v2_update_lane_posted_as_pulumi_bot_is_read():
              "body": ("<!-- CLAUDE_REVIEW 2/2 -->\n### 🚨 Outstanding in this PR\n\n"
                       "- **[L10-12]** `f.md` — broken thing\n")}
     gh = StubGh(pr=pr_meta(), files=[docs_file_substantive()], comments=[page1, page2],
-                reviews=[approval("guild-member")],
                 memberships={("docs-guild", "guild-member"): "active"})
     v = sentinel.evaluate(gh, CONFIG)
     assert _gate(v, "findings").status == "red" and "1 🚨 Outstanding" in _gate(v, "findings").message

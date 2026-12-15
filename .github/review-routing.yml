@@ -48,20 +48,17 @@
 # reads it, and the review lanes' author whitelists mirror it. It no longer decides whose
 # approval counts for merging: branch protection does.
 #
-# `pulumi-bot` is the one that strictly needs to be here: it is a machine
-# **user** (`type: User`), so the Sentinel's automatic `type == Bot`
-# exclusion does not catch it. The GitHub App identities below are caught
-# automatically and are listed anyway, because a reader comparing this file
-# against the PR queue should see every bot that opens PRs on this repo in
-# one place, and because "it happens to be covered elsewhere" is how
-# `workprentice[bot]` stayed invisible to this file for two weeks while
-# opening a quarter of its bot PRs.
+# List every bot that opens PRs on this repo, GitHub App or machine user
+# (`pulumi-bot` is `type: User`), so a reader comparing this file against
+# the PR queue sees them all in one place. "It happens to be covered
+# elsewhere" is how `workprentice[bot]` stayed out of this file for two
+# weeks while opening a quarter of its bot PRs.
 #
 # Keep in sync with the author whitelists in `claude-triage.yml`,
 # `claude-code-review.yml`, and `claude-update.yml`. Those read the author
 # from different APIs, so they list both the `workprentice[bot]` and
-# `app/workprentice` spellings; the Sentinel reads the REST webhook's
-# `user.login`, so the `[bot]` form is the one that matters here.
+# `app/workprentice` spellings; this list uses the REST `user.login`, the
+# `[bot]` form.
 #
 # -----------------------------------------------------------------------------
 # MATRIX
