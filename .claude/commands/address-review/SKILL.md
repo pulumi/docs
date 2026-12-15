@@ -83,7 +83,7 @@ Classify from the labels — the five state labels are mutually exclusive (`set-
 | `review:error` | Workflow failed before publishing | Check the Actions run; `/new-review` to retry from scratch |
 | `review:author-stalled` | The SLA sweep warned the author that items have sat unanswered | Work the list now; it's the clock, not a new finding |
 | `review:waived` | Someone used the Sentinel break-glass | The gate is bypassed and logged. Findings still deserve dispositions — ask before treating the PR as done |
-| `review:trivial` / `review:frontmatter-only` / `review:oversized` | Full review short-circuited | No review cards. If `review:prose-flagged` is also set, triage's advisory comment **is** the worklist — walk it the same way |
+| `review:trivial` / `review:frontmatter-only` / `review:oversized` | Full review short-circuited | No review cards. On `review:oversized`, the approval is the only review (see the `TRIAGE_OVERSIZED` warning). If `review:prose-flagged` is also set, triage's advisory comment **is** the worklist — walk it the same way |
 
 When two of those labels are set at once — a failed run can leave `review:error` beside the terminal label from the write that preceded it — the labels are the unreliable half. Believe the cards: their content and `CLAUDE_REVIEW_HEAD` say what was actually published, and a `review:error` alongside them means the run died after writing, so re-read before assuming the list is complete.
 

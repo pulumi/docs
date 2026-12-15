@@ -16,7 +16,7 @@ Don't watch a PR that will never post one.
 | PR is a draft | `isDraft: true` | "Review fires when this goes ready-for-review — want me to mark it ready?" |
 | Trivial short-circuit | `review:trivial` | No cards are coming. If `review:prose-flagged` is also set, triage posted an advisory comment — walk that instead. |
 | Frontmatter-only | `review:frontmatter-only` | Same as above. |
-| Oversized | `review:oversized` | Triage posted a `<!-- TRIAGE_OVERSIZED -->` advisory suggesting a split. Offer to split the hand-written source into its own PR — that PR gets a real review. |
+| Oversized | `review:oversized` | Triage posted a `<!-- TRIAGE_OVERSIZED -->` warning: no automated review runs, so the approving reviewer is the only review. Offer to split the hand-written source into its own PR — that PR gets a real review. |
 | Bot-authored PR | author is `pulumi-bot` / `dependabot[bot]` | Review skips bot PRs. |
 | `review:error` | Workflow failed before publishing | Watching won't help. Read the Actions log; `/new-review` reruns from scratch. |
 
