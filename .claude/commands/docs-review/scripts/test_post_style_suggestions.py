@@ -1056,3 +1056,14 @@ def test_fix_mode_stands_down_when_the_head_moved(fix_repo, monkeypatch, capsys)
     assert "posting nothing this run" in capsys.readouterr().err
     assert not any("reviews" in " ".join(c) or "DELETE" in c for c in calls)
 
+
+
+def test_model_written_text_passes_the_disclosure_guard():
+    link = "https://linear.app/acme/issue/SEC-1"
+    page_line = f"See [the plan]({link})."
+    style = pss.comment_body({"category": "clarity", "note": f"per {link}", "new_line": page_line})
+    assert "per [internal link removed]" in style
+    assert page_line in style, "the suggestion is the page's own line, posted as written"
+    fix = pss.comment_body({"kind": "fix", "ids": ["F1"], "whys": [f"see {link}"],
+                            "new_line": page_line})
+    assert "see [internal link removed]" in fix and page_line in fix

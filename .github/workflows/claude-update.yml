@@ -807,6 +807,20 @@ jobs:
           if git ls-files --error-unmatch "$S" > /dev/null 2>&1; then
             git update-index --skip-worktree "$S"
           fi
+          # pinned-comment.sh runs disclosure-guard.py from its own directory
+          # and refuses to publish without it. A branch cut before the guard
+          # existed has none, and a PR could change its copy.
+          G=.claude/commands/docs-review/scripts/disclosure-guard.py
+          if [ ! -f ".review-tools/$G" ]; then
+            echo "::error::.review-tools has no $G; refusing to run the model without the disclosure guard"
+            exit 1
+          fi
+          cp ".review-tools/$G" "$G"
+          if git ls-files --error-unmatch "$G" > /dev/null 2>&1; then
+            git update-index --skip-worktree "$G"
+          else
+            echo "$G" >> .git/info/exclude
+          fi
       - name: Run Claude Code
         if: |
           steps.check-access.outputs.has_write_access == 'true' &&

@@ -41,15 +41,25 @@ CREDENTIALS = [
     "https://hooks.slack.com/services/" + "T000/B000/abcdefgh",
     "https://deploy:" + "hunter2" + "@build.example.com/repo.git",
     "postgres://app:" + "hunter2" + "@db.example.com:5432/prod",
+    "sk_" + "live_" + A36,
+    "rk_" + "test_" + A36,
+    "AIza" + "SyA1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q",
+    "glpat-" + A36[:20],
+    "npm_" + A36,
+    "Bearer " + A36,
 ]
 
 INTERNAL_LINKS = [
     "https://linear.app/acme/issue/SEC-123/some-title",
     "linear.app/acme/issue/SEC-123",
     "https://www.notion.so/acme/Launch-plan-0123456789abcdef",
-    "https://acme.notion.site/Roadmap-0123",
     "https://acme.slack.com/archives/C0123456/p1700000000000100",
+    "https://files.slack.com/files-pri/T000-F000/capture.png",
     "https://docs.google.com/document/d/1AbCdEf/edit",
+    "https://docs.google.com/open?id=1AbCdEf",
+    "https://sites.google.com/pulumi.com/handbook/home",
+    "HTTPS://LINEAR.APP/acme/issue/SEC-123",
+    "https://Acme.Slack.com/archives/C0123456",
     "https://drive.google.com/file/d/1AbCdEf/view",
     "https://metabase.corp.pulumi.com/question/42",
     "wiki.corp.pulumi.com",
@@ -62,6 +72,10 @@ SAFE = [
     "https://slack.com/help/articles/115005265063",
     "https://support.google.com/docs/answer/183965",
     "https://www.notion.com/product",
+    "https://acme.notion.site/Roadmap-0123",
+    "https://docs.google.com/forms/d/e/1AbCdEf/viewform",
+    "Authorization: Bearer $PULUMI_ACCESS_TOKEN",
+    "the Bearer token",
     "https://linear.app",
     "git@github.com:pulumi/docs.git",
     "http://localhost:8080/path@v2",
@@ -88,6 +102,61 @@ def test_private_key_block_is_removed_whole():
     out, hits = guard.scan(f"before\n{block}\nafter")
     assert out == "before\n[REDACTED]\nafter"
     assert hits[guard.CREDENTIAL] == 1
+
+
+def test_a_quoted_key_header_costs_only_the_header():
+    """A finding that names a PEM header has no key under it. Everything after
+    it, the machine-read markers included, has to survive."""
+    header = "-----BEGIN " + "OPENSSH PRIVATE KEY-----"
+    tail = ('\n\n<!-- REVIEW_STATE {"findings":{},"high_water":1,"schema":1} -->\n'
+            "<!-- CLAUDE_REVIEW_FOOTER -->\n")
+    out, hits = guard.scan(f"- **F1** `key.pem` L1 starts with `{header}`.{tail}")
+    assert out == f"- **F1** `key.pem` L1 starts with `[REDACTED]`.{tail}"
+    assert hits[guard.CREDENTIAL] == 1
+
+
+def test_an_unterminated_key_loses_its_base64_lines_and_nothing_else():
+    header = "-----BEGIN " + "PRIVATE KEY-----"
+    body = "MIIEvQIBADANBgkqhkiG9w0BAQEFAASC\nBKcwggSjAgEAAoIBAQC7VJTUt9Us8cKj"
+    out, _ = guard.scan(f"{header}\n{body}\n\nNext paragraph.\n<!-- CLAUDE_REVIEW_FOOTER -->")
+    assert out == "[REDACTED]\n\nNext paragraph.\n<!-- CLAUDE_REVIEW_FOOTER -->"
+
+
+def test_two_key_headers_keep_the_text_between_them():
+    begin = "-----BEGIN " + "PRIVATE KEY-----"
+    end = "-----END " + "PRIVATE KEY-----"
+    out, _ = guard.scan(f"`{begin}` opens the file.\n\nKeep this.\n\n`{end}` closes it.")
+    assert "Keep this." in out
+
+
+def test_a_key_in_a_json_string_is_removed():
+    key = ("-----BEGIN " + "PRIVATE KEY-----\\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASC\\n-----END "
+           + "PRIVATE KEY-----")
+    out, _ = guard.scan('{"private_key": "' + key + '\\n", "x": 1}')
+    assert out == '{"private_key": "[REDACTED]\\n", "x": 1}'
+
+
+def test_a_credential_after_an_underscore_is_still_removed():
+    out, hits = guard.scan("TOKEN_" + CREDENTIALS[0] + "_suffix")
+    assert out == "TOKEN_[REDACTED]_suffix" and hits[guard.CREDENTIAL] == 1
+
+
+@pytest.mark.parametrize("run", ["a" * 60000, "a." * 30000, "a-" * 30000, "a1.b2-" * 10000])
+def test_a_long_unbroken_run_scans_quickly(run):
+    import time
+    start = time.monotonic()
+    out, hits = guard.scan(run)
+    assert out == run and not hits
+    assert time.monotonic() - start < 2
+
+
+def test_bytes_that_are_not_utf8_pass_through(tmp_path):
+    f = tmp_path / "card.md"
+    f.write_bytes(b"caf\xe9 " + INTERNAL_LINKS[0].encode() + b"\n")
+    r = subprocess.run([sys.executable, str(GUARD), "--in-place", str(f)],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert f.read_bytes() == b"caf\xe9 [internal link removed]\n"
 
 
 @pytest.mark.parametrize("value", INTERNAL_LINKS)
@@ -202,7 +271,7 @@ def test_pinned_comment_guards_both_upsert_paths():
     src = (HERE / "pinned-comment.sh").read_text()
     for fn in ("cmd_upsert_role() {", "cmd_upsert() {"):
         body = src.split("\n" + fn, 1)[1].split("\n}\n", 1)[0]
-        assert 'body_file=$(guard_disclosure "$body_file")' in body, fn
+        assert 'guard_disclosure "$body_file"\n    body_file=$GUARDED_BODY' in body, fn
 
 
 def _run_steps(workflow: str):

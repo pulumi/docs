@@ -7,8 +7,10 @@ on text that is about to be published and replaces two kinds of match with a
 marker.
 
   credential     token-shaped strings, private key blocks, user:pass@ URLs
-  internal-link  links into Linear, Notion, Slack, Google Docs and Drive, and
-                 corp.pulumi.com hosts
+  internal-link  links into Linear, Notion workspaces, Slack, Google Docs,
+                 Drive and Sites, and corp.pulumi.com hosts
+
+Pages that are published on purpose (notion.site, Google Forms) are left alone.
 
 It can't recognize a described vulnerability or a paraphrased internal
 document. The prompt rules are the control for those.
@@ -43,32 +45,51 @@ MARKERS = {
 # its structure. It also gives back trailing sentence punctuation.
 _TAIL = r"""[^\s<>"'`)\]\\]*(?<![.,;:!?])"""
 
+# A credential or host must start where a word starts. `\b` isn't enough: it
+# fails after `_` or a digit, and without a left anchor the optional-prefix
+# patterns below retry at every character of a long unbroken run.
+_L = r"(?<![A-Za-z0-9])"
+_HOST_L = r"(?<![A-Za-z0-9.\-])(?:https?://)?"
+_SEP = r"(?:\r?\n|\\n)"
+
 _PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+    # A whole key block when only base64 and whitespace sit between the BEGIN
+    # and END lines. Otherwise the header and the base64 lines directly under
+    # it, so a card that only quotes the header loses the header alone.
     (CREDENTIAL, re.compile(
-        r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)",
-        re.S)),
-    (CREDENTIAL, re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}\b")),
-    (CREDENTIAL, re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}\b")),
-    (CREDENTIAL, re.compile(r"\bsk-[A-Za-z0-9_\-]{16,}")),
-    (CREDENTIAL, re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")),
-    (CREDENTIAL, re.compile(r"\bpul-[a-f0-9]{32,}\b")),
-    (CREDENTIAL, re.compile(r"\bxox[abeoprs]-[A-Za-z0-9\-]{10,}")),
+        r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----(?:"
+        r"(?:[A-Za-z0-9+/=\s>]|\\n)*-----END [A-Z0-9 ]*PRIVATE KEY-----"
+        r"|(?:[ \t]*" + _SEP + r"[ \t>]*[A-Za-z0-9+/=]{16,})*)")),
+    (CREDENTIAL, re.compile(_L + r"gh[pousr]_[A-Za-z0-9]{20,}")),
+    (CREDENTIAL, re.compile(_L + r"github_pat_[A-Za-z0-9_]{20,}")),
+    (CREDENTIAL, re.compile(_L + r"sk-[A-Za-z0-9_\-]{16,}")),
+    (CREDENTIAL, re.compile(_L + r"[sr]k_(?:live|test)_[A-Za-z0-9]{16,}")),
+    (CREDENTIAL, re.compile(_L + r"(?:AKIA|ASIA)[0-9A-Z]{16}(?![0-9A-Z])")),
+    (CREDENTIAL, re.compile(_L + r"AIza[0-9A-Za-z_\-]{35}(?![0-9A-Za-z_\-])")),
+    (CREDENTIAL, re.compile(_L + r"pul-[a-f0-9]{32,}")),
+    (CREDENTIAL, re.compile(_L + r"glpat-[A-Za-z0-9_\-]{20,}")),
+    (CREDENTIAL, re.compile(_L + r"npm_[A-Za-z0-9]{36}(?![A-Za-z0-9])")),
+    (CREDENTIAL, re.compile(_L + r"xox[abeoprs]-[A-Za-z0-9\-]{10,}")),
     (CREDENTIAL, re.compile(
-        r"\beyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}")),
-    (CREDENTIAL, re.compile(r"https?://hooks\.slack\.com/services/" + _TAIL)),
-    (CREDENTIAL, re.compile(r"\b[a-z][a-z0-9+.\-]*://[^/\s:@<>\"']+:[^/\s@<>\"']+@" + _TAIL)),
-    (INTERNAL_LINK, re.compile(r"(?:https?://)?(?:www\.)?linear\.app/" + _TAIL)),
+        _L + r"eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}")),
+    (CREDENTIAL, re.compile(_L + r"Bearer[ \t]+[A-Za-z0-9._~+/\-]{20,}=*")),
+    (CREDENTIAL, re.compile(r"https?://hooks\.slack\.com/services/" + _TAIL, re.I)),
+    (CREDENTIAL, re.compile(
+        r"(?<![A-Za-z0-9+.\-])[a-z][a-z0-9+.\-]*://[^/\s:@<>\"']+:[^/\s@<>\"']+@" + _TAIL,
+        re.I)),
+    (INTERNAL_LINK, re.compile(_HOST_L + r"(?:www\.)?linear\.app/" + _TAIL, re.I)),
+    (INTERNAL_LINK, re.compile(_HOST_L + r"(?:[a-z0-9\-]+\.)?notion\.so/" + _TAIL, re.I)),
     (INTERNAL_LINK, re.compile(
-        r"(?:https?://)?(?:[a-z0-9\-]+\.)?notion\.(?:so|site)/" + _TAIL)),
+        _HOST_L + r"(?:[a-z0-9\-]+\.)+slack\.com/(?:archives|files|files-pri|team|client)/"
+        + _TAIL, re.I)),
     (INTERNAL_LINK, re.compile(
-        r"(?:https?://)?[a-z0-9\-]+\.slack\.com/(?:archives|files|team|client)/" + _TAIL)),
+        _HOST_L + r"docs\.google\.com/(?:document|spreadsheets|presentation|open)[/?]"
+        + _TAIL, re.I)),
     (INTERNAL_LINK, re.compile(
-        r"(?:https?://)?docs\.google\.com/(?:document|spreadsheets|presentation|forms)/"
-        + _TAIL)),
+        _HOST_L + r"drive\.google\.com/(?:file|drive|open)" + _TAIL, re.I)),
+    (INTERNAL_LINK, re.compile(_HOST_L + r"sites\.google\.com/" + _TAIL, re.I)),
     (INTERNAL_LINK, re.compile(
-        r"(?:https?://)?drive\.google\.com/(?:file|drive|open)" + _TAIL)),
-    (INTERNAL_LINK, re.compile(
-        r"(?:https?://)?(?:[a-z0-9\-]+\.)+corp\.pulumi\.com\b" + _TAIL)),
+        _HOST_L + r"(?:[a-z0-9\-]+\.)+corp\.pulumi\.com(?![A-Za-z0-9\-])" + _TAIL, re.I)),
 ]
 
 
@@ -114,14 +135,14 @@ def main() -> int:
 
     found = False
     for path in args.files:
-        text = path.read_text(encoding="utf-8")
+        text = path.read_text(encoding="utf-8", errors="surrogateescape")
         out, hits = scan(text)
         if not hits:
             continue
         found = True
         _warn(path.name, hits)
         if args.in_place:
-            path.write_text(out, encoding="utf-8")
+            path.write_text(out, encoding="utf-8", errors="surrogateescape")
     return 3 if (found and args.check) else 0
 
 

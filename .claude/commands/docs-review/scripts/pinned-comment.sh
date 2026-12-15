@@ -443,23 +443,22 @@ except ValueError:
 # footer-reviewer.md, already in the body), and no splice-spine floor (the
 # spine is machine-owned in the evidence object — there is nothing in the
 # comment left to protect).
-# Public-disclosure backstop (references/public-disclosure.md). Prints the path
-# of a guarded copy of the body, so a caller's file is never changed. Every
-# upsert passes through here, and it takes no flag: the model composes its own
-# upsert command on the v2 update lane, so an opt-out would be one it could
-# use. Fails open with a warning, because a guard that can't run must not be
-# why a review doesn't publish.
+# Public-disclosure backstop (references/public-disclosure.md). Leaves a
+# guarded copy of the body in $GUARDED_BODY, so a caller's file is never
+# changed. Every upsert passes through here, and it takes no flag: the model
+# composes its own upsert command on the v2 update lane, so an opt-out would be
+# one it could use. DISCLOSURE_GUARD names the guard for a workflow that runs
+# this script beside a PR head's files; the allow-list requires the model's
+# command to begin `bash .claude/…`, so the model can't set it.
 guard_disclosure() {
-    local src="$1" script_dir guard copy
-    script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-    guard="$script_dir/disclosure-guard.py"
-    copy=$(mktemp)
-    cp "$src" "$copy"
-    if [[ ! -f "$guard" ]] || ! python3 "$guard" --in-place "$copy"; then
-        printf '::warning::pinned-comment.sh: disclosure-guard.py did not run; publishing the body as given.\n' >&2
-        cp "$src" "$copy"
-    fi
-    printf '%s\n' "$copy"
+    local src="$1" guard
+    guard="${DISCLOSURE_GUARD:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/disclosure-guard.py}"
+    [[ -f "$guard" ]] || die "disclosure guard not found at $guard; refusing to publish an unchecked body"
+    GUARDED_BODY=$(mktemp)
+    trap 'rm -f "$GUARDED_BODY"' EXIT
+    cp "$src" "$GUARDED_BODY"
+    python3 "$guard" --in-place "$GUARDED_BODY" \
+        || die "disclosure guard failed on $src; refusing to publish an unchecked body"
 }
 
 cmd_upsert_role() {
@@ -469,7 +468,8 @@ cmd_upsert_role() {
     body_file="${BODY_FILE:?--body-file required}"
     [[ -r "$body_file" ]] || die "body file not readable: $body_file"
     (( SOFT_FLOOR )) && die "--soft-floor applies to the v2 split path, not --role upserts"
-    body_file=$(guard_disclosure "$body_file")
+    guard_disclosure "$body_file"
+    body_file=$GUARDED_BODY
 
     local marker
     marker=$(role_marker "$ROLE")
@@ -603,7 +603,8 @@ cmd_upsert() {
         fi
     fi
 
-    body_file=$(guard_disclosure "$body_file")
+    guard_disclosure "$body_file"
+    body_file=$GUARDED_BODY
 
     # Evidence-spine floor. This is the only point in the system that holds the
     # old body and the new one at the same moment: everything above fetches

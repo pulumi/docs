@@ -254,11 +254,28 @@ def validate_entries(
     return valid, dropped
 
 
+def _load_guard():
+    spec = importlib.util.spec_from_file_location(
+        "disclosure_guard", Path(__file__).with_name("disclosure-guard.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.scan
+
+
+_scan = _load_guard()
+
+
+def _public(text: str) -> str:
+    # Model-written text in a public inline comment. The suggestion line itself
+    # is the page's own content and is posted as written.
+    return _scan(text)[0]
+
+
 def comment_body(e: dict) -> str:
     if e.get("kind") == "fix":
         ids = ", ".join(f"**{i}**" for i in e["ids"])
         verb = "blocks" if len(e["ids"]) == 1 else "block"
-        why = " ".join(w for w in e.get("whys", []) if w).strip()
+        why = _public(" ".join(w for w in e.get("whys", []) if w).strip())
         why_part = f" — {why}" if why else ""
         return (
             f"{FIX_MARKER}\n"
@@ -268,7 +285,7 @@ def comment_body(e: dict) -> str:
             "```"
         )
     cat = str(e.get("category") or "style")
-    note = str(e.get("note") or "").strip()
+    note = _public(str(e.get("note") or "").strip())
     note_part = f" — {note}" if note else ""
     return (
         f"{MARKER}\n"

@@ -312,6 +312,21 @@ def test_v2_upsert_preserves_role_marker_and_review_state(env):
     assert "<!-- CLAUDE_REVIEW_HEAD " in published
 
 
+@pytest.mark.parametrize("role", [["--role", "author"], []])
+def test_upsert_refuses_to_publish_without_a_working_guard(env, tmp_path, role):
+    stub_dir, e = env
+    set_comments(stub_dir, [comment(81, author_card())])
+    failing = tmp_path / "guard.py"
+    failing.write_text("import sys\nsys.exit(1)\n")
+    for guard_path in (tmp_path / "absent.py", failing):
+        r = run((stub_dir, {**e, "DISCLOSURE_GUARD": str(guard_path)}),
+                "upsert", "--pr", "7", *role, body=author_card())
+        assert r.returncode != 0
+        assert "disclosure guard" in r.stderr
+        assert not (stub_dir / "posted.body").exists()
+        assert not (stub_dir / "patched-81.body").exists()
+
+
 def test_upserts_publish_through_the_disclosure_guard(env):
     """Both publish paths strip internal links and credential-shaped strings
     (references/public-disclosure.md), and leave the caller's file alone."""
