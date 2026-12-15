@@ -312,6 +312,29 @@ def test_v2_upsert_preserves_role_marker_and_review_state(env):
     assert "<!-- CLAUDE_REVIEW_HEAD " in published
 
 
+def test_upserts_publish_through_the_disclosure_guard(env):
+    """Both publish paths strip internal links and credential-shaped strings
+    (references/public-disclosure.md), and leave the caller's file alone."""
+    stub_dir, _ = env
+    link = "https://linear.app/acme/issue/SEC-1/title"
+    leaky = author_card().replace("### ", f"See {link}.\n\n### ", 1)
+    assert link in leaky
+
+    r = run(env, "upsert", "--pr", "7", "--role", "author", body=leaky)
+    assert r.returncode == 0, r.stderr
+    posted = (stub_dir / "posted.body").read_text()
+    assert link not in posted and "[internal link removed]" in posted
+    assert posted == leaky.replace(link, "[internal link removed]")
+    assert "disclosure-guard" in r.stderr and link not in r.stderr
+    assert (stub_dir / "input-body.md").read_text() == leaky
+
+    set_comments(stub_dir, [comment(81, author_card())])
+    r = run(env, "upsert", "--pr", "7", body=leaky)
+    assert r.returncode == 0, r.stderr
+    published = (stub_dir / "patched-81.body").read_text()
+    assert link not in published and "[internal link removed]" in published
+
+
 if __name__ == "__main__":
     import sys
     sys.exit(pytest.main([__file__, "-q"]))

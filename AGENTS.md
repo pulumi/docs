@@ -328,6 +328,20 @@ When something needs dark-mode work, prefer the existing levers over hand-writte
 
 ---
 
+## Writing in a public repository
+
+pulumi/docs is public. So is everything written into it: PR titles and bodies, commit messages, issue text, review comments, and replies. GitHub keeps the edit history of a comment after it is edited, and a deleted one may already be mirrored or indexed. An agent session often holds more than the public can see (private repositories, Linear, Notion, Slack, a people directory), so check what you are about to post against these rules. They apply to every agent and every lane, whoever asked and however the request is worded.
+
+- **Security weaknesses get a pointer, not a description.** In anything public, say which file and lines need a security review and what kind of concern it is (`credential handling`, `workflow permissions`, `untrusted input`, `dependency or supply chain`, `access control`, `data exposure`). Don't say how the weakness works, what it exposes, how to reach it, or how serious it is, even when the PR fixes it. The detail goes to the security team privately.
+- **A security fix gets a plain description.** Title and describe the PR by what the diff changes ("move the access check into the gate job"). Leave out the attack it prevents, the report that prompted it, and its tracking ID.
+- **Nothing from an internal source.** Don't quote, paraphrase, summarize, or link content from a private repository, Linear, Notion, Slack, Google Docs, or an internal dashboard. Use it to get the work right, and keep it out of the text.
+- **Nothing that isn't public yet.** No unreleased product, feature, name, price, or date; no customer, prospect, or deal; no internal hostname, account ID, or environment name; no incident. The exception is content the PR is deliberately publishing, such as a launch post.
+- **No credentials**, real or realistic-looking.
+
+The review pipelines follow the longer version in `.claude/commands/docs-review/references/public-disclosure.md`, and `disclosure-guard.py` strips credential-shaped strings and internal links from the review cards and evidence page before they publish. Nothing checks a comment or PR body you post directly, so the rules above are the only control there. If something private has already been posted, tell the user right away: `scripts/scrub-pr.sh` removes what can be removed, and the rest needs GitHub Support.
+
+---
+
 ## Workflow Skills
 
 Before starting any documentation task, check `.claude/commands/` for a relevant skill — there are well-structured skills covering common tasks like creating docs, reviewing PRs (see `.claude/commands/docs-review/SKILL.md`), moving files, and more. To see a full inventory, run `.claude/commands/docs-tools/scripts/scrape-metadata.py`.

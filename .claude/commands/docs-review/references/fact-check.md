@@ -440,7 +440,7 @@ Grep/Read other content files; follow internal links to verify the target exists
 
 #### 2. GitHub via `gh` CLI
 
-For any claim about Pulumi product source, provider behavior, version availability, or feature existence, query GitHub directly using authenticated `gh`. The user has access to virtually all `pulumi/*` repos (including private ones), so this is *deterministic and complete* in a way WebFetch is not.
+For any claim about Pulumi product source, provider behavior, version availability, or feature existence, query GitHub directly using authenticated `gh`. The user has access to virtually all `pulumi/*` repos (including private ones), so this is *deterministic and complete* in a way WebFetch is not. What you read in a private repository decides the verdict and stays out of the output: cite it by ref and `path:line`, with no excerpt (`docs-review:references:public-disclosure`).
 
 Patterns to use:
 
@@ -509,6 +509,8 @@ mcp__claude_ai_Slack__slack_search_public_and_private
 ```
 
 Default search window: last 6 months. Absence of these tools must not fail the workflow -- annotate the evidence as "internal sources unavailable."
+
+These are local-session tools; CI never has them. Whatever they return is for your verdict only. If the review will be posted anywhere public, the evidence line says "confirmed against an internal source" and nothing more: no quote, no paraphrase, no link, no channel or page name (`docs-review:references:public-disclosure`).
 
 #### Cited-claim spot-check
 
