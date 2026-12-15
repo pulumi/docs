@@ -416,7 +416,7 @@ jobs:
         SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
 ```
 
-## Next Steps
+## Next steps
 
 Once your automated publishing workflow is established, consider these enhancements:
 
@@ -425,7 +425,7 @@ Once your automated publishing workflow is established, consider these enhanceme
 - **Progressive Rollouts**: Implement canary releases and blue/green deployments for high-impact components
 - **Integration with Policies**: Create [Pulumi Policies](/docs/discovery-governance/concepts/policy-as-code/) policies that ensure only *approved* component versions are deployed
 
-## Learn More
+## Learn more
 
 - [Build a Component](/docs/iac/guides/building-extending/components/build-a-component/)
 - [Testing Components](/docs/iac/guides/building-extending/components/testing-components/)
