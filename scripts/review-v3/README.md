@@ -112,8 +112,8 @@ Do-this block (pulumi/docs#22200: 85 of them, an 80 KB author card). Now:
   row with `members`), not as a ❓ the author has to answer (#22397's F1).
 - When `GH_TOKEN_IMPL_READ` is set, `verify-claims.py` retries a 404 probe
   with it, routes `gh_query` calls for those repos through it, and records
-  them in `meta.impl_refs_private`; the verifier cites private evidence by
-  ref and path, never quotes it. Absent, nothing changes.
+  them in `meta.impl_refs_private`; the verifier names only the ref the PR
+  description gives for private evidence, with no path or quote. Absent, nothing changes.
   `claude-code-review.yml` doesn't set it: the review job runs the model and
   PR-head scripts, so it holds no `id-token` permission to fetch the token
   with.

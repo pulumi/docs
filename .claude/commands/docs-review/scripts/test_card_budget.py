@@ -258,6 +258,7 @@ def test_the_prompt_marks_a_private_ref_cite_dont_quote(monkeypatch):
         vc.set_impl_read_repos([])
     line = next(ln for ln in msg.splitlines() if ln.startswith(f"- {UNREADABLE}"))
     assert "PRIVATE" in line and "never quote" in line
+    assert "path:line" not in line and "path:line" not in vc.VERIFY_SYSTEM
     assert "PRIVATE" not in next(ln for ln in msg.splitlines() if ln.startswith("- pulumi/esc#12"))
     assert "never quoted" in vc.VERIFY_SYSTEM
 

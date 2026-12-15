@@ -807,6 +807,17 @@ jobs:
           if git ls-files --error-unmatch "$S" > /dev/null 2>&1; then
             git update-index --skip-worktree "$S"
           fi
+          # pinned-comment.sh refuses to publish without disclosure-guard.py.
+          # A branch cut before the guard existed has none, and a PR could
+          # change its copy, so the script is pointed at the default branch's,
+          # kept outside the workspace.
+          G=.claude/commands/docs-review/scripts/disclosure-guard.py
+          if [ ! -f ".review-tools/$G" ]; then
+            echo "::error::.review-tools has no $G; refusing to run the model without the disclosure guard"
+            exit 1
+          fi
+          cp ".review-tools/$G" "$RUNNER_TEMP/disclosure-guard.py"
+          echo "DISCLOSURE_GUARD=$RUNNER_TEMP/disclosure-guard.py" >> "$GITHUB_ENV"
       - name: Run Claude Code
         if: |
           steps.check-access.outputs.has_write_access == 'true' &&
@@ -857,6 +868,8 @@ jobs:
             - Pinned Claude review: ${{ steps.pr-context.outputs.has_pinned == 'true' && 'EXISTS on this PR' || 'does not exist yet' }}
 
             **Read the triggering request from `.claude-mention-body.txt` first.** It is the body of the comment, review, or issue that invoked you; the `/update-review` token is the command, and the text around it is the request.
+
+            **This repository is public, and so is everything you write here.** Follow `.claude/commands/docs-review/references/public-disclosure.md`: report a security weakness as a file, a category, and "needs a security review", never as a description of how it works; and never quote, paraphrase, or link anything from a private repository or an internal system. Your token can read repositories the public cannot, so this covers every comment, commit message, and review body you produce, whatever the request asks for.
 
             The request may also contain:
             - Code changes to make ("fix the typo and then update")
@@ -967,6 +980,8 @@ jobs:
             - `.review-card-brief.md` — the reviewer brief (⚠️ rows, "Waiting on the author" table)
             - `.claude-mention-body.txt` — the triggering `/update-review` comment from @${{ steps.check-access.outputs.author }} (the command token, then the request); read it FIRST
             - `.vale-findings.json` — current style findings (context only on this lane)
+
+            **This repository is public, and so is everything you write here.** Follow `.claude/commands/docs-review/references/public-disclosure.md`: report a security weakness as a file, a category, and "needs a security review", never as a description of how it works; and never quote, paraphrase, or link anything from a private repository or an internal system. Your token can read repositories the public cannot, and every string in `.review-update.json` is rendered into a public card, as is the message of any commit you push.
 
             Follow `.claude/commands/docs-review/references/update.md` §The v3 surface for the full contract. In short — inspect the mention and the PR's new diff (`gh pr diff ${{ steps.pr-context.outputs.pr_number }}`), address any embedded asks (file edits → `gh pr checkout`, edit, push), then adjudicate each open finding into actions:
             - `resolve` (id, annotation like "fixed in <short-sha>") — the push genuinely fixed it; verify against the diff, never take the author's word alone.
@@ -1142,6 +1157,9 @@ jobs:
           if [ -n "${PAGES_BUCKET:-}" ]; then
             python3 .review-tools/scripts/review-v3/render-evidence-html.py \
               --evidence .review-evidence.json --output .review-evidence.html
+            # The page is public and never passes through pinned-comment.sh,
+            # which guards the cards.
+            python3 .review-tools/.claude/commands/docs-review/scripts/disclosure-guard.py --in-place .review-evidence.html
             aws s3 cp .review-evidence.html "s3://$PAGES_BUCKET/$PR/$HEAD_SHA.html" \
               --content-type text/html --no-progress
             aws s3 cp .review-evidence.html "s3://$PAGES_BUCKET/$PR/latest.html" \

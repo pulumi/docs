@@ -1567,6 +1567,8 @@ jobs:
 
             Review pull request #${{ steps.pr-context.outputs.pr_number }} by following the instructions in `.claude/commands/docs-review/ci.md`.
 
+            **This repository is public, and so is everything you write here.** Follow `.claude/commands/docs-review/references/public-disclosure.md`: report a security weakness as a file, a category, and "needs a security review", never as a description of how it works; and never quote, paraphrase, or link anything from a private repository or an internal system.
+
             ## Pre-computed PR metadata
 
             The workflow has already gathered the following so you do NOT need to call `gh pr view`, `git remote get-url`, or similar lookups for these values. Use them directly in any `gh api` or output-formatting calls.
@@ -2717,6 +2719,9 @@ jobs:
           RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           python3 scripts/review-v3/render-evidence-html.py \
             --evidence .review-evidence.json --output .review-evidence.html
+          # The page is public and never passes through pinned-comment.sh,
+          # which guards the cards. Same check, same default-branch copy.
+          python3 .claude/commands/docs-review/scripts/disclosure-guard.py --in-place .review-evidence.html
           if [ -n "$EVIDENCE_BUCKET" ] && [ -n "$BASE_URL" ]; then
             aws s3 cp .review-evidence.html "s3://$EVIDENCE_BUCKET/$PR/$SHA.html" \
               --content-type "text/html; charset=utf-8"
