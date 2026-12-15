@@ -97,7 +97,7 @@ New Python projects created with `pulumi new` have this option set by default. I
 
 #### About `typechecker`
 
-This option can be set to `mypy` or `pyright`. (For additional type checkers, file an issue at [https://github.com/pulumi/pulumi/issues](https://github.com/pulumi/pulumi/issues).) If set, Pulumi invokes the given type checker to check the Python code before running the Pulumi program.
+This option can be set to `mypy`, `pyright`, `pyrefly`, or `ty`. (For additional type checkers, file an issue at [https://github.com/pulumi/pulumi/issues](https://github.com/pulumi/pulumi/issues).) If set, Pulumi invokes the given type checker to check the Python code before running the Pulumi program.
 
 ### `packages` options
 
