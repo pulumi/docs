@@ -15,7 +15,6 @@ import "./blog-lightbox";
 import "./details-dropdown";
 import "./copybutton";
 import "./code-tabbed";
-import "./code-snippets-dropdown";
 import "./developer-advocates";
 import "./docs-main";
 import { forwardDocsCampaignTags } from "./campaign-links";

@@ -13,8 +13,6 @@
 #     per build; every other consumer goes through it.
 #   - layouts/partials/customer-logo.html — renders a customer's logo anywhere.
 #   - layouts/partials/customers/href.html — a customer's case-study link.
-#   - the template-page partials: logo carousel, logo banner, testimonials,
-#     case-study cards and grids.
 #
 # FIELDS
 #   id          Stable lowercase-kebab slug. Unique. Names both logo files in

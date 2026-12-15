@@ -50,16 +50,9 @@
 
         {{ partial "functions/heading-br-space.html" $title | markdownify }}
 
-    Applied at: template-hero (both left- and center-aligned variants),
-    template-section-header-with-code, template-section-header-with-image,
-    cloud-engineering benefits. Other heading
-    templates -- template-feature-split.html ($heading), template-section-
-    header.html ($title / $title_line_2), layouts/page/microsoft-build.html
-    (display_title) -- do not route through this partial yet. No content
-    file puts <br> or a markdown hard-break in those fields today, so
-    nothing is broken, but a future author who does will hit the exact bug
-    this partial exists to fix. Wire the new heading site into this partial
-    rather than hand-rolling the workaround.
+    Applied at: cloud-engineering benefits. Wire any new heading that can
+    carry a <br> or markdown hard-break into this partial rather than
+    hand-rolling the workaround.
 */}}
 {{ $sep := `<span class="sr-only">&nbsp;</span>` }}
 {{ $s := . }}

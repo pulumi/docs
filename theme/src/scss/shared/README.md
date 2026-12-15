@@ -39,5 +39,5 @@ Applies everywhere, not just here:
   exposes Sass `@mixin`s that later partials (`_hubspot`, `_blog`, `_footer`)
   `@include`, and `@mixin` (unlike `@extend`) is order-dependent.
 - Sass `@extend` resolves globally after the full stylesheet is parsed, so
-  cross-file consumers (`_tiles`, `_neo-card`, `_templates`, `_algolia`,
+  cross-file consumers (`_tiles`, `_neo-card`, `_algolia`,
   `_chooser`, `_hubspot`, …) don't depend on these files' import order.

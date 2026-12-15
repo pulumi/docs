@@ -57,13 +57,14 @@ For all content files (docs, blogs, etc.):
   - Docs go under `content/docs/...`
   - Blog posts go under `content/blog/...`
   - Other content goes into appropriate `content/...` subdirectory
+  - Landing pages (events, conferences, campaigns, product and marketing pages) go in pulumi/marketing-web, never here. See "Pages that live in pulumi/marketing-web".
   - Code examples go under `/static/programs` with a language suffix in the filename.  
   - Mirror the structure of existing content; do not invent new layouts.
 - **Includes**: Use Hugo shortcodes for shared content, never raw Markdown copy-paste.  
 - **Naming**: Product, feature, and category names — canonical casing, preferred terms, retired names — come from the brand guide's terminology section. Never introduce a name from memory: check the retired-names table first (e.g. it's Pulumi Discovery now, not “Pulumi Insights”; Pulumi Neo, not “Copilot”). Non-proper nouns stay lowercase (“stack,” not “Stack”).  
 - **Ordered Lists**: Every item begins with `1.` to minimize diff noise.
 - **Diagrams**: Prefer Mermaid diagrams over ASCII art. The site renders Mermaid natively via a Hugo code block hook (`layouts/_default/_markup/render-codeblock-mermaid.html`). Use ` ```mermaid ` fenced code blocks. See [Mermaid docs](https://mermaid.js.org/) for syntax.
-- **Images on template-driven pages**: Place new images for template-driven pages (homepage, product pages, case studies — anything rendered through `layouts/partials/template-partials/*`) under `assets/fingerprinted/`, mirroring the path you'd use under `static/`. The template partials route every `<img>` through `layouts/partials/fingerprinted-img.html`, which content-hashes filenames, converts rasters to WebP, and generates responsive `srcset`s. Frontmatter paths still look like `/images/foo.svg`; the partial resolves them. Missing assets cause a build panic, so there is no silent fallback. `meta_image` and assets used by non-template layouts can stay in `static/`.
+- **Images in layouts**: Place images that a layout renders through `layouts/partials/fingerprinted-img.html` under `assets/fingerprinted/`, mirroring the path you'd use under `static/`. The partial content-hashes filenames, converts rasters to WebP, and generates responsive `srcset`s. Paths still look like `/images/foo.svg`; the partial resolves them. Missing assets cause a build panic, so there is no silent fallback. `meta_image` and other images can stay in `static/`.
 - **Meta images**: `meta_image` is optional for `docs`, `what-is`, `migrate`, `partner`, `topics`, and `blog` pages. Leave it blank and `scripts/generate-meta-images.mjs` produces an on-brand social card at build time (resolved by `layouts/partials/meta-image-url.html`). A page-level `meta_image` always wins, but custom overrides are discouraged — the generated card covers virtually every case and stays on-brand automatically. For blog posts the card is built from the post title + `feature_image` (generate the feature image with `/blog-feature-image`, or label the PR `needs-design` for a designer-made one); a post's off-brand legacy meta image, if any, was renamed to `meta-legacy.png` and shows in a collapsed "Archived feature image" panel.
 - **Spelling/Grammar**: Always correct errors. Use American English spelling.
 
@@ -127,6 +128,8 @@ Some pulumi.com pages ship from [pulumi/marketing-web](https://github.com/pulumi
 - **`/support`**: the support request form at `/support/new/` and its markdown twin, built from `apps/www`. marketing-web 301s `/support/` to `/support/new/` at its own CDN. The form still posts to this repo's `/api/support` Lambda (`infrastructure/supportForm.ts`), which stays here along with the support.pulumi.com redirect (`infrastructure/supportRedirect.ts`).
 - **`/events`, `/resources`, `/webinar`**: the events list, every event page, and the events RSS feed, built from `apps/www/src/content/events/`. See `apps/www/docs/events.md` there. marketing-web 301s the retired event URLs, `/resources/*`, and `/webinar(s)` at its own CDN. `scripts/redirects/landing-page-redirects.txt` 301s the old `/reinvent` aliases and the retired conference landing pages (`/kubecon`, `/google-cloud-next`, `/cjs26`, and their aliases) to `/events/`.
 - **`/aws`, `/azure`, `/gcp`, `/partners`, `/kubernetes`, `/terraform`, `/automation`, `/solutions`**: the cloud, partner, topic, and solution pages, built from `apps/www/src/content/section-pages/`. Each is one wildcard, so marketing-web 301s the old URLs they hide at its own CDN: the retired `/solutions/` sub-pages, `/cloudnative/`, `/awsx/`, `/aws-reinvent-2021/`, and the `/azure-*` landing pages. `scripts/redirects/landing-page-redirects.txt` also 301s `/cloudnative/` for stacks without the proxy, and `/crosswalk` (the `/awsx` stub's old alias) now 301s from `scripts/redirects/crosswalk-redirects.txt`.
+
+**Don't build new landing pages here.** Event, conference, campaign, product, and other marketing pages go in marketing-web; this repo no longer has a page system for them.
 
 When another page moves over, add its paths to `infrastructure/marketingWebPaths.ts` and a bullet to this list. marketing-web's sitemap at `/sitemap-www-index.xml` (listed in `layouts/robots.txt`) lists every page it builds that isn't noindex, so ship the proxy path in the same release as the page.
 
@@ -233,7 +236,7 @@ Per-post optional front matter beyond the taxonomy axes — `resource_links` (ic
 
 To promote another post from inside a post, embed its card with `{{< blog/card "/blog/<slug>/" >}}` — **do not hand-write a `blog/cta-card`** that restates the title and blurb. Those copies rot: the shortcode renders the same tile as the blog homepage, derived entirely from the target page. A card is always full width, so it takes exactly one path — several in a row is several shortcodes — and the path is its only parameter: there is no title or body copy to set. Events live in pulumi/marketing-web, so link to one with a plain Markdown link. Reserve `blog/cta-card` for destinations that have no card (docs, product pages, signup) and for generic get-started asks.
 
-Card layouts live in `layouts/partials/blog/card/` — `medium` (grid tile), `contained` (`medium` boxed in a `.card`), `wide` (text left, square image right; the homepage feed's card view **and** in-body embeds), `small`, `featured`, `series`, `list-row`. Reuse one; don't clone its markup into a new partial. `wide` renders only its wrapper's contents and takes the wrapper's classes as a param, because the homepage row starts `hidden` (the view toggle flips it to flex) while an embed is a boxed `.card`.
+Card layouts live in `layouts/partials/blog/card/` — `medium` (grid tile), `wide` (text left, square image right; the homepage feed's card view **and** in-body embeds), `small`, `featured`, `series`, `list-row`. Reuse one; don't clone its markup into a new partial. `wide` renders only its wrapper's contents and takes the wrapper's classes as a param, because the homepage row starts `hidden` (the view toggle flips it to flex) while an embed is a boxed `.card`.
 
 ### Images and videos in a post body
 
@@ -255,11 +258,11 @@ A scheduled workflow (`.github/workflows/blog-review-index.yml`) reviews a few e
 
 ## Customers
 
-pulumi/marketing-web owns the customer registry and builds `/customers/` (see "Pages that live in pulumi/marketing-web" above). `data/customers.yaml`, `data/customers_industries.yaml`, and the logos in `assets/fingerprinted/logos/customers/` are a **frozen, read-only copy** for the Hugo pages here that still show customers: the homepage logo carousel and case-study cards, product pages, `/solutions`, the logo banners and walls, and the testimonial sections. Every one of them reads it through `layouts/partials/customers/data.html`. Nothing syncs it.
+pulumi/marketing-web owns the customer registry and builds `/customers/` (see "Pages that live in pulumi/marketing-web" above). `data/customers.yaml`, `data/customers_industries.yaml`, and the logos in `assets/fingerprinted/logos/customers/` are a **frozen, read-only copy** for the Hugo pages here that still show customers: `/cloud-engineering`, `/b/`, the PulumiUP thank-you page, and the CloudFormation migration page. Every one of them reads it through `layouts/partials/customers/data.html`. Nothing syncs it.
 
 - **Add or change a customer in marketing-web first**, following `apps/www/docs/customers.md` there. Copy the entry and both logo files here only when a page built here needs it.
-- **Reference a customer by id, never by path.** `{{ partial "customer-logo.html" (dict "customer" "snowflake") }}`, `customer: snowflake` in a testimonial or case-study card, `logos: [snowflake, bmw]` in a carousel.
-- **Case-study links and quotes come from the registry.** An entry's `case_study:` block (`href`, `title`, `stat`, `stat_label`, `quote`, `attribution`) feeds the case-study cards and grids and `layouts/partials/customers/href.html`. A card naming a customer with no `case_study` fails the build.
+- **Reference a customer by id, never by path.** `{{ partial "customer-logo.html" (dict "customer" "snowflake") }}`, `customer: snowflake` in a quote.
+- **Case-study links and quotes come from the registry.** An entry's `case_study:` block (`href`, `title`, `stat`, `stat_label`, `quote`, `attribution`) feeds `layouts/partials/customers/href.html`.
 - **Link to a case study with a plain href** (`/customers/<slug>/`). The pages aren't built here, so `relref` to them fails the build.
 
 ---

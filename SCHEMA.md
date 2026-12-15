@@ -58,7 +58,7 @@ By default (or when `schema_type: auto`), the system automatically determines th
 
 If a page is detected as FAQ but has no Q&A content, it automatically falls back to Article schema to prevent invalid structured data.
 
-The same principle applies to HowTo: a HowTo entity with no steps is invalid structured data (schema.org and Google both require at least one `step`), so if step extraction finds nothing, the system falls back to Article/TechArticle instead of emitting a broken HowTo. See "HowTo Schema" below for how steps are extracted, including the template-page-specific fallback.
+The same principle applies to HowTo: a HowTo entity with no steps is invalid structured data (schema.org and Google both require at least one `step`), so if step extraction finds nothing, the system falls back to Article/TechArticle instead of emitting a broken HowTo. See "HowTo Schema" below for how steps are extracted.
 
 ## Explicit Schema Declaration
 
