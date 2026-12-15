@@ -32,7 +32,7 @@ sections:
     heading: Sources and triggers
     description: Decide which repositories make up a release and which changes start a run.
     link: /docs/delivery/concepts/sources-and-triggers/
-  - icon: lock-key
+  - icon: traffic-signal
     heading: Stages and gates
     description: Order promotion between environments, hold a release for approval or an AI decision, and publish artifacts for other pipelines.
     link: /docs/delivery/concepts/stages-and-gates/

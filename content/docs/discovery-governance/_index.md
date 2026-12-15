@@ -42,7 +42,7 @@ sections:
     heading: How Discovery works
     link: /docs/discovery-governance/concepts/discovery/
     description: Learn how Discovery scans cloud accounts and organizes resources for visibility and import.
-  - icon: link
+  - icon: cloud
     heading: Cloud accounts
     link: /docs/discovery-governance/concepts/discovery/cloud-accounts/
     description: Connect cloud accounts to sync and monitor infrastructure resources.
@@ -50,7 +50,7 @@ sections:
     heading: Search resources
     link: /docs/discovery-governance/guides/search-resources/
     description: Find resources using structured queries or natural language.
-  - icon: chart-bar
+  - icon: arrow-square-in
     heading: Visual Import
     link: /docs/discovery-governance/guides/visual-import/
     description: Import existing cloud resources into Pulumi management.
@@ -74,7 +74,7 @@ sections:
     heading: Pre-built policy packs
     link: /docs/discovery-governance/guides/pre-built-policy-packs/
     description: Use ready-made compliance rules for CIS, HITRUST, NIST, PCI DSS, ISO 27001, and CMMC with no code required.
-  - icon: arrows-clockwise
+  - icon: sliders-horizontal
     heading: Policy groups
     link: /docs/discovery-governance/concepts/policy-as-code/policy-groups/
     description: Apply policy packs with preventative enforcement to block non-compliant deployments or audit mode to scan all discovered resources.
@@ -86,7 +86,7 @@ sections:
 - type: button-cards
   heading: Context API
   cards:
-  - icon: link
+  - icon: graph
     heading: Context API overview
     link: /docs/discovery-governance/concepts/context-api/
     description: Learn how graph queries help people investigate infrastructure dependencies, ownership, consumers, and change impact.
@@ -98,7 +98,7 @@ sections:
 - type: button-cards
   heading: Customer-managed runners
   cards:
-  - icon: buildings
+  - icon: hard-drives
     heading: Run on customer-managed runners
     link: /docs/discovery-governance/operations/customer-managed-runners/
     description: Run Discovery scans and audit policy evaluations on runners you host in your own infrastructure.

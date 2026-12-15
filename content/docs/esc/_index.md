@@ -80,15 +80,15 @@ sections:
     heading: Pulumi CLI
     link: /docs/iac/cli/commands/pulumi_env/
     description: Command-line interface for managing environments, secrets, and configuration.
-  - icon: key
+  - icon: sign-in
     heading: Login providers
     description: Issue short-lived credentials for AWS, Azure, GCP, and GitHub, or mint an OIDC token any service can trust.
     link: /docs/esc/providers/login/
-  - icon: lock-key
+  - icon: vault
     heading: Secrets providers
     description: Dynamically import secrets from external stores into your environment.
     link: /docs/esc/providers/secrets/
-  - icon: bell
+  - icon: webhooks-logo
     heading: Webhooks
     description: Automate processes with environment event webhooks.
     link: /docs/esc/concepts/webhooks/
@@ -99,15 +99,15 @@ sections:
     heading: Concepts
     description: Understand core ESC concepts including environments, providers, built-in properties, and SDKs.
     link: /docs/esc/concepts/
-  - icon: folder
+  - icon: key
     heading: Environments
     description: Reference for the ESC YAML syntax, imports, and versioning.
     link: /docs/esc/concepts/environments/
-  - icon: link
+  - icon: books
     heading: Guides
     description: Use ESC with Docker, direnv, GitHub Actions, Kubernetes, Cloudflare, and Pulumi IaC.
     link: /docs/esc/guides/
-  - icon: wrench
+  - icon: file-code
     heading: Languages & SDKs
     description: Manage ESC programmatically from .NET, Go, JavaScript, and Python.
     link: /docs/esc/languages-sdks/

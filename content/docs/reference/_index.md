@@ -132,7 +132,7 @@ sections:
     description: Reference for ESC environment definitions, interpolations, functions, and providers.
     link: /docs/esc/concepts/environments/
 
-  - icon: link
+  - icon: path
     heading: Property Paths
     description: Reference for property path syntax used in resource options, ESC, and Discovery.
     link: /docs/reference/property-paths/

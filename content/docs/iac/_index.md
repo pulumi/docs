@@ -95,11 +95,11 @@ sections:
 - type: button-cards
   heading: Operations
   cards:
-  - icon: target
+  - icon: stack
     heading: Stack Management
     description: Targeted updates, update plans, editing state files, and DIY backends.
     link: /docs/iac/operations/stack-management/
-  - icon: rocket-launch
+  - icon: infinity
     heading: Continuous Delivery
     description: Integrate Pulumi with your CI/CD platform.
     link: /docs/iac/operations/continuous-delivery/

@@ -34,7 +34,7 @@ sections:
     link: /docs/iac/operations/debugging/
     description: Attach a debugger, capture verbose logs, and trace performance for your Pulumi programs.
 
-  - icon: chart-bar
+  - icon: scroll
     heading: Logging
     link: /docs/iac/operations/debugging/logging/
     description: CLI verbose logging and program logging for debugging and diagnostics.

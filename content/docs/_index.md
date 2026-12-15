@@ -46,7 +46,7 @@ sections:
 - type: button-cards
   heading: Work with AI agents
   cards:
-  - icon: head-circuit
+  - icon: puzzle-piece
     heading: Agent Skills
     description: Teach Claude Code, Codex, and other coding agents how to work with Pulumi.
     link: /docs/ai/concepts/agent-skills/
