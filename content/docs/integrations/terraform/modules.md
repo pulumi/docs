@@ -108,13 +108,13 @@ See [Terraform Modules in the Pulumi Cloud Registry](/docs/integrations/terrafor
 
 Here's an example of how to use the AWS S3 bucket module to create a bucket in your Pulumi program.
 
-First, add the module to your project:
+In any language except HCL, first add the module to your project:
 
 ```bash
 $ pulumi package add hcl module terraform-aws-modules/s3-bucket/aws 4.1.2
 ```
 
-After adding the package, your `Pulumi.yaml` is updated with the module definition:
+After adding the package, your `Pulumi.yaml` is updated with the module definition. Here it is for a TypeScript project:
 
 **Example:** Pulumi.yaml
 
