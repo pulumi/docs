@@ -150,19 +150,19 @@ const pulumiProgram = async () => {
 </body></html>
 `
 
-    const ownershipControls = new aws.s3.BucketOwnershipControls("ownership-controls", {
+    const ownershipControls = new s3.BucketOwnershipControls("ownership-controls", {
         bucket: siteBucket.id,
         rule: {
             objectOwnership: "ObjectWriter",
         },
     });
 
-    const publicAccessBlock = new aws.s3.BucketPublicAccessBlock("public-access-block", {
+    const publicAccessBlock = new s3.BucketPublicAccessBlock("public-access-block", {
         bucket: siteBucket.id,
         blockPublicAcls: false,
     });
 
-    const website = new aws.s3.BucketWebsiteConfigurationV2("website", {
+    const website = new s3.BucketWebsiteConfiguration("website", {
         bucket: siteBucket.id,
         indexDocument: {
             suffix: "index.html",
@@ -223,7 +223,7 @@ def pulumi_program():
         bucket=site_bucket.id,
         block_public_acls=False)
 
-    website = aws.s3.BucketWebsiteConfigurationV2("website",
+    website = s3.BucketWebsiteConfiguration("website",
         bucket=site_bucket.id,
         index_document={
             "suffix": "index.html",
@@ -289,9 +289,9 @@ deployFunc := func(ctx *pulumi.Context) error {
         return err
     }
 
-    website, err := s3.NewBucketWebsiteConfigurationV2(ctx, "website", &s3.BucketWebsiteConfigurationV2Args{
+    website, err := s3.NewBucketWebsiteConfiguration(ctx, "website", &s3.BucketWebsiteConfigurationArgs{
         Bucket: siteBucket.ID(),
-        IndexDocument: &s3.BucketWebsiteConfigurationV2IndexDocumentArgs{
+        IndexDocument: &s3.BucketWebsiteConfigurationIndexDocumentArgs{
             Suffix: pulumi.String("index.html"),
         },
     })
@@ -357,10 +357,10 @@ var program = PulumiFn.Create(() =>
         BlockPublicAcls = false,
     });
 
-    var website = new Aws.S3.BucketWebsiteConfigurationV2("website", new()
+    var website = new Aws.S3.BucketWebsiteConfiguration("website", new()
     {
         Bucket = siteBucket.Id,
-        IndexDocument = new Aws.S3.Inputs.BucketWebsiteConfigurationV2IndexDocumentArgs
+        IndexDocument = new Aws.S3.Inputs.BucketWebsiteConfigurationIndexDocumentArgs
         {
             Suffix = "index.html",
         },
@@ -406,9 +406,9 @@ private static void pulumiProgram(Context ctx) {
     // Create an AWS resource (S3 Bucket)
     var siteBucket = new Bucket("s3-website-bucket");
 
-    var website = new BucketWebsiteConfigurationV2("website", BucketWebsiteConfigurationV2Args.builder()
+    var website = new BucketWebsiteConfiguration("website", BucketWebsiteConfigurationArgs.builder()
             .bucket(siteBucket.id())
-            .indexDocument(BucketWebsiteConfigurationV2IndexDocumentArgs.builder()
+            .indexDocument(BucketWebsiteConfigurationIndexDocumentArgs.builder()
                     .suffix("index.html")
                     .build())
             .build());

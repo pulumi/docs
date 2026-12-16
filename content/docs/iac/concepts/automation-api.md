@@ -112,7 +112,7 @@ const stack = await LocalWorkspace.createOrSelectStack(args);
 const result = await stack.import({
     resources: [
         {
-            type: "aws:s3/bucketV2:BucketV2",
+            type: "aws:s3/bucket:Bucket",
             name: "my-bucket",
             id: "my-existing-bucket-name",
         },
@@ -135,7 +135,7 @@ stack = auto.create_or_select_stack(stack_name=stack_name, work_dir=work_dir)
 result = stack.import_resources(
     resources=[
         {
-            "type": "aws:s3/bucketV2:BucketV2",
+            "type": "aws:s3/bucket:Bucket",
             "name": "my-bucket",
             "id": "my-existing-bucket-name",
         },
@@ -166,7 +166,7 @@ if err != nil {
 result, err := stack.ImportResources(ctx,
     optimport.Resources([]*optimport.ImportResource{
         {
-            Type: "aws:s3/bucketV2:BucketV2",
+            Type: "aws:s3/bucket:Bucket",
             Name: "my-bucket",
             ID:   "my-existing-bucket-name",
         },
@@ -195,7 +195,7 @@ var result = await stack.ImportAsync(new ImportOptions
     {
         new ImportResource
         {
-            Type = "aws:s3/bucketV2:BucketV2",
+            Type = "aws:s3/bucket:Bucket",
             Name = "my-bucket",
             Id = "my-existing-bucket-name",
         },
