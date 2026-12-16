@@ -9,6 +9,8 @@ marker.
   credential     token-shaped strings, private key blocks, user:pass@ URLs
   internal-link  links into Linear, Notion workspaces, Slack, Google Docs,
                  Drive and Sites, and corp.pulumi.com hosts
+  private-source file and tree links into private Pulumi repositories, and
+                 source paths that exist only in them
 
 Pages that are published on purpose (notion.site, Google Forms) are left alone.
 
@@ -34,11 +36,21 @@ from pathlib import Path
 
 CREDENTIAL = "credential"
 INTERNAL_LINK = "internal-link"
+PRIVATE_SOURCE = "private-source"
 
 MARKERS = {
     CREDENTIAL: "[REDACTED]",
     INTERNAL_LINK: "[internal link removed]",
+    PRIVATE_SOURCE: "[private source path removed]",
 }
+
+# A private repository's PR or issue number (`pulumi/pulumi-service#123`) stays:
+# the review names one when a claim rests on a change it can't read.
+PRIVATE_REPOS = ("pulumi-service",)
+# Top-level directories that only private Pulumi repositories have.
+PRIVATE_SOURCE_ROOTS = ("cmd/service/",)
+_REPOS = "|".join(re.escape(r) for r in PRIVATE_REPOS)
+_ROOTS = "|".join(re.escape(r) for r in PRIVATE_SOURCE_ROOTS)
 
 # The URL tail stops at whitespace and at the characters that close a Markdown
 # link, an HTML attribute or a JSON string, so the text around a match keeps
@@ -90,6 +102,12 @@ _PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     (INTERNAL_LINK, re.compile(_HOST_L + r"sites\.google\.com/" + _TAIL, re.I)),
     (INTERNAL_LINK, re.compile(
         _HOST_L + r"(?:[a-z0-9\-]+\.)+corp\.pulumi\.com(?![A-Za-z0-9\-])" + _TAIL, re.I)),
+    (PRIVATE_SOURCE, re.compile(
+        _HOST_L + r"github\.com/pulumi/(?:" + _REPOS + r")/(?:blob|tree|raw|blame|commit)/"
+        + _TAIL, re.I)),
+    (PRIVATE_SOURCE, re.compile(
+        r"(?<![A-Za-z0-9_./\-])(?:(?:" + _REPOS + r")/)?(?:" + _ROOTS + r")"
+        r"[A-Za-z0-9_./\-]*(?<![.\-])(?::\d+(?:-\d+)?)?")),
 ]
 
 
