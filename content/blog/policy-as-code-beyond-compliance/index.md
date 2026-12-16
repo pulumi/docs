@@ -65,7 +65,7 @@ Here are five ideas to try with your team—and a starting point for finding mor
 
 ## 1. Keep agents on your golden paths
 
-Most platform teams manage a catalog of components that do things the right way: a bucket with encryption and versioning, a function with its own role, and an alarm. A policy can require that every bucket, table, and function comes from a platform component.
+Most platform teams manage a catalog of components that do things the right way: a bucket with encryption and versioning, or a Lambda function with its own role and an alarm. A policy can forbid key resources, such as a bucket or a Lambda function, that don't belong to a component from your catalog.
 
 The same goes for deprecated resource types, which agents still pick up from old examples.
 
@@ -158,7 +158,7 @@ export const logRetention: ResourceValidationPolicy = {
 };
 ```
 
-Each environment gets its own config file, passed with the preview:
+Each environment can use different limits. Keep them in a config file per stack and pass it with `--policy-pack-config`:
 
 ```json
 {
