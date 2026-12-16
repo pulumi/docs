@@ -39,10 +39,7 @@ $form-invalid-ring: inset 0 0 0 2px var(--color-red-800);
 
 // Caret chevron drawn as a background SVG (class-wide fix for flush carets). The
 // gray-500 (#9997a0) stroke matches placeholder text; the light variant (gray-300
-// #cbcace) is for dark surfaces. NOTE: this same SVG is duplicated verbatim in the
-// filter-select Stencil component (shadow DOM can't read this Sass var) —
-// theme/stencil/src/components/filter-select/filter-select-option-group.tsx. Keep
-// them in sync.
+// #cbcace) is for dark surfaces.
 $form-caret-svg: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' viewBox='0 0 16 16'%3E%3Cpath stroke='%239997a0' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m4 6 4 4 4-4'/%3E%3C/svg%3E";
 $form-caret-svg-light: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' viewBox='0 0 16 16'%3E%3Cpath stroke='%23cbcace' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m4 6 4 4 4-4'/%3E%3C/svg%3E";
 

@@ -125,7 +125,7 @@ Teams:
 
 **Definition:** Registration and recap pages for webinars, workshops, and conference presence.
 
-- **Lives at:** `content/events/`
+- **Lives at:** pulumi/marketing-web → `/events/` (see its `apps/www/docs/events.md`)
 - **Owns:** Marketing and Community Eng, jointly (Marketing owns promotion and pages; Community Eng owns technical content delivered)
 - **Consumes:** Community members and prospects
 
@@ -168,7 +168,7 @@ Teams:
 | Blog posts | Point-in-time posts; historical | `content/blog/` | Marketing | Everyone | Community |
 | Customers | The customer registry and their case studies | pulumi/marketing-web → `/customers/` | Marketing | Sales/CS, Community Eng | Buyers |
 | Product/campaign pages | Pages that sell | `content/product/`, `solutions/`, `gads/`, … | Marketing | Eng/Product, Docs | Evaluators, buyers |
-| Events & workshops | Registration/recap pages | `content/events/` | Marketing + Community Eng | — | Community, prospects |
+| Events & workshops | Registration/recap pages | pulumi/marketing-web → `/events/` | Marketing + Community Eng | — | Community, prospects |
 | Releases & changelog | Dated record of what shipped | pulumi/marketing-web → `/releases/` | Marketing | Eng/Product, Docs | Existing and prospective users |
 | Templates | Runnable starting points | pulumi/marketing-web → `/dev/templates/` | Marketing | Eng/Product, Community Eng | Practitioners |
 | Example programs | Tested, embeddable code | `static/programs/` | Docs | Eng/Product, Community Eng | Practitioners |
@@ -193,4 +193,4 @@ Open items:
 ## Known gaps
 
 - **CODEOWNERS is entirely commented out** (`.github/CODEOWNERS`), so no ownership is enforced.
-- **Untyped campaign directories:** ~20 one-off landing directories under `content/` (`gads/`, `cjs26/`, `kubecon/`, `reinvent/`, …) carry no declared type in repo metadata beyond falling into the "website" review domain. They are all Marketing-owned and treated here as product/campaign pages.
+- **Untyped campaign directories:** One-off landing directories under `content/` (`gads/`, `pulumi-up/`, `workshop-signup/`, …) carry no declared type in repo metadata beyond falling into the "website" review domain. They are all Marketing-owned and treated here as product/campaign pages.

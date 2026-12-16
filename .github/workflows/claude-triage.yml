@@ -342,8 +342,8 @@ jobs:
           # The file-count axis only became reachable with the paginated
           # file list. On a push, a PR that isn't already labelled is flagged
           # by the line axis alone, as before: newly flagging an open PR by
-          # its file count would skip G1/G2 and turn G5 red on a PR reviewed
-          # and approved under the normal gates. Open / ready / reopen use
+          # its file count would skip G1/G2 on a PR already reviewed under
+          # the normal gates. Open / ready / reopen use
           # both axes.
           if [[ "$OVERSIZED" == "true" && "$EVENT_ACTION" == "synchronize" ]] \
              && [[ "$(echo "$CLASS" | jq -r '.oversized_by_lines // false')" != "true" ]] \
@@ -413,8 +413,8 @@ jobs:
           # 7b. The Sentinel reads review:oversized, review:trivial,
           # review:frontmatter-only, and review:prose-flagged, and listens for
           # their `labeled` events -- but a GITHUB_TOKEN label write fires
-          # none. Its `opened` run beat this label on #21936, so G5 said "not
-          # oversized" beside the label for good. The label is the Sentinel's
+          # none. Its `opened` run beat this label on #21936, so the Sentinel
+          # missed the label for good. The label is the Sentinel's
           # source of truth (a size computed there would flip PRs already
           # reviewed and approved under the normal gates), so triage
           # re-evaluates it whenever one of those labels moves.
@@ -497,14 +497,15 @@ jobs:
               PR_FILES=$(echo "$PR_DATA" | jq -r '.changedFiles // (.files | length)')
               BODY=$(cat <<EOF
           <!-- TRIAGE_OVERSIZED -->
-          📦 **Oversized PR** — this diff (+$PR_ADDITIONS/−$PR_DELETIONS across $PR_FILES files) exceeds the automated review budget, so the Claude review is skipped (\`review:oversized\`).
+          🚨 **Hard mode: this PR gets no automated review.** This diff (+$PR_ADDITIONS/−$PR_DELETIONS across $PR_FILES files) is over the automated review budget (\`review:oversized\`), so the Claude review doesn't run and the Sentinel asks for nothing more than the approval branch protection already requires.
 
-          A diff this size is usually mostly generated output, which an automated line-review can't finish (and wouldn't add value to). What works better:
+          **Reviewer: your approval is the whole review.** Nothing checks this PR after you click Approve. Before you approve:
 
-          - Split the hand-written source (scripts, workflows, layouts, templates) into its own PR — that PR gets a normal full review.
-          - Have a human review this PR by hand, assisted by their own AI subscription seat (for example, Claude Code running \`/docs-review\` locally against this PR). A local session has no job timeout, so it can focus on the hand-written source and spot-check a sample of the generated output.
+          - Read every hand-written change: scripts, workflows, layouts, templates, config, and prose.
+          - Spot-check the generated output, and make sure it really is generated.
+          - Use your own AI seat to help. Claude Code running \`/docs-review\` locally against this PR has no job timeout, so it can cover what the automated review can't.
 
-          **Reviewer:** when you approve after reviewing by hand, put \`/oversized-ack\` at the start of a line in your **Approve** review's comment, or run \`gh pr review $PR --approve --body /oversized-ack\`. That's what tells the Sentinel's oversized gate a human reviewed this PR. A PR comment or a line comment doesn't count, and neither does an approval of an earlier commit, so re-approve with it after a push.
+          If you can't do that, don't approve. Ask the author to split the hand-written source into its own PR, which gets the full automated review.
           EOF
           )
               gh pr comment "$PR" --repo "$REPO" --body "$BODY" || true

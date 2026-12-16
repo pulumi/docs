@@ -1058,8 +1058,7 @@ def test_the_sentinel_chip_counts_passing_gates_out_of_the_ones_that_apply():
     import render  # noqa: PLC0415
     gates = [_gate_status("review", "success", "review current at aaaabbbbc"),
              _gate_status("findings", "failure", "1 open finding: fix and push, or /update-review accept F1"),
-             _gate_status("staging", "success", "n/a: no changed path affects the deploy"),
-             _gate_status("oversized", "success", "n/a: not oversized")]
+             _gate_status("staging", "success", "n/a: no changed path affects the deploy")]
     p = row(run([stampable(1, check_runs=_red("sentinel"), statuses=gates)]), 1)
     assert "sentinel:1/2" in p["reasons"], p["reasons"]
     html = render.chips(p["reasons"], p)

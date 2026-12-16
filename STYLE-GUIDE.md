@@ -138,7 +138,7 @@ The brand guide owns **alt text** (its [writing style](https://brand.pulumi.com/
 - Use root-relative paths for all image references (see [Links](#links)).
 - Name image files descriptively (helps accessibility and SEO); avoid generic names like `screenshot-1.png`.
 - For partial screenshots where the image may be hard to distinguish from the page background, add a 1px gray #999999 border (the `/add-borders` skill does this).
-- Images on template-driven pages go under `assets/fingerprinted/` (see `AGENTS.md`).
+- Images a layout renders through `fingerprinted-img.html` go under `assets/fingerprinted/` (see `AGENTS.md`).
 
 **Brand assets.** Use approved logos from the brand asset API (`https://brand.pulumi.com/api`); don't recolor, distort, or otherwise alter the logo, and never AI-generate Pulumi brand imagery or the Pulumipus mascot.
 

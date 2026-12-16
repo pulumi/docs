@@ -23,8 +23,6 @@
       {{ end }}
     {{ else if eq $explicitSchema "product" }}
       {{ $entity = partial "schema/collectors/product-entity.html" . }}
-    {{ else if eq $explicitSchema "event" }}
-      {{ $entity = partial "schema/collectors/event-entity.html" . }}
     {{ end }}
 
   {{ else }}
@@ -33,10 +31,6 @@
     {{ if and (eq .Type "blog") .IsPage }}
       {{/* Blog posts get BlogPosting schema */}}
       {{ $entity = partial "schema/collectors/blog-entity.html" . }}
-
-    {{ else if and (eq .Type "events") .IsPage }}
-      {{/* Individual event pages get Event schema (not the list page) */}}
-      {{ $entity = partial "schema/collectors/event-entity.html" . }}
 
     {{ else if or (strings.Contains (lower .RelPermalink) "/faq") (strings.Contains (lower .Title) "faq") (strings.Contains (lower .Title) "frequently asked") }}
       {{/* Pages explicitly marked as FAQ */}}

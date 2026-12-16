@@ -1,8 +1,7 @@
 // lib.mjs — shared primitives for the meta-image renderers.
 //
-// Renderer-agnostic helpers used by both scripts/generate-meta-images.mjs (the
-// build-time card generator) and scripts/meta-images/events.mjs (the events
-// card, shared by the generator and the /event-meta-image authoring skill).
+// Renderer-agnostic helpers used by scripts/generate-meta-images.mjs (the
+// build-time card generator) and its templates in scripts/meta-images/.
 // Keeping these here means there is exactly one copy of the JSX tree helper,
 // the opentype text measurement, font loading, and image-sizing logic.
 
@@ -173,7 +172,7 @@ export const FONT_SPECS = [
 ]
 export const loadFonts = once(() => FONT_SPECS.map((s) => ({ name: s.name, data: readFileSync(s.file), weight: s.weight, style: s.style })))
 
-// Inter Semibold / Regular parsed for text measurement (lazy: parsed on first
+// Inter Semibold parsed for text measurement (lazy: parsed on first
 // render). once() caches the in-flight promise so each font is parsed exactly
 // once. Measure with the weight you render: semibold runs a few percent wider.
 const parseFont = (file) => once(async () => {
@@ -182,4 +181,3 @@ const parseFont = (file) => once(async () => {
   return opentype.parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength))
 })
 export const titleFont = parseFont("inter-semibold.woff")
-export const bodyFont = parseFont("inter-regular.woff")
