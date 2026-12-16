@@ -34,7 +34,7 @@ sections:
     link: /docs/iac/operations/debugging/
     description: Attach a debugger, capture verbose logs, and trace performance for your Pulumi programs.
 
-  - icon: chart-bar
+  - icon: scroll
     heading: Logging
     link: /docs/iac/operations/debugging/logging/
     description: CLI verbose logging and program logging for debugging and diagnostics.
@@ -47,12 +47,12 @@ sections:
     link: /docs/support/getting-support/
     description: Community channels and paid support options — what's available depending on your Pulumi plan.
 
-  - icon: chat-circle
+  - icon: brand/slack
     heading: Community Slack
     link: https://slack.pulumi.com/
     description: Join the Pulumi community to ask questions and get help.
 
-  - icon: github-logo
+  - icon: brand/github
     heading: GitHub Issues
     link: /docs/support/filing-issues/
     description: Learn how to report bugs and request features in the right repository.

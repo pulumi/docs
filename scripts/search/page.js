@@ -19,9 +19,6 @@ module.exports = {
             return "Blog";
         } else if (href.startsWith("/registry")) {
             return "Registry";
-        } else if (href.startsWith("/resources")) {
-            return "Resources";
-
         }
         return "General";
     },

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 524" width="1200" height="524" role="img" aria-labelledby="t d">
+<title id="t">How Pulumi and Entire work together</title>
+<desc id="d">An engineer or agent opens a trail in Entire. Pulumi runs a preview and reports a check. The Entire gate requires passing checks and human approval before merge. The merge triggers a Pulumi Delivery pipeline, which writes lessons to Entire memory for the next agent.</desc>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5a30c5"/></marker></defs>
+<rect width="1200" height="524" fill="#ffffff"/>
+<rect x="240" y="84" width="920" height="160" rx="12" fill="#fafafa" stroke="#cbcace"/>
+<text x="260" y="110" font-family="'Monaspace Neon', Menlo, Consolas, ui-monospace, monospace" font-size="13" letter-spacing="0.65" fill="#6a6675">ENTIRE</text>
+<rect x="240" y="324" width="920" height="160" rx="12" fill="#f5f5ff" stroke="#dedbff"/>
+<text x="260" y="472" font-family="'Monaspace Neon', Menlo, Consolas, ui-monospace, monospace" font-size="13" letter-spacing="0.65" fill="#5a30c5">PULUMI CLOUD</text>
+<rect x="30" y="224" width="180" height="120" rx="8" fill="#ffffff" stroke="#6a6675" stroke-width="1.5"/>
+<text x="120.0" y="280.0" text-anchor="middle" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#2e2932">Engineers and agents</text>
+<text x="120.0" y="300.0" text-anchor="middle" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#6a6675">Pulumi Agents, coding agents</text>
+<rect x="270" y="124" width="180" height="80" rx="8" fill="#ffffff" stroke="#6a6675" stroke-width="1.5"/>
+<text x="360.0" y="160.0" text-anchor="middle" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#2e2932">Trail</text>
+<text x="360.0" y="180.0" text-anchor="middle" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#6a6675">Intent, code, agent session</text>
+<rect x="500" y="124" width="180" height="80" rx="8" fill="#ffffff" stroke="#6a6675" stroke-width="1.5"/>
+<text x="590.0" y="160.0" text-anchor="middle" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#2e2932">Gate</text>
+<text x="590.0" y="180.0" text-anchor="middle" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#6a6675">Passing checks, approval</text>
+<rect x="730" y="124" width="180" height="80" rx="8" fill="#ffffff" stroke="#6a6675" stroke-width="1.5"/>
+<text x="820.0" y="160.0" text-anchor="middle" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#2e2932">Merge</text>
+<text x="820.0" y="180.0" text-anchor="middle" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#6a6675">Push to main</text>
+<rect x="960" y="124" width="180" height="80" rx="8" fill="#ffffff" stroke="#6a6675" stroke-width="1.5"/>
+<text x="1050.0" y="160.0" text-anchor="middle" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#2e2932">Memory</text>
+<text x="1050.0" y="180.0" text-anchor="middle" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#6a6675">Lessons for the next agent</text>
+<rect x="385" y="364" width="180" height="80" rx="8" fill="#ffffff" stroke="#5a30c5" stroke-width="1.5"/>
+<text x="475.0" y="400.0" text-anchor="middle" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#2e2932">Trail preview</text>
+<text x="475.0" y="420.0" text-anchor="middle" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#6a6675">pulumi preview as a check</text>
+<rect x="845" y="364" width="180" height="80" rx="8" fill="#ffffff" stroke="#5a30c5" stroke-width="1.5"/>
+<text x="935.0" y="400.0" text-anchor="middle" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#2e2932">Delivery pipeline</text>
+<text x="935.0" y="420.0" text-anchor="middle" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#6a6675">EntireSource starts a run</text>
+<path d="M210 264 H235 V164 H268" fill="none" stroke="#5a30c5" stroke-width="1.5" marker-end="url(#ah)"/>
+<circle cx="235" cy="214" r="11" fill="#5a30c5"/>
+<text x="235" y="218.5" text-anchor="middle" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#ffffff">1</text>
+<path d="M360 204 V284 H475 V362" fill="none" stroke="#5a30c5" stroke-width="1.5" marker-end="url(#ah)"/>
+<circle cx="418" cy="284" r="11" fill="#5a30c5"/>
+<text x="418" y="288.5" text-anchor="middle" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#ffffff">2</text>
+<path d="M540 364 V206" fill="none" stroke="#5a30c5" stroke-width="1.5" marker-end="url(#ah)"/>
+<circle cx="540" cy="284" r="11" fill="#5a30c5"/>
+<text x="540" y="288.5" text-anchor="middle" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#ffffff">3</text>
+<path d="M680 164 H728" fill="none" stroke="#5a30c5" stroke-width="1.5" marker-end="url(#ah)"/>
+<circle cx="705" cy="164" r="11" fill="#5a30c5"/>
+<text x="705" y="168.5" text-anchor="middle" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#ffffff">4</text>
+<path d="M820 204 V284 H935 V362" fill="none" stroke="#5a30c5" stroke-width="1.5" marker-end="url(#ah)"/>
+<circle cx="878" cy="284" r="11" fill="#5a30c5"/>
+<text x="878" y="288.5" text-anchor="middle" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#ffffff">5</text>
+<path d="M990 364 V206" fill="none" stroke="#5a30c5" stroke-width="1.5" marker-end="url(#ah)"/>
+<circle cx="990" cy="284" r="11" fill="#5a30c5"/>
+<text x="990" y="288.5" text-anchor="middle" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#ffffff">6</text>
+<path d="M1050 124 V54 H120 V222" fill="none" stroke="#5a30c5" stroke-width="1.5" stroke-dasharray="6 5" marker-end="url(#ah)"/>
+<rect x="470" y="44" width="260" height="20" fill="#ffffff"/>
+<text x="600" y="58.5" text-anchor="middle" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#6a6675">Next agent starts with the lesson</text>
+</svg>
