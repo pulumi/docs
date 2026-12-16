@@ -115,7 +115,7 @@ Suggested Resolution: Update the attribute mappings in the identity provider and
 
 ## Group member provisioning failures
 
-The creation (POST), update (PATCH), or replacement (PUT) of a group performs member validation before running the operation. If any of the members provided are not provisioned into your Pulumi organization, or are not active, the request fails with the following response:
+The creation (POST), update (PATCH), or replacement (PUT) of a group performs member validation before running the operation. If any of the members provided are not provisioned into your Pulumi organization, the request fails with the following response:
 
 ```json
 {
@@ -129,7 +129,7 @@ The creation (POST), update (PATCH), or replacement (PUT) of a group performs me
 }
 ```
 
-The suggested way to resolve this conflict would be to synchronize all the group members to guarantee every member is successfully provisioned and update the user's status. _This action must be done by an admin on the identity provider side (e.g. Okta)_.
+To resolve this, provision every group member into your Pulumi organization, then push the group again. _This action must be done by an admin on the identity provider side (e.g. Okta)_.
 
 ## Group provisioning failures
 
