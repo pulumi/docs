@@ -73,6 +73,7 @@
       - saml-configuration-updated
       - trust-center-login
       - user-added-new-identity-to-their-account
+      - user-locked
       - user-login
       - user-login-failed
 
