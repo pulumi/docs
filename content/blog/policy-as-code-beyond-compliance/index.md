@@ -1,9 +1,9 @@
 ---
-title: "Tighten your agentic loop with policy as code"
+title: "Beyond compliance: policy as code in your agentic loop"
 # TODO: Update this date before publishing! Currently set to far future to prevent premature publication.
 date: 2099-01-01
 draft: false
-meta_desc: "Policy as code goes beyond compliance. Six ways to turn your team's rules into checks coding agents run on their own infrastructure code."
+meta_desc: "Policy as code goes beyond compliance. Five ways to turn your team's rules into checks coding agents run on their own infrastructure code."
 # Leave blank — add a real hero image later with /blog-feature-image or a
 # designer-supplied one (1884x1256). Never commit a placeholder. Required
 # before publishing unless the post is `category: general` or `draft: true`.
@@ -38,17 +38,17 @@ social:
     twitter: |
         Your coding agent already loops on compilers, linters, and tests. Policy as code is the next check: your team's rules, verified on every preview.
 
-        Six policies that keep agents on your golden paths, with the code:
+        Five policies that keep agents on your golden paths, with the code:
     linkedin: |
         Verification loops are one of the most effective ways to get better code from coding agents. When an agent can check its work, read what failed, and fix it, it saves developers' and reviewers' time, and tokens.
 
         Agents already loop on compilers, linters, and tests. Policy as code is the natural next check, and it isn't only for compliance. The rules reviewers repeat most often are the ones an agent can't know unless you tell it: which components to use, how to name things, how large a dev function can be, and what "done" means.
 
-        This post walks through six team policies, with the code, and shows how to run them next to your organization's compliance packs in a single preview.
+        This post walks through five team policies, with the code, and shows how to run them next to your organization's compliance packs in a single preview.
     bluesky: |
         Your coding agent already loops on compilers, linters, and tests. Policy as code is the next check: your team's rules, verified on every preview.
 
-        Six policies that keep agents on your golden paths, with the code:
+        Five policies that keep agents on your golden paths, with the code:
 ---
 
 Verification loops are one of the most effective ways to ensure agents produce better code, faster and with fewer iterations. When an agent can check its work, understand failures, and fix them, it saves developers' and reviewers' time—and tokens. Agents already loop on compilers, linters, and tests. Policy as code is the natural next check: it validates what those tools can't.
@@ -59,24 +59,17 @@ Verification loops are one of the most effective ways to ensure agents produce b
 
 Policy as code is most commonly used for compliance: encryption enabled, nothing public, and approved regions only. These rules are broadly useful and largely the same across organizations.
 
-This post focuses on a different kind: local policies that capture how *your* team builds—which components to use, how to name things, how large a dev function can be, and what "done" means. These rules vary by team, and that's the point. They're exactly the rules an agent can't know unless you tell it, and the ones reviewers spend the most time repeating.
+This post focuses on a different kind: local policies that reflect how your team works, such as which components to use, how to name things, and what "done" means. These rules vary by team. An agent can't know them unless you explain them, and they often take up reviewers' time.
 
-Here are six ideas to try with your team—and a starting point for finding more of your own.
+Here are five ideas to try with your team—and a starting point for finding more of your own.
 
 ## 1. Keep agents on your golden paths
 
-Most platform teams publish components that do things the right way: a bucket with encryption and versioning, a function with its own role, and an alarm. Agents don't always find them, and when they don't, they write raw resources from memory.
+Most platform teams manage a catalog of components that do things the right way: a bucket with encryption and versioning, a function with its own role, and an alarm. A policy can require that every bucket, table, and function comes from a platform component.
 
-A policy can require that every bucket, table, and function comes from a platform component, and the message can name the component to use:
+The same goes for deprecated resource types, which agents still pick up from old examples.
 
-```txt
-aws:dynamodb/table:Table "ordersTable" is created directly. Use new platform.Table(name, { hashKey })
-from ./platform instead; it adds on-demand billing, point-in-time recovery and deletion protection in production.
-```
-
-The same goes for deprecated resource types, which agents still pick up from old examples. The message names the replacement.
-
-Here's the policy. It's a stack policy, so it sees every resource with its parent, and `isType()` matches the resource classes from the AWS SDK. The `within()` helper walks up a resource's parents, looking for one of the given type:
+Here's the policy. The `within()` helper walks up a resource's parents, looking for one of the given type:
 
 ```typescript
 import * as aws from "@pulumi/aws";
@@ -103,7 +96,7 @@ export const usePlatformComponents: StackValidationPolicy = {
 };
 ```
 
-Deprecated types are even shorter. `validateResourceOfType` runs the check only for one resource class:
+Deprecated types are simpler: `validateResourceOfType` runs the check only for one resource class:
 
 ```typescript
 validateResource: validateResourceOfType(aws.s3.BucketV2, (_, args, reportViolation) => {
@@ -111,53 +104,14 @@ validateResource: validateResourceOfType(aws.s3.BucketV2, (_, args, reportViolat
 }),
 ```
 
-## 2. Validate your components, not only your resources
-
-Policies see each resource's parent and dependencies, so they can reason about components as a whole.
-
-- **Invariants:** every storage bucket component has its public access block, encryption, and versioning. It works like a unit test for the component that runs on every real use of it.
-- **Encapsulation:** nothing outside a component attaches to the resources inside it. That's the bucket policy someone adds to the platform's bucket "just this once," and the kind of shortcut agents take when no method fits. The message tells the agent to use the component's methods, or add one.
-
-The invariant looks at a component's children:
-
-```typescript
-validateStack: (args, reportViolation) => {
-    for (const bucket of args.resources.filter((r) => r.type === "acme:platform:StorageBucket")) {
-        const parts = args.resources.filter((r) => r.parent?.urn === bucket.urn);
-        if (!parts.some((p) => p.isType(aws.s3.BucketVersioning))) {
-            reportViolation(`StorageBucket "${bucket.name}" is missing versioning. Fix platform/storage-bucket.ts.`, bucket.urn);
-        }
-    }
-},
-```
-
-Encapsulation follows dependencies. `propertyDependencies` says which resources each input refers to, so a policy can tell when something outside a component points at what's inside it. Here, `platformComponent()` returns a resource's nearest platform component ancestor, if it has one:
-
-```typescript
-validateStack: (args, reportViolation) => {
-    for (const r of args.resources) {
-        for (const target of r.propertyDependencies["bucket"] ?? []) {
-            const owner = platformComponent(target);
-            if (owner && owner.urn !== platformComponent(r)?.urn) {
-                reportViolation(
-                    `"${r.name}" attaches to the internals of ${owner.type} "${owner.name}". ` +
-                        "Use the component's methods, or add one.",
-                    r.urn,
-                );
-            }
-        }
-    }
-},
-```
-
-## 3. Enforce conventions
+## 2. Enforce conventions
 
 - Logical names in kebab-case.
 - Physical names prefixed with the project and stack, so two environments never collide.
 - Every resource tagged with its owner, cost center, environment, and project.
 - No AWS account IDs hardcoded in ARNs.
 
-Most conventions are a resource policy of a few lines. The message gives the exact name to use, which `kebabCase()` computes (`ordersTable` becomes `orders-table`):
+Most conventions are a resource policy of a few lines. Here, `kebabCase()` turns `ordersTable` into `orders-table`:
 
 ```typescript
 export const kebabCaseNames: ResourceValidationPolicy = {
@@ -173,15 +127,9 @@ export const kebabCaseNames: ResourceValidationPolicy = {
 };
 ```
 
-## 4. Right-size for every environment
+## 3. Right-size for every environment
 
-One policy pack can serve every environment, with the limits in per-stack config: 512 MB functions and a couple of weeks of logs in dev, more of both in prod.
-
-```txt
-Log group "create-order-logs" keeps logs forever. Set retentionInDays: 7 (dev allows 3 to 14 days).
-```
-
-The policy declares its settings in `configSchema` and reads them with `getConfig()`:
+One policy pack can serve different environments with per-stack config. The policy declares its settings in `configSchema` and reads them with `getConfig()`:
 
 ```typescript
 export const logRetention: ResourceValidationPolicy = {
@@ -219,11 +167,9 @@ Each environment gets its own config file, passed with the preview:
 }
 ```
 
-## 5. Define what "done" means
+## 4. Define what "done" means
 
-A function isn't done until someone can operate it. A policy can require that every function has a log group and an alarm on its errors. The same pattern works for dashboards, backups, or anything else your team expects before a change ships.
-
-The function, its log group, and its alarm are separate resources, so this is a stack policy that checks how they reference each other:
+A single resource isn't done until someone can operate it. A policy can require that, for example, every Lambda function has a log group and an alarm on its errors. A stack policy can check all resources and how they reference each other:
 
 ```typescript
 validateStack: (args, reportViolation) => {
@@ -238,7 +184,7 @@ validateStack: (args, reportViolation) => {
 },
 ```
 
-## 6. Validate resource options
+## 5. Validate resource options
 
 [Resource options](/docs/iac/concepts/resources/options/) such as `protect` and `ignoreChanges` are visible to policies too, and the same config decides where protection is required:
 
@@ -254,11 +200,11 @@ validateResource: validateResourceOfType(aws.dynamodb.Table, (table, args, repor
 }),
 ```
 
-## Make every failure a fix
+## Put policies in the loop
 
-**Write messages with the fix.** "Retention out of range" makes the agent look up the allowed range; "Set retentionInDays: 7" gives it the fix. Include the component, name, or value in each message so agents can fix failures without consulting policy, config, or platform code.
+**Write messages with the fix.** A message like "Retention out of range" makes the agent look up the allowed range; "Set retentionInDays: 7" gives it the fix. Include the component, name, or value in each message so agents can fix failures directly.
 
-**Tell the agent the loop exists.** One line in `AGENTS.md`, such as "run `pulumi preview --policy-pack ./policy` and keep going until it passes," is enough. Each failure then takes one edit, and the fix lands in the code, where reviewers can see it.
+Let the agent know to run the policy in your `AGENTS.md`, for example, "run `pulumi preview --policy-pack ./policy` and keep going until it passes." Then configure your CI/CD pipeline to run it before the code is merged.
 
 ## Combine shared and local policy packs
 
