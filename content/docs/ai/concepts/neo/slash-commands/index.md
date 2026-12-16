@@ -32,7 +32,7 @@ Built-in commands include:
 
 Creating commands requires `organization:update`, which the Admin role includes.
 
-1. In Pulumi Cloud, open your organization's **Agent Settings**.
+1. In Pulumi Cloud, open your organization's **AI settings**.
 1. Select **General**, then find **Slash commands** and select **Add custom slash command**.
 1. Enter a **Slash command slug**, such as `checkout-investigation`. Teammates use this name after `/`.
 1. Enter a **Description** that explains when to use the command.

@@ -6,9 +6,10 @@ recorded finding's line range — exactly wrong for a glow-up, whose whole job
 is page-wide restructuring. This gate bounds a glow-up differently, judged
 from the zero-context diff and the PRE-model article snapshot:
 
-1. Paths: only the queued article itself, plus non-markdown files in its own
-   directory (page-bundle assets). Never sibling articles, never shared
-   render sources — a glow-up is one page's rehab.
+1. Paths: only the queued article itself, plus media files in its own
+   directory (page-bundle assets; see _scope_paths.ASSET_SUFFIXES). Never
+   sibling articles, never shared render sources, never a config or script
+   file — a glow-up is one page's rehab.
 2. Size: total added+deleted lines <= MAX_CHANGED_LINES. A rehab bigger than
    that is a rewrite the human should be doing interactively.
 3. The article must not be deleted (a glow-up is never a retirement).
@@ -49,6 +50,9 @@ import sys
 from pathlib import Path, PurePosixPath
 
 import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _scope_paths import ASSET_SUFFIXES, suffix_allowed  # noqa: E402
 
 SCHEMA_VERSION = 1
 MAX_CHANGED_LINES = 400
@@ -223,10 +227,10 @@ def evaluate(diff_text: str, article: str, base_blob: str,
                 violations.append(f"article {article!r} is deleted — a glow-up is never a retirement")
             continue
         in_bundle = str(PurePosixPath(path).parent) == art_dir
-        if in_bundle and not path.endswith(".md"):
-            continue  # a page-bundle asset (image, include) — allowed
+        if in_bundle and suffix_allowed(path, ASSET_SUFFIXES):
+            continue  # a page-bundle media asset — allowed
         violations.append(f"changed path {path!r} is outside the glow-up scope "
-                          f"(the article and its bundle's non-markdown assets)")
+                          f"(the article and its bundle's media assets)")
 
     if churn > max_changed_lines:
         violations.append(f"diff churn {churn} exceeds the glow-up ceiling "
@@ -316,6 +320,11 @@ def self_test() -> int:
     r3 = evaluate(d3, art, base, 400)
     check("sibling article rejected", r3["result"] == "violation"
           and any("outside the glow-up scope" in v for v in r3["violations"]))
+    # A config or script file in the bundle: not an asset.
+    for bad in ("content/docs/x/prettier.config.js", "content/docs/x/.prettierrc",
+                "content/docs/x/package.json"):
+        rb = evaluate(d + diff_for(bad, "@@ -0,0 +1,1 @@\n+x\n"), art, base, 400)
+        check(f"{bad.rsplit('/', 1)[1]} rejected", rb["result"] == "violation")
 
     # Churn ceiling.
     big = diff_for(art, "@@ -7,1 +7,401 @@\n-Body line.\n" + "+l\n" * 401)

@@ -1,7 +1,7 @@
 name: Review command redirect
 
-# Review commands are slash commands (`/update-review`, `/new-review`,
-# `/social-review`, and `/oversized-ack` in an approval); `@claude` is only
+# Review commands are slash commands (`/update-review`, `/new-review`);
+# `@claude` is only
 # ever the general assistant. The old `@claude … #update-review` and
 # `@claude … #new-review` shapes run nothing now: claude.yml screens them
 # out, and the review lanes trigger on the slash command alone. So does
@@ -43,7 +43,7 @@ jobs:
       pull-requests: write
     steps:
       - name: Checkout command gate (default branch, sparse)
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 1

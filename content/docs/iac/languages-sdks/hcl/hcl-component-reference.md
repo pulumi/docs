@@ -42,7 +42,7 @@ terraform {
   required_providers {
     aws = {
       source  = "pulumi/aws"
-      version = "6.0.0"
+      version = "7.0.0"
     }
   }
 }
@@ -52,12 +52,12 @@ variable "cidr_block" {
   default = "10.0.0.0/16"
 }
 
-resource "aws_vpc" "vpc" {
+resource "aws_ec2_vpc" "vpc" {
   cidr_block = var.cidr_block
 }
 
 output "vpc_id" {
-  value = aws_vpc.vpc.id
+  value = aws_ec2_vpc.vpc.id
 }
 ```
 

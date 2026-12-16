@@ -33,7 +33,7 @@ When using tokens, be mindful of the following security best practices:
 
 * Organization and team access tokens are machine tokens that are not connected to a user account, and therefore should only be used in scenarios like CI/CD pipelines, where the Pulumi actions are not being performed directly by a particular user.
 * Tokens can optionally be assigned an expiration period of up to two years, at which point the token will no longer be valid for any Pulumi operation. Expired tokens cannot be refreshed or reactivated. It's strongly recommended that you assign an expiration to your token to encourage token rotation and improve your organization's security posture. Organization administrators can make expiries mandatory with an [access token expiry policy](#access-token-expiry-policy).
-* Access tokens can create stacks if the organization's access management settings permit all members to do so, or if the token's assigned role includes the `stack:create` scope. Admin organization tokens always have this capability. A stack created with a token carries an automatic [creator grant](/docs/administration/concepts/rbac/#creator-grants) of the Stack Admin permission set, including deletion. That grant is held by the identity the token authenticates as (the organization for an organization token, or the team's service principal for a team token), not by the person who created the token, and it persists for as long as the stack exists. To keep a long-lived token from accumulating Stack Admin on every stack it creates, transfer the stack's ownership to a break-glass user once the stack exists, from the stack's **Settings** > **Access** page. See [RBAC](/docs/administration/concepts/rbac/) for more on how org-wide settings and role scopes interact.
+* An access token can create stacks if its role includes the `stack:create` scope, which the `Builder`, `Maintainer`, and `Admin` roles include. A stack created with a token carries an automatic [creator grant](/docs/administration/concepts/rbac/#creator-grants) of the Stack Admin permission set, including deletion. That grant is held by the identity the token authenticates as (the organization for an organization token, or the team's service principal for a team token), not by the person who created the token, and it persists for as long as the stack exists. To keep a long-lived token from accumulating Stack Admin on every stack it creates, transfer the stack's ownership to a break-glass user once the stack exists, from the stack's **Settings** > **Access** page. See [RBAC](/docs/administration/concepts/rbac/) for how permissions accumulate.
 
 ## Personal access tokens
 
@@ -69,11 +69,16 @@ Organization tokens authenticate as the organization itself rather than any indi
 * **Policy enforcement**: running compliance checks or applying policy packs programmatically.
 * **Org-level reporting**: querying stack state or resource data for dashboards and auditing.
 
-Unlike personal tokens, organization tokens are scoped to a single organization and are not affected when team members join or leave. By assigning a [custom role](/docs/administration/concepts/rbac/roles/) with only the scopes your automation needs, you can follow the principle of least privilege and limit the blast radius of any single token.
+Unlike personal tokens, organization tokens are scoped to a single organization and are not affected when team members join or leave. By giving a token only the access your automation needs, such as **Read** for reporting or a [custom role](/docs/administration/concepts/rbac/roles/#custom-roles) in the Pro and Enterprise editions, you can follow the principle of least privilege and limit the blast radius of any single token.
 
 ### What organization tokens can do
 
-An organization token can do anything its assigned [RBAC role](/docs/administration/concepts/rbac/roles/) permits. By assigning different roles, you can scope a token to exactly the operations your automation needs — for example, a token that can only read stack state, or one that can deploy updates to a specific set of stacks. If no role is assigned at creation time, the token gets the [permissions for tokens without a role](#organization-wide-role-settings).
+What an organization token can do is decided when you create it:
+
+* In the Pro and Enterprise editions, choose a built-in or custom [role](/docs/administration/concepts/rbac/roles/). By assigning different roles, you can scope a token to exactly the operations your automation needs — for example, a token that can only read stack state, or one that can deploy updates to a specific set of stacks.
+* In the Essentials edition, choose the token's organization-wide permission: **Admin**, **Write**, or **Read**. **Read** is selected by default.
+
+Organizations on the permissive [permission mode](/docs/administration/concepts/rbac/permission-modes/) may still have tokens without a role; see [Organization tokens without a role](#legacy-organization-token-types).
 
 Actions taken by organization tokens appear in audit logs attributed to the organization rather than an individual user, with the token's unique name surfaced in every event.
 
@@ -116,7 +121,7 @@ When a team token creates a stack, two grants are added:
 * The team's service principal receives the stack's [creator grant](/docs/administration/concepts/rbac/#creator-grants).
 * The team receives the Stack Admin permission set on the stack, so the team's members can manage it.
 
-No other team gets access to the stack unless its own roles or the organization's default stack permission grant it.
+No other team gets access to the stack unless its own roles or entity access grant it, or, in organizations on the permissive [permission mode](/docs/administration/concepts/rbac/permission-modes/), the [organization-wide settings for tokens](#organization-wide-role-settings).
 
 {{% notes type="warning" %}}
 Every team's service principal also shares the organization's creator grants.
@@ -139,9 +144,9 @@ Organization admins and team admins can create and delete team tokens. Tokens ar
 
 Deleting a token immediately revokes its access. The token name is permanently reserved after deletion to preserve audit log integrity.
 
-## Permissions for tokens without a role {#organization-wide-role-settings}
+## Organization-wide settings for tokens {#organization-wide-role-settings}
 
-These settings decide the permissions of organization access tokens without a role. In organizations on the permissive [permission mode](/docs/administration/concepts/rbac/permission-modes/), team tokens get these permissions too, on top of their team's own access.
+These settings date from before every organization token had a role. In organizations on the permissive [permission mode](/docs/administration/concepts/rbac/permission-modes/), team tokens get the permissions below on top of their team's own access. In an organization on the restricted mode, which includes every new organization, team tokens don't get them. The two settings for stack admins apply in both modes, to everyone who administers a stack.
 
 | Setting | What it controls |
 |---------|------------------|
@@ -156,7 +161,7 @@ These settings decide the permissions of organization access tokens without a ro
 
 Only organization admins can change these settings: navigate to **Settings** > **Access management**, select the **Access Tokens** tab, and choose **Change what these tokens can do**.
 
-To set a token's permissions more precisely, assign it a [role](/docs/administration/concepts/rbac/roles/) instead.
+To decide what a token can do, assign it a [role](/docs/administration/concepts/rbac/roles/).
 
 ## Access token expiry policy
 
@@ -206,21 +211,24 @@ Requests rejected by the policy receive a `403 Forbidden` response whose message
 error: could not create stack: [403] The `acme-corp` organization enforces a max access token expiry of `14` days that your current token does not meet. Please generate a new token with a TTL meeting your org's threshold to perform this request.
 ```
 
-## Legacy organization token types
+## Organization tokens without a role {#legacy-organization-token-types}
 
-Before roles could be assigned to organization tokens, each token was either standard or admin. Both kinds keep working: an admin token has the `Admin` role's permissions, except creating or deleting organization tokens, and a standard token is a token without a role, so it gets the [permissions for tokens without a role](#organization-wide-role-settings).
+Before roles could be assigned to organization tokens, each token was either standard or admin, without a role. Organizations on the permissive [permission mode](/docs/administration/concepts/rbac/permission-modes/) can still create them, and existing ones keep working in both modes:
+
+* An **admin token** has the `Admin` role's permissions, except creating or deleting organization tokens. In a restricted organization, it gets the `Admin` role.
+* A **standard token** has admin permissions on every stack, environment, and cloud account, but can't manage the organization's members or settings.
 
 {{% notes type="warning" %}}
-Admin organization tokens have elevated permissions; please use them with caution.
+Both kinds have broad permissions; please use them with caution.
 {{% /notes %}}
 
-For new automation, assign a [role](/docs/administration/concepts/rbac/roles/), built-in or custom, that grants only the scopes your automation needs.
+For new automation, assign a [role](/docs/administration/concepts/rbac/roles/) that grants only the permissions your automation needs.
 
 ## OIDC issued tokens
 
-OIDC-issued access tokens generated in CI/CD workflows (such as GitHub Actions) do not receive admin privileges by default. To perform operations that require elevated access—such as creating or deleting stacks—you must explicitly request the admin scope when exchanging the OIDC token. For how OIDC token exchange works, see [OIDC issuers](/docs/administration/concepts/oidc-issuers/); to register and configure an issuer, see the [OIDC issuers guide](/docs/administration/guides/oidc-issuers/).
+CI/CD workflows, such as GitHub Actions, can exchange their own OIDC tokens for Pulumi access tokens. An organization token issued this way gets exactly the role, or in the Essentials edition the permission, that the matching [authorization policy](/docs/administration/concepts/oidc-issuers/#authorization-policies) names. For how OIDC token exchange works, see [OIDC issuers](/docs/administration/concepts/oidc-issuers/); to register and configure an issuer, see the [OIDC issuers guide](/docs/administration/guides/oidc-issuers/).
 
-For example:
+In organizations on the permissive [permission mode](/docs/administration/concepts/rbac/permission-modes/), a policy for organization tokens can have no role. The exchange then issues a [token without a role](#legacy-organization-token-types), or an admin token if the policy allows it and the exchange requests the `admin` scope:
 
 ```json
 {

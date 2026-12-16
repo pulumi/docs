@@ -35,12 +35,12 @@ You need permission to manage organization integrations (`org_integrations:updat
 ## Enabling an MCP integration
 
 1. Follow the [provider instructions below](#configuration) to create credentials with the permissions the agent needs.
-1. Open **Agent settings** > **Integrations** > **MCP servers**.
-1. Find the provider under **Available** and select **Authorize**.
-1. Enter the required credentials, then select **Save**.
+1. Open **Settings** > **Integrations** and select the integration.
+1. Select **Add connection**. If the integration also offers a CLI, choose **MCP server** under **Type**.
+1. Enter the required credentials, then select **Connect**.
 1. [Select the integration for the agent](#per-task-control) before assigning work that needs it.
 
-The credentials determine which of the service's tools and resources the agent can use.
+The credentials determine which of the service's tools and resources the agent can use. An organization can have only one connection to each MCP server. To use different credentials, disconnect the existing connection and connect again.
 
 ## Select integrations for an agent or task {#per-task-control}
 
@@ -54,11 +54,15 @@ All integrations connected to the organization are selected by default for Neo t
 - [Cloudflare](/docs/ai/agents/integrations/cloudflare/)
 - [Dash0](/docs/ai/agents/integrations/dash0/)
 - [Datadog](/docs/ai/agents/integrations/datadog/)
+- [Dynatrace](/docs/ai/agents/integrations/dynatrace/)
+- [Elastic](/docs/ai/agents/integrations/elastic/)
 - [Honeycomb](/docs/ai/agents/integrations/honeycomb/)
 - [Linear](/docs/ai/agents/integrations/linear/)
 - [New Relic](/docs/ai/agents/integrations/new-relic/)
 - [PagerDuty](/docs/ai/agents/integrations/pagerduty/)
+- [Render](/docs/ai/agents/integrations/render/)
 - [Sentry](/docs/ai/agents/integrations/sentry/)
+- [Splunk Cloud Platform](/docs/ai/agents/integrations/splunk/)
 - [Supabase](/docs/ai/agents/integrations/supabase/)
 
 ## Credential storage
@@ -67,7 +71,7 @@ Pulumi Cloud encrypts the credentials with a key specific to your organization a
 
 ## Disabling an integration
 
-To remove an integration from your organization, navigate to **Agent settings**, select **Integrations**, open **MCP servers**, find the integration, and select **Manage integration**, then **Disconnect integration**.
+To disconnect an MCP server, open **Settings** > **Integrations** and select the integration. In **Connections**, select **Manage** for the MCP server connection, then select **Disconnect** and confirm.
 
 Disabling an integration deletes its stored credentials and immediately prevents any new tasks from using it. Existing tasks reload the available integrations when the agent next resumes work. To revoke credentials already in use, revoke them at the provider.
 

@@ -99,6 +99,7 @@ AWSGuard
 awskms
 awsx
 AWSx
+az
 azuread
 azuredevops
 azurekeyvault
@@ -245,6 +246,7 @@ dumbing
 Dutchie
 dutchie
 dvchost
+Dynatrace
 ebooks
 eks
 eksctl
@@ -303,6 +305,7 @@ Gartner
 gatekeeping
 gcloud
 gcpkms
+gcx
 generatively
 Genthner
 getters
@@ -402,6 +405,7 @@ keypairs
 Keyspaces
 keyvault
 kgateway
+Kibana
 Kinesis
 Kodroff
 Komal
@@ -663,6 +667,7 @@ Sharma
 Shilkov
 shortcodes
 Shoutouts
+Sigstore
 signup
 Signup
 siloed
@@ -694,6 +699,7 @@ subclassed
 subcommand
 subcomponents
 subfolder
+submenu
 Subnet
 subnet
 subnets

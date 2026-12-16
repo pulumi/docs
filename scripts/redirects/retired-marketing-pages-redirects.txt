@@ -1,0 +1,11 @@
+# Marketing pages retired from this repo (MA-977), each sent to its closest live page.
+cloud-engineering/index.html|/solutions/
+serverless/index.html|/solutions/
+b/index.html|/
+b/iac-platform-engineering-idp/index.html|/
+cloudformation/index.html|/docs/iac/guides/migration/migrating-to-pulumi/from-cloudformation/
+pulumi-up/index.html|/events/
+pulumi-up/thank-you/index.html|/events/
+# Was an alias on the Hugo /pulumi-up/ page.
+pulumiup/index.html|/events/
+workshop-signup/index.html|/confirmation/workshop/

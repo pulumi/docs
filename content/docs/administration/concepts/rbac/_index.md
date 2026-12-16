@@ -18,7 +18,7 @@ menu:
 Role-Based Access Control (RBAC) in Pulumi Cloud controls who can access which resources in your organization and what actions they can take. You compose access from reusable building blocks — scopes, permission sets, and roles — and assign it to users, teams, service principals, and machine tokens.
 
 {{% notes type="info" %}}
-Pulumi Cloud's configurable RBAC features — custom roles, custom permission sets, teams, and tag-based (ABAC) rules — are only available in the Pulumi Pro or Enterprise editions. The built-in roles (Reader, Builder, Maintainer, Admin, and Billing Manager) are available in all editions, including Essentials. [Access on individual stacks, environments, and cloud accounts](/docs/administration/concepts/rbac/entities/#entity-access) and [service principals](/docs/administration/concepts/rbac/service-principals/) are available in the Essentials, Pro, and Enterprise editions. To learn more, see the [pricing page](/pricing/).
+Choosing roles is available in the Pro and Enterprise editions: admins pick the organization's [default role](/docs/administration/concepts/rbac/default-roles/), give each member any built-in or custom role, and use custom permission sets, teams, and tag-based (ABAC) rules. The Essentials edition has no roles: each member is either an admin or not, and you manage access with [entity access](/docs/administration/concepts/rbac/entities/#entity-access); see [Access in the Essentials edition](#essentials). [Access on individual stacks, environments, and cloud accounts](/docs/administration/concepts/rbac/entities/#entity-access), the [Everyone team](/docs/administration/concepts/rbac/teams/#the-everyone-team), and [service principals](/docs/administration/concepts/rbac/service-principals/) are available in the Essentials, Pro, and Enterprise editions. The Free edition has a single member, who is the organization's admin. To learn more, see the [pricing page](/pricing/).
 {{% /notes %}}
 
 This model lets you:
@@ -27,6 +27,16 @@ This model lets you:
 - Reuse permission sets and roles instead of configuring access one resource at a time.
 - Choose a [default role](/docs/administration/concepts/rbac/default-roles/) that every member gets unless you give them another one.
 - Enforce least-privilege access across the organization.
+
+## Access in the Essentials edition {#essentials}
+
+The Essentials edition doesn't use roles. Instead:
+
+- **Members** are either admins or not. Admins can manage everything, including members and settings. Other members can see the organization's stacks, environments, and cloud accounts, create their own, and manage what they create.
+- **[Entity access](/docs/administration/concepts/rbac/entities/#entity-access)** gives a member, the [Everyone team](/docs/administration/concepts/rbac/teams/#the-everyone-team), or a service principal more access to a single stack, environment, or cloud account.
+- **[Organization access tokens](/docs/administration/concepts/access-tokens/#creating-an-organization-access-token), [service principals](/docs/administration/concepts/rbac/service-principals/), and [deployments](/docs/deployments/concepts/settings/pulumi-cloud-role/)** get one organization-wide permission: **Admin**, **Write**, or **Read**. Read can view the organization's stacks, environments, and cloud accounts, Write can also create and change them, and Admin can manage everything.
+
+The rest of this section's pages describe roles, which are part of the Pro and Enterprise editions.
 
 ## Where roles apply
 
@@ -87,6 +97,6 @@ Pulumi Cloud's RBAC system is built on these core concepts:
 - [**Roles**](/docs/administration/concepts/rbac/roles): Collections of permission sets applied to entities and assigned to principals. The access rules in a role that apply to entities may be applied to all entities of that type, explicitly selected entities, or they can be [tag-based (ABAC) rules](/docs/administration/concepts/rbac/roles#tag-based-abac-rules).
 - [**Teams**](/docs/administration/concepts/rbac/teams): Groups of users that can be assigned roles
 - [**Service principals**](/docs/administration/concepts/rbac/service-principals/): Non-human identities with their own roles and entity access, for deployments and other automation
-- [**Permission modes**](/docs/administration/concepts/rbac/permission-modes/): An organization-wide setting that decides whether deployments and team tokens get only the access they were explicitly given
+- [**Permission modes**](/docs/administration/concepts/rbac/permission-modes/): An organization-wide setting that decides whether deployments and machine tokens get only the access they were explicitly given
 
 These constructs build on one another. Scopes are bundled into permission sets; a permission set applied to a set of entities forms an entity access rule; and a role combines one or more entity access rules with an organization access level. The completed role is then assigned to principals. See [Roles](/docs/administration/concepts/rbac/roles) for a diagram of how a role is composed.

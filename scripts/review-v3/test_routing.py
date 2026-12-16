@@ -531,7 +531,7 @@ def test_real_config_staging_gate_covers_the_deploy_and_nothing_else():
     The let-through half is the point of the section, and it grew a lot on
     2026-09-18. The gate exists for one thing: proving `pulumi up` lands.
     Every PR already runs the same pipeline in preview mode via
-    `make ci_pull_request`, so a build script is exercised for real on the
+    `make ci_pull_request_build` and `make ci_pull_request`, so a build script is exercised for real on the
     PR that changes it — the second deploy proved nothing the first had not.
     What a preview cannot do is APPLY, and that gap is the whole gate.
 
@@ -548,6 +548,8 @@ def test_real_config_staging_gate_covers_the_deploy_and_nothing_else():
         "scripts/ci-push.sh",
         # The serializer that keeps two `pulumi up`s off the stack.
         "scripts/await-in-progress.js",
+        # ci_push-only: PR builds upload the search index themselves.
+        "scripts/generate-search-index.sh",
         # The two workflows that run it.
         ".github/workflows/build-and-deploy.yml",
         ".github/workflows/testing-build-and-deploy.yml",

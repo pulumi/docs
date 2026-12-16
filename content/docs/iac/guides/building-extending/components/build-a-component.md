@@ -33,7 +33,7 @@ For the full case — including when a plain function is the better choice — s
 
 ## How It Works
 
-Pulumi Components are implemented as custom classes in any Pulumi-supported language. A component extends `pulumi.ComponentResource` and groups multiple resources into a single, reusable abstraction, letting you define infrastructure once and apply it consistently across multiple environments.
+In TypeScript, Python, Go, .NET, and Java, Pulumi Components are implemented as custom classes, which is what this guide walks through. In [HCL](/docs/iac/languages-sdks/hcl/), a directory of `.tf` files with a `PulumiPlugin.yaml` is a component, and programs in any Pulumi language can consume it; see the [HCL component reference](/docs/iac/languages-sdks/hcl/hcl-component-reference/). A component class extends `pulumi.ComponentResource` and groups multiple resources into a single, reusable abstraction, letting you define infrastructure once and apply it consistently across multiple environments.
 
 Once you've written a component, you have a few options for how to share it:
 

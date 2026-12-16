@@ -1,6 +1,9 @@
 [tools]
 golang = "1.26"
 node = "24"
+# Yarn 1 here is only a launcher: it hands off to the Yarn 4 release committed
+# under .yarn/releases (yarnPath in .yarnrc.yml). Bump Yarn with
+# `yarn set version <x.y.z>`, not here.
 yarn = "1.22.22"
 vale = "3.14.1"
 

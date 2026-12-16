@@ -109,7 +109,7 @@ When you grant a team environment access, Pulumi Cloud labels these Environment 
 A few practices keep ESC access tight:
 
 1. Reserve Environment Open on production environments for automation and a small set of trusted people, since it is the permission that exposes live secrets.
-1. Default the organization's environment permission to None or Read, and grant Open or Write deliberately.
+1. Choose a [default role](/docs/administration/concepts/rbac/default-roles/) that doesn't let every member open every environment, and grant Open or Write deliberately.
 1. Use [dynamic login credentials](/docs/esc/providers/login/) so that opening an environment hands back short-lived credentials instead of stored secrets.
 
 ### Scope the roles an environment can assume
@@ -165,7 +165,7 @@ Least privilege drifts over time, so check it on a regular cadence:
 
 - **Both credential types matter equally.** Guard cloud provider credentials and Pulumi Cloud access with the same seriousness.
 - **Cloud credentials:** accept that IaC often needs broad access, but do not give every principal that access in every environment. Favor read-only production for people, production writes through automation, and short-lived credentials over stored keys.
-- **IaC:** default organization stack permissions to None or Read, and grant Stack Read, Write, or Admin explicitly through roles and teams.
+- **IaC:** keep the organization's [default role](/docs/administration/concepts/rbac/default-roles/) at `Builder` or `Reader`, and grant Stack Write or Admin explicitly through roles, teams, or entity access.
 - **ESC:** treat Environment Open as the sensitive permission, scope the cloud roles an environment can assume, and segment environments around their secret stores.
 - **CI/CD and Deployments:** run production changes through Pulumi Deployments or an OIDC-authenticated pipeline, reserve long-lived tokens for when OIDC is not available, and hand off ownership of the stacks your automation creates.
 - **Audit:** review logs and access grants regularly.

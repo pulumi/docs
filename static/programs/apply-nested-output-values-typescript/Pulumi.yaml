@@ -1,5 +1,8 @@
 name: apply-nested-output-values-typescript
-runtime: nodejs
+runtime:
+  name: nodejs
+  options:
+    packagemanager: npm
 description: Demonstrates accessing nested output values using apply and lifting
 config:
   pulumi:tags:

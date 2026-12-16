@@ -1,9 +1,3 @@
-// Pre-hydration CLS fixes for the top nav bar.
-// Hide the signed-in slot before Stencil hydrates so only "Sign In" shows.
-pulumi-user-toggle:not(.hydrated) [slot="signed-in"] {
-    display: none;
-}
-
 .top-nav-bar {
     @apply text-sm;
 

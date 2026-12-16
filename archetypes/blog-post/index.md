@@ -59,10 +59,10 @@ category: general
 # Specify explicitly to override auto-detection. See SCHEMA.md for details.
 schema_type: auto
 
-# Social media copy. When this post merges to master, these are automatically
-# posted to X, LinkedIn, and Bluesky via scripts/social/schedule-posts.py.
+# Optional social media copy. Welcome but not required; marketing uses it to
+# promote the post when it's here. Write it yourself: marketing runs it through
+# AI detection and rejects copy that fails.
 # Character limits: X ~280, Bluesky 300, LinkedIn 3000.
-# Leave blank to skip a platform.
 
 # Here are some examples of posts we have made in the past for inspiration:
 # https://www.linkedin.com/feed/update/urn:li:activity:7171191945841561601

@@ -1,3 +1,6 @@
 name: awsx-vpc-typescript
-runtime: nodejs
+runtime:
+  name: nodejs
+  options:
+    packagemanager: npm
 description: An example that creates a new VPC using the default settings.

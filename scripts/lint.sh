@@ -9,4 +9,6 @@ fi
 
 node ./scripts/lint/lint-markdown.js
 ./scripts/hugo-version.sh --check > /dev/null
+node ./scripts/check-yarn-lockfiles.js
+node ./scripts/check-program-package-managers.js
 ./scripts/prettier.sh --check . --cache
