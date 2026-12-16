@@ -3,7 +3,7 @@ title: "Tighten your agentic loop with policy as code"
 # TODO: Update this date before publishing! Currently set to far future to prevent premature publication.
 date: 2099-01-01
 draft: false
-meta_desc: "Policy as code isn't just for compliance. Six ways to turn your team's rules into checks coding agents run on their own infrastructure code."
+meta_desc: "Policy as code goes beyond compliance. Six ways to turn your team's rules into checks coding agents run on their own infrastructure code."
 # Leave blank — add a real hero image later with /blog-feature-image or a
 # designer-supplied one (1884x1256). Never commit a placeholder. Required
 # before publishing unless the post is `category: general` or `draft: true`.
@@ -111,7 +111,7 @@ validateResource: validateResourceOfType(aws.s3.BucketV2, (_, args, reportViolat
 }),
 ```
 
-## 2. Validate your components, not just your resources
+## 2. Validate your components, not only your resources
 
 Policies see each resource's parent and dependencies, so they can reason about components as a whole.
 
