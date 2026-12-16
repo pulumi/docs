@@ -234,7 +234,7 @@ Only required if using GitLab as the backing identity provider for your organiza
 | PULUMI_DISABLE_EMAIL_LOGIN    | When `true` the API will disallow logins using the email/password identity. To hide the email login option from the Console refer to the [email identity configuration](/docs/administration/self-hosting/components/console#email-identity) for the Console.   |
 | PULUMI_DISABLE_EMAIL_SIGNUP   | When `true` the API will disallow signups using the email/password identity. To hide the email signup option from the Console refer to the [email identity configuration](/docs/administration/self-hosting/components/console#email-identity) for the Console. |
 | PULUMI_DISABLE_AGENT_ACCOUNT_CREATION | When `true`, the API refuses to create [agent accounts](/docs/administration/concepts/agent-accounts/) and returns 403. |
-| PULUMI_DISABLE_SSRF_PROTECTION | Comma-separated list of features whose SSRF protection is switched off: `ESC`, `AGENTS_BYOK`, `AUDIT_LOG_EXPORT`, `OIDC_ISSUER`, `VCS`, `WEBHOOKS`. Unset by default, which keeps the protection on for every feature. See [SSRF protection](#ssrf-protection). |
+| PULUMI_DISABLE_SSRF_PROTECTION | Comma-separated list of features whose SSRF protection is switched off: `ESC`, `AGENTS_BYOK`, `AUDIT_LOG_EXPORT`, `DELIVERY`, `OIDC_ISSUER`, `VCS`, `WEBHOOKS`. Unset by default, which keeps the protection on for every feature. See [SSRF protection](#ssrf-protection). |
 | PULUMI_DISABLE_ESC_SSRF_PROTECTION | Deprecated. When `true`, treated as `ESC` in `PULUMI_DISABLE_SSRF_PROTECTION`. Use `PULUMI_DISABLE_SSRF_PROTECTION=ESC` instead. |
 | PULUMI_PASSKEY_CEREMONY_KEY   | Signs the state token that links a passkey registration or sign-in attempt's start and finish steps. Must be the standard-base64 encoding of exactly 32 random bytes (44 characters including padding); generate one with `openssl rand -base64 32`. The API service validates this at startup and fails to boot if the value is the wrong length or isn't valid base64. Leaving it unset disables the passkey routes entirely. Passkeys are also gated by a platform-level setting outside this variable's control, so if the routes still return 404 once this is set, contact Pulumi support to confirm passkeys are enabled for your deployment. Rotating the key invalidates any passkey ceremony in progress (each has a five-minute window to complete), but does not affect passkeys your users have already registered. |
 | RECAPTCHA_SECRET_KEY          | Used for password reset requests by users. [Create a Cloudflare Turnstile Widget](https://www.cloudflare.com/application-services/products/turnstile/) to generate the `Secret Key`. See also [Console Component](/docs/administration/self-hosting/components/console#environment-variables-for-identities).                                                                                          |
@@ -252,6 +252,7 @@ If a feature needs to reach a service on the same host or private network as you
 | `ESC`         | Pulumi ESC providers and rotators that call a URL you configure: Vault, Infisical, Terraform state, GitHub login, and external providers and rotators. |
 | `AGENTS_BYOK` | Pulumi Neo requests to a [custom model provider](/docs/ai/agents/model-providers/).                                             |
 | `AUDIT_LOG_EXPORT` | [Audit log export to an S3-compatible service](/docs/administration/guides/audit-logs/aws-s3/#s3-compatible-service). |
+| `DELIVERY`    | [HTTP gates](/docs/delivery/concepts/stages-and-gates/#http-gates) in Pulumi Delivery pipelines. |
 | `OIDC_ISSUER` | Registering an OIDC issuer and fetching its signing keys. |
 | `VCS`         | Refreshing a member's GitHub Enterprise Server token when [individual user authentication](/docs/integrations/version-control/github-app/#individual-user-authentication-for-github-enterprise-server) is enabled. |
 | `WEBHOOKS`    | Webhook delivery. |
@@ -266,7 +267,7 @@ The API service logs a warning once for each scope that is switched off. `PULUMI
 
 ### Outbound proxies
 
-Requests covered by SSRF protection honor the standard `HTTPS_PROXY`, `HTTP_PROXY`, and `NO_PROXY` environment variables. The proxy itself may be on a private address. The API service checks the destination before handing the request to the proxy, so a blocked destination never reaches the proxy, and a request sent directly to the proxy's own address is refused.
+Requests covered by SSRF protection honor the standard `HTTPS_PROXY`, `HTTP_PROXY`, and `NO_PROXY` environment variables. The proxy itself may be on a private address. The API service checks the destination before handing the request to the proxy, so a blocked destination never reaches the proxy, and a request sent directly to the proxy's own address is refused. HTTP gates in Pulumi Delivery are the exception: they ignore these variables and connect directly to the address that passed the check, so the endpoint must be reachable without the proxy.
 
 Two limitations apply when a proxy is configured:
 

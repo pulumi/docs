@@ -2,6 +2,7 @@ name: aws-s3-bucketpolicy-jsonstringify-interpolate-javascript
 runtime:
   name: nodejs
   options:
+    packagemanager: npm
     typescript: false
 description: An example that uses JSON helpers and string interpolation to define an S3 bucket policy.
 config:

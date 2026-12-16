@@ -15,6 +15,8 @@ Applied to changes touching:
 
 Infra files aren't prose; the job is flagging risks for human review, not catching style nits. Findings are ⚠️ Low-confidence by default. The two 🚨 exceptions: leaked secrets and clearly-broken state.
 
+This is the domain where a review is most likely to find a security weakness, and the review is public. Read `docs-review:references:public-disclosure` first. §Security findings below is the short form.
+
 ---
 
 ## Scope
@@ -58,12 +60,18 @@ Changes that alter *when* CI runs produce large blast radii. Flag any change to:
 
 - A workflow's `on:` block (especially adding/removing events like `push`, `pull_request`, `workflow_run`)
 - `paths:` / `paths-ignore:` filters that change which changes kick off CI
-- `concurrency:` keys -- loss of `cancel-in-progress: true` can create runaway job accumulation
+- `concurrency:` keys -- dropping `cancel-in-progress: true` lets runs pile up unless something else bounds them (`queue: max` holds up to 100 waiting runs, so each one must stay cheap or no-op when superseded); adding it can cancel work a later trigger doesn't redo
 - Cron schedules -- a typo silently disables the scheduled job
+
+### Security findings
+
+A finding about a security weakness names the file and lines, one category (`credential handling`, `workflow permissions`, `untrusted input`, `dependency or supply chain`, `access control`, `data exposure`), and this sentence: "Needs a security review before merge. Details are withheld from this public thread; raise them privately with the security team." It never says how the weakness could be reached or used, what it would expose, or how serious it is. That covers every axis in this file: a trigger change, a `secrets.*` reference, a permissions change, and a dependency bump are each described by what changed, not by what an attacker could do with it.
+
+When a PR looks like a quiet security fix, describe what the diff changes and leave the reason out. Full rules: `docs-review:references:public-disclosure`.
 
 ### Secret handling
 
-- **No secrets in diff.** Any hardcoded credential, API key, token, or private URL in the diff is 🚨 immediately. `gh pr view --json` output is public; leaked secrets must be rotated.
+- **No secrets in diff.** Any hardcoded credential, API key, token, or private URL in the diff is 🚨 immediately. Name the file and line and never repeat the value. `gh pr view --json` output is public; leaked secrets must be rotated.
 - **No secrets in example commands / logs.** Even illustrative strings (`"api-key-12345"`) can be confused for real values if they pattern-match.
 - **`secrets.*` references in workflows.** Flag when a secret is newly referenced in a workflow output, comment step, or debug print -- GitHub masks secrets in logs by default but comments and artifacts are not protected.
 

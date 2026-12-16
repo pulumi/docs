@@ -69,8 +69,9 @@ quote PR text) (`review_state.py high-water-marker`).
 - `preexisting` (💡 not this PR's fault — optional)
 
 The ⚠️→❓/⚠️ split is verdict-driven in the composer: `unverifiable` →
-`author-answer`; `framing-drift`, low-confidence hunches, soft cross-sibling
-mismatches → `reviewer-check`. The model may promote
+`author-answer` (in a `content/blog/` file, the ordinary and turn-cap kinds go
+to `reviewer-check` instead); `framing-drift`, low-confidence hunches, soft
+cross-sibling mismatches → `reviewer-check`. The model may promote
 (reviewer-check → author-answer → outstanding) with a stated reason, never
 demote.
 
@@ -109,12 +110,13 @@ Do-this block (pulumi/docs#22200: 85 of them, an 80 KB author card). Now:
   change is private. `compose-review.split_private_source_checks` puts it on
   the brief's ⚠️ list as one composed row naming the ref (several share a `—`
   row with `members`), not as a ❓ the author has to answer (#22397's F1).
-- On same-repo PRs, `claude-code-review.yml` may pass
-  `PULUMI_SERVICE_READ_TOKEN` from ESC as `GH_TOKEN_IMPL_READ`.
-  `verify-claims.py` retries a 404 probe with it, routes `gh_query` calls for
-  those repos through it, and records them in `meta.impl_refs_private`; the
-  verifier cites private evidence by ref and path, never quotes it. Absent,
-  or on a fork, nothing changes.
+- When `GH_TOKEN_IMPL_READ` is set, `verify-claims.py` retries a 404 probe
+  with it, routes `gh_query` calls for those repos through it, and records
+  them in `meta.impl_refs_private`; the verifier names only the ref the PR
+  description gives for private evidence, with no path or quote. Absent, nothing changes.
+  `claude-code-review.yml` doesn't set it: the review job runs the model and
+  PR-head scripts, so it holds no `id-token` permission to fetch the token
+  with.
 
 ## The card size budget
 
@@ -178,11 +180,10 @@ not a check-run, because an API-created check-run can land in a check suite
 GitHub later supersedes and hides). Deterministic, no model, no AWS, and —
 because the workflow runs on `pull_request_target` — **never checks out or
 executes PR code** (test-enforced). Beside it, one informational status per
-gate (`Sentinel / review`, `Sentinel / findings`, `Sentinel / staging`,
-`Sentinel / oversized`) carries that gate's one-line state, and its
+gate (`Sentinel / review`, `Sentinel / findings`, `Sentinel / staging`)
+carries that gate's one-line state, and its
 "Details" link goes where you act: the author card for review and findings,
-the failed or running deploy for staging, the Files tab (where Approve is)
-for oversized, else the PR — never the Sentinel's own run page. Only
+the failed or running deploy for staging, else the PR — never the Sentinel's own run page. Only
 `Sentinel` is required. There is no pinned status comment any more (it
 duplicated all of that and was the noisiest thing on a PR); every evaluation
 deletes any copy a PR still carries (`remove_status_comments`). Gates, each
@@ -193,7 +194,8 @@ red message naming its fix:
 | review | author card's `CLAUDE_REVIEW_HEAD` == head SHA; or mechanical (no *model* review required — branch protection still asks for an approval); or a legacy v2 review current at head (grandfather note); or, on a PR that never got a review, a lane the review pipeline skips by policy: `review:trivial` / `review:frontmatter-only` with a diff that really has that shape, or a bot author's PR on a branch the lane doesn't review. Never green on a PR that changes no files | No review yet: **pending** (the first review is usually still running; if nothing posts, `/new-review`), or red with `/new-review` once `review:error` says that run died. A stale one: push / `/update-review` / `/new-review` |
 | findings | every 🚨/❓ row carrying a REVIEW_STATE disposition | the undecided ids + the `/update-review …` phrasing |
 | staging | the PR changes no path on `staging_evidence.paths` (skip); or this exact head deployed to staging successfully at least once — either the `staging/pulumi-test-io` commit status is green, or a completed run of `testing-build-and-deploy.yml` at this head SHA succeeded; or, the same, at a commit the head has only merged the base into since (Base-only merges) | never "dispatch a workflow" (#22524: the staging and production deploys are one click apart). Running: **pending**, linking the run. Failed: open the linked run and click **Re-run failed jobs**, which can only redeploy staging. Workflow disabled: ask in `#docs`. Never ran: comment `/deploy-staging`. A failed dispatch's reason is quoted first |
-| oversized | `review:oversized` PRs: an approval at head from an owner, org member or collaborator (GitHub's `author_association`; not a bot or the author) whose comment has `/oversized-ack` at the start of a line | where the command goes (the approval's comment box), that approving again with it or editing the approval fixes one given without it, and what doesn't count (a PR comment, a line comment, an approval of an earlier commit) |
+
+On a `review:oversized` PR the review and findings gates skip and there is no other gate: the automated review doesn't run, so the approval branch protection requires is the only review it gets. The review gate's status and triage's `TRIAGE_OVERSIZED` comment both say so.
 
 **There is no approver gate.** G3, as it was numbered, was the approver gate (which teams, which bots, a
 repo admin, approval at the exact head), and it duplicated GitHub branch
@@ -225,9 +227,10 @@ escalating would misreport an API hiccup as a corrupt PR.
 approver and the blast radius the same question and left "bend the path's
 domain" as the only way to narrow the gate. The list is what can break `pulumi up`:
 the Pulumi program, `run-pulumi.sh`, the `make ci_push` call chain into it,
-`await-in-progress.js`, and the two deploy workflows. Everything else came
+`await-in-progress.js`, `generate-search-index.sh` (ci_push-only since PR builds
+upload the index themselves), and the two deploy workflows. Everything else came
 off on 2026-09-18, because a PR already runs the same pipeline in preview
-mode (`make ci_pull_request`) — a build script is exercised for real on the
+mode (`make ci_pull_request_build`, then `make ci_pull_request`) — a build script is exercised for real on the
 PR that changes it, and asking for a second ~9-minute deploy of the shared
 stack to re-prove it is theater. What preview genuinely cannot do is
 *apply*, and that gap is the whole gate. `routing.requires_staging_evidence()`
@@ -302,7 +305,7 @@ check summary embeds the reviewer brief (merge-box delivery), and on red or
 pending the sentinel PATCHes a strip into the author card.
 With blocking findings it reads "⛔ N item(s) block merge" and names the reply
 that answers them; with none, the card already says nothing blocks merge, so
-the strip reads "⏳ Merge is waiting on" the red or pending gate (a deploy or an ack is
+the strip reads "⏳ Merge is waiting on" the red or pending gate (a deploy is
 nothing the author can fix or answer), and points at the gate statuses.
 A gate nobody on the PR can clear carries `Gate.stuck` (today: the staging
 gate while the staging workflow is disabled). The author strip then says

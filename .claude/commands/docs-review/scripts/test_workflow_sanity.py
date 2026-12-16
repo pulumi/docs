@@ -98,7 +98,6 @@ def test_update_lane_trigger_leaves_new_review_to_the_command_gate():
 _COMMAND_LANES = {
     "claude-update.yml": ("gate", "update-review"),
     "claude-new.yml": ("claude-new", "new-review"),
-    "claude-social-review.yml": ("command", "social-review"),
     "staging-deploy-command.yml": ("gate", "deploy-staging"),
 }
 
@@ -272,8 +271,9 @@ def test_new_review_dispatcher_opens_no_secrets_and_refuses_forks():
 
 
 def test_review_job_never_runs_a_fork_head():
-    """The review job checks out the PR head and runs its scripts with an
-    OIDC token in reach. A dispatch must pass head-gate's fork check."""
+    """The review job checks out the PR head and runs its scripts with the
+    API key and a write-scoped GITHUB_TOKEN in reach. A dispatch must pass
+    head-gate's fork check."""
     jobs = yaml.safe_load((_WF_DIR / "claude-code-review.yml").read_text())["jobs"]
     review = jobs["claude-review"]
     assert "head-gate" in review["needs"]
@@ -285,20 +285,30 @@ def test_review_job_never_runs_a_fork_head():
     assert jobs["head-gate"]["outputs"]["same_repo"] == "${{ steps.fork.outputs.same_repo }}"
 
 
-def test_social_review_command_checks_real_write_access():
-    """author_association is not a permission (MEMBER is any org member).
-    The comment path needs write access and a same-repo PR."""
-    jobs = yaml.safe_load((_WF_DIR / "claude-social-review.yml").read_text())["jobs"]
-    assert "author_association" not in jobs["command"]["if"]
-    check = next(st for st in jobs["command"]["steps"] if st.get("id") == "check-access")
-    assert "/collaborators/" in check["run"]
-    assert '[[ "$PERMISSION" == "admin" || "$PERMISSION" == "write" ]]' in check["run"]
-    assert check["run"].count("has_write_access=true") == 1
-    cond = " ".join(jobs["social-review"]["if"].split())
-    assert ("(github.event_name == 'issue_comment' && "
-            "needs.command.outputs.fire == 'true' && "
-            "needs.command.outputs.has_write_access == 'true' && "
-            "needs.command.outputs.same_repo == 'true')") in cond
+_MODEL_JOBS = [
+    ("content-review-article.yml", "review"),
+    ("blog-review-index.yml", "review"),
+    ("content-review-glowup-autofix.yml", "fix"),
+    ("claude-code-review.yml", "claude-review"),
+]
+
+
+@pytest.mark.parametrize("wf,job", _MODEL_JOBS, ids=lambda v: v)
+def test_model_jobs_hold_no_oidc_and_pass_github_token(wf, job):
+    """These jobs run a review model. With no `github_token`, claude-code-action
+    mints its own app token over OIDC, which needs `id-token: write`; that
+    permission also lets anything in the job open ESC. Keep both out."""
+    data = yaml.safe_load((_WF_DIR / wf).read_text())
+    spec = data["jobs"][job]
+    perms = spec.get("permissions", data.get("permissions")) or {}
+    assert isinstance(perms, dict), f"{wf}:{job} needs explicit scoped permissions"
+    assert perms.get("id-token") in (None, "none"), f"{wf}:{job} holds id-token"
+    actions = [st for st in spec["steps"]
+               if str(st.get("uses", "")).startswith("anthropics/claude-code-action@")]
+    assert actions, f"{wf}:{job} runs no claude-code-action step"
+    for st in actions:
+        assert (st.get("with") or {}).get("github_token"), (
+            f"{wf}:{job} step {st.get('name')!r} must pass github_token")
 
 
 def _job_run_text(wf_name: str, job: str) -> str:

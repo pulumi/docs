@@ -26,8 +26,8 @@ PagerDuty User API Tokens are tied to a single user account. All actions an agen
 
 To connect PagerDuty, you need permission to manage organization integrations (`org_integrations:update`):
 
-1. Open **Agent settings** > **Integrations** > **MCP servers**.
-1. Find **PagerDuty** under **Available** and select **Authorize**.
-1. Enter the **User API Token**, then select **Save**.
+1. Open **Settings** > **Integrations** and select **PagerDuty**.
+1. Select **Add connection**.
+1. Enter the **User API Token**, then select **Connect**.
 
 Before you assign a task to an agent your team created, [select PagerDuty in the agent's integrations](/docs/ai/agents/configure/#select-integrations). Neo tasks have access to PagerDuty by default; turn it off in the task composer when a task doesn't need it.

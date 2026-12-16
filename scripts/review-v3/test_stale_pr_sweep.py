@@ -326,8 +326,8 @@ def test_comment_bodies_trigger_nothing():
     # Posted with a token whose comments fire issue_comment workflows, which
     # match these as bare substrings (claude.yml, claude-update.yml, ...).
     for body in _all_bodies():
-        for trigger in ("@claude", "/update-review", "/new-review", "/social-review",
-                        "#update-review", "#new-review", "/oversized-ack", "/deploy-staging"):
+        for trigger in ("@claude", "/update-review", "/new-review",
+                        "#update-review", "#new-review", "/deploy-staging"):
             assert trigger not in body, (trigger, body)
 
 

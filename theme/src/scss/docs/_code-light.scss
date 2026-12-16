@@ -12,7 +12,7 @@ html:not([data-theme="dark"]) body.section-docs {
         color: #212121;
     }
 
-    pre:not(.mermaid, :where(pulumi-chooser[type="language"]:not([option-style="none"])) *, .example-program *, .code-chrome *, .code-tabbed *) {
+    pre:not(.mermaid, :where(pulumi-chooser[type="language"]:not([option-style="none"])) *, .example-program *) {
         border: 1px solid var(--chrome-border);
     }
 
@@ -124,29 +124,6 @@ html:not([data-theme="dark"]) body.section-docs {
             color: var(--color-gray-700);
 
             &:hover {
-                color: var(--color-gray-900);
-            }
-        }
-    }
-
-    // code-tabbed (interactive multi-language demo).
-    .code-tabbed {
-        .code-tabbed-tabs,
-        .code-tabbed-content,
-        .code-tabbed-status {
-            background: color-mix(in srgb, var(--color-violet-50) 50%, transparent);
-        }
-
-        .code-tabbed-tab {
-            .code-tabbed-tab-label {
-                color: var(--color-gray-600);
-            }
-
-            &:hover .code-tabbed-tab-label {
-                color: var(--color-gray-800);
-            }
-
-            &.active .code-tabbed-tab-label {
                 color: var(--color-gray-900);
             }
         }

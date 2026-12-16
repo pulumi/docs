@@ -76,16 +76,16 @@
       "lastmod": "2026-12-08"
     },
     "Environments": {
-      "hash": "286bd57475f1a59624fe2283b559c7b042ca1e2b989235b4f5a30e021aa0904f",
-      "lastmod": "2026-12-10"
+      "hash": "ebce1e72fef446bf4b2c69622bfd9021a3aff53ed5966e1f2c547e7293055692",
+      "lastmod": "2026-12-15"
     },
     "InsightsAccounts": {
       "hash": "27c6c153803a6c3ed03674a2258d35340b3809062eb3e2dd72fe5061e45454b9",
       "lastmod": "2026-11-20"
     },
     "Invites": {
-      "hash": "7b7e8c708380871bebf963639900d0539de49c29a47980c4f647c7775dc920b2",
-      "lastmod": "2026-11-24"
+      "hash": "62f3234d8ca573852df2f2278c80ebd0940a28f4cadf26452159da7405600c6f",
+      "lastmod": "2026-12-15"
     },
     "Miscellaneous": {
       "hash": "2632143b75a1d433d99f936fae6057e5e4338dc315dce09f5deb1e5bfbd125a6",
@@ -163,20 +163,20 @@
       "lastmod": "2026-08-15"
     },
     "StackUpdates": {
-      "hash": "47be95b4d5106cb678e409cf026258aefa5d814e67df469ac5357375ccbbd871",
-      "lastmod": "2026-11-11"
+      "hash": "5fedcff83d62c7903d12f05ff8ce86bc2527f8fb96f86451d6322107aa3ad0d9",
+      "lastmod": "2026-12-15"
     },
     "Stacks": {
-      "hash": "332282bc0d9ea8e3df1ae01b78305c516f9c74ef793aa4c4362af5d1cf08937c",
-      "lastmod": "2026-11-11"
+      "hash": "e309e8cfbd242f6544de5c603d49304ac605d2a0673d96caddf34eb17c3862b9",
+      "lastmod": "2026-12-15"
     },
     "Users": {
       "hash": "363e44cc36585f276146e22aa3486886ab7c902adcb5591f334f226701bda588",
       "lastmod": "2026-09-15"
     },
     "VCS Integrations": {
-      "hash": "ed0caf8080c6420f34d0b8ea71ae6a1adbe2b90699f6a72fa0ea7eaa35472b8e",
-      "lastmod": "2026-12-04"
+      "hash": "81cae02188aefbaffe899f761fe9a1f3fcefff98b8850c42a4fd7b5bdbc10d74",
+      "lastmod": "2026-12-12"
     },
     "Webhooks": {
       "hash": "fda2095a9c22c0543987a16f6d43dc3ccb2535a8e163f4e38b6b119bb0c29d7d",
@@ -480,8 +480,8 @@
       "hash": "f135958c6085a3c72b0eb19aa06b553355a07bf4b8ee72a0f112ea1fd14e7430"
     },
     "AppAPICapabilityConfig": {
-      "hash": "aee59d0ce7b3fa4c53013ae1e8601186edc59a6f58df0d52046081fb5a90de39",
-      "lastmod": "2026-11-24"
+      "hash": "f03c42e0e0dcb20b8305a41e0a3212b60b73f5bfbac9b544bf74a5667b26aeb9",
+      "lastmod": "2026-12-15"
     },
     "AppAppendUpdateLogEntryRequest": {
       "hash": "8b1cc7cac27407ac0be64b7d6b21873cdcdf4c4595875be408ec26daa9098b9d"
@@ -516,8 +516,8 @@
       "hash": "756cf5a845f214604b0d2df8b26d6fbb41fb3c47e7a69dfa8fe2463c2a2d66e9"
     },
     "AppCompleteUpdateRequest": {
-      "hash": "53a11fb0c6349e9451aea80f4ae52733785c7ec828c4c92de0b176020e259f65",
-      "lastmod": "2026-10-15"
+      "hash": "7bd2bf53c3a01b318cc887d45401b4acccd2fe9c5f6c1c9f8029525aa4a89761",
+      "lastmod": "2026-12-15"
     },
     "AppConfigValue": {
       "hash": "df52b66fc5bbab7040d5ec059e90aa86a571516d30f6acb7843971dee91bea70"
@@ -840,8 +840,8 @@
       "lastmod": "2026-08-25"
     },
     "AppUpdateInfo": {
-      "hash": "c0614ca0b175dcf22a1df68641c3830e4aed49bbeeb9c18eb41c4c364c75c9ed",
-      "lastmod": "2026-09-15"
+      "hash": "c1f0eb432fab0f5cc3fbe56bdc814d930c0c0e4e7273b5d49e34455b3bdad542",
+      "lastmod": "2026-12-15"
     },
     "AppUpdateMetadata": {
       "hash": "7f7bd67c30f1ff12d066a26b92db82c72940a3aa9d469040d6de31305d3c66ff",
@@ -867,8 +867,8 @@
       "lastmod": "2026-09-15"
     },
     "AppUpdateResults": {
-      "hash": "36e6848537032fdd1d41870151baf934e6393ea57d530e88bb326393d1fd38a1",
-      "lastmod": "2026-09-15"
+      "hash": "376a2eea3417e95164e810019f0a3eb457382f47ef0fa3db44a1a8b766092a9d",
+      "lastmod": "2026-12-15"
     },
     "ApprovalRuleEligibilityInput": {
       "hash": "51d5cb48099a20d8cb48bba6834d4c283ec5e0a7046b2f43028eebdba4bb79c1"
@@ -1312,6 +1312,10 @@
       "hash": "3a1dbc05e22fd25c38f9f47c5e5a547a0829d9121dcfeb863dea7c557b260f04",
       "lastmod": "2026-09-15"
     },
+    "CreateGitLabInstanceRequest": {
+      "hash": "5e3fb5bc395912872df32e34ca0adbd95ef69627427b9db692ccc66b867a4d0f",
+      "lastmod": "2026-12-15"
+    },
     "CreateInsightsAccountRequest": {
       "hash": "71c5587153c712c890befdff3256e11feccf1addbb6e6ed901c2160fb93bf1ec",
       "lastmod": "2026-09-15"
@@ -1595,8 +1599,8 @@
       "lastmod": "2026-09-15"
     },
     "DeploymentNestedUpdate": {
-      "hash": "5b9d04617b933343590d74ed71fc836c13386c7be84f676f2d98205a93366188",
-      "lastmod": "2026-09-29"
+      "hash": "c00e1bd72e8fd09773654a043a93870198e6b029646719dea4c6702519e38121",
+      "lastmod": "2026-12-15"
     },
     "DeploymentRole": {
       "hash": "6a3958994fbe174521b5d882d37fe971aaf27ed37ed2ff4ba8b43a09150db48d",
@@ -2075,6 +2079,9 @@
       "hash": "a6b369615ed6751a14dd79f233bf21f0ac5a055eee461bae473bf520e1b0749a",
       "lastmod": "2026-09-15"
     },
+    "GitLabInstance": {
+      "hash": "0edcca72abaa9fdbbbfed5b106f5aa13bb32ec0235d6d2e4256a78e7154b52b5"
+    },
     "GitLabIntegrationDetails": {
       "hash": "66e0606a3db7e949d6d9eebf35dc4941aa49bc5c186697afe45bd762f13dc3ad",
       "lastmod": "2026-12-04"
@@ -2406,6 +2413,9 @@
     },
     "ListGitHubOrganizationsResponse": {
       "hash": "8bd2c369588b368d1e3f75a48dbba654c24fb20c0010586cce7d4dbd0b5fd19a"
+    },
+    "ListGitLabInstancesResponse": {
+      "hash": "cdd0e4d7662612f4802deb13e29759bc832c20b35e8d42f1c13fe989b3ba07ec"
     },
     "ListGitLabIntegrationsResponse": {
       "hash": "6df4a7cbb0dd102db14e78df8b10412d921759c06a667af6aa33703fdc0238a0",
@@ -3515,6 +3525,9 @@
     "UpdateEnvironmentTagRequestNewTag": {
       "hash": "5cee98b51b0c4a5e10de577e065a62fa34a7a6d022a4ef06afd752464fa31573"
     },
+    "UpdateGitLabInstanceRequest": {
+      "hash": "9762c22c4a8cd36931f8171a382f3d040e0e46b6d5410ada9487ca4e10185b8c"
+    },
     "UpdateInfo": {
       "hash": "85fc03aa2b38a7703a1a9cb51abd004766b4b733ba54876046122194e8a492fd",
       "lastmod": "2026-09-15"
@@ -3577,8 +3590,8 @@
       "hash": "4a0aaaa6e5f0413b871547c8bc19ab3bd1f1c3b957ea75dd6271d907f5e50928"
     },
     "UpdateSummary": {
-      "hash": "055634aaabcdd1cabc86ea256dfaa086633cf66038bd068a6d439e9703ca5104",
-      "lastmod": "2026-09-15"
+      "hash": "0b0b68429cd8da0e68b891baa38e8b08201e913f483b093cac26c1704e813b85",
+      "lastmod": "2026-12-15"
     },
     "UpdateTaskRequest": {
       "hash": "7ffcecc78b319253e6fa24be63ab3ef6dfb28a30c46e00e6373703946e8135a5",

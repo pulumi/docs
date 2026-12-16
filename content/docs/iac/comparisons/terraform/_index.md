@@ -70,7 +70,7 @@ These figures come from Pulumi's own published customer case studies, not indepe
 
 ### Language support and the authoring experience
 
-Terraform configurations are written in HCL, a domain-specific language designed for configuration. HCL is compact and declarative, and it constrains abstraction by design: there are no classes, limited runtime logic, and reuse comes through the module system. Pulumi supports HCL as one of its languages, so the same `.tf` syntax can run on Pulumi's engine — but a general-purpose language is Pulumi's recommended path, where authors get loops, conditionals, classes, package management, IDE features (autocomplete, type checking, refactoring, go-to-definition), and the testing frameworks that already exist in those ecosystems. That matters for AI coding agents too: they have seen far more Python, TypeScript, and Go than HCL, so they tend to generate, refactor, and test general-purpose code more confidently. Pulumi also supports [YAML](/docs/iac/languages-sdks/yaml/) for users who prefer a markup format, and [Pulumi HCL](/docs/iac/languages-sdks/hcl/) for teams that want to keep HCL while moving onto Pulumi's engine and platform.
+Terraform configurations are written in HCL, a domain-specific language designed for configuration. HCL is compact and declarative, and it constrains abstraction by design: there are no classes, limited runtime logic, and reuse comes through the module system. Pulumi supports HCL as one of its languages, so the same `.tf` syntax can run on Pulumi's engine — but a general-purpose language is Pulumi's recommended path, where authors get loops, conditionals, classes, package management, IDE features (autocomplete, type checking, refactoring, go-to-definition), and the testing frameworks that already exist in those ecosystems. That matters for AI coding agents too: they have seen far more Python, TypeScript, and Go than HCL, so they tend to generate, refactor, and test general-purpose code more confidently. Pulumi also supports [YAML](/docs/iac/languages-sdks/yaml/) for users who prefer a markup format, and [HCL](/docs/iac/languages-sdks/hcl/) for teams that want to keep HCL while moving onto Pulumi's engine and platform.
 
 ### Testing
 
@@ -110,7 +110,7 @@ The [Automation API](/docs/iac/concepts/automation-api/) is a programmatic SDK t
 
 **Choose Pulumi when** you:
 
-1. Want to write infrastructure in a general-purpose language and use the testing frameworks, package managers, and IDE tooling that already exist in that ecosystem.
+1. Want the freedom to use any language for managing your infrastructure, from general-purpose languages like TypeScript, Python, Go, C#, and Java (along with their testing frameworks, package managers, IDE tooling, and ecosystems) to config languages like YAML and HCL.
 1. Need an embeddable SDK ([Automation API](/docs/iac/concepts/automation-api/)) to drive deployments from a host application (internal developer platforms, SaaS products, or ephemeral preview environments per pull request).
 1. Want built-in secrets encryption, pluggable KMS providers, and per-stack encryption keys without bolting on a separate service.
 1. Need open source policy as code ([Pulumi Policies](/docs/discovery-governance/concepts/policy-as-code/) under Apache 2.0, with rules in Python, TypeScript, or Open Policy Agent Rego) rather than a proprietary framework gated behind a commercial tier.
@@ -131,10 +131,10 @@ You can adopt Pulumi alongside or in place of Terraform through several common p
 
 1. **Use Terraform alongside Pulumi.** Pulumi programs can [reference an existing Terraform state file](/docs/iac/guides/migration/migrating-to-pulumi/from-terraform/#referencing-terraform-state) (local or remote) and read outputs from it, which lets you keep some infrastructure in Terraform while you incrementally adopt Pulumi for new work.
 1. **Use Pulumi Cloud as a Terraform state backend.** [Pulumi Cloud can operate as a Terraform backend](/docs/integrations/terraform/state-backend/) for teams that want encrypted state, update history, state locking, RBAC, and audit policies while continuing to run Terraform or OpenTofu day-to-day. Stacks created through the CLI also [run their plans and applies on Pulumi Cloud](/docs/integrations/terraform/remote-execution/) by default, with VCS-triggered applies pausing for manual approval and preventative policies evaluated against the plan.
-1. **Keep maintaining your existing HCL.** [Pulumi HCL](/docs/iac/languages-sdks/hcl/) takes your current `.tf` files as-is with `runtime: hcl`, so an existing HCL codebase moves onto Pulumi's engine and platform before anyone decides whether to adopt a general-purpose language.
+1. **Keep maintaining your existing HCL.** Pulumi's [HCL support](/docs/iac/languages-sdks/hcl/) takes your current `.tf` files as-is with `runtime: hcl`, so an existing HCL codebase moves onto Pulumi's engine and platform without a rewrite. You can keep writing HCL, or convert later if your team wants another language.
 1. **Use existing Terraform providers from Pulumi.** The [Terraform bridge](/docs/iac/concepts/providers/any-terraform-provider/) lets Pulumi adapt any Terraform provider, so you can manage resources from a Terraform-only ecosystem in a Pulumi program. Many providers in the Pulumi Registry are built this way.
 1. **Consume Terraform modules from Pulumi.** Pulumi can [use existing Terraform modules directly](/docs/integrations/terraform/modules/) from a Pulumi program, so investments in module ecosystems (community modules, internal modules) carry forward. Pulumi Cloud's registry can also [host your private Terraform modules](/docs/integrations/terraform/module-registry/) through a publish API that is wire-compatible with HCP Terraform's, so existing publish pipelines migrate by repointing the host.
-1. **Convert HCL to Pulumi.** [`pulumi convert --from terraform`](/docs/iac/guides/migration/migrating-to-pulumi/from-terraform/#converting-terraform-hcl-to-pulumi) translates Terraform HCL into a Pulumi program in the language of your choice, preserving names, modules, and structure where possible.
+1. **Convert HCL to another Pulumi language.** [`pulumi convert --from terraform`](/docs/iac/guides/migration/migrating-to-pulumi/from-terraform/#converting-terraform-hcl-to-pulumi) translates Terraform HCL into a Pulumi program in TypeScript, Python, Go, C#, Java, or YAML, preserving names, modules, and structure where possible.
 1. **Import existing resources.** [`pulumi import`](/docs/iac/guides/migration/import/) brings already-provisioned cloud resources under Pulumi management and generates the corresponding code in your chosen language. The [`import` resource option](/docs/iac/concepts/resources/options/import/) also brings existing resources under management, but adopts resources declared in code you write rather than generating it.
 
 For a complete walkthrough including bulk conversion and state migration, see [Migrating from Terraform to Pulumi](/docs/iac/guides/migration/migrating-to-pulumi/from-terraform/).
@@ -158,7 +158,7 @@ Yes. Pulumi can [use existing Terraform modules directly](/docs/integrations/ter
 
 ### How do I migrate from Terraform to Pulumi?
 
-You have four options that can be combined: run your existing `.tf` files as-is on [Pulumi HCL](/docs/iac/languages-sdks/hcl/), convert HCL to another language with [`pulumi convert --from terraform`](/docs/iac/guides/migration/migrating-to-pulumi/from-terraform/#converting-terraform-hcl-to-pulumi), bring already-provisioned resources under Pulumi management with [`pulumi import`](/docs/iac/guides/migration/import/) (including `pulumi import --from hcl` to bulk-import from a Terraform state file), or run both tools side by side and reference [existing Terraform state](/docs/iac/guides/migration/migrating-to-pulumi/from-terraform/#referencing-terraform-state) from Pulumi until you're ready to cut over. See the [migration guide](/docs/iac/guides/migration/migrating-to-pulumi/from-terraform/) for a full walkthrough.
+You have four options that can be combined: run your existing `.tf` files as-is in [HCL](/docs/iac/languages-sdks/hcl/) on Pulumi, convert HCL to another language with [`pulumi convert --from terraform`](/docs/iac/guides/migration/migrating-to-pulumi/from-terraform/#converting-terraform-hcl-to-pulumi), bring already-provisioned resources under Pulumi management with [`pulumi import`](/docs/iac/guides/migration/import/) (including `pulumi import --from hcl` to bulk-import from a Terraform state file), or run both tools side by side and reference [existing Terraform state](/docs/iac/guides/migration/migrating-to-pulumi/from-terraform/#referencing-terraform-state) from Pulumi until you're ready to cut over. See the [migration guide](/docs/iac/guides/migration/migrating-to-pulumi/from-terraform/) for a full walkthrough.
 
 ### Is Pulumi free and open source like Terraform used to be?
 
@@ -174,7 +174,7 @@ Yes. [Pulumi Cloud as a Terraform state backend](/docs/integrations/terraform/st
 
 ### Can I write Pulumi programs in HCL?
 
-Yes. [Pulumi HCL](/docs/iac/languages-sdks/hcl/) is a supported language: a project with `runtime: hcl` in its `Pulumi.yaml` and ordinary `.tf` files runs on Pulumi's engine, which handles state, secrets, and deployments. Pulumi HCL aims to run valid Terraform configurations without changes, with a [short list of documented exceptions](/docs/iac/languages-sdks/hcl/#terraform-compatibility): `backend` and `required_version` in the `terraform` block are accepted but ignored because Pulumi manages state itself, and a `cloud` block is an error, so remove it before running an HCP Terraform configuration on Pulumi. Teams that want language-native testing, package management, and stronger AI-agent support should still prefer a general-purpose language: {{< pulumi-languages "general-purpose" >}}.
+Yes. [HCL](/docs/iac/languages-sdks/hcl/) is a supported language: a project with `runtime: hcl` in its `Pulumi.yaml` and ordinary `.tf` files runs on Pulumi's engine, which handles state, secrets, and deployments. Pulumi aims to run valid Terraform configurations without changes, with a [short list of documented exceptions](/docs/iac/languages-sdks/hcl/#terraform-compatibility): `backend` and `required_version` in the `terraform` block are accepted but ignored because Pulumi manages state itself, and a `cloud` block is an error, so remove it before running an HCP Terraform configuration on Pulumi. Teams that want language-native testing, package management, and stronger AI-agent support should still prefer a general-purpose language: {{< pulumi-languages "general-purpose" >}}.
 
 ### How does Pulumi handle drift detection?
 
@@ -229,7 +229,7 @@ If you're already familiar with Terraform, many concepts and CLI commands have d
 ## Next steps
 
 * [Get started with Pulumi](/up/)
-* [Pulumi HCL: run Terraform HCL on Pulumi](/docs/iac/languages-sdks/hcl/)
+* [HCL: run your Terraform code on Pulumi](/docs/iac/languages-sdks/hcl/)
 * [Using Pulumi Cloud as a Terraform state backend](/docs/integrations/terraform/state-backend/)
 * [Pulumi vs. Terraform Cloud (HCP Terraform)](/docs/iac/comparisons/terraform-cloud/)
 * [Pulumi vs. OpenTofu](/docs/iac/comparisons/opentofu/)

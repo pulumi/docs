@@ -66,7 +66,7 @@ make clean                # Remove build artifacts and dependencies
 
 - Node.js 24.x
 - Hugo, extended edition (version pinned in `mise.toml`)
-- Yarn 1.22.x (not strictly enforced in CI)
+- Yarn 4 (committed under `.yarn/releases`; any Yarn on `PATH`, including the 1.22 that mise and the runners install, hands off to it)
 - Go 1.26.x (for documentation generation)
 - Python 3.12 (for testing workflows) and 3.13 (for SDK documentation generation)
 - Pulumi CLI (for infrastructure deployments)
@@ -391,7 +391,8 @@ make new-example-program
 | Target | Description | Used By |
 |--------|-------------|---------|
 | `ci_push` | Production deployment workflow | build-and-deploy.yml |
-| `ci_pull_request` | PR validation and preview | pull-request.yml |
+| `ci_pull_request_build` | PR build, with no credentials | pull-request.yml |
+| `ci_pull_request` | PR preview deploy, from the built `public/` | pull-request.yml |
 | `ci_pull_request_closed` | Cleanup PR resources | pr-closed.yml |
 | `ci_bucket_cleanup` | Remove old S3 buckets | bucket-cleanup.yml |
 | `ci_update_search_index` | Update Algolia search | update-search-index.yml |
@@ -473,7 +474,7 @@ Installs and verifies all required dependencies.
 1. Checks for required tools:
    - Node.js 24.x
    - Hugo (the version pinned in `mise.toml`, read via `scripts/hugo-version.sh`)
-   - Yarn 1.22.x
+   - Yarn 4
 
 2. Installs dependencies for:
    - Root package.json
@@ -537,24 +538,23 @@ make ci_push
 
 #### ci-pull-request.sh - PR Preview Deployment
 
-Builds and deploys PR preview environments.
+Publishes a PR preview from the site `make ci_pull_request_build` built into `public/`. It runs in pull-request.yml's `deploy` job, the only PR job that holds the AWS role and the Pulumi access token.
 
 **Steps:**
 
-1. Check for AWS/Pulumi credentials (skip for forks)
-2. Build site: `./scripts/build-site.sh preview`
-3. Sync to preview bucket: `./scripts/sync-and-test-bucket.sh preview`
-4. Generate search index for preview
-5. Pulumi preview (non-destructive): `./scripts/run-pulumi.sh`
-6. Generate S3 redirects
-7. Run Lighthouse audits (Mobile + Desktop) on preview and post metrics to PR comment (only when the PR includes UI-related changes — e.g., layouts, theme, assets, static resources, or Hugo config): `./scripts/run-lighthouse-pr.sh`
+1. Log in and select the stack: `./scripts/ci-login.sh`
+1. Sync to the preview bucket: `./scripts/sync-and-test-bucket.sh preview` (browser tests skipped; the `test` job runs them)
+1. Upload `public/search-index.json` to the bucket
+1. Pulumi preview (non-destructive): `./scripts/run-pulumi.sh preview`
+1. Generate S3 redirects
+
+Lighthouse runs later, in the `test` job, through `scripts/ci-pull-request-lighthouse.sh`, which runs `scripts/run-lighthouse-pr.sh` with `LIGHTHOUSE_COMMENT_FILE` set so it writes the report instead of posting it.
 
 **Usage:**
 
 ```bash
+make ci_pull_request_build
 make ci_pull_request
-# or
-./scripts/ci-pull-request.sh
 ```
 
 #### sync-and-test-bucket.sh - S3 Deployment & Validation
@@ -839,7 +839,7 @@ Hugo processes 46+ content directories:
 - `/content/docs/` → Documentation
 - `/content/blog/` → Blog posts
 
-> **Note:** content/registry.md is a single landing page file, not a content directory. The full registry application is served from the separate pulumi/registry repository via CloudFront origin routing. The homepage (`/`), `/dev` (tutorials, templates, community examples, glossary), `/customers` (the customer board and case studies), `/product` (the product overview and every remaining product page), and the `/enterprise`, `/pulumi-for-startups`, `/extend-trial`, `/confirmation`, and `/gads/infrastructure-as-code` landing pages, the `/try/` Google Ads landing pages, the `/subscribe` newsletter page, the `/agent-start` page and its `/onboard.md` prompt, the `/love` quote wall (the old `/testimonials/` URL redirects there), `/releases` (the releases list, changelog, and RSS/JSON feeds), `/whitepapers` (the whitepapers index and each paper, including the Pulumi Cloud security whitepaper), the `/state-of-agentic-infrastructure` survey report, the `/neo-force` game, the `/professional-services` page (the old `/proserv/` URLs redirect there), the `/about`, `/careers`, and `/newsroom` company pages (the old `/about/newsroom/` and `/awards/` URLs redirect there), the `/contact`, `/request-a-demo`, and `/security` pages, the `/support/new/` support request form (it still posts to this repo's `/api/support` Lambda), and the `/aws`, `/azure`, `/gcp`, `/partners`, `/kubernetes`, `/terraform`, `/automation`, and `/solutions` pages (the old `/cloudnative/` and retired `/solutions/` sub-page URLs redirect there) are served the same way, from pulumi/marketing-web. The two product pages with no marketing-web equivalent, `/product/github-actions` and `/product/packages`, were retired outright: marketing-web's CloudFront function 301s them to the docs guide and the registry that cover the same ground.
+> **Note:** content/registry.md is a single landing page file, not a content directory. The full registry application is served from the separate pulumi/registry repository via CloudFront origin routing. The homepage (`/`), `/dev` (tutorials, templates, community examples, glossary), `/customers` (the customer board and case studies), `/product` (the product overview and every remaining product page), and the `/enterprise`, `/pulumi-for-startups`, `/extend-trial`, `/confirmation`, and `/gads/infrastructure-as-code` landing pages, the `/try/` Google Ads landing pages, the `/subscribe` newsletter page, the `/agent-start` page and its `/onboard.md` prompt, the `/love` quote wall (the old `/testimonials/` URL redirects there), `/releases` (the releases list, changelog, and RSS/JSON feeds), `/whitepapers` (the whitepapers index and each paper, including the Pulumi Cloud security whitepaper), the `/state-of-agentic-infrastructure` survey report, the `/neo-force` game, the `/professional-services` page (the old `/proserv/` URLs redirect there), the `/about`, `/careers`, and `/newsroom` company pages (the old `/about/newsroom/` and `/awards/` URLs redirect there), the `/contact`, `/request-a-demo`, and `/security` pages, the `/support/new/` support request form (it still posts to this repo's `/api/support` Lambda), the `/aws`, `/azure`, `/gcp`, `/partners`, `/kubernetes`, `/terraform`, `/automation`, and `/solutions` pages (the old `/cloudnative/` and retired `/solutions/` sub-page URLs redirect there), and the `/why-pulumi` page are served the same way, from pulumi/marketing-web. The two product pages with no marketing-web equivalent, `/product/github-actions` and `/product/packages`, were retired outright: marketing-web's CloudFront function 301s them to the docs guide and the registry that cover the same ground.
 
 Templates are in `/layouts/` with various shortcodes for:
 
@@ -867,14 +867,13 @@ Hugo generates:
 
 **Markdown output format:** Hugo generates clean markdown versions of documentation pages alongside HTML. These are served via CloudFront content negotiation when clients send `Accept: text/markdown`. The conversion is handled by an 8-phase pipeline in `layouts/partials/docs/markdown-pipeline.md` that converts rendered HTML back to markdown (Chroma → fenced code blocks, HTML tags → markdown syntax, choosable options → chooser comment blocks, etc.).
 
-The same negotiation covers the marketing front door: the homepage, `/what-is/`, and `/product/` emit `index.md` artifacts (enabled via `outputs`/`cascade` front matter), served by a second viewer-request CloudFront Function on the default cache behavior (`marketing-markdown-negotiation` in `infrastructure/cloudfrontFunctions.ts`). That function rewrites only an allowlist of prefixes — a rewrite on a path with no `.md` artifact would 404, so extending coverage to a new section means BOTH enabling the `markdown` output for that section AND adding its prefix to the function. Template-driven pages (frontmatter `sections:` arrays) render markdown via `layouts/partials/markdown/sections.md`, a type-agnostic walker over the sections' textual fields.
+The same negotiation covers the marketing front door: the homepage, `/what-is/`, and `/product/` emit `index.md` artifacts (enabled via `outputs`/`cascade` front matter), served by a second viewer-request CloudFront Function on the default cache behavior (`marketing-markdown-negotiation` in `infrastructure/cloudfrontFunctions.ts`). That function rewrites only an allowlist of prefixes — a rewrite on a path with no `.md` artifact would 404, so extending coverage to a new section means BOTH enabling the `markdown` output for that section AND adding its prefix to the function. Pages with a frontmatter `sections:` array render markdown via `layouts/partials/markdown/sections.md`, a type-agnostic walker over the sections' textual fields.
 
 **Layout files:**
 
 - `layouts/docs/single.md` — Markdown output for single pages
 - `layouts/docs/list.md` — Markdown output for list pages
 - `layouts/index.md` — Markdown output for the homepage
-- `layouts/page/template-page.md` — Markdown output for template-driven pages (frontmatter `sections:`)
 - `layouts/_default/single.md`, `layouts/_default/list.md` — generic markdown fallbacks for markdown-enabled sections whose pages use bespoke layouts
 - `layouts/docs/list.llmsitemap.json` — Hierarchical JSON sitemap
 - `layouts/index.llms.txt` — Curated text overview at `/llms.txt`
@@ -1084,7 +1083,6 @@ flowchart TD
   M --> TD["`testing-build-and-deploy.yml to www.pulumi-test.io`"]
   M --> PC["`pr-closed.yml deletes preview buckets`"]
   BD -->|workflow_run, success| HC["`post-deployment-health-check.yml`"]
-  BD -->|workflow_run, success| SO["`schedule-social.yml`"]
 ```
 
 Pushes to an open PR rebuild the preview, mark the pinned review `review:stale`, and re-score the Sentinel.
@@ -1098,7 +1096,7 @@ Pushes to an open PR rebuild the preview, mark the pinned review `review:stale`,
 **Triggers:**
 
 - Push to `master`
-- Scheduled: 11:17, 12:43, and 20:23 UTC (7:17 AM, 8:43 AM, and 4:23 PM Eastern during daylight saving time). The rebuilds publish future-dated content. The 12:43 run is a fallback in case GitHub drops the 11:17 one, and both land before scheduled social posts fire at 10 AM Eastern.
+- Scheduled: 11:17, 12:43, and 20:23 UTC (7:17 AM, 8:43 AM, and 4:23 PM Eastern during daylight saving time). The rebuilds publish future-dated content. The 12:43 run is a fallback in case GitHub drops the 11:17 one.
 - Manual: `workflow_dispatch`, with an optional `allow_out_of_order_publish` input (see below). A `guard` job runs first and fails the run unless the dispatched ref's commit is already on `master`, so an unmerged branch can't reach the `production` environment. Dispatching at an older ref that's on `master` (the rollback below) still works. The guard only covers refs that carry it: a dispatch runs the workflow file from the dispatched ref, so a branch cut before the guard existed doesn't have it. The `production` environment has no deployment-branch rule to fall back on, and can't take a master-only one, because PR workflows such as `claude-code-review.yml` use that environment for their secrets.
 
 **Environment:** Production (AWS account `388588623842`)
@@ -1154,25 +1152,7 @@ Key points:
 
 **Triggers:** `workflow_run` when `Build and deploy` or `Build and deploy testing` completes successfully; manual `workflow_dispatch`.
 
-Checks key pages for HTTP 200 with a real body (a 200 that serves the 404 page counts as a failure), checks redirects, and checks the `/`, `/dev`, `/topics`, `/customers`, `/product`, `/enterprise`, `/pulumi-for-startups`, `/extend-trial`, `/confirmation`, `/gads/infrastructure-as-code`, the `/try/` Google Ads pages, `/subscribe`, `/agent-start`, `/onboard.md`, `/love`, `/releases`, `/whitepapers`, `/state-of-agentic-infrastructure`, `/neo-force`, `/professional-services`, `/about`, `/careers`, `/newsroom`, `/contact`, `/request-a-demo`, `/security`, `/support`, `/aws`, `/azure`, `/gcp`, `/partners`, `/kubernetes`, `/terraform`, `/automation`, and `/solutions` proxy hops to pulumi/marketing-web, and that `/testimonials/` redirects to `/love/`, `/cloudnative/` to `/kubernetes/`, `/awards/` to `/about/`, `/support/` to `/support/new/`, the old security whitepaper, a retired whitepaper, and the old whitepaper PDF redirect into `/whitepapers/` and `/assets/whitepapers/`, `/proserv/` redirects to `/professional-services/`, `/ai` redirects to `/product/agents/`, and `/deployments/` redirects to `/product/delivery/`. Posts to `#docs-ops` or `#docs-ops-test` on failure. See [Post-Deployment Health Checks](#post-deployment-health-checks).
-
-#### schedule-social.yml
-
-**Purpose:** Schedule social media posts (X, LinkedIn, Bluesky) for new blog content.
-
-**Triggers:** `workflow_run` when `Build and deploy` completes successfully (pulumi/docs only); manual `workflow_dispatch`. It used to run on push to `master`, which raced the deploy and produced link cards for pages that didn't exist yet. It checks out the exact SHA the deploy built.
-
-**How it works:**
-
-1. Detects blog posts changed since the last processed commit (tracked in S3 state).
-1. Reads `social.twitter`, `social.linkedin`, and `social.bluesky` from frontmatter.
-1. Posts dated today or earlier go out immediately; future-dated posts are scheduled for 10 AM Eastern.
-1. Posts older than two days are skipped.
-1. State is tracked in S3 (`posted.json`) for idempotency. If the state can't be loaded, the script aborts rather than risk double-posting.
-
-**Required secrets (from ESC):** `UPLOAD_POST_API_KEY` (upload-post.com) and `PULUMI_ACCESS_TOKEN` (to read the `socialStateBucketName` stack output).
-
-**Implementation:** `scripts/social/schedule-posts.py` (`PROD_MODE = True`)
+Checks key pages for HTTP 200 with a real body (a 200 that serves the 404 page counts as a failure), checks redirects, and checks the `/`, `/dev`, `/topics`, `/customers`, `/product`, `/enterprise`, `/pulumi-for-startups`, `/extend-trial`, `/confirmation`, `/gads/infrastructure-as-code`, the `/try/` Google Ads pages, `/subscribe`, `/agent-start`, `/onboard.md`, `/love`, `/releases`, `/whitepapers`, `/state-of-agentic-infrastructure`, `/neo-force`, `/professional-services`, `/about`, `/careers`, `/newsroom`, `/contact`, `/request-a-demo`, `/security`, `/support`, `/aws`, `/azure`, `/gcp`, `/partners`, `/kubernetes`, `/terraform`, `/automation`, `/solutions`, and `/why-pulumi` proxy hops to pulumi/marketing-web, and that `/testimonials/` redirects to `/love/`, `/cloudnative/` to `/kubernetes/`, `/awards/` to `/about/`, `/support/` to `/support/new/`, the old security whitepaper, a retired whitepaper, and the old whitepaper PDF redirect into `/whitepapers/` and `/assets/whitepapers/`, `/proserv/` redirects to `/professional-services/`, `/ai` redirects to `/product/agents/`, and `/deployments/` redirects to `/product/delivery/`. Posts to `#docs-ops` or `#docs-ops-test` on failure. See [Post-Deployment Health Checks](#post-deployment-health-checks).
 
 #### update-search-index.yml
 
@@ -1184,7 +1164,7 @@ Runs `make ci_update_search_index`, which indexes this repo's content and merges
 
 #### invalidate-marketing-web-cache.yml
 
-**Purpose:** Flush the pages pulumi/marketing-web serves (the homepage at `/`, the Dev Center at `/dev`, `/community`, `/pricing`, the `/up` getting-started wizard, `/topics`, `/customers`, `/product`, `/enterprise`, `/pulumi-for-startups`, `/extend-trial`, `/confirmation`, `/gads/infrastructure-as-code`, the `/try/` Google Ads pages, `/subscribe`, `/agent-start`, `/onboard.md`, `/love`, `/releases`, `/whitepapers`, `/state-of-agentic-infrastructure`, the `/neo-force` game, `/professional-services`, `/about`, `/careers`, `/newsroom`, `/contact`, `/request-a-demo`, `/security`, `/support`, `/aws`, `/azure`, `/gcp`, `/partners`, `/kubernetes`, `/terraform`, `/automation`, and `/solutions`) from CloudFront when it deploys.
+**Purpose:** Flush the pages pulumi/marketing-web serves (the homepage at `/`, the Dev Center at `/dev`, `/community`, `/pricing`, the `/up` getting-started wizard, `/topics`, `/customers`, `/product`, `/enterprise`, `/pulumi-for-startups`, `/extend-trial`, `/confirmation`, `/gads/infrastructure-as-code`, the `/try/` Google Ads pages, `/subscribe`, `/agent-start`, `/onboard.md`, `/love`, `/releases`, `/whitepapers`, `/state-of-agentic-infrastructure`, the `/neo-force` game, `/professional-services`, `/about`, `/careers`, `/newsroom`, `/contact`, `/request-a-demo`, `/security`, `/support`, `/aws`, `/azure`, `/gcp`, `/partners`, `/kubernetes`, `/terraform`, `/automation`, `/solutions`, and `/why-pulumi`) from CloudFront when it deploys.
 
 **Triggers:** `repository_dispatch` (`dev-deployed`) from pulumi/marketing-web; manual `workflow_dispatch`.
 
@@ -1208,21 +1188,39 @@ Both run `make ci_bucket_cleanup` (`scripts/ci-bucket-cleanup.sh`). Push, schedu
 
 **Environment:** Testing (AWS account `571684982431`)
 
-**Fork PRs:** the `buildSite` job only runs when the head branch is in `pulumi/docs`, so fork PRs get no build from this workflow. (`scripts/ci-pull-request.sh` has a build-only fallback for missing credentials, but CI never reaches it.)
+**Fork PRs:** the workflow's jobs only run when the head branch is in `pulumi/docs`, so fork PRs get no build from this workflow.
+
+**Jobs:** split by what each one holds, so the PR's dependencies never run next to a credential.
+
+1. **build** (references no secrets, no AWS role, no `id-token`): `make test-unit`, then `make ci_pull_request_build`, which runs `make ensure` and `make lint`, builds the site with `build-site.sh preview`, and writes `public/search-index.json`. Yarn installs run with no install scripts (`scripts/ci-disable-install-scripts.sh` sets `DOCS_INSTALL_MODE=skip-build`, so `scripts/ensure.sh` installs with `--mode=skip-build`); `scripts/ensure.sh` runs the one project script the build needs. The built site goes to the next job as a `site` artifact.
+1. **deploy** (ESC, the testing AWS role): unpacks the site outside the checkout, refusing anything but regular files and directories, installs root and `infrastructure/` dependencies with scripts off and no dependency cache, then runs `make ci_pull_request` (`scripts/ci-pull-request.sh`): sync to the preview bucket, upload the search index, `run-pulumi.sh preview`, and the S3 redirects.
+1. **test** (references no secrets): Cypress against the preview URL, then Lighthouse when the PR touches layouts, theme, assets, static CSS/JS/images, or config (`scripts/ci-pull-request-lighthouse.sh`).
+1. **lighthouse-comment** (ESC, no checkout): posts the Lighthouse report as a PR comment, using only the bot token. It runs no PR code. It posts the report only if its first line is the report heading and it's at most 20000 bytes; that bounds the text but doesn't sanitize it. It isn't part of the required check.
+1. **buildSite**: named `Install deps and build site`, the check branch protection requires. It fails unless every job above succeeded, since a skipped job would otherwise read as passing.
 
 ```mermaid
 flowchart TD
-  U["`make test-unit`"] --> C["`make ci_pull_request: make ensure, then make lint`"]
-  C --> B["`build-site.sh preview: baseURL is the bucket's S3 website`"]
-  B --> S["`sync-and-test-bucket.sh preview: bucket www-testing-pulumi-docs-origin-pr-N-sha, Cypress, PR comment with the preview URL`"]
-  S --> SI["`generate-search-index.sh`"]
-  SI --> PV["`run-pulumi.sh preview: shows the infra diff, applies nothing`"]
-  PV --> LH{"`layouts, theme, assets, static CSS/JS/images, or config changed?`"}
-  LH -->|yes| L["`Lighthouse audit on the preview, posted as a PR comment`"]
-  LH -->|no| DONE["`Done`"]
+  subgraph build["`build: no credentials`"]
+    U["`make test-unit`"] --> C["`make ensure (scripts off), make lint`"]
+    C --> B["`build-site.sh preview: baseURL is the bucket's S3 website`"]
+    B --> SI["`scripts/search/main.js writes search-index.json`"]
+  end
+  subgraph deploy["`deploy: ESC and the testing AWS role`"]
+    S["`sync-and-test-bucket.sh preview: bucket www-testing-pulumi-docs-origin-pr-N-sha, PR comment with the preview URL`"]
+    S --> SU["`upload search-index.json`"]
+    SU --> PV["`run-pulumi.sh preview: shows the infra diff, applies nothing`"]
+    PV --> RD["`make-s3-redirects.sh`"]
+  end
+  subgraph test["`test: no credentials`"]
+    CY["`Cypress against the preview`"] --> LH{"`layouts, theme, assets, static CSS/JS/images, or config changed?`"}
+    LH -->|yes| L["`Lighthouse audit, report uploaded`"]
+  end
+  SI --> S
+  RD --> CY
+  L --> PC["`lighthouse-comment: posts the report as pulumi-bot`"]
 ```
 
-Slack is alerted if a successful PR build runs longer than 15 minutes, and on failure for `release/*` branches and pulumi-bot PRs.
+Slack is alerted if a successful PR build and deploy runs longer than 15 minutes, and on failure for `release/*` branches and pulumi-bot PRs.
 
 **Preview lifecycle:** each commit gets its own bucket, named for the PR number and head SHA. `pr-closed.yml` removes them all when the PR closes, and `bucket-cleanup-testing.yml` sweeps any leftovers daily.
 
@@ -1297,7 +1295,6 @@ flowchart TD
 | `claude-new.yml` | `/new-review` comment | Deletes the pinned review and re-dispatches `claude-code-review.yml` with `force=true`. For corrupted or deleted reviews. |
 | `claude.yml` | `@claude` in an issue or PR | Ad-hoc help from `claude-code-action` in tag mode. Stands down when the same comment runs `/update-review` or `/new-review`. |
 | `review-command-redirect.yml` | A comment in the retired `@claude … #update-review` / `#new-review` shape | Replies with the same request rewritten as a slash command. Runs nothing else. |
-| `claude-social-review.yml` | PRs touching `content/blog/*/index.md`; comments; `workflow_dispatch` | Reviews the social copy in blog frontmatter and posts a PASS/FAIL comment. Doesn't re-run when the copy is unchanged. |
 | `review-label-reconcile.yml` | Every 2 hours at :23 | Repairs `review:*` labels when a push fired no events (pushes with `GITHUB_TOKEN` or by the Copilot agent) and clears `review:in-progress` left by a run that died. |
 | `review-sla-sweep.yml` | Every 2 hours at :53, when `REVIEW_V3_SLA=1` | Reviewer-wait SLA escalations and author-staleness warnings and closes, per the `sla:` and `author_staleness:` blocks in `review-routing.yml`. |
 | `stale-pr-sweep.yml` | Daily at 14:41, when `STALE_PR_SWEEP=1` | Closes any open PR, drafts included, after 30 days without activity (90 with the `review:long-running` label), with a heads-up comment a week before, per the `stale_prs:` block in `review-routing.yml`. Runs as pulumi-bot so its closes fire `pr-closed.yml`. |
@@ -1326,7 +1323,7 @@ stateDiagram-v2
 
 ### Sentinel merge gate and staging evidence
 
-`review-sentinel.yml` publishes one required commit status, **Sentinel**, that answers whether a PR's review and evidence gates are green, plus one informational status per gate (`Sentinel / review`, `Sentinel / findings`, `Sentinel / staging`, `Sentinel / oversized`) so the merge box says which gate is red. Who can approve and merge is branch protection's call, not the Sentinel's. The evaluator, `scripts/review-v3/sentinel.py`, is deterministic (no model, no AWS) and reads PR state only through the GitHub API. It's a status rather than a check run because GitHub files an API-created check run into the oldest Actions check suite on the commit, and when a later run of the same workflow supersedes that suite, the check disappears from the merge box ("Expected — Waiting for status to be reported"). A status doesn't belong to a suite.
+`review-sentinel.yml` publishes one required commit status, **Sentinel**, that answers whether a PR's review and evidence gates are green, plus one informational status per gate (`Sentinel / review`, `Sentinel / findings`, `Sentinel / staging`) so the merge box says which gate is red. Who can approve and merge is branch protection's call, not the Sentinel's. The evaluator, `scripts/review-v3/sentinel.py`, is deterministic (no model, no AWS) and reads PR state only through the GitHub API. It's a status rather than a check run because GitHub files an API-created check run into the oldest Actions check suite on the commit, and when a later run of the same workflow supersedes that suite, the check disappears from the merge box ("Expected — Waiting for status to be reported"). A status doesn't belong to a suite.
 
 ```mermaid
 flowchart LR
@@ -1334,10 +1331,9 @@ flowchart LR
   SE --> R["`review: review ran at head`"]
   SE --> F["`findings: every finding answered`"]
   SE --> S["`staging: staging deploy at head (infra PRs)`"]
-  SE --> O["`oversized: oversized PR acknowledged`"]
 ```
 
-- **Triggers:** `pull_request_target` (open, ready, push, reopen, label changes), `pull_request_review` (submitted, dismissed, and edits to approving reviews), `workflow_run` after either review lane, and `workflow_dispatch`.
+- **Triggers:** `pull_request_target` (open, ready, push, reopen, label changes), `pull_request_review` (submitted and dismissed), `workflow_run` after either review lane, and `workflow_dispatch`.
 - **Rollout switch:** `REVIEW_V3_SENTINEL` unset means the job doesn't run; `'report'` always passes, with the would-be verdict in the status description; `'1'` enforces. Branch protection on `master` requires the Sentinel status for everyone but repo admins, so unset (or a disabled `review-sentinel.yml`) holds every PR: stand the gate down with `'report'`.
 - **Security invariant:** `pull_request_target` carries secrets and a write token even for fork PRs. The workflow is safe only because it never checks out or runs PR code, and `test_sentinel.py` enforces that. Don't add a head checkout.
 - **No concurrency group, on purpose:** a cancelled run shows as a failing check. Overlapping runs are cheap, and `scripts/review-v3/publish_guard.py` drops a verdict if the head moved or a newer run already published.
@@ -1369,10 +1365,10 @@ flowchart TD
 
 - **review-existing-content.yml / content-review-article.yml**: Daily (workdays, 14:00 UTC) existing-content review. Deterministic selection fans out one per-article worker per page. Three lanes, each with its own count variable: `fix` (`CONTENT_REVIEW_COUNT`, unset = 3/run) reviews an editable page and opens a PR for what it fixed — with its **first slot reserved** for the oldest page no review has ever completed on (`NEVER_REVIEWED_RESERVE`, fix lane only, disabled at count 1), because `importance x staleness` alone never reaches the cold end of the corpus; `glowup` (`GLOWUP_COUNT`, unset = 1/run) rehabs one page from its banked findings backlog — and, because a page can carry a banked *count* with nothing behind it (no findings record and no review PR to scrape), it also dispatches up to one **fix-lane repair** per run (`GLOWUP_REPAIRS_PER_RUN`) for such a page, since a fix review needs no ledger and writes the findings record a later glow-up needs; `report` (`REPORT_REVIEW_COUNT`, **unset = off**) fact-checks a page a generator owns — it runs the claim pipeline, writes the page's claims to the S3 claims index, and changes nothing. The report lane has no model step at all (nothing to fix, no PR body to write) and its verdict is written by the workflow; contradictions it finds are reported to #docs-ops with a prefilled upstream issue, since no PR here could fix them. Which lane a page belongs to comes from `editable` / `reviewable` in `strategic-tiers.yaml` (pulumi/docs#20996 — before that split, "a generator owns this file" also meant "never look at it", hiding 30% of `content/docs/` from the fact-check entirely). Fix PRs open ready (draft only on lint failure) and go through the normal triage, review, and Sentinel chain. Deterministic-class fixes (links, Vale-named fixes, frontmatter) arm auto-merge, which still needs a human approval; judgment-class fixes open un-armed.
 - **blog-review-index.yml**: Daily (workdays, 14:30 UTC) blog known-issues indexing — deterministic selection (`scripts/blog-review/select-posts.py`), one unprivileged model review per post (matrix), one deterministic record job. FLAG-ONLY: findings land in S3 (`blog-review/` prefix in the content-review ledger bucket: `ledger/`, `index/`, `runs/`, `index/_summary.json`); no content edits, no PRs. On/off/cadence via the `BLOG_REVIEW_COUNT` repo variable (unset = 5/run, `'0'` = off). The index is evidence for a future noindex decision process (`block_external_search_index: true` on rotted, low-value posts).
-- **check-links.yml**: Daily at 15:00 UTC; manual. Runs `make check_links` against the production site, merges real-404 server-log hits from the reader-signals export into `.broken-links.json` (`scripts/link-checker/merge-404-signal.py`; a no-op until the export exists), then runs `claude-code-action` with the `fix-broken-links` skill, which fixes what it can in one PR and files issues for the rest. The PR link is posted to `#docs-ops`.
+- **check-links.yml**: Daily at 15:00 UTC; manual. Runs `make check_links` against the production site, merges real-404 server-log hits from the reader-signals export into `.broken-links.json` (`scripts/link-checker/merge-404-signal.py`; a no-op until the export exists), then runs `claude-code-action` with the `fix-broken-links` skill in a `fix` job that has a read-only token and no cloud credentials. That job hands its commits, PR description, and issue list to a `publish` job as a git bundle. `publish` checks the bundle with `scripts/publish-agent-branch.sh` (allowed paths only; no symlinks, submodules, code or tool config, or `---js` front matter), pushes one pulumi-bot commit, opens the PR, and files the issues. The PR link is posted to `#docs-ops`.
 - **check-lighthouse.yml**: Daily at 15:00 UTC; manual. Lighthouse performance, accessibility, best-practices, and SEO scores for the homepage, product, pricing, get-started, concepts, and Registry pages. Slack alert on failure.
 - **check-search-urls.yml**: Manual only. Runs `make check_search_urls` to verify URLs in the Algolia index resolve.
-- **brand-style-sync.yml**: Mondays at 14:20 UTC; manual. Checks the offline Vale mirror (`styles/Pulumi/`) against the brand guide, per `styles/Pulumi/BRAND-SYNC.yaml`, and opens a PR only when it has drifted (a clean run opens nothing). `BRAND_SYNC_ENABLED='0'` turns it off. See `.claude/commands/brand-vale-sync/SKILL.md`.
+- **brand-style-sync.yml**: Mondays at 14:20 UTC; manual. Checks the offline Vale mirror (`styles/Pulumi/`) against the brand guide, per `styles/Pulumi/BRAND-SYNC.yaml`, and opens a PR only when it has drifted (a clean run opens nothing). The model job has a read-only token; a separate `publish` job checks its commits with `scripts/publish-agent-branch.sh` (only `styles/Pulumi/`) and pushes and opens the PR as pulumi-bot. `BRAND_SYNC_ENABLED='0'` turns it off. See `.claude/commands/brand-vale-sync/SKILL.md`.
 - **auto-label-issues.yml**: New and reopened issues. One Haiku call classifies the issue; if it's confident, it sets the issue Type and `area/*` labels and removes `needs-triage`. It never touches priority, impact, resolution, or PR-pipeline labels.
 
 **Content-review worker privilege model (`content-review-article.yml`):** the per-article worker is split into two jobs with opposite privilege profiles, because the review model consumes artifacts derived from fetched external URLs (a prompt-injection surface):
@@ -1469,7 +1465,7 @@ Two workflows are gated on `github.repository != 'pulumi/docs'` and only do anyt
 
 The mirror carries every workflow file pulumi/docs has, so the repository gate above is the exception, not the rule. As of 2026-10-07 on docs-private:
 
-- **Disabled** (`disabled_manually` in the Actions API), 18 workflows: `bucket-cleanup`, `bucket-cleanup-testing`, `build-and-deploy`, `check-lighthouse`, `check-links`, `check-search-urls`, `esc-cli`, `esc-update-schemas`, `pr-closed`, `pulumi-cli`, `pulumi-cli-dev-version`, `schedule-social`, `scheduled-test`, `scheduled-upgrade-programs`, `testing-build-and-deploy`, `update-audit-log-events`, `update-openapi-lastmod`, `update-search-index`.
+- **Disabled** (`disabled_manually` in the Actions API), 17 workflows: `bucket-cleanup`, `bucket-cleanup-testing`, `build-and-deploy`, `check-lighthouse`, `check-links`, `check-search-urls`, `esc-cli`, `esc-update-schemas`, `pr-closed`, `pulumi-cli`, `pulumi-cli-dev-version`, `scheduled-test`, `scheduled-upgrade-programs`, `testing-build-and-deploy`, `update-audit-log-events`, `update-openapi-lastmod`, `update-search-index`.
 - **Active and doing work on a schedule:** `review-label-reconcile`, `blog-review-index`, `review-existing-content` (which dispatches `content-review-article`), `update-policy-packs`, and `warm-build-cache`. The content-review lane opens `pulumi-bot` "Content review: …" PRs against the mirror's `master` that never merge (for example docs-private #300, #302, #307, and #314).
 - **Active but skipped by their own gates:** `weekly-digest`, `brand-style-sync`, `stale-pr-sweep`, and `self-hosted-feature-parity` (gated to pulumi/docs), and `review-sla-sweep`, `staging-status`, and `content-review-glowup-autofix` (gated on `REVIEW_V3_SLA`, `REVIEW_V3_SENTINEL`, and `GLOWUP_AUTOFIX`, which aren't set there). Their runs fire and every job is skipped.
 
@@ -1537,9 +1533,8 @@ Every workflow in `.github/workflows/`, grouped by family.
 | `testing-build-and-deploy.yml` | Ship | Push to master, manual | Testing deploy; staging evidence for infra PRs |
 | `staging-hold.yml` | Ship | PR events, daily | Tells deploy PRs about `staging:hold`; announces and releases holds; daily `#docs-ops` reminder |
 | `post-deployment-health-check.yml` | Ship | After a successful deploy, manual | Live-site smoke checks |
-| `schedule-social.yml` | Ship | After a successful production deploy, manual | Schedule blog social posts |
 | `update-search-index.yml` | Ship | Hourly, manual | Refresh Algolia |
-| `invalidate-marketing-web-cache.yml` | Ship | `repository_dispatch`, manual | Flush `/`, `/dev`, `/community`, `/pricing`, `/up`, `/topics`, `/customers`, `/product`, `/enterprise`, `/pulumi-for-startups`, `/extend-trial`, `/confirmation`, `/gads/infrastructure-as-code`, the `/try/` Google Ads pages, `/subscribe`, `/agent-start`, `/onboard.md`, `/love`, `/releases`, `/whitepapers`, `/state-of-agentic-infrastructure`, `/neo-force`, `/professional-services`, `/about`, `/careers`, `/newsroom`, `/contact`, `/request-a-demo`, `/security`, `/support`, `/aws`, `/azure`, `/gcp`, `/partners`, `/kubernetes`, `/terraform`, `/automation`, and `/solutions` from CloudFront |
+| `invalidate-marketing-web-cache.yml` | Ship | `repository_dispatch`, manual | Flush `/`, `/dev`, `/community`, `/pricing`, `/up`, `/topics`, `/customers`, `/product`, `/enterprise`, `/pulumi-for-startups`, `/extend-trial`, `/confirmation`, `/gads/infrastructure-as-code`, the `/try/` Google Ads pages, `/subscribe`, `/agent-start`, `/onboard.md`, `/love`, `/releases`, `/whitepapers`, `/state-of-agentic-infrastructure`, `/neo-force`, `/professional-services`, `/about`, `/careers`, `/newsroom`, `/contact`, `/request-a-demo`, `/security`, `/support`, `/aws`, `/azure`, `/gcp`, `/partners`, `/kubernetes`, `/terraform`, `/automation`, `/solutions`, and `/why-pulumi` from CloudFront |
 | `bucket-cleanup.yml` | Ship | Daily | Delete old production buckets |
 | `bucket-cleanup-testing.yml` | Ship | Daily, manual | Delete old testing and preview buckets |
 | `pull-request.yml` | PR checks | Pull request | Lint, test, preview build and deploy |
@@ -1558,7 +1553,6 @@ Every workflow in `.github/workflows/`, grouped by family.
 | `claude-new.yml` | AI review | `/new-review` | Regenerate the pinned review |
 | `claude.yml` | AI review | `@claude` | Ad-hoc help |
 | `review-command-redirect.yml` | AI review | Comment in a retired `@claude #…-review` shape | Reply with the slash-command form |
-| `claude-social-review.yml` | AI review | Pull request (blog paths), comment, manual | Social copy review |
 | `review-sentinel.yml` | AI review | `pull_request_target`, reviews, after review lanes, manual | Merge gate check |
 | `review-label-reconcile.yml` | AI review | Every 2 h, manual | Repair `review:*` labels |
 | `review-sla-sweep.yml` | AI review | Every 2 h, manual | Review SLAs and stale PRs |
@@ -2542,7 +2536,7 @@ After Pulumi updates complete, automated health checks validate the deployed sit
 - Core pages (homepage, docs, registry)
 - SDK documentation endpoints (Node.js, Python, .NET, Java)
 - High-traffic documentation pages
-- Section landing pages (blog, what-is, case studies, tutorials, templates, events)
+- Section landing pages (blog, what-is, case studies, tutorials, templates, events, community)
 - Crawler endpoints (robots.txt, sitemap.xml)
 - Lambda@Edge redirect functionality
 - Soft 404s: a page that returns HTTP 200 but whose body is actually the site's 404 page is treated as a failure, not a pass
@@ -3496,18 +3490,16 @@ aws s3 ls | grep bucket-name
 - `theme/package.json`
 - `theme/stencil/package.json`
 - `infrastructure/package.json`
+- `infrastructure/versioned-docs/package.json`
 
 **Update Process:**
 
 ```bash
-# Check for outdated packages
-yarn outdated
+# Check for outdated packages and pick updates interactively
+yarn upgrade-interactive
 
-# Update all dependencies
-yarn upgrade
-
-# Update specific package
-yarn upgrade package-name
+# Update a specific package
+yarn up package-name
 
 # Run tests
 make test
@@ -3517,7 +3509,14 @@ git add package.json yarn.lock
 git commit -m "Update Node.js dependencies"
 ```
 
-**Automation:** Dependabot creates PRs for dependency updates weekly.
+**Automation:** Dependabot creates PRs for dependency updates monthly, with a 7-day `cooldown` on version updates (security updates skip it), which also clears Yarn's rule against installing a version published less than a day ago.
+
+**Yarn's guardrails.** `make lint` runs `scripts/check-yarn-lockfiles.js`, which keeps Yarn's settings and lockfiles the way they're committed:
+
+- **Install scripts are off** (`enableScripts: false`). A dependency that needs its `postinstall` (today `cypress` and `puppeteer`) gets `"built": true` under `dependenciesMeta` in its project's `package.json`, and a line in `ALLOWED_BUILT`. Yarn prints `YN0004` for a new package whose script was skipped; decide whether it needs one, and set `"built": true` or `"built": false` to say so.
+- **Every lockfile entry needs a checksum.** Platform-specific packages (lockfile entries with `conditions:`) usually get none, so a missing checksum is allowed only for the names in `scripts/yarn-conditional-packages.txt`. When a dependency brings in a new platform-specific package, add its name there in the same PR.
+- **`.yarnrc.yml` and Yarn's environment are fixed.** Changing a setting, setting a `YARN_*` variable in a workflow or script, or letting another dependency run its install scripts means editing `ALLOWED_YARNRC`, `ALLOWED_ENV` or `ALLOWED_BUILT` in the check.
+- **Upgrading Yarn:** run `yarn set version <x.y.z>`, compare the new `.yarn/releases/yarn-<x.y.z>.cjs` with `bin/yarn.js` in `@yarnpkg/cli-dist@<x.y.z>` on npm, and update `YARN_RELEASE` in the check.
 
 #### Hugo Version Updates
 
@@ -3830,7 +3829,7 @@ ALGOLIA_INDEX=pulumi node scripts/search/update-index.js
 **Automated Updates:**
 
 - **Hourly:** Via `update-search-index.yml`
-- **On Deploy:** Via `ci-push.sh` and `ci-pull-request.sh`
+- **On Deploy:** Via `ci-push.sh`; PR previews build the index in `make ci_pull_request_build` and upload it in `ci-pull-request.sh`
 
 #### Search Ranking Rules
 
@@ -4163,7 +4162,7 @@ Complete reference of all build and deployment scripts.
 | **serve.sh** | scripts/ | Local dev server | `./scripts/serve.sh` |
 | **clean.sh** | scripts/ | Remove build artifacts | `./scripts/clean.sh` |
 | **ci-push.sh** | scripts/ | Production deployment | `./scripts/ci-push.sh` |
-| **ci-pull-request.sh** | scripts/ | PR deployment | `./scripts/ci-pull-request.sh` |
+| **ci-pull-request.sh** | scripts/ | PR preview deploy, from a built `public/` | `make ci_pull_request_build && ./scripts/ci-pull-request.sh` |
 | **sync-and-test-bucket.sh** | scripts/ | S3 sync and validation | `./scripts/sync-and-test-bucket.sh update` |
 | **run-pulumi.sh** | scripts/ | Pulumi deployment | `./scripts/run-pulumi.sh` |
 | **make-s3-redirects.sh** | scripts/ | Apply S3 redirects | `./scripts/make-s3-redirects.sh` |
@@ -4253,7 +4252,7 @@ Complete reference of all build and deployment scripts.
 |------------|---------|---------|
 | **Node.js** | 24.x | Runtime for build tools |
 | **Hugo** | pinned in `mise.toml` | Static site generator |
-| **Yarn** | 1.22.x | Package manager |
+| **Yarn** | 4.x (committed under `.yarn/releases`) | Package manager |
 | **Go** | 1.26+ | Doc generation |
 | **Python** | 3.13+ | Doc generation |
 | **Pulumi CLI** | Latest | Infrastructure deployment |
