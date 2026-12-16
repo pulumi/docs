@@ -1168,7 +1168,7 @@ Runs `make ci_update_search_index`, which indexes this repo's content and merges
 
 **Triggers:** `repository_dispatch` (`dev-deployed`) from pulumi/marketing-web; manual `workflow_dispatch`.
 
-Invalidates the paths in `infrastructure/marketingWebPaths.ts`, read from the `marketingWebPaths` stack output (a dispatch can override them with `client_payload.paths`), using the same delivery role as `build-and-deploy.yml`. A concurrency group collapses a burst of deploys into one in-flight invalidation.
+Invalidates `/*`, as every docs deploy does, using the same delivery role as `build-and-deploy.yml`. `/*` counts as a single wildcard against CloudFront's limit of 15 in progress per distribution, which a list of the paths in `infrastructure/marketingWebPaths.ts` would exceed. Dispatch paths in `client_payload.paths` are ignored. A concurrency group collapses a burst of deploys into one in-flight invalidation.
 
 #### bucket-cleanup.yml and bucket-cleanup-testing.yml
 
@@ -1534,7 +1534,7 @@ Every workflow in `.github/workflows/`, grouped by family.
 | `staging-hold.yml` | Ship | PR events, daily | Tells deploy PRs about `staging:hold`; announces and releases holds; daily `#docs-ops` reminder |
 | `post-deployment-health-check.yml` | Ship | After a successful deploy, manual | Live-site smoke checks |
 | `update-search-index.yml` | Ship | Hourly, manual | Refresh Algolia |
-| `invalidate-marketing-web-cache.yml` | Ship | `repository_dispatch`, manual | Flush `/`, `/dev`, `/community`, `/pricing`, `/up`, `/topics`, `/customers`, `/product`, `/enterprise`, `/pulumi-for-startups`, `/extend-trial`, `/confirmation`, `/gads/infrastructure-as-code`, the `/try/` Google Ads pages, `/subscribe`, `/agent-start`, `/onboard.md`, `/love`, `/releases`, `/whitepapers`, `/state-of-agentic-infrastructure`, `/neo-force`, `/professional-services`, `/about`, `/careers`, `/newsroom`, `/contact`, `/request-a-demo`, `/security`, `/support`, `/aws`, `/azure`, `/gcp`, `/partners`, `/kubernetes`, `/terraform`, `/automation`, `/solutions`, `/why-pulumi`, `/trademark`, `/acceptable-use`, `/terms-and-conditions`, `/privacy`, and `/professional-services-agreement` from CloudFront |
+| `invalidate-marketing-web-cache.yml` | Ship | `repository_dispatch`, manual | Flush the CloudFront cache (`/*`) after a marketing-web deploy |
 | `bucket-cleanup.yml` | Ship | Daily | Delete old production buckets |
 | `bucket-cleanup-testing.yml` | Ship | Daily, manual | Delete old testing and preview buckets |
 | `pull-request.yml` | PR checks | Pull request | Lint, test, preview build and deploy |
@@ -3978,9 +3978,9 @@ Default (HTML): 10 minutes
 
 **Post-deploy invalidation:**
 
-After each deploy, CloudFront cache is automatically invalidated for HTML content paths
-(see `scripts/run-pulumi.sh`). Fingerprinted assets are excluded since their URLs change
-with content. This allows aggressive TTLs without stale content after deploys.
+After each deploy, `scripts/run-pulumi.sh` invalidates the whole CloudFront cache with a
+single `/*` path, as `invalidate-marketing-web-cache.yml` does
+after each marketing-web deploy. This allows aggressive TTLs without stale content after deploys.
 
 **Optimization:**
 

@@ -1,6 +1,6 @@
 // Copyright 2026, Pulumi Corporation.  All rights reserved.
 
-// Behavior order matters; invalidate-marketing-web-cache.yml reads this list from the stack output.
+// Behavior order matters.
 export const marketingWebPaths = [
     // The homepage. Exact paths: a wildcard here would also take every other
     // top-level page this repo still serves off S3.
