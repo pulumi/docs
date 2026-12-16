@@ -103,10 +103,13 @@ _PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     (INTERNAL_LINK, re.compile(
         _HOST_L + r"(?:[a-z0-9\-]+\.)+corp\.pulumi\.com(?![A-Za-z0-9\-])" + _TAIL, re.I)),
     (PRIVATE_SOURCE, re.compile(
-        _HOST_L + r"github\.com/pulumi/(?:" + _REPOS + r")/(?:blob|tree|raw|blame|commit)/"
+        _HOST_L + r"(?:(?:www\.)?github\.com/pulumi/(?:" + _REPOS
+        + r")/(?:blob|tree|raw|blame|commit)/"
+        r"|raw\.githubusercontent\.com/pulumi/(?:" + _REPOS + r")/"
+        r"|api\.github\.com/repos/pulumi/(?:" + _REPOS + r")/(?:contents|git|commits)/)"
         + _TAIL, re.I)),
     (PRIVATE_SOURCE, re.compile(
-        r"(?<![A-Za-z0-9_./\-])(?:(?:" + _REPOS + r")/)?(?:" + _ROOTS + r")"
+        r"(?<![A-Za-z0-9_\-])(?:(?:pulumi/)?(?:" + _REPOS + r")/)?(?:" + _ROOTS + r")"
         r"[A-Za-z0-9_./\-]*(?<![.\-])(?::\d+(?:-\d+)?)?")),
 ]
 
