@@ -17,7 +17,7 @@ aliases:
 pulumi_cloud_feature: customer-managed-keys
 ---
 
-A [customer managed key](/docs/administration/concepts/customer-managed-keys/) is a key in your AWS KMS account that Pulumi Cloud uses, through an IAM role you control, to protect your organization's secrets.
+A [customer managed key](/docs/administration/concepts/customer-managed-keys/) is a key in your AWS KMS account that Pulumi Cloud uses, through an IAM role you control, to protect your organization's ESC secrets and other secrets Pulumi Cloud stores, but not stack secrets.
 To set one up, you create the key and the role in AWS, then add them in Pulumi Cloud.
 
 ## Prerequisites
@@ -175,6 +175,7 @@ A banner on the **Customer managed keys** page shows the re-encryption's progres
 1. Enter the **Role ARN**.
 1. Enter the **Key ARN**: the key's ARN, which contains `:key/`, not an alias ARN, which contains `:alias/`.
    Pulumi Cloud doesn't accept alias ARNs.
+1. Select **Add**.
 
 Before it saves the key, Pulumi Cloud checks that it can assume the role, generate a data key with your key, and decrypt it.
 

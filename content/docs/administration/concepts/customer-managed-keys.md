@@ -81,7 +81,7 @@ To stop using a key without losing data, [disable it in Pulumi Cloud](#disabling
 
 ### Auditing key use
 
-Pulumi Cloud uses your key through your IAM role, so AWS CloudTrail in the key's account records each use, including failed attempts:
+Pulumi Cloud uses your key through your IAM role, so AWS CloudTrail in the key's account records each use, and in many cases failed attempts too:
 
 - `AssumeRoleWithWebIdentity` events when Pulumi Cloud gets temporary credentials for the role.
   Pulumi Cloud calls AWS STS in `us-east-1` (or the first Region of the AWS GovCloud, China, or ISO partition), so look for these events there, whatever Region the key is in.
