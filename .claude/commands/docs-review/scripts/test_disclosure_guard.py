@@ -73,6 +73,20 @@ PRIVATE_SOURCE = [
     "https://github.com/pulumi/pulumi-service/blob/master/cmd/service/model/webhooks.go#L12",
     "github.com/pulumi/pulumi-service/tree/master/cmd/service",
     "https://github.com/pulumi/pulumi-service/commit/e45d07f8a1b2c3d4",
+    "https://github.com/pulumi/pulumi-service/raw/master/cmd/service/model/webhooks.go",
+    "https://github.com/pulumi/pulumi-service/blame/master/cmd/service/model/webhooks.go",
+    "https://www.github.com/pulumi/pulumi-service/blob/master/README.md",
+    "https://raw.githubusercontent.com/pulumi/pulumi-service/master/README.md",
+    "https://api.github.com/repos/pulumi/pulumi-service/contents/README.md",
+    "cmd/service/model/webhooks.go:40",
+    "pulumi/pulumi-service/cmd/service/model/webhooks.go",
+]
+
+PREFIXED_PRIVATE_SOURCE = [
+    ("a/", "cmd/service/model/webhooks.go"),
+    ("./", "cmd/service/model/webhooks.go"),
+    ("/repo/", "cmd/service/model/webhooks.go"),
+    ("~/src/", "pulumi-service/cmd/service/model/webhooks.go"),
 ]
 
 SAFE = [
@@ -98,7 +112,7 @@ SAFE = [
     "pulumi/pulumi-service#52151",
     "https://github.com/pulumi/pulumi-service/pull/52151",
     "pkg/cmd/esc/cli/setup_aws.go",
-    "sdk/go/cmd/service/main.go",
+    "sdk/go/my-cmd/service/main.go",
     "https://github.com/pulumi/pulumi/blob/master/pkg/cmd/pulumi/main.go",
     "the pulumi-service repository",
 ]
@@ -193,6 +207,13 @@ def test_internal_links_are_removed(value):
 def test_private_source_paths_are_removed(value):
     out, hits = guard.scan(f"Checked against {value}, which holds.")
     assert out == "Checked against [private source path removed], which holds."
+    assert hits[guard.PRIVATE_SOURCE] == 1
+
+
+@pytest.mark.parametrize("prefix,path", PREFIXED_PRIVATE_SOURCE)
+def test_a_private_path_after_a_directory_prefix_is_removed(prefix, path):
+    out, hits = guard.scan(f"See {prefix}{path} here.")
+    assert out == f"See {prefix}[private source path removed] here."
     assert hits[guard.PRIVATE_SOURCE] == 1
 
 
