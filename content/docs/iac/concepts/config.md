@@ -567,7 +567,7 @@ config:
         - 3
 resources:
   my-bucket:
-    type: aws:s3:BucketV2
+    type: aws:s3:Bucket
     properties:
       tags:
         Active: ${data.active}

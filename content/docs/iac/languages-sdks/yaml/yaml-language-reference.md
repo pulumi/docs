@@ -97,7 +97,7 @@ config:
       timeout: 30
 resources:
   my-bucket:
-    type: aws:s3:BucketV2
+    type: aws:s3:Bucket
     properties:
       tags:
         Environment: ${environment}
@@ -288,7 +288,7 @@ variables:
     Environment: ${environment}
 resources:
   my-bucket:
-    type: aws:s3:BucketV2
+    type: aws:s3:Bucket
     properties:
       bucketPrefix: ${bucketPrefix}
       tags: ${commonTags}
@@ -732,7 +732,7 @@ Returns the name a resource was registered with. This is the resource's logical 
 ```yaml
 resources:
   bucket:
-    type: aws:s3:BucketV2
+    type: aws:s3:Bucket
 variables:
   bucketName:
     fn::pulumiResourceName: ${bucket}
@@ -747,13 +747,13 @@ Returns the type token of a resource declared in the program.
 ```yaml
 resources:
   bucket:
-    type: aws:s3:BucketV2
+    type: aws:s3:Bucket
 variables:
   bucketType:
     fn::pulumiResourceType: ${bucket}
 ```
 
-The expression `${bucketType}` returns `aws:s3/bucketV2:BucketV2`.
+The expression `${bucketType}` returns `aws:s3/bucket:Bucket`.
 
 ### `fn::stackReference`
 

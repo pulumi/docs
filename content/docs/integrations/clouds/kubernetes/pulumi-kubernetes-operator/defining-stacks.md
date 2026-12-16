@@ -448,7 +448,7 @@ program:
         rule:
           objectOwnership: ObjectWriter
     my-bucket-acl:
-      type: aws:s3:BucketAclV2
+      type: aws:s3:BucketAcl
       properties:
         bucket: ${my-bucket.bucket}
         acl: public-read
@@ -461,7 +461,7 @@ program:
         bucket: ${my-bucket.id}
         blockPublicAcls: false
     my-bucket-website:
-      type: aws:s3:BucketWebsiteConfigurationV2
+      type: aws:s3:BucketWebsiteConfiguration
       properties:
         bucket: ${my-bucket.bucket}
         indexDocument:
