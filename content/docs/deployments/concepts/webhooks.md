@@ -209,19 +209,25 @@ The following table describes the various event filters available and the contex
 | `drift_remediation_failed`        | `drift_remediation`         | Organization or Stack      | When a drift remediation run fails.              |
 | `policy_violation_mandatory`      | `policy_violation`          | Organization or Stack      | When a mandatory policy violation is detected.   |
 | `policy_violation_advisory`       | `policy_violation`          | Organization or Stack      | When an advisory policy violation is detected.   |
+| `policy_finding_opened`           | `policy_finding`            | Organization or Stack      | When a policy finding is opened for the first time. |
+| `policy_finding_reopened`         | `policy_finding`            | Organization or Stack      | When a resolved policy finding is detected again. |
+| `policy_finding_resolved`         | `policy_finding`            | Organization or Stack      | When a policy finding is no longer detected.     |
 
 Canceled and timed-out deployments are reported as failed and trigger `deployment_failed`, and a [skipped](/docs/deployments/operations/deployment-status/) deployment doesn't trigger any event.
 
 On stacks that use [Pulumi Cloud as a Terraform state backend](/docs/integrations/terraform/state-backend/), each state push is recorded as an import.
 Webhooks subscribed to `update_succeeded` or `update_failed` receive these events too, because a state push is the only way those stacks change.
 
+`policy_finding` events come from both stack updates and [Discovery scans](/docs/discovery-governance/operations/policy-findings/). Events from a stack update are sent to organization webhooks and to that stack's webhooks; events from a scan are sent to organization webhooks only. Deployment webhooks never receive `policy_finding` events.
+
 And this table describes the various filter groups available to easily subscribe to all events within a group.
 
-| Group          | Event Kinds Included                                 |
-|----------------|------------------------------------------------------|
-| `stacks`       | `stack`, `stack_preview`, `stack_update`             |
-| `deployments`  | `deployment`, `drift_detection`, `drift_remediation` |
-| `policies`     | `policy_violation`                                   |
+| Group             | Event Kinds Included                                 |
+|-------------------|------------------------------------------------------|
+| `stacks`          | `stack`, `stack_preview`, `stack_update`             |
+| `deployments`     | `deployment`, `drift_detection`, `drift_remediation` |
+| `policies`        | `policy_violation`                                   |
+| `policy_findings` | `policy_finding`                                     |
 
 ## Webhook Formats
 
@@ -433,6 +439,55 @@ For how these map to the statuses the REST API reports, see [Deployment status](
 }
 ```
 
+##### Policy finding
+
+Each policy evaluation sends at most one `policy_finding` event per transition, listing every finding that made that transition. When the list is too large for one payload, it's split across several events: `page` numbers each one, and `pages` gives the total.
+
+```json
+{
+  "organization": {
+    "name": "Crazy Adventures",
+    "githubLogin": "crazy-adventures",
+    "avatarUrl": "https://crazy-adventures.net/logo.png"
+  },
+  "transition": "opened",
+  "projectName": "website",
+  "stackName": "website-prod",
+  "updateVersion": 42,
+  "page": 1,
+  "pages": 1,
+  "findings": [
+    {
+      "findingID": "3f1c2a9e-5b7d-4e8a-9c61-0d2b4f6a8e13",
+      "findingURL": "https://app.pulumi.com/crazy-adventures/insights/policy/findings/issues/3f1c2a9e-5b7d-4e8a-9c61-0d2b4f6a8e13",
+      "status": "open",
+      "policy": "s3-no-public-read",
+      "policyPack": "aws-compliance",
+      "policyPackTag": "1.2.0",
+      "severity": "high",
+      "level": "mandatory",
+      "kind": "preventative",
+      "resource": "urn:pulumi:website-prod::website::aws:s3/bucketV2:BucketV2::site-bucket",
+      "firstSeenAt": "2026-12-15T18:04:11Z",
+      "lastSeenAt": "2026-12-15T18:04:11Z",
+      "reopenCount": 0,
+      "message": "Bucket allows public read access.",
+      "exceptions": ["EXC-42"]
+    }
+  ]
+}
+```
+
+`transition` is `opened`, `reopened`, or `resolved`, matching the filter that delivered the event. Events from a Discovery scan omit `projectName`, `stackName`, and `updateVersion`, and each finding carries the `accountID` of the scanned account instead. Each finding includes:
+
+- `status`: the finding's status, such as `open`, or `fixed` once it's resolved.
+- `resolvedAt`: when the finding was resolved, present only on resolved findings.
+- `reopenCount`: how many times the finding has been reopened.
+- `message`: the finding's first message, followed by "(and N more)" when it has several.
+- `exceptions`: the IDs of the [policy exceptions](/docs/discovery-governance/concepts/policy-as-code/policy-exceptions/) that allowed the finding, omitted when there are none.
+
+Slack and Microsoft Teams webhooks get one message per event, such as "12 policy findings were opened on website/website-prod", that links up to five of the findings.
+
 #### Headers
 
 Payloads contain several headers.
@@ -579,5 +634,5 @@ environment webhooks from the Pulumi Cloud console.
 
 ## Additional Resources
 
-* [Managing GitHub Webhooks with Pulumi](/blog/managing-github-webhooks-with-pulumi/)
-* [Pulumi Cloud REST API](/docs/reference/cloud-rest-api/)
+- [Managing GitHub Webhooks with Pulumi](/blog/managing-github-webhooks-with-pulumi/)
+- [Pulumi Cloud REST API](/docs/reference/cloud-rest-api/)
