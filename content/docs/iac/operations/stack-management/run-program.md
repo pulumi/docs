@@ -37,7 +37,7 @@ Running the program gives the new provider the inputs it needs to compute a clea
 pulumi up --refresh --run-program
 ```
 
-The [AWS provider 6.x → 7.x migration guide](https://www.pulumi.com/registry/packages/aws/how-to-guides/7-0-migration/) prescribes exactly this command for that reason. The same pattern applies to any provider upgrade where the schema changes — Azure, GCP, Kubernetes, or any other.
+The [AWS provider 6.x → 7.x migration guide](https://www.pulumi.com/registry/packages/aws/guides/7-0-migration/) prescribes exactly this command for that reason. The same pattern applies to any provider upgrade where the schema changes — Azure, GCP, Kubernetes, or any other.
 
 ## Config validation
 
