@@ -23,43 +23,66 @@ To set one up, you create the key and the role in AWS, then add them in Pulumi C
 ## Prerequisites
 
 - You're an admin of the Pulumi Cloud organization.
-- You can create IAM identity providers, IAM roles, and KMS keys in the AWS account that will hold the key.
+- You can create IAM OIDC providers, IAM roles, and KMS keys in the AWS account that will hold the key.
 
-## Create the AWS resources
+## Set up the OIDC provider
 
-Pulumi Cloud needs three things in your AWS account:
+Pulumi Cloud gets AWS credentials for your key through an IAM OIDC provider for `https://api.pulumi.com/oidc`, with the audience `aws:<org-name>`.
+An AWS account can have only one OIDC provider for this URL, and other things in the account share it, such as [Pulumi ESC with AWS](/docs/esc/guides/configuring-oidc/aws/).
+Set it up once, separately from the key, so that replacing or removing a key never affects it.
 
-- An IAM OIDC identity provider for `https://api.pulumi.com/oidc`, with the audience `aws:<org-name>`.
-  An AWS account can have only one identity provider for this URL, so if you've already set one up, for example to use [Pulumi ESC with AWS](/docs/esc/guides/configuring-oidc/aws/), use it.
-- An IAM role that trusts that identity provider, but only for your organization's customer managed key requests.
+Check whether the account already has one:
+
+```bash
+aws iam list-open-id-connect-providers
+```
+
+If it lists an ARN ending in `oidc-provider/api.pulumi.com/oidc`, add your organization's audience to it:
+
+```bash
+aws iam add-client-id-to-open-id-connect-provider \
+  --open-id-connect-provider-arn <provider-arn> \
+  --client-id aws:<org-name>
+```
+
+Otherwise, create it:
+
+```bash
+aws iam create-open-id-connect-provider \
+  --url https://api.pulumi.com/oidc \
+  --client-id-list aws:<org-name>
+```
+
+To do this in the [IAM console](https://console.aws.amazon.com/iam/) instead, select **Identity providers**.
+If `api.pulumi.com/oidc` is listed, open it and add `aws:<org-name>` under **Audiences**.
+Otherwise, select **Add provider**, select **OpenID Connect**, enter `https://api.pulumi.com/oidc` for **Provider URL** and `aws:<org-name>` for **Audience**, then select **Add provider**.
+
+Note the OIDC provider's ARN.
+
+## Create the role and key
+
+Pulumi Cloud also needs two things for each key:
+
+- An IAM role that trusts the OIDC provider, but only for your organization's customer managed key requests.
 - A symmetric KMS key whose key policy lets the role use it.
 
 You can create them with a Pulumi program or in the AWS console.
 
 ### With Pulumi
 
-The [`aws-ts-cmk-pulumi-cloud`](/dev/examples/aws-ts-cmk-pulumi-cloud/) example creates the role and key, and the identity provider if the account doesn't have one.
+The [`aws-ts-cmk-pulumi-cloud`](/dev/examples/aws-ts-cmk-pulumi-cloud/) example creates the role and key, and uses the OIDC provider you set up.
 It turns on automatic rotation for the key and [protects](/docs/iac/concepts/resources/options/protect/) it, so that `pulumi destroy` can't delete it while it still protects your data.
-
-1. Check whether the AWS account already has an identity provider for `https://api.pulumi.com/oidc`:
-
-    ```bash
-    aws iam list-open-id-connect-providers
-    ```
-
-    If it lists an ARN ending in `oidc-provider/api.pulumi.com/oidc`, the program has to use that provider.
-    `pulumi preview` doesn't catch this, and `pulumi up` fails with `EntityAlreadyExists` if the program tries to create a second one.
 
 1. Create a project from the example, with its stack in the organization the key is for:
 
     ```bash
-    pulumi new https://github.com/pulumi/examples/aws-ts-cmk-pulumi-cloud --dir pulumi-cmk --stack <org-name>/dev
+    pulumi new https://github.com/pulumi/examples/tree/master/aws-ts-cmk-pulumi-cloud --dir pulumi-cmk --stack <org-name>/dev
     cd pulumi-cmk
     ```
 
-    When `pulumi new` asks for `oidcProviderArn`, enter the existing provider's ARN, or leave it empty to create one.
+    When `pulumi new` asks for `oidcProviderArn`, enter the OIDC provider's ARN.
     To set it later, run `pulumi config set oidcProviderArn <arn>`.
-    When you use an existing provider, the program checks that its audiences include `aws:<org-name>`.
+    The program checks that the OIDC provider's audiences include `aws:<org-name>`.
 
     The key protects the organization the stack belongs to unless you set `pulumiOrganization` in the stack's configuration.
 
@@ -75,15 +98,8 @@ It turns on automatic rotation for the key and [protects](/docs/iac/concepts/res
 
 {{% notes type="warning" %}}
 These steps follow the AWS console as it was when they were written.
-If the console differs, see the AWS documentation for [creating an OIDC identity provider](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html) and [creating a KMS key](https://docs.aws.amazon.com/kms/latest/developerguide/create-symmetric-cmk.html).
+If the console differs, see the AWS documentation for [creating a role for a web identity](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-idp_oidc.html) and [creating a KMS key](https://docs.aws.amazon.com/kms/latest/developerguide/create-symmetric-cmk.html).
 {{% /notes %}}
-
-To create the identity provider, skip this step if the account already has one for `https://api.pulumi.com/oidc`, and add `aws:<org-name>` to its audiences instead.
-
-1. In the [IAM console](https://console.aws.amazon.com/iam/), select **Identity providers**, then **Add provider**.
-1. Select **OpenID Connect**.
-1. For **Provider URL**, enter `https://api.pulumi.com/oidc`.
-1. For **Audience**, enter `aws:<org-name>`, then select **Add provider**.
 
 To create the role:
 
@@ -167,7 +183,7 @@ Before it saves the key, Pulumi Cloud checks that it can assume the role, genera
 If the check fails, Pulumi Cloud reports `Failed to access Customer Managed Key with OIDC`, along with the subject and audience of the token it used and the error from AWS:
 
 - **`Not authorized to perform sts:AssumeRoleWithWebIdentity`**: the role doesn't trust the token.
-  Check that the role ARN is right, that the identity provider's audiences include the audience shown, and that the trust policy's `aud` and `sub` conditions match the audience and subject shown.
+  Check that the role ARN is right, that the OIDC provider's audiences include the audience shown, and that the trust policy's `aud` and `sub` conditions match the audience and subject shown.
 - **An `AccessDenied` error from KMS**: the role can't use the key.
   Check that the key policy grants the role `kms:Encrypt`, `kms:Decrypt`, and `kms:GenerateDataKey`, and that the key ARN is right.
 - **`keyArn must be a key ARN, not an alias`**: enter the key's ARN, which contains `:key/`, not an alias ARN, which contains `:alias/`.

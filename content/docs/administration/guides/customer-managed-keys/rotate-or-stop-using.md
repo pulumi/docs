@@ -28,8 +28,9 @@ The [`aws-ts-cmk-pulumi-cloud`](/dev/examples/aws-ts-cmk-pulumi-cloud/) example 
 
 To move your data to a different KMS key, for example one in another AWS account or one with a different IAM role, add the new key, make it the default, and then disable the old one:
 
-1. [Create the new key and role](/docs/administration/guides/customer-managed-keys/set-up/#create-the-aws-resources), and [add the key in Pulumi Cloud](/docs/administration/guides/customer-managed-keys/set-up/#add-the-key-in-pulumi-cloud).
-   With the example program, create another stack in the same project, such as `<org-name>/rotation`, and set `oidcProviderArn` to the identity provider the first stack created or used.
+1. [Create the new role and key](/docs/administration/guides/customer-managed-keys/set-up/#create-the-role-and-key), and [add the key in Pulumi Cloud](/docs/administration/guides/customer-managed-keys/set-up/#add-the-key-in-pulumi-cloud).
+   Use the same OIDC provider: the new role trusts it just as the old one does.
+   With the example program, create another stack in the same project, such as `<org-name>/rotation`, with the same `oidcProviderArn`.
 1. On the **Customer Managed Keys** page, open the new key's menu and select **Set as default**.
    Pulumi Cloud encrypts new data keys with the default key.
    If you've never set a default, the newest key is already the default, but setting it explicitly keeps a later key from taking over.
@@ -46,18 +47,16 @@ Restore the old key's access, then select **retry the reencryption process** in 
 Once it's done, the old key protects nothing in Pulumi Cloud, and you can disable or delete it and its role in AWS.
 The old key no longer appears on the **Customer Managed Keys** page, and you can't re-enable it: to use it again, add it as a new key.
 
-If you created the old key with the example program and its stack also created the identity provider, `pulumi destroy` on that stack deletes the provider, which the new key's role still needs.
-Instead, destroy the role and the resources that depend on it, take the provider out of the stack's state without deleting it, and then remove the stack:
+If you created the old key with the example program, remove its stack.
+The key is protected, so remove the protection first:
 
 ```bash
 pulumi state unprotect --all
-pulumi destroy --target 'urn:pulumi:<stack>::<project>::aws:iam/role:Role::pulumi-cloud-cmk' --target-dependents
-pulumi state delete 'urn:pulumi:<stack>::<project>::aws:iam/openIdConnectProvider:OpenIdConnectProvider::pulumi-cloud-oidc'
 pulumi destroy
 pulumi stack rm
 ```
 
-Run `pulumi stack --show-urns` to see the stack's URNs.
+Leave the OIDC provider in place: the new key's role, and anything else in the account that uses Pulumi OIDC, still need it.
 
 ## Stop using customer managed keys
 
@@ -73,5 +72,6 @@ After that, Pulumi Cloud no longer uses your KMS keys, and protects your organiz
 Disabling or deleting a KMS key in AWS no longer affects your data in Pulumi Cloud, and you can no longer [revoke Pulumi Cloud's access](/docs/administration/concepts/customer-managed-keys/#revoking-pulumi-clouds-access-to-your-key) to it.
 
 You can then remove the AWS resources.
-If you created them with the example program, follow its cleanup steps, which remove the key's protection before running `pulumi destroy`.
-Removing the identity provider breaks anything else that uses it, such as [Pulumi ESC environments that log in to AWS](/docs/esc/guides/configuring-oidc/aws/), so keep it if anything still does.
+If you created a key with the example program, remove its stack with the same commands as when you replace a key.
+The OIDC provider isn't part of that stack.
+Remove `aws:<org-name>` from its audiences, or delete it, only if nothing else uses it, such as [Pulumi ESC environments that log in to AWS](/docs/esc/guides/configuring-oidc/aws/).
