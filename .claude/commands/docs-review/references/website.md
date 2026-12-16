@@ -7,7 +7,7 @@ description: Review criteria for marketing, pricing, legal, and competitive land
 
 Applied to `content/**.md` paths *not* under `blog/`, `customers/`, `docs/`, `learn/`, `tutorials/`, or `what-is/` — pricing, legal, `vs/`, `why-pulumi/`, `about/`, `careers/`, etc. These pages carry claims with potential revenue, legal, and FTC consequences if wrong. Fact-check is on for every change.
 
-**Stance.** Authors of these pages typically have non-public data and domain expertise the reviewer doesn't. Surface claims as **verification asks** ("worth a double-check before merge"), not assertions of error. Default tier is ⚠️. Reserve 🚨 for (a) legal semantic changes and (b) claims a public source positively contradicts. Inability to verify is itself worth surfacing — but as "please confirm," not "this is wrong."
+**Stance.** Authors of these pages typically have non-public data and domain expertise the reviewer doesn't. Surface claims as **verification asks** ("worth a double-check before merge"), not assertions of error. Default tier is ⚠️. Reserve 🚨 for claims a public source positively contradicts. Inability to verify is itself worth surfacing — but as "please confirm," not "this is wrong."
 
 ---
 
@@ -30,12 +30,6 @@ Absolute claims (`the only`, `the first`, `the latest`, `currently`, `as of <yea
 ### Competitive claims (`content/vs/**`)
 
 Surface claims about a competitor's *missing* features for author re-verification — competitors ship features and the claim becomes false. ⚠️ as a verification ask. **Escalate to 🚨** when public sources show the competitor *does* support the feature today (libel/FTC exposure).
-
-### Legal text (`content/legal/**`)
-
-- **Semantic edits → 🚨**, route to legal team review before merge. Wording changes affecting rights, obligations, scope, or dating.
-- **`last_updated` integrity → ⚠️**: bumping the date without semantic changes, or changing semantic content without bumping the date.
-- **Cosmetic edits** (typos, format) → silent.
 
 ### Changelog entries (`content/releases/changelog/**`)
 

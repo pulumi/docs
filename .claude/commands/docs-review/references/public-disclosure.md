@@ -61,11 +61,12 @@ If the PR itself adds one of these to public content and that looks like a mista
 
 ## What backs this up
 
-`disclosure-guard.py` runs on the cards, the evidence page, and the note and reason text of inline suggestions before they publish. It removes credential-shaped strings and links into internal systems, and it logs a warning that names the kind of match but not the value. A card or evidence page it can't check isn't published.
+`disclosure-guard.py` runs on the cards, the evidence page, and the note and reason text of inline suggestions before they publish. It removes credential-shaped strings, links into internal systems, and file links and source paths from private Pulumi repositories, and it logs a warning that names the kind of match but not the value. A card or evidence page it can't check isn't published.
 
 What it doesn't do:
 
 - It can't recognize a described weakness or a paraphrased internal document. These rules are the control for those.
+- It only knows the private source paths listed in `PRIVATE_SOURCE_ROOTS`. A function, type or flag name from private code, or a path outside those roots, gets through, including one quoted from an author's `/update-review accept` reason. Add a root there when a new one turns up.
 - It matches by shape, so it is blunter than the rules. A link to a Notion workspace or a Google Doc is removed even when the PR's own diff adds it. Pages published on purpose (`notion.site`, Google Forms) are left alone.
 - It doesn't run on workflow artifacts (the evidence JSON, the card drafts, the claims file, `.review-update.json`). Any signed-in GitHub user can download those from a public repository, so the rules above apply to everything a lane writes to disk for the tooling, not only to the rendered cards.
 - A comment posted any other way, such as a reply from the `@claude` lane, doesn't pass through it at all.

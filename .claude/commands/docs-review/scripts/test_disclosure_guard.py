@@ -65,6 +65,30 @@ INTERNAL_LINKS = [
     "wiki.corp.pulumi.com",
 ]
 
+PRIVATE_SOURCE = [
+    "cmd/service/services/environments/oidc.go",
+    "cmd/service/model/webhooks.go:40-52",
+    "pulumi-service/cmd/service/services/queue/webhooks/handling.go",
+    "cmd/service/services/environments/providers/aws-login/",
+    "https://github.com/pulumi/pulumi-service/blob/master/cmd/service/model/webhooks.go#L12",
+    "github.com/pulumi/pulumi-service/tree/master/cmd/service",
+    "https://github.com/pulumi/pulumi-service/commit/e45d07f8a1b2c3d4",
+    "https://github.com/pulumi/pulumi-service/raw/master/cmd/service/model/webhooks.go",
+    "https://github.com/pulumi/pulumi-service/blame/master/cmd/service/model/webhooks.go",
+    "https://www.github.com/pulumi/pulumi-service/blob/master/README.md",
+    "https://raw.githubusercontent.com/pulumi/pulumi-service/master/README.md",
+    "https://api.github.com/repos/pulumi/pulumi-service/contents/README.md",
+    "cmd/service/model/webhooks.go:40",
+    "pulumi/pulumi-service/cmd/service/model/webhooks.go",
+]
+
+PREFIXED_PRIVATE_SOURCE = [
+    ("a/", "cmd/service/model/webhooks.go"),
+    ("./", "cmd/service/model/webhooks.go"),
+    ("/repo/", "cmd/service/model/webhooks.go"),
+    ("~/src/", "pulumi-service/cmd/service/model/webhooks.go"),
+]
+
 SAFE = [
     "https://github.com/pulumi/docs/pull/23389",
     "https://www.pulumi.com/docs/iac/concepts/stacks/",
@@ -85,6 +109,12 @@ SAFE = [
     "ip-10-0-0-12.ec2.internal",
     "the disk-encryption-at-rest-configuration setting",
     "<!-- CLAUDE_REVIEW_HEAD e45d07f8a1b2c3d4e5f60718293a4b5c6d7e8f90 -->",
+    "pulumi/pulumi-service#52151",
+    "https://github.com/pulumi/pulumi-service/pull/52151",
+    "pkg/cmd/esc/cli/setup_aws.go",
+    "sdk/go/my-cmd/service/main.go",
+    "https://github.com/pulumi/pulumi/blob/master/pkg/cmd/pulumi/main.go",
+    "the pulumi-service repository",
 ]
 
 
@@ -173,6 +203,32 @@ def test_internal_links_are_removed(value):
     assert hits[guard.INTERNAL_LINK] == 1
 
 
+@pytest.mark.parametrize("value", PRIVATE_SOURCE)
+def test_private_source_paths_are_removed(value):
+    out, hits = guard.scan(f"Checked against {value}, which holds.")
+    assert out == "Checked against [private source path removed], which holds."
+    assert hits[guard.PRIVATE_SOURCE] == 1
+
+
+@pytest.mark.parametrize("prefix,path", PREFIXED_PRIVATE_SOURCE)
+def test_a_private_path_after_a_directory_prefix_is_removed(prefix, path):
+    out, hits = guard.scan(f"See {prefix}{path} here.")
+    assert out == f"See {prefix}[private source path removed] here."
+    assert hits[guard.PRIVATE_SOURCE] == 1
+
+
+def test_an_accept_note_keeps_its_reasoning_and_json():
+    note = ("Verified in pulumi-service master: cmd/service/services/queue/webhooks/handling.go "
+            "matches update_succeeded for a state push.")
+    state = json.dumps({"findings": {"F1": {"note": note}}, "schema": 1})
+    out, hits = guard.scan(f"<!-- REVIEW_STATE {state} -->")
+    parsed = json.loads(out[len("<!-- REVIEW_STATE "):-len(" -->")])
+    assert parsed["findings"]["F1"]["note"] == (
+        "Verified in pulumi-service master: [private source path removed] "
+        "matches update_succeeded for a state push.")
+    assert hits[guard.PRIVATE_SOURCE] == 1
+
+
 @pytest.mark.parametrize("value", SAFE)
 def test_public_text_is_left_alone(value):
     text = f"- **F1** `{value}` and ({value}) stay."
@@ -194,7 +250,7 @@ def test_markdown_html_and_json_keep_their_structure():
 
 
 def test_scan_is_idempotent():
-    text = "\n".join(CREDENTIALS + INTERNAL_LINKS)
+    text = "\n".join(CREDENTIALS + INTERNAL_LINKS + PRIVATE_SOURCE)
     once, _ = guard.scan(text)
     twice, hits = guard.scan(once)
     assert twice == once

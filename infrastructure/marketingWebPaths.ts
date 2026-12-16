@@ -55,10 +55,8 @@ export const marketingWebPaths = [
     // Hides every S3 object under /whitepapers/, so marketing-web 301s the two retired papers itself.
     "/whitepapers*",
     "/state-of-agentic-infrastructure*",
-    // /professional-services* would also take the /professional-services-agreement/ legal page off S3. /professional-services/* also matches /professional-services/.
-    "/professional-services",
-    "/professional-services/*",
-    "/professional-services.md",
+    // Also takes the /professional-services-agreement/ legal page.
+    "/professional-services*",
     // Wildcards so the .md twins (/about.md) match too; nothing on S3 shares these prefixes.
     "/about*",
     // Also takes the /careers/jobs/ redirect off S3.
@@ -86,4 +84,11 @@ export const marketingWebPaths = [
     "/resources*",
     // Also matches /webinars.
     "/webinar*",
+    // Wildcards so the .md twins match too; nothing on S3 shares these prefixes.
+    "/trademark*",
+    "/acceptable-use*",
+    "/terms-and-conditions*",
+    "/privacy*",
+    // Exact path: /search-index* would also take Hugo's /search-index.json off S3.
+    "/search-index-www.json",
 ];
