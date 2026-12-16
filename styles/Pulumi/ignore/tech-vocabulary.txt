@@ -348,6 +348,8 @@ Hoban
 Hopsworks
 hostname
 hostnames
+hotfix
+hotfixes
 hotspots
 http
 httpbin

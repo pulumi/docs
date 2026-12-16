@@ -13,6 +13,8 @@ menu:
 
 When using a [VCS integration](/docs/integrations/version-control/) and push-to-deploy, you can trigger a deployment when a git tag is pushed instead of (or in addition to) a branch push. This is useful for release-based workflows where you deploy only when you cut a release — for example, pushing a `v1.2.0` tag — rather than on every commit. Tag triggers are supported across all version control integrations (GitHub, GitLab, Bitbucket, Azure DevOps, and Custom VCS).
 
+Tag triggers are also how you promote a commit from one environment to the next when every stack tracks the same branch. See [Promoting changes with long-lived branches](/docs/iac/operations/continuous-delivery/long-lived-branches/#pulumi-deployments) for an example.
+
 Tag triggers are controlled by two deployment settings on your VCS configuration:
 
 - **`deployTags`** — a boolean that enables deploying when a matching tag is pushed.

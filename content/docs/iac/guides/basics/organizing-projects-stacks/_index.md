@@ -629,7 +629,9 @@ Because Pulumi enables GitOps-style continuous delivery, most teams align their 
 repositories. A repository does not have to map one-to-one to a Pulumi project, though: a monorepo can hold many
 projects side by side, and a single project can be spread across a repository however you like. A common convention is
 to map a repository (or a directory within a monorepo) to a project and a Git branch to a stack. Read more about
-[Continuous Delivery](/docs/iac/operations/continuous-delivery/).
+[Continuous Delivery](/docs/iac/operations/continuous-delivery/), and see
+[Promoting changes with long-lived branches](/docs/iac/operations/continuous-delivery/long-lived-branches/) for how
+to promote changes when each environment has its own branch.
 
 Whether your layers live in one repository or many is itself a tradeoff. A monorepo keeps everything visible and
 requires less cross-team coordination. A multi-repo setup gives each team its own access controls, CI/CD pipeline, and
