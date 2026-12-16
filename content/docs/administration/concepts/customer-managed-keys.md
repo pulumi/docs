@@ -99,10 +99,10 @@ If you need another key service, [contact us](/contact/).
 To view customer managed keys:
 
 1. As an admin, expand the organization’s **Settings** menu.
-1. Select **Organization**.
-1. Select the **Customer Managed Keys** tab.
+1. Select **Access management**.
+1. Select the **Customer managed keys** tab.
 
-The Customer Managed Keys page displays the following details for each key:
+The **Customer managed keys** page displays the following details for each key:
 
 - **Name**: The unique name of the key provided by an admin.
 - **Type**: The encryption key type, such as AWS KMS.

@@ -166,14 +166,14 @@ To create the key:
 {{% notes type="info" %}}
 When you add your organization's first customer managed key, it becomes the default, and Pulumi Cloud re-encrypts all of the organization's data keys with it.
 The encrypted data itself doesn't change.
-A banner on the **Customer Managed Keys** page shows the re-encryption's progress.
+A banner on the **Customer managed keys** page shows the re-encryption's progress.
 {{% /notes %}}
 
-1. In Pulumi Cloud, navigate to **Settings** > **Organization** > **Customer Managed Keys**.
+1. In Pulumi Cloud, navigate to **Settings** > **Access management** > **Customer managed keys**.
 1. Select **Add customer-managed key**, then select **AWS KMS**.
 1. For **Name**, enter a unique name for the key.
 1. Enter the **Role ARN**.
-1. Enter the **Key ARN**.
+1. Enter the **Key ARN**: the key's ARN, which contains `:key/`, not an alias ARN, which contains `:alias/`.
    Pulumi Cloud doesn't accept alias ARNs.
 
 Before it saves the key, Pulumi Cloud checks that it can assume the role, generate a data key with your key, and decrypt it.
@@ -186,7 +186,6 @@ If the check fails, Pulumi Cloud reports `Failed to access Customer Managed Key 
   Check that the role ARN is right, that the OIDC provider's audiences include the audience shown, and that the trust policy's `aud` and `sub` conditions match the audience and subject shown.
 - **An `AccessDenied` error from KMS**: the role can't use the key.
   Check that the key policy grants the role `kms:Encrypt`, `kms:Decrypt`, and `kms:GenerateDataKey`, and that the key ARN is right.
-- **`keyArn must be a key ARN, not an alias`**: enter the key's ARN, which contains `:key/`, not an alias ARN, which contains `:alias/`.
 
 ## Next steps
 

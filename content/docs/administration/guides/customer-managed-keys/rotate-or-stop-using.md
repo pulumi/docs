@@ -31,7 +31,7 @@ To move your data to a different KMS key, for example one in another AWS account
 1. [Create the new role and key](/docs/administration/guides/customer-managed-keys/set-up/#create-the-role-and-key), and [add the key in Pulumi Cloud](/docs/administration/guides/customer-managed-keys/set-up/#add-the-key-in-pulumi-cloud).
    Use the same OIDC provider: the new role trusts it just as the old one does.
    With the example program, create another stack in the same project, such as `<org-name>/rotation`, with the same `oidcProviderArn`.
-1. On the **Customer Managed Keys** page, open the new key's menu and select **Set as default**.
+1. On the **Customer managed keys** page, open the new key's menu and select **Set as default**.
    Pulumi Cloud encrypts new data keys with the default key.
    If you've never set a default, the newest key is already the default, but setting it explicitly keeps a later key from taking over.
 1. Open the old key's menu and select **Disable**.
@@ -45,7 +45,7 @@ If the re-encryption fails, for example because Pulumi Cloud can't use the old k
 Restore the old key's access, then select **retry the reencryption process** in the banner.
 
 Once it's done, the old key protects nothing in Pulumi Cloud, and you can disable or delete it and its role in AWS.
-The old key no longer appears on the **Customer Managed Keys** page, and you can't re-enable it: to use it again, add it as a new key.
+The old key no longer appears on the **Customer managed keys** page, and you can't re-enable it: to use it again, add it as a new key.
 
 If you created the old key with the example program, remove its stack.
 The key is protected, so remove the protection first:
@@ -62,7 +62,7 @@ Leave the OIDC provider in place: the new key's role, and anything else in the a
 
 To go back to Pulumi-managed keys:
 
-1. On the **Customer Managed Keys** page, select the settings icon, then **Disable all customer-managed keys**.
+1. On the **Customer managed keys** page, select the settings icon, then **Disable all customer-managed keys**.
 1. Select **Disable all** to confirm.
 
 Pulumi Cloud disables every customer managed key in your organization and re-encrypts every data key they protect with a Pulumi-managed key.
