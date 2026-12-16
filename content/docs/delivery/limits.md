@@ -34,6 +34,7 @@ Pulumi Delivery enforces these limits on each pipeline and run:
 | HTTP gate request body | 16 KiB |
 | HTTP gate response body | 64 KiB |
 | HTTP gate success expression | 1,024 bytes |
+| Schedule gate frequency | At most one tick every 5 minutes |
 | [Run stack](/docs/delivery/concepts/#runs) retention | Deleted 90 days after the run ends, or when the pipeline stack is deleted |
 
 <!-- TODO(launch): Confirm that a pass doesn't wait on stack updates or jobs (whose limit can be up to 24 hours), and say so here. -->

@@ -132,7 +132,7 @@ Pulumi Delivery doesn't detect cycles between stages. A run in a cycle waits unt
 
 A gate is a rule on a stage that defines when a pipeline can progress. A release can't enter the stage until the rule passes.
 
-Pulumi Delivery supports four kinds of gates, _manual_, _approval_, _decision_, and _HTTP_, and you can combine them into one rule. All of them are set in the stage's `when` property. Anyone with permission to approve the pipeline's runs can continue a manual gate. An approval gate names the people or teams who must approve and how many approvals it needs, shows them a preview of the changes, and lets them reject the release. A decision gate has TypeSafe's Jev model evaluate that preview against questions you write, and rejects the release if the risk is higher than you allow. An HTTP gate calls a URL until the response matches an expression you write, such as a health check that returns `"ok"`.
+Pulumi Delivery supports five kinds of gates, _manual_, _approval_, _decision_, _HTTP_, and _schedule_, and you can combine them into one rule. All of them are set in the stage's `when` property. Anyone with permission to approve the pipeline's runs can continue a manual gate. An approval gate names the people or teams who must approve and how many approvals it needs, shows them a preview of the changes, and lets them reject the release. A decision gate has TypeSafe's Jev model evaluate that preview against questions you write, and rejects the release if the risk is higher than you allow. An HTTP gate calls a URL until the response matches an expression you write, such as a health check that returns `"ok"`. A schedule gate holds a release until the next tick of a cron schedule, such as a weekday maintenance window.
 
 <!-- TODO(launch): Reconcile who can continue a manual gate: this paragraph says permission to approve runs, and the REST API section says write access to the pipeline stack. -->
 
@@ -802,9 +802,134 @@ Pulumi Cloud calls the URL every `interval` until a check passes. A check that d
 
 In the Pulumi Cloud console, the gate shows the result of the last check: the status code and whether the check passed, or the reason it failed, such as a timeout or an address that isn't allowed. The console never shows the URL, headers, body, or expression. The rule's `name` and `description` are visible, so don't put secrets in them. If a header or the body is secret, the whole rule is a secret value, but its name and description stay visible.
 
+### Schedule gates
+
+A _schedule gate_ holds a stage until the next tick of a cron schedule. Use it to release to production only in a maintenance window or during working hours.
+
+This gate holds `prod` until 15:00 UTC on a weekday:
+
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+
+{{% choosable language typescript %}}
+
+```typescript
+const prod = new delivery.Stage("prod", {
+    pipeline,
+    from: [staging],
+    when: delivery.schedule({ cron: "0 15 * * 1-5" }),
+});
+```
+
+{{% /choosable %}}
+{{% choosable language python %}}
+
+```python
+prod = delivery.Stage(
+    "prod",
+    pipeline=pipeline,
+    from_=[staging],
+    when=delivery.RuleArgs(kind="schedule", cron="0 15 * * 1-5"),
+)
+```
+
+{{% /choosable %}}
+{{% choosable language go %}}
+
+```go
+prod, err := delivery.NewStage(ctx, "prod", &delivery.StageArgs{
+	Pipeline: pipeline,
+	From:     delivery.StageArray{staging},
+	When: delivery.RuleArgs{
+		Kind: pulumi.String("schedule"),
+		Cron: pulumi.String("0 15 * * 1-5"),
+	},
+})
+if err != nil {
+	return err
+}
+```
+
+{{% /choosable %}}
+{{% choosable language csharp %}}
+
+```csharp
+var prod = new Stage("prod", new StageArgs
+{
+    Pipeline = pipeline,
+    From = { staging },
+    When = new RuleArgs { Kind = "schedule", Cron = "0 15 * * 1-5" },
+});
+```
+
+{{% /choosable %}}
+{{% choosable language java %}}
+
+```java
+var prod = new Stage("prod", StageArgs.builder()
+    .pipeline(pipeline)
+    .from(staging)
+    .when(RuleArgs.builder()
+        .kind("schedule")
+        .cron("0 15 * * 1-5")
+        .build())
+    .build());
+```
+
+{{% /choosable %}}
+{{% choosable language yaml %}}
+
+```yaml
+resources:
+  prod:
+    type: delivery:Stage
+    properties:
+      pipeline: ${pipeline}
+      from:
+        - ${staging}
+      when:
+        kind: schedule
+        cron: "0 15 * * 1-5"
+```
+
+{{% /choosable %}}
+{{% choosable language hcl %}}
+
+```hcl
+resource "delivery_stage" "prod" {
+  pipeline = delivery_pipeline.pipeline
+  from     = [delivery_stage.staging]
+  when = {
+    kind = "schedule"
+    cron = "0 15 * * 1-5"
+  }
+}
+```
+
+{{% /choosable %}}
+
+{{< /chooser >}}
+
+A schedule rule takes one argument:
+
+- `cron` (required): A standard cron expression in UTC with five fields: minute, hour, day of month, month, and day of week. A descriptor such as `@daily` or `@hourly` also works. There is no seconds field. The expression can't be a secret, because the console shows it.
+
+The schedule can't fire more often than every 5 minutes. A schedule that fires more often, or one that never fires, is refused when the pipeline is registered.
+
+#### How a schedule gate behaves
+
+The gate passes at a tick, for the run that is waiting at the gate at that moment. Because a newer run replaces older waiting runs by default, that is the newest run. A tick with no waiting run does nothing, and a run that arrives after a tick waits for the next one.
+
+Delivery never skips a tick because it handled the tick late. A late tick still counts, and the gate is judged by its state at the time Delivery processes the tick. Several missed ticks count as one.
+
+A paused stage stays closed at a tick. The run waits for the first tick after you resume the stage.
+
+In the Pulumi Cloud console, the gate shows "Waiting for the schedule", the time of the next tick in UTC, and the cron expression in words next to the expression, for example "At 03:00 PM, Monday through Friday · 0 15 * * 1-5".
+
+A schedule rule combines with other rules. With `anyOf(schedule, manual)`, someone can release a run outside the schedule. With `allOf(schedule, manual)`, a person continues the gate first, and the run then goes at the next tick. Use one schedule rule in each `allOf`. Two schedule rules in one `allOf` pass only at a tick they share.
+
 ### Combining rules
 
-You can also build composite rules that combine manual, approval, decision, and HTTP gates. In the following example, the pipeline is paused until `<your-colleague>` approves _and_ someone continues the `dashboards` check:
+You can also build composite rules that combine manual, approval, decision, HTTP, and schedule gates. In the following example, the pipeline is paused until `<your-colleague>` approves _and_ someone continues the `dashboards` check:
 
 {{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
 
