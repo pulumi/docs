@@ -17,7 +17,7 @@ aliases:
 `pulumi do` is in **research preview**. The command interface may change based on feedback.
 {{% /notes %}}
 
-The `pulumi do` command provides direct operations on cloud resources through the Pulumi CLI without requiring a project, program, or state file. It exposes the full Pulumi provider ecosystem as a CLI, with commands generated dynamically from each provider's schema.
+The `pulumi do` command provides direct operations on cloud resources through the Pulumi CLI without requiring a project or program. It exposes the full Pulumi provider ecosystem as a CLI, with commands generated dynamically from each provider's schema.
 
 New to `pulumi do`? Follow the [getting started guide](/docs/iac/cli/direct-resource-operations/get-started/) to run your first resource operations in a few minutes.
 
@@ -125,7 +125,7 @@ $ pulumi do <package:module:type> create <name> --input-file <path>
 $ pulumi do <package:module:type> create <name> --<input-name> <value>
 ```
 
-Output on success is a JSON object with the provider-assigned `id` and all resource properties.
+On success, the CLI prints the provider-assigned `id` and the resource's properties. For JSON, see [Output format](#output-format).
 
 ### Read
 
@@ -162,28 +162,38 @@ With `--stateless`, pass the provider-assigned resource ID instead of the name.
 | `--<input-name>` | | | Set a single scalar input directly (one flag per input in the schema) |
 | `--provider-file` | string | | Path to a file containing provider configuration |
 | `--dry-run` | bool | `false` | Run in preview mode (provider returns placeholder values) |
-| `--output` | string | `default` | Output format for resource operation results (`default` or `json`) |
+| `--output` | string | `default` | Output format for `read` and `--stateless` operations (`default` or `json`) |
 | `--show-secrets` | bool | `false` | Show secret values in output |
 | `--stateless` | bool | `false` | Run resource operations directly against the provider without recording state |
 | `--yes` | bool | `false` | Auto-approve confirmation prompts |
 
 ## Output format
 
-All `pulumi do` operations write output to stdout. Progress messages and prompts are written to stderr.
+Where the output goes depends on the operation:
 
-For structured output suitable for piping and scripting, pass `--output json`:
+| Operation | Default output | With `--output json` |
+|-----------|----------------|----------------------|
+| Provider functions | JSON on stdout | Same as the default |
+| `read` | Text on stderr | JSON on stdout |
+| `create` and `patch` with `--stateless` | Text on stderr | JSON on stdout, with the planned changes on stderr |
+| `delete` with `--stateless` | Text on stderr | No JSON, because there's no resource left to return |
+| `create`, `patch`, and `delete` in stateful mode | Text on stdout | Not supported. The output is the same text as the default |
+
+To pipe or redirect the result of a `read` or `--stateless` operation, pass `--output json`. Without it, nothing is written to stdout. Provider functions don't need the flag:
 
 ```bash
 # Pipe function output to jq
 $ pulumi do aws:ec2:getVpc --input-file query.yaml | jq '.cidrBlock'
 
-# Redirect resource output to a file while seeing progress
-$ pulumi do aws:s3:Bucket read my-bucket > result.json
+# Save a resource's properties to a file
+$ pulumi do aws:s3:Bucket read my-bucket --output json > result.json
 ```
+
+Confirmation prompts are turned off when stdout is piped or redirected, so `create`, `patch`, and `delete` also need `--yes`.
 
 Secrets appear as `[secret]` in output by default. Use `--show-secrets` to reveal them.
 
-Provider functions return the raw function result as JSON. Resource operations return the resource's properties as a flat JSON object that includes the provider-assigned `id`.
+Provider functions return the raw function result as JSON. With `--output json`, resource operations return the resource's properties as a flat JSON object that includes the provider-assigned `id`.
 
 ## Provider configuration
 

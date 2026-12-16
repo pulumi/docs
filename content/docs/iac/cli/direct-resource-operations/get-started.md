@@ -165,7 +165,7 @@ $ pulumi do aws:ec2:getVpc --default
 
 ## Use it in scripts
 
-Pass `--output json` to get machine-readable output for resource operations, which lets you compose `pulumi do` with tools like `jq`:
+Pass `--output json` to get machine-readable output from `read` and `--stateless` operations, which lets you compose `pulumi do` with tools like `jq`:
 
 ```bash
 $ pulumi do aws:s3:Bucket create --stateless --yes --output json | jq -r '.id'

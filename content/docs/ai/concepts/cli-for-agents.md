@@ -61,7 +61,7 @@ npx pulumi preview --json
 npx pulumi stack output --json
 ```
 
-Ask the coding agent to read this JSON when it needs to inspect proposed changes or use stack outputs in another command. `pulumi do` also writes JSON to stdout, with progress and prompts on stderr. Check the [command reference](/docs/iac/cli/commands/) for the output and flags each command supports.
+Ask the coding agent to read this JSON when it needs to inspect proposed changes or use stack outputs in another command. With `pulumi do`, provider functions write JSON to stdout by default, and `read` and `--stateless` operations do with `--output json`. Check the [command reference](/docs/iac/cli/commands/) for the output and flags each command supports.
 
 <span id="verifiable-by-design-preview-every-change"></span>
 
