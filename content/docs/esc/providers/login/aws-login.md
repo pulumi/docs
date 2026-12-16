@@ -23,7 +23,7 @@ The `aws-login` provider enables you to log in to your AWS account using OpenID 
 
 OIDC is the recommended way to log in to AWS. Pulumi Cloud exchanges a short-lived OIDC token for temporary AWS credentials by assuming an IAM role, so there are no long-lived keys to store or rotate, and nothing left over to [trigger an AWS CLI credential error](/dev/tutorials/run-aws-sts-get-caller-identity-with-dynamic-credentials/) down the line.
 
-Before you use the `oidc` input, register Pulumi Cloud as an OIDC identity provider in your AWS account and create an IAM role whose trust policy allows it to assume the role. For the full setup, see [Configuring OpenID Connect for AWS](/docs/esc/guides/configuring-oidc/aws/).
+Before you use the `oidc` input, register Pulumi Cloud as an OIDC identity provider in your AWS account and create an IAM role whose trust policy allows the environment to assume it. For the full setup, see [Configuring OpenID Connect for AWS](/docs/esc/guides/configuring-oidc/aws/).
 
 The `aws-login` provider's outputs can be consumed by the [Pulumi AWS provider](https://www.pulumi.com/registry/packages/aws/), the `aws` CLI, and the AWS SDKs. Because all three read the same standard AWS environment variables, a single `environmentVariables` block covers all three:
 
@@ -36,6 +36,8 @@ values:
           duration: 1h
           roleArn: arn:aws:iam::012345678912:role/role-abcd123
           sessionName: pulumi-esc
+          subjectAttributes:
+            - currentEnvironment.name
   environmentVariables:
     # Credentials consumed by the aws CLI, the AWS SDKs, and the Pulumi AWS provider
     AWS_ACCESS_KEY_ID: ${aws.login.accessKeyId}
@@ -44,6 +46,10 @@ values:
     # Sets the region for the aws CLI, the AWS SDKs, and the Pulumi AWS provider
     AWS_REGION: us-west-2
 ```
+
+`subjectAttributes: [currentEnvironment.name]` makes the token's subject name this environment, so the role's trust policy can allow exactly this environment, and every environment and stack that imports it.
+`duration` defaults to `2h`, but an IAM role allows one-hour sessions unless you raise its maximum, so set it to match the role.
+See [Session duration](/docs/esc/guides/configuring-oidc/aws/#session-duration).
 
 ### Static credentials
 
@@ -95,7 +101,8 @@ values:
 
 Because the `aws-secrets` and `aws-parameter-store` providers accept an `aws-login` output as their `login` input, you can log in once and chain the credentials into other providers with `login: ${aws.login}`.
 
-As a best practice, define `aws-login` once in its own environment and [import](/docs/esc/concepts/imports/) it wherever credentials are needed, rather than repeating the login block in every environment. This keeps the OIDC configuration in a single place and means the role and trust policy only have to grant access to the one base environment.
+As a best practice, define `aws-login` once in its own environment and [import](/docs/esc/concepts/imports/) it wherever credentials are needed, rather than repeating the login block in every environment. This keeps the OIDC configuration in a single place.
+With `subjectAttributes: [currentEnvironment.name]`, the token's subject names the base environment even when another environment imports it, so the role's trust policy only has to allow that one environment.
 
 Define the login in a base environment:
 
@@ -108,6 +115,9 @@ values:
         oidc:
           roleArn: arn:aws:iam::012345678912:role/role-abcd123
           sessionName: pulumi-esc
+          duration: 1h
+          subjectAttributes:
+            - currentEnvironment.name
 ```
 
 Then import it into an application environment that consumes the credentials:
@@ -183,14 +193,14 @@ Most `aws-login` failures come from the OIDC trust relationship between Pulumi C
 
 **Symptom:** the assume-role call is rejected even though the role exists and the OIDC provider is configured.
 
-**Cause:** the `aud` or `sub` claim Pulumi sends doesn't match the trust policy's `StringEquals` / `StringLike` conditions — often a wrong organization name, or a `subjectAttributes` change that altered the subject format.
+**Cause:** the `aud` or `sub` claim Pulumi sends doesn't match the trust policy's conditions. This is often a wrong organization name, or an environment without `subjectAttributes`, whose subject changes depending on which environment or stack opens it.
 
-**Fix:** confirm the `aud` condition equals `aws:<your-pulumi-org>` (for the legacy `default` project, `<your-pulumi-org>` with no prefix), and that the `sub` condition matches your environment. If you customize the subject with `subjectAttributes`, update the `sub` condition to match. See [OpenID subject customization](/docs/esc/guides/configuring-oidc/#custom-token-claim).
+**Fix:** confirm the `aud` condition equals `aws:<your-pulumi-org>` (for the legacy `default` project, `<your-pulumi-org>` with no prefix), and that the `sub` condition matches your environment. Set `subjectAttributes: [currentEnvironment.name]` and match the subject it produces. See [Troubleshooting](/docs/esc/guides/configuring-oidc/aws/#troubleshooting) in the AWS OIDC guide.
 
 ### DurationSeconds exceeds the MaxSessionDuration set for this role
 
-**Symptom:** login fails when `duration` is set above one hour.
+**Symptom:** login fails when `duration` is longer than one hour, or isn't set.
 
-**Cause:** an IAM role's maximum session duration defaults to one hour, and the requested session `duration` can't exceed it.
+**Cause:** an IAM role's maximum session duration defaults to one hour, and the requested session `duration` can't exceed it. When `duration` isn't set, `aws-login` requests its `2h` default.
 
-**Fix:** raise the role's **Maximum session duration** in the IAM console (up to 12 hours), or lower the `duration` input to fit within it.
+**Fix:** set `duration` to fit within the role's maximum, or raise the role's maximum session duration, up to 12 hours. See [Session duration](/docs/esc/guides/configuring-oidc/aws/#session-duration).
