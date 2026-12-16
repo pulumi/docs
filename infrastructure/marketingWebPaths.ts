@@ -86,4 +86,6 @@ export const marketingWebPaths = [
     "/resources*",
     // Also matches /webinars.
     "/webinar*",
+    // Exact path: /search-index* would also take Hugo's /search-index.json off S3.
+    "/search-index-www.json",
 ];
