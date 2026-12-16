@@ -235,14 +235,13 @@
      sections' index pages redirect elsewhere (/migrate/ -> /docs/iac/guides/migration/,
      /partner/ -> /registry/packages/) so a crumb pointing at them would point at
      a redirect target rather than a real page. */}}
-{{ else if in (slice "solutions" "community" "topics" "about" "why-pulumi" "legal") .Section }}
+{{ else if in (slice "solutions" "community" "topics" "about" "why-pulumi") .Section }}
   {{ $sectionNames := dict
     "solutions" "Solutions"
     "community" "Community"
     "topics" "Topics"
     "about" "About"
     "why-pulumi" "Why Pulumi"
-    "legal" "Legal"
   }}
   {{ $position = add $position 1 }}
   {{ $breadcrumbs = $breadcrumbs | append (dict
