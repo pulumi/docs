@@ -143,6 +143,8 @@ If you run your own CI/CD, prefer OIDC token exchange over a stored Pulumi token
 
 Scope these tokens as narrowly as the work allows. Team-scoped tokens, which confine a run to one team's permissions, require the Pro or Enterprise edition.
 
+For an [organization token](/docs/administration/concepts/oidc-issuers/#token-types), give the issuer policy a [custom role](/docs/administration/concepts/rbac/roles/#custom-roles) rather than a broad built-in one, and limit that role to the stacks the pipeline deploys. A [tag-based rule](/docs/administration/concepts/rbac/roles/#tag-based-abac-rules) does this without listing stacks one by one: for example, grant Stack Write on stacks tagged `ci=<repository>`, so the token can preview and update those stacks and nothing else. Custom roles require the Pro or Enterprise edition.
+
 ### Long-lived access tokens
 
 Where OIDC is not an option, you can fall back to a stored [Pulumi access token](/docs/administration/concepts/access-tokens/). This is the least preferable choice, because a long-lived token in a CI secret is exactly the standing credential OIDC is designed to remove. If you must use one, prefer a team or organization token over a personal one, give it the shortest workable expiration, and rotate it regularly.
