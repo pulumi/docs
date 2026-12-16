@@ -47,6 +47,32 @@ You can [grant Everyone access](#team-entity-access-grants) like any other team,
 
 Membership of Everyone follows the organization, so you can't add or remove members. You also can't rename it, change its description, assign it roles or create team access tokens for it.
 
+Everyone has no service principal, so in every edition it can't be the identity that [Deployments](/docs/deployments/concepts/settings/pulumi-cloud-role/), secret rotations, or [Delivery pipelines](/docs/delivery/concepts/identity/#running-as-a-team) run as. Select another team or a service principal instead.
+
+## Editions without custom teams {#editions-without-custom-teams}
+
+Any team other than Everyone is a custom team. In an edition without teams, only the Everyone team can be used, and Pulumi Cloud refuses to:
+
+- Grant a custom team access to a stack, an environment, or a cloud account.
+- Name a custom team when you create a stack.
+- Assign a role to a team.
+- Name a custom team as an approver in an environment's [approval ruleset](/docs/esc/concepts/approvals/#configuring-a-ruleset) or a Delivery [approval gate](/docs/delivery/concepts/stages-and-gates/#approval-gates).
+- Make a custom team the owner of a [service](/docs/idp/concepts/services/).
+- Create teams from GitHub teams.
+
+The REST API answers these requests with `402 Payment Required` and the message "Custom teams are not available on this organization's plan; only the Everyone team can be used. Upgrade to Pro or Enterprise to use custom teams." Granting access to the Everyone team works in every edition.
+
+### Custom teams after moving to an edition without teams
+
+When an organization moves to an edition without teams, its custom teams become read-only. The **Teams** tab still lists them, with a **Requires upgrade** badge. For each of these teams:
+
+- You can't rename it or change its members, entity access, or roles.
+- You can't create new team access tokens for it.
+- You can remove its access to stacks, environments, and cloud accounts, but you can't add or change that access.
+- You can delete it.
+
+A pending approval whose ruleset names a custom team waits until the organization's edition includes teams again.
+
 ## Team Access Types
 
 Members of a team can be granted `Team admin` or `Team member` permissions. Team admins can add members to a
