@@ -1,2 +1,5 @@
 name: awsx-ecr-image-typescript
-runtime: nodejs
+runtime:
+  name: nodejs
+  options:
+    packagemanager: npm

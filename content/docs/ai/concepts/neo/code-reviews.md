@@ -24,7 +24,7 @@ Enable code reviews to get inline feedback on infrastructure changes in GitHub.c
 
 1. Open [organization AI settings](/docs/ai/concepts/neo/settings/#enable-neo-for-organization). On **General**, turn on **Enable AI features for this organization** and **Enable Pulumi Agents**, then select **Save changes**.
 1. Install the [Pulumi GitHub App](/docs/integrations/version-control/github-app/) on the repositories you want to review.
-1. Under **Agent Settings** > **Code reviews**, turn on **Enable code reviews for this organization** and select **Save changes**. Code reviews are on by default.
+1. Under **AI settings** > **Code reviews**, turn on **Enable code reviews for this organization** and select **Save changes**. Code reviews are on by default.
 1. Grant Pulumi access to your GitHub account by completing the [individual OAuth flow](/docs/integrations/version-control/github-app/#individual-user-setup) under **Settings** > **Version control**.
 
 ## Automated reviews
@@ -35,7 +35,7 @@ Code reviews consume model usage billed under the same rules as other agent task
 
 ## Manual reviews
 
-To run reviews only when requested, open **Agent Settings** > **Code reviews** > **Review settings**. Turn off **Automatically review new pull requests**, remove any labels under **Review when a label is added**, and select **Save changes**. Check **Repository overrides** for repositories with different settings.
+To run reviews only when requested, open **AI settings** > **Code reviews** > **Review settings**. Turn off **Automatically review new pull requests**, remove any labels under **Review when a label is added**, and select **Save changes**. Check **Repository overrides** for repositories with different settings.
 
 Mention `@pulumi-neo` in a pull request description, a review comment (top-level or inline), or an issue, and the agent replies in the same thread. Ask it to walk through what a change does, including resources that change in stacks the pull request does not modify directly.
 
@@ -53,7 +53,7 @@ Automatic reviews use the Pulumi account linked to the pull request author's Git
 
 Reviews run in read-only permission mode with automatic approvals. The linked user's permissions control access to Pulumi Cloud resources. Read-only mode does not restrict credentials for connected tools. Give those connections only the access required for reviewing code. See [Permissions and approvals](/docs/ai/agents/permissions/).
 
-To turn reviews off, open **Agent Settings** > **Code reviews**, turn off **Enable code reviews for this organization**, and select **Save changes**.
+To turn reviews off, open **AI settings** > **Code reviews**, turn off **Enable code reviews for this organization**, and select **Save changes**.
 
 ## Troubleshooting
 

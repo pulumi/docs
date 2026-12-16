@@ -238,10 +238,10 @@ After verification, render each claim in the bucket dictated by its verification
 | Verification result | `intuition_check=true` renders in | Evidence-line note |
 |---|---|---|
 | `contradicted` (any confidence) | 🚨 Needs your eyes | No 🤔 note needed; the contradiction already demands a fix |
-| `unverifiable` | ⚠️ Low-confidence | "Shape also suggests fabrication; cite a source" (plus the author-question line) |
+| `unverifiable` | ⚠️ Low-confidence | "Specific figure with no public source; needs acknowledgment from the author or an approver" (plus the author-question line) |
 | `verified` with `confidence: low` | ⚠️ Low-confidence verified | "Shape was suspect; verifier found a low-confidence match" |
 | `verified` with `confidence: medium` or `high` | ✅ Verified | No 🤔 note; evidence resolves the shape concern |
-| **verification timed out / inconclusive** | 🤔 Intuition-check | "Verifier couldn't resolve; author should cite a source" |
+| **verification timed out / inconclusive** | 🤔 Intuition-check | "Verifier couldn't resolve; needs acknowledgment from the author or an approver" |
 
 The 🤔 bucket is therefore **small and specific**: claims whose shape was suspect AND whose verification returned neither a confirmation nor a contradiction. The model should not render 🤔 when the verifier produced a decisive answer either way.
 
@@ -440,7 +440,7 @@ Grep/Read other content files; follow internal links to verify the target exists
 
 #### 2. GitHub via `gh` CLI
 
-For any claim about Pulumi product source, provider behavior, version availability, or feature existence, query GitHub directly using authenticated `gh`. The user has access to virtually all `pulumi/*` repos (including private ones), so this is *deterministic and complete* in a way WebFetch is not.
+For any claim about Pulumi product source, provider behavior, version availability, or feature existence, query GitHub directly using authenticated `gh`. The user has access to virtually all `pulumi/*` repos (including private ones), so this is *deterministic and complete* in a way WebFetch is not. What you read in a private repository decides the verdict and stays out of the output: name only the ref the PR description already gives, with no excerpt, file path, or line number (`docs-review:references:public-disclosure`).
 
 Patterns to use:
 
@@ -509,6 +509,8 @@ mcp__claude_ai_Slack__slack_search_public_and_private
 ```
 
 Default search window: last 6 months. Absence of these tools must not fail the workflow -- annotate the evidence as "internal sources unavailable."
+
+These are local-session tools; CI never has them. Whatever they return is for your verdict only. If the review will be posted anywhere public, the evidence line says "confirmed against an internal source" and nothing more: no quote, no paraphrase, no link, no channel or page name (`docs-review:references:public-disclosure`).
 
 #### Cited-claim spot-check
 
@@ -604,12 +606,14 @@ Patterns that trigger redaction on sight:
 
 ## Author-question buffer
 
-For every `unverifiable` claim and every 🤔 intuition-check finding, add a line-anchored entry:
+For every `unverifiable` claim and every 🤔 intuition-check finding, add a line-anchored entry. Word it as a request to vouch for the claim, not as doubt about the author: say what no public source covers, and that the author or an approver can confirm it.
 
 ```
-- content/blog/esc-rotation.md:88 — Source for "ESC supports automatic rotation for Vault secrets"?
-- content/blog/perf.md:14 — Cite a source for "chardet is 41x faster at encoding detection"?
+- content/docs/esc/rotation.md:88 — Needs acknowledgment: no public source found for "ESC supports automatic rotation for Vault secrets"; the author or an approver can confirm it.
+- content/docs/perf.md:14 — Needs acknowledgment: no public benchmark found for "chardet is 41x faster at encoding detection"; the author or an approver can confirm it, or link the benchmark.
 ```
+
+On the v3 cards, an entry for a file under `content/blog/` is advisory (the reviewer brief's ⚠️ list) and doesn't block the merge. See `docs-review:references:output-format` §The ❓/⚠️ split.
 
 ---
 

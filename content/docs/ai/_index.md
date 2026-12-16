@@ -18,11 +18,11 @@ sections:
 - type: button-cards
   heading: Work with AI agents
   cards:
-  - icon: rocket-launch
+  - icon: custom/pulumi-agents
     heading: Delegate work to Pulumi Agents
     link: /docs/ai/agents/
     description: Respond to incidents, troubleshoot failed deployments, and prepare infrastructure changes for review. Start a task with Neo or create an agent your team can use.
-  - icon: terminal
+  - icon: head-circuit
     heading: Use Pulumi with your coding agent
     link: /docs/ai/coding-agents/
     description: Write Pulumi code in your repository with Claude Code, Codex, or another coding agent. Install Pulumi skills, look up stack resources, and preview proposed changes.

@@ -22,6 +22,7 @@ This is the **CI entry point** for the docs review pipeline.
    - **Shell control flow in Bash (`for`, `while`, `case`, `if`).** The multi-op decomposer rejects loops and conditionals even when each constituent command is allow-listed. For iteration over a list, use a single-line `python3 -c "..."` (allow-listed) or sequential single-op `gh` invocations.
    - **Brace expansion (`{a,b,c}`) and subshell grouping (`(cmd1; cmd2)`).** Both decompose unfavorably; expand the list manually or move the logic to a single-line `python3 -c "..."`.
    - **Multi-line `python3 -c "..."` strings and heredocs.** The `-c` argument must be a *single line* of `;`-separated statements — no embedded newlines, no `python3 <<'EOF' … EOF` heredocs (both are rejected by the multi-op decomposer even though `Bash(python3 -c:*)` is allow-listed). If the logic won't fit on one line, decompose it into separate single-op `python3 -c` / `jq` / `gh` invocations — do **not** write a helper script in the workspace root (`.dump-verdicts.py`, `.build-trail.py`, …): the allow-list only permits `python3 .claude/commands/docs-review/scripts/validate-pinned.py:*`, so an arbitrary `python3 .foo.py` is rejected. Everything you need to parse is already in `.review-draft.md`.
+8. **Everything you write is public.** Read `docs-review:references:public-disclosure` before you write a finding, a summary, or a "What this PR changes" bullet. A security weakness gets a file, a category, and the "needs a security review" sentence, never a description of how it works. Nothing from a private repository or internal system is quoted, paraphrased, or linked. It applies to both drafts on the v3 surface and to the style-suggestion sidecar.
 
 ---
 
@@ -46,7 +47,7 @@ as `| **F?** | … | … |` table rows; `**Spurious:**` / `**Mis-sourced:**` /
 `**Pre-existing:**` rewrites instead of deletions), write the fix prose, the
 summary, and the confidence levels, and never touch the HTML markers, the
 REVIEW_STATE block, the `%%EVIDENCE_URL%%` lines, the `<sub>vN …</sub>`
-version line, the Where-cell links, or the composer-owned count lines. Hard rules 1–7 apply unchanged, as do the style-suggestion sidecar
+version line, the Where-cell links, or the composer-owned count lines. Hard rules 1–8 apply unchanged, as do the style-suggestion sidecar
 rules (§Style suggestions in the workflow prompt) — the sidecar and ✏️
 annotations target the author card.
 

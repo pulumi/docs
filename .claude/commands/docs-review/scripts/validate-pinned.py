@@ -3148,8 +3148,8 @@ def check_v3_bucket_split_faithful(ctx: Context) -> list[Violation]:
     by reader impact — compose-review.v3_may_demote), and
     may not vanish — it is either in a bucket, rewritten in place with a
     disposition label, or referenced elsewhere (✅ Resolved). Mirrors
-    compose-review.split_v3_buckets: `unverifiable` → ❓, everything else
-    low-confidence → ⚠️ (and a private-source unverifiable, which
+    compose-review.split_v3_buckets: `unverifiable` → ❓ (⚠️ in a blog post),
+    everything else low-confidence → ⚠️ (and a private-source unverifiable, which
     split_private_source_checks composes in ⚠️ — the base records that
     bucket, so promote-only holds without a special case)."""
     base = ctx.evidence_base

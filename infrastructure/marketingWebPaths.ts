@@ -89,4 +89,6 @@ export const marketingWebPaths = [
     "/acceptable-use*",
     "/terms-and-conditions*",
     "/privacy*",
+    // Exact path: /search-index* would also take Hugo's /search-index.json off S3.
+    "/search-index-www.json",
 ];

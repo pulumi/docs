@@ -443,6 +443,25 @@ except ValueError:
 # footer-reviewer.md, already in the body), and no splice-spine floor (the
 # spine is machine-owned in the evidence object — there is nothing in the
 # comment left to protect).
+# Public-disclosure backstop (references/public-disclosure.md). Leaves a
+# guarded copy of the body in $GUARDED_BODY, so a caller's file is never
+# changed. Every upsert passes through here, and it takes no flag: the model
+# composes its own upsert command on the v2 update lane, so an opt-out would be
+# one it could use. DISCLOSURE_GUARD names the guard for a workflow that runs
+# this script in a PR head's checkout (claude-update.yml sets it to a copy
+# outside the workspace); the allow-list requires the model's command to begin
+# `bash .claude/…`, so the model can't set it.
+guard_disclosure() {
+    local src="$1" guard
+    guard="${DISCLOSURE_GUARD:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/disclosure-guard.py}"
+    [[ -f "$guard" ]] || die "disclosure guard not found at $guard; refusing to publish an unchecked body"
+    GUARDED_BODY=$(mktemp)
+    trap 'rm -f "$GUARDED_BODY"' EXIT
+    cp "$src" "$GUARDED_BODY"
+    python3 "$guard" --in-place "$GUARDED_BODY" \
+        || die "disclosure guard failed on $src; refusing to publish an unchecked body"
+}
+
 cmd_upsert_role() {
     local repo pr body_file
     repo=$(resolve_repo)
@@ -450,6 +469,8 @@ cmd_upsert_role() {
     body_file="${BODY_FILE:?--body-file required}"
     [[ -r "$body_file" ]] || die "body file not readable: $body_file"
     (( SOFT_FLOOR )) && die "--soft-floor applies to the v2 split path, not --role upserts"
+    guard_disclosure "$body_file"
+    body_file=$GUARDED_BODY
 
     local marker
     marker=$(role_marker "$ROLE")
@@ -582,6 +603,9 @@ cmd_upsert() {
                 --soft-floor || true
         fi
     fi
+
+    guard_disclosure "$body_file"
+    body_file=$GUARDED_BODY
 
     # Evidence-spine floor. This is the only point in the system that holds the
     # old body and the new one at the same moment: everything above fetches

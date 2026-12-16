@@ -1160,11 +1160,11 @@ Checks key pages for HTTP 200 with a real body (a 200 that serves the 404 page c
 
 **Triggers:** Hourly; manual `workflow_dispatch`.
 
-Runs `make ci_update_search_index`, which indexes this repo's content and merges in Registry and Dev Center records. A Dev Center fetch failure is non-fatal. See [Search Index Management](#search-index-management).
+Runs `make ci_update_search_index`, which indexes this repo's content and merges in Registry, Dev Center, and marketing-web records (`/dev/search-index.json` and `/search-index-www.json`, both published by pulumi/marketing-web). A Hugo record whose href is also in `/search-index-www.json` is dropped. A Dev Center or marketing-web fetch failure is non-fatal. See [Search Index Management](#search-index-management).
 
 #### invalidate-marketing-web-cache.yml
 
-**Purpose:** Flush the pages pulumi/marketing-web serves (the homepage at `/`, the Dev Center at `/dev`, `/community`, `/pricing`, the `/up` getting-started wizard, `/topics`, `/customers`, `/product`, `/enterprise`, `/pulumi-for-startups`, `/extend-trial`, `/confirmation`, `/gads/infrastructure-as-code`, the `/try/` Google Ads pages, `/subscribe`, `/agent-start`, `/onboard.md`, `/love`, `/releases`, `/whitepapers`, `/state-of-agentic-infrastructure`, the `/neo-force` game, `/professional-services`, `/about`, `/careers`, `/newsroom`, `/contact`, `/request-a-demo`, `/security`, `/support`, `/aws`, `/azure`, `/gcp`, `/partners`, `/kubernetes`, `/terraform`, `/automation`, `/solutions`, `/why-pulumi`, `/trademark`, `/acceptable-use`, `/terms-and-conditions`, `/privacy`, and `/professional-services-agreement`) from CloudFront when it deploys.
+**Purpose:** Flush the pages pulumi/marketing-web serves (the homepage at `/`, the Dev Center at `/dev`, `/community`, `/pricing`, the `/up` getting-started wizard, `/topics`, `/customers`, `/product`, `/enterprise`, `/pulumi-for-startups`, `/extend-trial`, `/confirmation`, `/gads/infrastructure-as-code`, the `/try/` Google Ads pages, `/subscribe`, `/agent-start`, `/onboard.md`, `/love`, `/releases`, `/whitepapers`, `/state-of-agentic-infrastructure`, the `/neo-force` game, `/professional-services`, `/about`, `/careers`, `/newsroom`, `/contact`, `/request-a-demo`, `/security`, `/support`, `/aws`, `/azure`, `/gcp`, `/partners`, `/kubernetes`, `/terraform`, `/automation`, `/solutions`, `/why-pulumi`, `/trademark`, `/acceptable-use`, `/terms-and-conditions`, `/privacy`, `/professional-services-agreement`, and the `/search-index-www.json` search records) from CloudFront when it deploys.
 
 **Triggers:** `repository_dispatch` (`dev-deployed`) from pulumi/marketing-web; manual `workflow_dispatch`.
 

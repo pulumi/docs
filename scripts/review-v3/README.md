@@ -69,8 +69,9 @@ quote PR text) (`review_state.py high-water-marker`).
 - `preexisting` (💡 not this PR's fault — optional)
 
 The ⚠️→❓/⚠️ split is verdict-driven in the composer: `unverifiable` →
-`author-answer`; `framing-drift`, low-confidence hunches, soft cross-sibling
-mismatches → `reviewer-check`. The model may promote
+`author-answer` (in a `content/blog/` file, the ordinary and turn-cap kinds go
+to `reviewer-check` instead); `framing-drift`, low-confidence hunches, soft
+cross-sibling mismatches → `reviewer-check`. The model may promote
 (reviewer-check → author-answer → outstanding) with a stated reason, never
 demote.
 
@@ -111,8 +112,8 @@ Do-this block (pulumi/docs#22200: 85 of them, an 80 KB author card). Now:
   row with `members`), not as a ❓ the author has to answer (#22397's F1).
 - When `GH_TOKEN_IMPL_READ` is set, `verify-claims.py` retries a 404 probe
   with it, routes `gh_query` calls for those repos through it, and records
-  them in `meta.impl_refs_private`; the verifier cites private evidence by
-  ref and path, never quotes it. Absent, nothing changes.
+  them in `meta.impl_refs_private`; the verifier names only the ref the PR
+  description gives for private evidence, with no path or quote. Absent, nothing changes.
   `claude-code-review.yml` doesn't set it: the review job runs the model and
   PR-head scripts, so it holds no `id-token` permission to fetch the token
   with.

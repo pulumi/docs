@@ -1,6 +1,6 @@
 ---
-title_tag: Configure OpenID Connect for AWS | OIDC
-meta_desc: This page describes how to configure OIDC token exchange in AWS for use with Pulumi Cloud
+title_tag: Configure OpenID Connect for AWS | Pulumi ESC
+meta_desc: Give Pulumi ESC environments short-lived AWS credentials with OIDC, with one IAM role for each environment you choose.
 title: AWS
 h1: Configuring OpenID Connect for AWS
 menu:
@@ -14,93 +14,121 @@ aliases:
   - /docs/esc/concepts/providers/login/oidc-setup/aws/
 ---
 
-This guide walks through the steps to configure Pulumi to use OpenID Connect to authenticate with AWS. OIDC in AWS uses a web identity provider to assume an IAM role. Access to the IAM role is authorized using a trust policy that validates the contents of the OIDC token issued by Pulumi Cloud.
+The [`aws-login`](/docs/esc/providers/login/aws-login/) provider gives a Pulumi ESC environment short-lived AWS credentials through OpenID Connect (OIDC).
+No access key is created or stored.
+This guide shows how to set up the trust in AWS, configure the environment, and keep each IAM role limited to the environments you choose.
+
+## How it works
+
+When an environment that uses `fn::open::aws-login` is opened:
+
+1. Pulumi ESC issues an OIDC token signed by `https://api.pulumi.com/oidc`.
+   Its audience is `aws:<your-org>`, and its subject names the environment.
+   See [Default token claim](/docs/esc/guides/configuring-oidc/#default-token-claim) for the full list of claims.
+1. Pulumi ESC calls AWS STS `AssumeRoleWithWebIdentity` with the token and the role's ARN.
+   STS checks the token against the account's **OIDC provider** for `https://api.pulumi.com/oidc`, then against the role's **trust policy**.
+1. The environment returns the role's temporary credentials.
+
+Three settings decide who can get credentials:
+
+| Setting | Where | What it controls |
+|:--------|:------|:-----------------|
+| Audiences (client IDs) | OIDC provider | Which Pulumi organizations' tokens the account accepts at all. Pulumi Cloud sets the audience from the organization that opens the environment, so another organization can't request yours. |
+| `aud` condition | Role trust policy | Which organization can assume the role. |
+| `sub` condition | Role trust policy | Which environments can assume the role. This is the main authorization decision. |
 
 ## Prerequisites
 
-* You must have AWS IAM privileges to create identity providers and IAM roles.
+* Permission to create IAM roles in the AWS account and, if the account doesn't have one yet, an OIDC provider.
+* If the account already has an OIDC provider for `https://api.pulumi.com/oidc`, permission to add an audience to it.
+  An account can have only one, so check first with `aws iam list-open-id-connect-providers`.
 
 {{< notes type="warning" >}}
-This guide provides step-by-step instructions based on the official provider documentation, which is subject to change. For the most current and precise information, always refer to the [official AWS documentation](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html).
+This guide follows AWS documentation, which can change.
+For the current details, see AWS's [Create an OpenID Connect (OIDC) identity provider in IAM](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html) and [Create a role for OpenID Connect federation](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-idp_oidc.html).
 {{< /notes >}}
 
-## Automated setup with the Pulumi CLI
+## Set up with a Pulumi program
 
-{{< experimental-feature />}}
-
-If you would rather not walk through the AWS console by hand, the [`pulumi env setup aws`](/docs/iac/cli/commands/pulumi_env_setup_aws/) command (Pulumi CLI v3.261.0 and later) creates the identity provider, an IAM role scoped to your Pulumi organization, and its trust policy, then creates the ESC environment that uses it. Log in to Pulumi Cloud first with `pulumi login`, then run:
+The [AWS OIDC example](/dev/examples/aws-ts-oidc-provider-pulumi-cloud/) is a Pulumi program that sets up everything in this guide, including the ESC environments: one for Pulumi programs, with `AdministratorAccess` by default, and a read-only one for [Discovery](/docs/discovery-governance/).
+It creates the account's OIDC provider, or, if you set `createOidcProvider` to `false`, uses the one the account already has.
+To use it, create a project from the example and deploy it:
 
 ```bash
-pulumi env setup aws --policy AdministratorAccess
+pulumi new https://github.com/pulumi/examples/tree/master/aws-ts-oidc-provider-pulumi-cloud
+pulumi up
 ```
 
-Pass `--account` to target one or more specific AWS accounts, or `--sso` to sign in through AWS SSO and configure multiple accounts in one run. Use `--policy ReadOnlyAccess` instead of `AdministratorAccess` if the environment is only needed for [Discovery](/docs/discovery-governance/); `AdministratorAccess` is required for [Deployments](/docs/deployments/). Add `--yes` to skip confirmation prompts once you are comfortable with what the command creates.
+The example's README lists its configuration, such as the policies and the session duration.
 
-Reach for the manual steps below instead when you already have an OIDC identity provider you want to reuse, when your organization provisions IAM roles through its own infrastructure as code, or when you need trust-policy conditions the command does not yet expose, such as restricting `subjectAttributes` to a specific environment.
+## Set up with the AWS CLI
 
-## Create the identity provider
+These commands create the same trust as the Pulumi program, for one role and one environment.
+Replace the placeholders:
 
-1. In the navigation pane of the [IAM console](https://console.aws.amazon.com/iam/), choose **Identity providers**, and then choose **Add provider**.
-2. In the **Provider type** section, select the radio button next to **OpenID Connect**.
-3. For the **Provider URL**, provide the following URL: `https://api.pulumi.com/oidc`
-4. For the **Audience** field, the value is the name of your Pulumi organization prefixed with `aws:` (e.g. `aws:{org}`). Then select **Add provider**.
-  {{< notes type="info" >}}
-  For the `default` project, the audience uses only the Pulumi organization name. This prevents regressions for legacy environments.
-  {{< /notes >}}
+* `<org>`: your Pulumi organization.
+* `<esc-project>/<environment>`: the ESC project and environment that will hold the login, such as `aws/prod`.
+* `<account-id>`: the AWS account that holds the role.
 
-## Configure the IAM role
+1. Register Pulumi Cloud as the account's OIDC provider, or, if the account already has one, add your organization's audience to it:
 
-Once you have created the identity provider, you will see a notification at the top of your screen prompting you to assign an IAM role.
+    ```bash
+    aws iam create-open-id-connect-provider \
+      --url https://api.pulumi.com/oidc \
+      --client-id-list aws:<org>
+    ```
 
-1. Select the **Assign role** button.
-2. Select the **Create a new role** option, then select **Next**.
-3. On the IAM **Create role** page, ensure the **Web identity** radio button is selected.
-4. In the **Web identity** section:
-    * Select `api.pulumi.com/oidc` under **Identity provider**.
-    * Select the name of your Pulumi organization under **Audience**. Then select **Next**.
-5. On the **Add permissions** page, select the permissions that you want to grant to Pulumi Cloud. Then select **Next**.
-6. Provide a name and optional description for the IAM role. Then select **Create role**.
+    ```bash
+    aws iam add-client-id-to-open-id-connect-provider \
+      --open-id-connect-provider-arn arn:aws:iam::<account-id>:oidc-provider/api.pulumi.com/oidc \
+      --client-id aws:<org>
+    ```
 
-## Review trust policy
+    AWS fetches the provider's certificate thumbprint itself, so you don't need to pass one.
 
-Next, select the **trust relationships** tab, which is where the trust policy of the role is defined.
+1. Save the role's trust policy as `trust-policy.json`:
 
-```json
-{
-    "Version": "2012-10-17",
-    "Statement": [
+    ```json
+    {
+      "Version": "2012-10-17",
+      "Statement": [
         {
-            "Effect": "Allow",
-            "Principal": {
-                "Federated": "arn:aws:iam::123456789012:oidc-provider/api.pulumi.com/oidc"
-            },
-            "Action": "sts:AssumeRoleWithWebIdentity",
-            "Condition": {
-                "StringEquals": {
-                    "api.pulumi.com/oidc:aud": "aws:<pulumi-org-name>"
-                },
-                "StringLike": {
-                    "api.pulumi.com/oidc:sub": "pulumi:environments:org:<pulumi-org-name>:env:*"
-                }
+          "Effect": "Allow",
+          "Principal": {
+            "Federated": "arn:aws:iam::<account-id>:oidc-provider/api.pulumi.com/oidc"
+          },
+          "Action": "sts:AssumeRoleWithWebIdentity",
+          "Condition": {
+            "StringEquals": {
+              "api.pulumi.com/oidc:aud": "aws:<org>",
+              "api.pulumi.com/oidc:sub": "pulumi:environments:pulumi.organization.login:<org>:currentEnvironment.name:<esc-project>/<environment>"
             }
+          }
         }
-    ]
-}
-```
+      ]
+    }
+    ```
 
-This definition allows any Pulumi ESC environment in your organization to assume this role. The `sub` condition uses a wildcard to permit any environment within your org. You can make the policy more granular by restricting access to a specific environment. For more detailed configuration, see [Custom token claim](/docs/esc/guides/configuring-oidc/#custom-token-claim).
+    The `sub` condition is the subject the environment presents when it sets `subjectAttributes: [currentEnvironment.name]`, as in step 4.
+    It names the environment that defines `fn::open::aws-login`, even when another environment imports it.
+    See [How attributes resolve across imported environments](/docs/esc/guides/configuring-oidc/#how-attributes-resolve-across-imported-environments).
 
-Before you log out of the AWS console, make sure to make a note of your role's ARN value as you will need it in the next step.
+1. Create the role and attach a policy to it:
 
-## Configure ESC for OIDC
+    ```bash
+    aws iam create-role \
+      --role-name pulumi-esc-prod \
+      --assume-role-policy-document file://trust-policy.json
 
-To configure OIDC for Pulumi ESC, create a new environment in the [Pulumi Cloud console](https://app.pulumi.com/signin). Make sure that you have the correct organization selected in the left-hand navigation menu. Then:
+    aws iam attach-role-policy \
+      --role-name pulumi-esc-prod \
+      --policy-arn arn:aws:iam::aws:policy/AdministratorAccess
+    ```
 
-1. Select the **Environments** link.
-2. Select the **Create environment** button.
-3. Provide a project to create your new environment in and a name for your environment.
-4. Select the **Create environment** button.
-5. You will be presented with a split-pane editor. Delete the default placeholder content in the editor and replace it with the following code:
+    For which policy to attach, see [Choosing policies](#choosing-policies).
+
+1. Create the environment.
+   In the [Pulumi Cloud console](https://app.pulumi.com/), or with [`pulumi env init`](/docs/iac/cli/commands/pulumi_env_init/), create `<esc-project>/<environment>` with this definition:
 
     ```yaml
     values:
@@ -108,76 +136,176 @@ To configure OIDC for Pulumi ESC, create a new environment in the [Pulumi Cloud 
         login:
           fn::open::aws-login:
             oidc:
+              roleArn: arn:aws:iam::<account-id>:role/pulumi-esc-prod
+              sessionName: pulumi-esc
               duration: 1h
-              roleArn: <your-oidc-iam-role-arn>
-              sessionName: pulumi-environments-session
+              subjectAttributes:
+                - currentEnvironment.name
       environmentVariables:
         AWS_ACCESS_KEY_ID: ${aws.login.accessKeyId}
         AWS_SECRET_ACCESS_KEY: ${aws.login.secretAccessKey}
         AWS_SESSION_TOKEN: ${aws.login.sessionToken}
     ```
 
-6. Replace `<your-oidc-iam-role-arn>` with the value from the previous steps.
-7. Select **Save**.
+    Set `duration` explicitly.
+    It defaults to `2h`, but a role allows one-hour sessions unless you raise its maximum; see [Session duration](#session-duration).
+    For what each value does, see [`aws-login`](/docs/esc/providers/login/aws-login/).
 
-You can validate that your configuration is working by running the [`pulumi env open`](/docs/iac/cli/commands/pulumi_env_open/) command of the [Pulumi CLI](/docs/install/):
+1. Check that the environment returns credentials:
+
+    ```bash
+    pulumi env open <org>/<esc-project>/<environment>
+    ```
+
+To give another environment its own access, create another role whose `sub` condition names that environment.
+
+## Set up with the Pulumi CLI
+
+{{< experimental-feature />}}
+
+The [`pulumi env setup aws`](/docs/iac/cli/commands/pulumi_env_setup_aws/) command (Pulumi CLI v3.261.0 and later) does the same steps as the AWS CLI section in each account you select.
+It creates the OIDC provider or adds your organization's audience to the existing one, creates a role that trusts only the new environment, and creates that environment.
+Log in to Pulumi Cloud first with `pulumi login`, then run:
 
 ```bash
-pulumi env open <your-org>/<your-project>/<your-environment>
+pulumi env setup aws --policy AdministratorAccess
 ```
 
-Make sure to replace `<your-org>`, `<your-project>`, and `<your-environment>` with the values of your Pulumi organization, project, and environment file respectively. You should see output similar to the following:
+`--policy` accepts `AdministratorAccess`, `ReadOnlyAccess`, or any policy ARN; see [Choosing policies](#choosing-policies).
+Pass `--account` to choose the AWS accounts, `--sso` to sign in through AWS IAM Identity Center and set up several accounts in one run, and `--yes` to skip the confirmation prompts.
 
-```json
-{
-  "aws": {
-    "login": {
-      "accessKeyId": "ASIA....",
-      "secretAccessKey": "rtBS....",
-      "sessionToken": "Fwo...."
-    }
-  },
-  "environmentVariables": {
-    "AWS_ACCESS_KEY_ID": "ASIA....",
-    "AWS_SECRET_ACCESS_KEY": "rtBS....",
-    "AWS_SESSION_TOKEN": "Fwo...."
-  }
-}
-```
+The command sets `duration: 1h` and leaves the role's maximum session duration at one hour.
 
-## Subject claim customization
+## Use the credentials
 
-You can customize the subject claim in the OIDC token to control which Pulumi environments or users are allowed to assume a given IAM role. This allows for more granular access control than the default organization-level permissions. Use the `subjectAttributes` property in your login configuration; see [Custom token claim](/docs/esc/guides/configuring-oidc/#custom-token-claim) for the full list of available attributes and how the subject is composed.
-
-## Subject claim example
-
-Consider the following ESC definition for `project/development` environment opened by user `personA`:
+To use the credentials in a Pulumi program, add the environment to the stack's configuration file, `Pulumi.<stack>.yaml`.
+The Pulumi AWS provider then reads the credentials from the environment variables:
 
 ```yaml
-values:
-  aws:
-    login:
-      fn::open::aws-login:
-        oidc:
-          ...
-          subjectAttributes:
-            - currentEnvironment.name
-            - pulumi.user.login
+environment:
+  - <esc-project>/<environment>
 ```
 
-The OIDC subject claim for this environment would be `pulumi:environments:pulumi.organization.login:contoso:currentEnvironment.name:project/development:pulumi.user.login:personA`. The role may only be assumed by `project/development` environment and user `personA` within the `contoso` organization:
+To run a CLI such as `aws` or `kubectl` with the credentials, use [`pulumi env run`](/docs/iac/cli/commands/pulumi_env_run/):
 
-```json
-"Condition": {
-  "StringEquals": {
-    "api.pulumi.com/oidc:aud": "aws:contoso",
-    "api.pulumi.com/oidc:sub": "pulumi:environments:pulumi.organization.login:contoso:currentEnvironment.name:project/development:pulumi.user.login:personA"
-  }
-}
+```bash
+pulumi env run <org>/<esc-project>/<environment> -- aws s3 ls
 ```
 
-{{< notes type="info" >}}
+Because the trust policy names the environment that defines the login, every stack and environment that imports it gets the same credentials, with no change to the role.
 
-If you are integrating Pulumi ESC with Pulumi IaC, the default subject identifier of the environment is `pulumi:environments:org:contoso:env:<yaml>`. The literal value `<yaml>` is what you must use, and it is the same for all environments. To set environment-level or more granular permissions in your trust policy, use the `subjectAttributes` property instead.
+## Session duration
 
-{{< /notes >}}
+The credentials last as long as the `duration` input of [`aws-login`](/docs/esc/providers/login/aws-login/#inputs), which defaults to `2h`.
+A role's maximum session duration defaults to one hour, and STS rejects a longer `duration`, so either set `duration: 1h` or raise the role's maximum.
+
+A Pulumi operation that runs longer than the session fails once the credentials expire.
+To allow longer sessions, up to 12 hours, raise the role's maximum and set `duration` to match:
+
+```bash
+aws iam update-role --role-name pulumi-esc-prod --max-session-duration 7200
+```
+
+## Choosing policies
+
+* **For Pulumi programs**, use `AdministratorAccess`, which is what `pulumi env setup aws` suggests.
+  The policy needs to cover everything your stacks deploy, and a program that creates IAM roles, as many do for Lambda functions or EC2 instances, needs IAM permissions.
+* **For Pulumi programs that don't manage IAM**, `PowerUserAccess` is enough.
+* **For Discovery scans and other read-only tools**, use `ReadOnlyAccess`, in an environment of its own with a role of its own.
+
+You can attach narrower policies instead, but then every new resource type a program manages can need another permission, and its updates fail until someone grants it.
+To narrow one environment's session without changing the role, set `policyArns` in [`aws-login`](/docs/esc/providers/login/aws-login/#scoping-down-a-session).
+
+## Security considerations
+
+* **Always add a `sub` condition.**
+  A role ARN isn't secret.
+  If the trust policy checks only the audience, or matches the subject with a wildcard such as `…:env:*`, any environment in your organization can assume the role.
+* **Use one role per environment.**
+  A trust policy is one document, so stacks that each add a subject to a shared role overwrite each other's changes.
+  A role per environment also makes it clear which environment has which access.
+* **Control who can open those environments.**
+  Anyone who can open an environment can assume its role, and so can anyone who can open an environment that [imports](/docs/esc/concepts/imports/) it.
+  Control access with [Pulumi Cloud role-based access control](/docs/administration/concepts/rbac/).
+* **Keep the OIDC provider in one place.**
+  AWS allows only one OIDC provider per issuer URL in an account.
+  Trusting another environment doesn't need a change to the provider, only another role.
+  See [Sharing the OIDC provider](#sharing-the-oidc-provider).
+
+## Sharing the OIDC provider
+
+Because an account has only one OIDC provider for `https://api.pulumi.com/oidc`, a second `create-open-id-connect-provider` call, or a second Pulumi stack that creates it, fails with `EntityAlreadyExists`.
+
+* **Create the provider in one stack, or outside Pulumi.**
+  Other stacks look it up with [`aws.iam.getOpenIdConnectProvider`](/registry/packages/aws/api-docs/iam/getopenidconnectprovider/) and use its ARN in their trust policies:
+
+    ```typescript
+    import * as aws from "@pulumi/aws";
+
+    const provider = aws.iam.getOpenIdConnectProviderOutput({
+        url: "https://api.pulumi.com/oidc",
+    });
+    ```
+
+* **Change the audiences with the AWS CLI.**
+  The provider's audiences, its client IDs, are a single list, and neither `aws.iam.OpenIdConnectProvider` nor `aws-native:iam:OidcProvider` has a separate resource for one client ID.
+  You add an audience for each Pulumi organization that uses the account, and the bare `<org>` audience for [Pulumi Deployments](/docs/deployments/guides/oidc/aws/).
+  Add or remove one with `aws iam add-client-id-to-open-id-connect-provider` and `aws iam remove-client-id-from-open-id-connect-provider`, which leave the other audiences alone.
+  If a stack owns the provider, set [`ignoreChanges: ["clientIdLists"]`](/docs/iac/concepts/resources/options/ignorechanges/) on it, so its next update doesn't remove audiences added that way.
+
+## Environments in the default project
+
+Environments in the legacy `default` project get tokens with the bare `<org>` audience instead of `aws:<org>`.
+To use one of them, add `<org>` to the OIDC provider's audiences and use it in the trust policy's `aud` condition.
+New environments can't be created in the `default` project.
+
+## Troubleshooting
+
+### Not authorized to perform sts:AssumeRoleWithWebIdentity
+
+```text
+could not authenticate with AWS.
+
+Please ensure that your trust relationship is correct.
+Subject: "pulumi:environments:pulumi.organization.login:<org>:currentEnvironment.name:<esc-project>/<environment>"
+Audience: "aws:<org>"
+...
+api error AccessDenied: Not authorized to perform sts:AssumeRoleWithWebIdentity
+```
+
+The token's audience or subject doesn't match the role's trust policy.
+Compare the `Subject` and `Audience` in the error with the role's `sub` and `aud` conditions.
+
+* Check that the `aud` condition is `aws:<org>`, with the organization that owns the environment.
+* Check that the `sub` condition names this environment, and that the environment sets `subjectAttributes: [currentEnvironment.name]`.
+  Without `subjectAttributes`, the subject is `pulumi:environments:org:<org>:env:<esc-project>/<environment>` when you open the environment directly, and `pulumi:environments:org:<org>:env:<yaml>` when a Pulumi stack opens it, so no single `sub` condition matches both.
+  Environment names are case-sensitive.
+* Check that the role's principal is the account's OIDC provider for `api.pulumi.com/oidc`.
+
+### Web identity token could not be validated
+
+```text
+InvalidIdentityToken: The web identity token provided could not be validated. See the AssumeRoleWithWebIdentity documentation for requirements.
+```
+
+The account's OIDC provider doesn't list your organization's audience.
+Add it with `aws iam add-client-id-to-open-id-connect-provider`; see [Sharing the OIDC provider](#sharing-the-oidc-provider).
+
+### Duration exceeds the role's maximum session duration
+
+```text
+api error ValidationError: The requested DurationSeconds exceeds the MaxSessionDuration set for this role.
+```
+
+The environment asks for a longer session than the role allows.
+If the environment doesn't set `duration`, it asks for the `2h` default.
+See [Session duration](#session-duration).
+
+### Provider already exists
+
+```text
+An error occurred (EntityAlreadyExists) when calling the CreateOpenIDConnectProvider operation: An OIDC provider with the URL https://api.pulumi.com/oidc already exists.
+```
+
+The account already has an OIDC provider for `https://api.pulumi.com/oidc`.
+Add your organization's audience to it instead of creating another; see [Sharing the OIDC provider](#sharing-the-oidc-provider).

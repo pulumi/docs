@@ -1,6 +1,9 @@
 name: sample-components-typescript
 description: A Pulumi TypeScript program that builds and uses a static page component
-runtime: nodejs
+runtime:
+  name: nodejs
+  options:
+    packagemanager: npm
 config:
   pulumi:tags:
     value:
