@@ -34,7 +34,7 @@ A customer managed key gives Pulumi Cloud access that you can audit and revoke, 
 | **Who needs key permissions** | Every identity that runs the CLI against the stack: developers, CI runners, and [Pulumi Deployments](/docs/deployments/) runners | Only Pulumi Cloud, through an IAM role you create |
 | **Where access is managed** | In your key management service, plus stack access in Pulumi Cloud to get the ciphertext | In Pulumi Cloud RBAC, through environment permissions |
 | **Audit trail** | Your key management service's logs record each identity's use of the key. Pulumi Cloud's [audit log](/docs/administration/concepts/audit-logs/) records stack operations. | Your AWS CloudTrail [records each use of the key](/docs/administration/concepts/customer-managed-keys/#auditing-key-use) by Pulumi Cloud. Pulumi Cloud's audit log records who opened each environment. |
-| **Revocation** | Remove an identity's permission on the key | Disable the key or remove the IAM role from the key policy, and Pulumi Cloud can't decrypt anything the key protects, from its next request. See [Revoking Pulumi Cloud's access to your key](/docs/administration/concepts/customer-managed-keys/#revoking-pulumi-clouds-access-to-your-key). |
+| **Revocation** | Remove an identity's permission on the key | Disable the key or remove the IAM role from the key policy, and Pulumi Cloud can't decrypt anything the key protects within seconds. See [Revoking Pulumi Cloud's access to your key](/docs/administration/concepts/customer-managed-keys/#revoking-pulumi-clouds-access-to-your-key). |
 | **Pulumi Cloud features affected** | Some features that read stack secrets don't work. See [Pulumi Cloud features with a client-side secrets provider](/docs/iac/concepts/secrets/secrets-providers/#pulumi-cloud-features-with-a-client-side-secrets-provider). | None while the key is usable. If you revoke access, no environment in the organization can be opened, even one without secrets, so stacks and deployments that import environments fail too. |
 | **Setup effort** | Configure the key, then grant key permissions to every identity that runs the CLI | [Create the key and IAM role](/docs/administration/guides/customer-managed-keys/set-up/) once, with a Pulumi program or in the AWS console, then add the key in Pulumi Cloud |
 | **Migration effort** | Run [`pulumi stack change-secrets-provider`](/docs/iac/cli/commands/pulumi_stack_change-secrets-provider/) on each stack, then rotate the secrets it held. See [Migrating an existing stack](#migrating-an-existing-stack). | Adding the first key re-encrypts existing data keys automatically. Moving stack secrets into ESC is a separate step. |
@@ -75,7 +75,8 @@ Treat every secret the stack held before the migration as readable by Pulumi Clo
 Rotation is the only step that protects those secrets, and it takes work for each one: issue a new value at its source, update the stack, and revoke the old value.
 
 If the previous secrets provider used a key you control, you can also revoke access to that key or delete it.
-That makes the earlier checkpoints unreadable to everyone, including you, so you can no longer export them with `pulumi stack export --version` to roll back to an earlier state.
+That makes the secrets in earlier checkpoints unreadable to everyone, including you.
+`pulumi stack export --version` still exports a checkpoint, but you can't decrypt its secrets or roll back to it.
 
 The same applies when you move secrets out of stack configuration into Pulumi ESC: earlier checkpoints keep the secrets encrypted with the stack's previous secrets provider.
 
@@ -111,6 +112,6 @@ Neither option protects these:
 - **ESC values that a stack imports.**
   As described in [Combining the two](#combining-the-two), Pulumi Cloud decrypts them when the environment is opened, whatever the stack's secrets provider.
 - **Anyone who can decrypt.**
-  Whoever can decrypt a secret, through the key, `stack:decrypt`, or Environment Open, can read it in plain text and pass it on.
+  Whoever can decrypt a secret, through the key or through a Pulumi Cloud permission that decrypts, such as `stack:decrypt` or `environment:open`, can read it in plain text and pass it on.
   Grant decrypt access only to people and systems that should read every secret it unlocks.
   See [Least privilege](/docs/administration/guides/least-privilege/).
