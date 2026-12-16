@@ -24,7 +24,9 @@ On the stack's **Settings** → **Deploy** page, the **Permissions** section has
 In the Free edition, deployments always run as the organization's single member.
 
 {{% notes type="warning" %}}
-Deployment roles are being deprecated. Prefer a service principal or a team, which give every run the same permissions and are the only choices in organizations on the restricted [permission mode](/docs/administration/concepts/rbac/permission-modes/).
+Deployment roles are being removed.
+Use a service principal or a team instead: they give every run the same permissions, and they're the only choices in organizations on the restricted [permission mode](/docs/administration/concepts/rbac/permission-modes/).
+To move a stack off a deployment role, see [Moving off a deployment role](#moving-off-a-deployment-role).
 {{% /notes %}}
 
 ## Running as a service principal or a team
@@ -61,6 +63,7 @@ When it creates the stack, the wizard assigns the identity Stack Write on the ne
 
 ## Deployment roles
 
+Deployment roles are being removed, and new stacks should run as a service principal or a team.
 In organizations on the permissive [permission mode](/docs/administration/concepts/rbac/permission-modes/), you can instead limit automatic runs with a role:
 
 - In editions with [custom roles](/docs/administration/concepts/rbac/roles/#custom-roles), pick any built-in or custom role under **Deployment role**. Custom roles are marked with a **Custom** badge.
@@ -71,6 +74,19 @@ A deployment role only limits automatic runs, such as those started by a git pus
 
 For a full explanation of how a deployment's permissions are determined, see [Permissions](/docs/deployments/operations/permissions/).
 
+### Moving off a deployment role
+
+1. Create a [service principal](/docs/administration/concepts/rbac/service-principals/) for the stack's deployments, or pick a team.
+1. Give it what the deployments need, as described in [Running as a service principal or a team](#running-as-a-service-principal-or-a-team).
+   A deployment role only limited automatic runs, so check what manual runs relied on too: once you select an identity, manual runs use its permissions instead of those of whoever starts them.
+1. Under **Run as**, select the service principal or team, then select **Save**.
+   This replaces the deployment role.
+
 ## Using the REST API
 
 In the [deployment settings API](/docs/reference/cloud-rest-api/deployments/), the identity is `operationContext.servicePrincipal`. Set it to `{"userId": "<service principal login>"}` or `{"teamName": "<team name>"}`, or to `null` to clear it. A deployment's `runsAs` field reports the identity it ran as.
+
+## Using the Pulumi Cloud provider
+
+In the [`pulumiservice.DeploymentSettings`](/registry/packages/pulumiservice/api-docs/deploymentsettings/) resource, set `operationContext.servicePrincipal` to the `login` of a [`ServicePrincipal`](/registry/packages/pulumiservice/api-docs/serviceprincipal/) resource, or to a `teamName`.
+`operationContext.roleId` sets a deployment role, and is deprecated.

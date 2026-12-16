@@ -28,7 +28,7 @@ Who a deployment runs as depends on the stack's [**Run as**](/docs/deployments/c
 - **A service principal or a team is selected.** Every deployment runs as that [service principal](/docs/administration/concepts/rbac/service-principals/), or as the team's service principal, with exactly its permissions. It doesn't matter who or what starts the deployment.
 - **Nothing is selected, in a permissive organization.** The permissions depend on how the deployment starts:
     - If the deployment is created via the **REST API** or by using the **Actions buttons** in the Pulumi Cloud console, it is granted the permissions of the user that has executed the action.
-    - If a deployment is created because of a **`git push`**, a **pull request**, or a **schedule**, it runs as the organization's background runner, limited to the stack's deployment role if one is set, and otherwise to the organization's default role.
+    - If a deployment is created because of a **`git push`**, a **pull request**, or a **schedule**, it runs as the organization's background runner, limited to the stack's deployment role if one is set, and otherwise to the organization's default role. Deployment roles are being removed.
 - **Nothing is selected, in a restricted organization.** The deployment is refused. Every stack must select a service principal or a team.
 - **In the Free edition**, deployments always run as the organization's single member.
 
@@ -52,7 +52,7 @@ To manage organization resources such as teams, members, or OIDC issuers from a 
 
 In permissive organizations, two older options remain:
 
-- **A deployment role.** Choose a role under **Run as** to limit automatic runs to that role's permissions. Deployment roles are being deprecated, so prefer a service principal or a team.
+- **A deployment role.** Choose a role under **Run as** to limit automatic runs to that role's permissions. Deployment roles are being removed, so use a service principal or a team instead. See [Moving off a deployment role](/docs/deployments/concepts/settings/pulumi-cloud-role/#moving-off-a-deployment-role).
 - **A `PULUMI_ACCESS_TOKEN` environment variable** in the stack's deployment settings, set to an individual, team, or organization token. The deployment gets the permissions associated with the token, regardless of how it was created (REST API, `git push`, etc.). This can't be combined with a service principal or a team, and isn't available in restricted organizations.
 
 ### Minimum required token permissions
