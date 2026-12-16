@@ -12,22 +12,22 @@ menu:
 aliases: []
 ---
 
-This section is for platform and operations engineers who give an AI agent access to real infrastructure for investigations, routine changes, and support work. The agent can be [Neo](/docs/ai/agents/), a Pulumi Agent your team created, or a third-party coding agent or custom harness that uses the Pulumi CLI, the Pulumi MCP server, or your own automation. The practices apply to all of them.
+If you're a platform or operations engineer giving an AI agent access to real infrastructure, whether for investigations, routine changes, or support work, these practices are for you. They apply to any agent: [Neo](/docs/ai/agents/), a Pulumi Agent your team created, or a third-party coding agent or custom harness that uses the Pulumi CLI, the Pulumi MCP server, or your own automation.
 
-Where a Pulumi Cloud feature does part of the job, each page explains the feature and the practice behind it, so you can apply the practice in a harness you run yourself. The pages link to the concept and reference pages for the mechanics instead of repeating them.
+When a Pulumi Cloud feature does part of the job, you'll find the practice behind it explained too, so you can do the same thing in a harness you run yourself. For the mechanics of each feature, follow the links to its concept and reference pages.
 
 ## The operating model
 
-An agent that proposes a change is safer than one that commits it. Four habits follow from that:
+It's safer to have an agent propose a change than commit it. In practice, that comes down to four habits:
 
-1. **Give each agent its own identity.** Access, audit entries, and revocation then belong to the agent, not to a person who happened to start it. See [Identity and credentials](/docs/ai/guides/best-practices/identity-and-credentials/).
-1. **Route changes through review.** The agent prepares a pull request with preview output, a person reviews it, and a pipeline applies it. See [The change path](/docs/ai/guides/best-practices/change-path/).
-1. **Enforce limits with controls, not instructions.** Instructions guide an agent but don't restrict what its credentials can do. The [table below](#what-each-control-enforces) lists what each control does.
-1. **Plan for recovery.** Protect the stacks that matter, keep a way in that doesn't depend on the agent, and know which commands to keep from it. See [Protect critical stacks](/docs/ai/guides/best-practices/protect-critical-stacks/) and [Recovery and limits](/docs/ai/guides/best-practices/recovery-and-limits/).
+1. Give each agent its own identity, so that access, audit entries, and revocation belong to the agent instead of whoever happened to start it. See [Identity and credentials](/docs/ai/guides/best-practices/identity-and-credentials/).
+1. Route changes through review: the agent prepares a pull request with preview output, a person reviews it, and a pipeline applies it. See [The change path](/docs/ai/guides/best-practices/change-path/).
+1. Use controls to enforce limits. Instructions guide an agent, but they don't restrict what its credentials can do. See [what each control enforces](#what-each-control-enforces).
+1. Plan for recovery. Protect the stacks that matter, keep a way in that doesn't depend on the agent, and know which commands it shouldn't have. See [Protect critical stacks](/docs/ai/guides/best-practices/protect-critical-stacks/) and [Recovery and limits](/docs/ai/guides/best-practices/recovery-and-limits/).
 
 ## The trust ladder
 
-Give an agent more autonomy one step at a time, and per tier of stack, not all at once.
+Give an agent more autonomy one step at a time, and make that decision separately for each tier of stack.
 
 ```mermaid
 flowchart LR
@@ -40,11 +40,11 @@ flowchart LR
 | Propose | Changes code, runs a preview, and opens a pull request for a person to review. | Branch protection in your version control system that requires a person to approve before merge. |
 | Apply | Applies changes on its own, only in tiers where a mistake is cheap to undo. | A role and credentials scoped to those stacks, [protected resources](/docs/ai/guides/best-practices/protect-critical-stacks/), [policy enforcement](/docs/discovery-governance/concepts/policy-as-code/policies/), and an [approval mode](/docs/ai/agents/permissions/#separate-approvals-from-access) that suits the tier. |
 
-Before you move an agent up a step, review a run of its recent work at the current step, such as the pull requests it opened and the previews it ran, and confirm the controls for the next step exist. Move it back down when its work needs more correction than review.
+Before you move an agent up a step, look back over its recent work at the current one, such as the pull requests it opened and the previews it ran, and make sure the controls for the next step are in place. If you find yourself correcting its work more than reviewing it, move it back down.
 
 ## What each control enforces
 
-Several controls look similar but enforce different things. The agent's credentials are the only limit on what it can do in a connected system.
+Some of these controls look alike, but they enforce different things. In a connected system, the agent's credentials are the only limit on what it can do.
 
 | Control | What it enforces | What it doesn't |
 | --- | --- | --- |

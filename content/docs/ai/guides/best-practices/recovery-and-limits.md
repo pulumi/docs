@@ -12,11 +12,11 @@ menu:
 aliases: []
 ---
 
-Assume an agent will eventually leave a stack in a state you didn't expect. This page covers the commands to keep from agents, how to recover when an update is interrupted, how to back up state, and how to stop an agent that's running.
+Assume an agent will eventually leave a stack in a state you didn't expect. You can limit the damage by keeping certain commands away from agents and backing up your state. You should also know how to recover from an interrupted update and how to stop an agent that's running.
 
 ## Commands to keep from agents
 
-Approval modes don't check every shell command, so restrict these commands through the agent's Pulumi Cloud role and credentials. Instructions that tell an agent not to run a command don't enforce anything.
+Use the agent's Pulumi Cloud role and credentials to restrict these commands. Approval modes don't check every shell command, and telling an agent not to run something doesn't stop it from doing so.
 
 | Command | Why to keep it from an agent |
 | --- | --- |
@@ -27,27 +27,27 @@ Approval modes don't check every shell command, so restrict these commands throu
 | `pulumi stack rm --force` | Removes the state file even when the stack still has resources. |
 | `pulumi state` commands | Edit state directly. See [Editing state files](/docs/iac/operations/stack-management/editing-state-files/). |
 
-The [RBAC scopes reference](/docs/administration/reference/rbac-scopes/) lists the stack scopes, such as `stack:cancel_update`, `stack:import`, and `stack:delete`. Leave out of an agent's role the scopes it doesn't need. For commands that act on a cloud account, the credentials the agent holds are the limit, so scope them as described in [Identity and credentials](/docs/ai/guides/best-practices/identity-and-credentials/).
+The [RBAC scopes reference](/docs/administration/reference/rbac-scopes/) lists the stack scopes, such as `stack:cancel_update`, `stack:import`, and `stack:delete`. Leave any scopes the agent doesn't need out of its role. For commands that act on a cloud account, the only limit is the credentials the agent holds, so scope those as described in [Identity and credentials](/docs/ai/guides/best-practices/identity-and-credentials/).
 
-Give the agent a safe alternative. `pulumi refresh --preview-only` detects drift without changing state or cloud resources.
+To let an agent check for drift safely, have it run `pulumi refresh --preview-only`, which doesn't change state or cloud resources.
 
 ## Interrupted updates and pending operations
 
-When the CLI is interrupted during an update, because of a network partition, a killed process, or a crash, the engine may have started an operation without recording whether it finished. The next update warns about pending operations. Resources may exist that Pulumi doesn't know about.
+If a network partition, a killed process, or a crash interrupts the CLI during an update, the engine may have started an operation without recording whether it finished. The next update warns you about pending operations, and there may be resources in your cloud account that Pulumi doesn't know about.
 
-Don't let an agent clear these on its own. First confirm in your cloud provider whether each interrupted operation completed. Then repair the stack with `pulumi refresh`. Clearing a pending create requires running `pulumi refresh` interactively. See [Interrupted updates](/docs/iac/operations/troubleshooting/interrupted-updates/).
+Don't let an agent clear these on its own. If it hits one of these warnings, have it stop, report the pending operations and the resources involved, and leave the rest to a person.
 
-If an agent hits one of these warnings, have it stop and report the pending operations and the resources involved, and have a person take it from there.
+To repair the stack, first check in your cloud provider whether each interrupted operation completed, then run `pulumi refresh`. You have to run it interactively to clear a pending create. See [Interrupted updates](/docs/iac/operations/troubleshooting/interrupted-updates/).
 
 ## Locks and conflicts
 
-Pulumi Cloud allows one update per stack at a time by granting a lease. A `409` conflict means another update holds the lease, or an earlier update crashed without releasing it. `pulumi cancel` revokes the lease, but it fails the other update if one is still running.
+Pulumi Cloud uses a lease to allow only one update per stack at a time. A `409` conflict means that another update holds the lease, or that an earlier one crashed without releasing it. You can revoke the lease with `pulumi cancel`, but if the other update is still running, that makes it fail.
 
-Repeated conflicts usually mean that more than one `pulumi up` is reaching the same stack, for example an agent and a pipeline. Serialize updates per stack instead of cancelling and retrying. See [Update conflicts](/docs/iac/operations/troubleshooting/update-conflicts/).
+If you keep seeing conflicts, there's usually more than one `pulumi up` reaching the same stack, such as one from an agent and one from a pipeline. Canceling and retrying won't fix that, so set things up to run one update at a time per stack. See [Update conflicts](/docs/iac/operations/troubleshooting/update-conflicts/).
 
 ## Back up and restore state
 
-Back up the state of critical stacks, from an identity that isn't the agent's.
+Back up the state of your critical stacks, and use an identity other than the agent's to do it.
 
 1. Export the state on a schedule with [`pulumi stack export`](/docs/iac/cli/commands/pulumi_stack_export/):
 
@@ -59,7 +59,7 @@ Back up the state of critical stacks, from an identity that isn't the agent's.
 
 1. To restore from a file, use [`pulumi stack import`](/docs/iac/cli/commands/pulumi_stack_import/). Importing removes pending operations from the state, so confirm the result of any interrupted operation in your cloud provider first.
 
-If you use a [DIY backend](/docs/iac/operations/stack-management/using-a-diy-backend/), you are responsible for your own backup and recovery process for the underlying storage.
+If you use a [DIY backend](/docs/iac/operations/stack-management/using-a-diy-backend/), you're responsible for backing up and recovering the underlying storage yourself.
 
 ### Restore a deleted stack
 
@@ -69,13 +69,13 @@ An organization administrator can restore a deleted stack from the console. [Res
 
 ## Stop a running agent
 
-Know how to stop each kind of agent before you need to.
+Learn how to stop each kind of agent before you need to:
 
-- **Pulumi Agent.** Select **Pause** on the agent's page to prevent new tasks and block further work in existing tasks. Pausing doesn't cancel work that's already executing. To cancel it, open the running task and select **Cancel**. Deleting an agent also doesn't cancel running work. See [Manage and troubleshoot agents](/docs/ai/agents/manage/#pause-future-work-and-stop-current-work).
-- **Neo task.** Select **Cancel** beside the message box. See [Work with tasks](/docs/ai/agents/tasks/#interruptions-and-resuming).
-- **Harness.** Stop the process, then revoke the agent's access. Deleting an access token immediately revokes its access, and all further operations that use it fail. For OIDC-issued tokens, remove or narrow the issuer's allow policy so that no new token can be issued.
+- For a Pulumi Agent, select **Pause** on the agent's page to prevent new tasks and block further work in existing tasks. Pausing doesn't cancel work that's already executing. To cancel it, open the running task and select **Cancel**. Deleting an agent also doesn't cancel running work. See [Manage and troubleshoot agents](/docs/ai/agents/manage/#pause-future-work-and-stop-current-work).
+- For a Neo task, select **Cancel** beside the message box. See [Work with tasks](/docs/ai/agents/tasks/#interruptions-and-resuming).
+- For a harness, stop the process, then revoke the agent's access. Deleting an access token immediately revokes its access, and all further operations that use it fail. For OIDC-issued tokens, remove or narrow the issuer's allow policy so that no new token can be issued.
 
-Stopping an agent doesn't undo what it already did. After you stop it, check the stack for pending operations and a held lease.
+Stopping an agent doesn't undo what it's already done, so check the stack afterward for pending operations and a held lease.
 
 ## Next steps
 
