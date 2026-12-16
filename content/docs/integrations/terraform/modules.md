@@ -114,7 +114,7 @@ In any language except HCL, first add the module to your project:
 $ pulumi package add hcl module terraform-aws-modules/s3-bucket/aws 4.1.2
 ```
 
-After adding the package, your `Pulumi.yaml` is updated with the module definition. Here it is for a TypeScript project:
+After adding the package, your `Pulumi.yaml` is updated with the module definition. Here's the result for a TypeScript project:
 
 **Example:** Pulumi.yaml
 

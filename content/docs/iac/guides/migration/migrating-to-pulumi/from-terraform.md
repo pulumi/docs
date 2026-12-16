@@ -36,9 +36,9 @@ Converting is not a prerequisite for getting value from Pulumi. Two options let 
 
 ### Keep writing HCL {#keep-your-code-in-hcl}
 
-[HCL](/docs/iac/languages-sdks/hcl/) is fully supported in Pulumi. To run an existing HCL codebase on the Pulumi engine, add a `Pulumi.yaml` with `runtime: hcl` to the folder that holds your `.tf` files and run `pulumi up`. You don't have to rewrite anything. `module` blocks [work as they do in Terraform](/docs/iac/languages-sdks/hcl/hcl-language-reference/#modules), and you can package reusable configuration as [HCL components](/docs/iac/languages-sdks/hcl/hcl-component-reference/). You can stay in HCL for as long as it suits your team, or convert part or all of the code to another Pulumi language later with [`pulumi convert`](#converting-terraform-hcl-to-pulumi).
+[HCL](/docs/iac/languages-sdks/hcl/) is fully supported in Pulumi. To run an existing HCL codebase on the Pulumi engine, add a `Pulumi.yaml` with `runtime: hcl` to the folder that holds your `.tf` files and run `pulumi up`. You don't have to rewrite anything. `module` blocks [work as they do in Terraform](/docs/iac/languages-sdks/hcl/hcl-language-reference/#modules), and you can package reusable configuration as [HCL components](/docs/iac/languages-sdks/hcl/hcl-component-reference/). You can stay in HCL for as long as it suits your team, or convert some or all of the code to another Pulumi language later with [`pulumi convert`](#converting-terraform-hcl-to-pulumi).
 
-Pulumi does not reuse a Terraform state file in place -- state lives in whichever backend `pulumi login` points at -- so bring your existing resources across with:
+Pulumi doesn't reuse a Terraform state file in place. State lives in whichever backend `pulumi login` points at, so bring your existing resources across with:
 
 ```bash
 $ pulumi import --from hcl terraform.tfstate
