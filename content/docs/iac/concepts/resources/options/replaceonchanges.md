@@ -20,7 +20,7 @@ For example, with Kubernetes `CustomResource` resources, the Kubernetes resource
 
 {{< resource-option-scope "replaceOnChanges" >}}
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{< chooser language "typescript,python,go,csharp,java,hcl" >}}
 
 {{% choosable language typescript %}}
 
@@ -93,14 +93,6 @@ var widget = new com.pulumi.kubernetes.apiextensions.CustomResource("widget",
     CustomResourceOptions.builder()
         .replaceOnChanges("spec.input")
         .build());
-```
-
-{{% /choosable %}}
-{{% choosable language yaml %}}
-
-```yaml
-# YAML doesn't support kubernetes:apiextensions.k8s.io:CustomResource
-# See https://github.com/pulumi/pulumi-yaml/issues/161 for details.
 ```
 
 {{% /choosable %}}

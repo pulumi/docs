@@ -21,7 +21,7 @@ For example, you might use a provider function to get the latest virtual machine
 
 ## Get functions
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{< chooser language "typescript,python,go,csharp,java,yaml" >}}
 
 {{% choosable language "typescript,python,csharp,java" %}}
 
@@ -41,12 +41,6 @@ For example, you might use a provider function to get the latest virtual machine
 
 {{% /choosable %}}
 
-{{% choosable language hcl %}}
-
-Pulumi HCL has no **[get functions](/docs/iac/concepts/functions/get-functions/)**. A `data` block fills the same role: it calls a provider function to read an existing resource that is not managed by Pulumi, and exposes its attributes as `data.<type>.<name>.<attribute>`. Unlike the `pulumi import` command which brings resources under Pulumi management, a `data` block only reads the properties of existing resources.
-
-{{% /choosable %}}
-
 {{< /chooser >}}
 
 Get functions are useful when you know an unmanaged resource's identity and need to reference properties of the unmanaged resource in resources that _are_ managed by Pulumi.
@@ -54,6 +48,10 @@ Get functions are useful when you know an unmanaged resource's identity and need
 For example, you might want to get a virtual network by ID and use its CIDR block in a firewall rule.
 
 Resources accessed via get functions will never be updated or deleted by Pulumi.
+
+{{% in-language "hcl" %}}
+HCL has no get functions. A `data` block fills the same role: it calls a [provider function](/docs/iac/concepts/functions/provider-functions/) to read an existing resource that Pulumi doesn't manage, and exposes its attributes as `data.<type>.<name>.<attribute>`.
+{{% /in-language %}}
 
 ## Resource methods
 

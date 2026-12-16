@@ -129,12 +129,6 @@ For more details, see the [.NET SDK documentation](/docs/reference/pkg/dotnet/pu
 
 {{% /choosable %}}
 
-{{% choosable language java %}}
-
-Java does not provide a dedicated JSON stringify helper. Use `apply` with a JSON library such as Jackson or Gson to serialize output values to JSON strings manually.
-
-{{% /choosable %}}
-
 {{% choosable language yaml %}}
 
 - **`fn::toJSON`** — Converts a value into its JSON representation. Because Pulumi YAML resolves resource outputs automatically, you can pass values that reference other resources directly, without an `apply`-style helper.
@@ -142,6 +136,10 @@ Java does not provide a dedicated JSON stringify helper. Use `apply` with a JSON
 For more details, see the [YAML language reference](/docs/iac/languages-sdks/yaml/yaml-language-reference/#fntojson).
 
 {{% /choosable %}}
+
+{{% in-language "java" %}}
+Java has no JSON stringify helper. Use `apply` with a JSON library such as Jackson or Gson to serialize output values to a JSON string.
+{{% /in-language %}}
 
 ### Converting JSON strings to outputs
 
@@ -184,11 +182,5 @@ For more details, see the [.NET SDK documentation](/docs/reference/pkg/dotnet/pu
 {{% choosable language java %}}
 
 - **`Output.parseJson()`** — Accepts an `Output<String>` containing JSON and returns an `Output<JsonElement>` of the parsed value using Gson.
-
-{{% /choosable %}}
-
-{{% choosable language yaml %}}
-
-Pulumi YAML does not provide a function for parsing JSON strings into objects.
 
 {{% /choosable %}}

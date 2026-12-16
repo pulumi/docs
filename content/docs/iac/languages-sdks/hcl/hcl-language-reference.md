@@ -49,6 +49,22 @@ HCL files declare infrastructure using the top-level blocks listed below. The fu
 
 In many locations within these blocks, values are HCL expressions that reference variables, locals, resources, data sources, or modules. See [Expressions](#expressions) for the supported forms.
 
+## Pulumi concepts in HCL
+
+The [concepts docs](/docs/iac/concepts/) describe Pulumi's programming model with examples in each language. Some concepts take a different form in HCL, or don't apply to it:
+
+| Pulumi concept | In HCL |
+| - | - |
+| [Configuration](/docs/iac/concepts/config/) | `variable` blocks, set per stack with `pulumi config set`. See [Variables](#variables). |
+| [Stack outputs](/docs/iac/concepts/stacks/#outputs) | `output` blocks. See [Outputs](#outputs). |
+| [Resource options](/docs/iac/concepts/resources/options/) | A nested `pulumi` block, plus Terraform's `lifecycle` and `timeouts` blocks. See [Resource options](#resource-options). |
+| [Get functions](/docs/iac/concepts/functions/get-functions/) and [provider functions](/docs/iac/concepts/functions/provider-functions/) | `data` blocks. See [Data sources](#data-sources). |
+| [Resource methods](/docs/iac/concepts/functions/resource-methods/) | `call` blocks. See [Call blocks](#call-blocks). |
+| [`apply`](/docs/iac/concepts/inputs-outputs/apply/) and [`all`](/docs/iac/concepts/inputs-outputs/all/) | Not needed. Reference attributes directly in an expression, and Pulumi resolves them once they're known. See [References](#references). |
+| [Stack references](/docs/iac/concepts/stacks/#stackreferences) | The `pulumi_stack_reference` resource. See [Stack references](#stack-references). |
+| [Components](/docs/iac/concepts/components/) | To use one, declare its package in `required_providers` and declare the component as a `resource`. To author one, add a `component` block to a module. See [Multi-language components](#multi-language-components). |
+| [Resource hooks](/docs/iac/concepts/resources/options/hooks/), [transforms](/docs/iac/concepts/resources/options/transforms/), and [transformations](/docs/iac/concepts/resources/options/transformations/) | Not available. |
+
 ## Variables
 
 `variable` blocks declare input values for the program. Each block has one label, the variable name, which is referenced in expressions as `var.<name>`.

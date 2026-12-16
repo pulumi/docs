@@ -160,6 +160,24 @@ This is a useful suggestion.
 
 ---
 
+## Language-specific content
+
+Pulumi supports general-purpose languages, YAML, and HCL, but not every feature works the same way, or at all, in every one of them. This comes up most with YAML and HCL, whose declarative forms differ the most from the SDKs, but it applies to any language. A page doesn't need to show every language. It needs to tell a reader in any language what applies to them.
+
+1. **A chooser lists only the languages that can show the feature.** Never add a tab that only says a language doesn't support it, such as `# Pulumi YAML does not support transforms`. Leaving a language out of a chooser is correct, not a gap.
+1. **When a language doesn't have the feature at all, say once which languages do.** Put one plain sentence near the top of the page or section, such as "Resource hooks are available in TypeScript, JavaScript, Python, Go, and .NET." Don't list the languages that lack it, and don't repeat it per example.
+1. **When a language does the same thing in a different form, explain the mapping once in an "In \<language\>" aside.** A get function is a `data` block in HCL and a `get` property in YAML, and `apply` isn't needed in either. Readers of those languages need that connection more than they need another tab. Use the `in-language` shortcode after the section's main example, or near the top when the mapping applies to the whole page. Keep it to a sentence or two and, when it helps, a short example:
+
+    ```go
+    {{% in-language "hcl" %}}
+    HCL has no `get` function. Use a `data` block instead. ...
+    {{% /in-language %}}
+    ```
+
+    The shortcode takes one or more languages (`"yaml,hcl"`), labels the aside, and links to that language's "Pulumi concepts in …" table in its language reference. When a concept maps to YAML or HCL in a new way, add a row to that table too.
+
+---
+
 ## Shortcode syntax
 
 Hugo supports two shortcode notations:

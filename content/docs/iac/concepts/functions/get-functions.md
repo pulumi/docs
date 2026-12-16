@@ -14,7 +14,7 @@ aliases:
 - /docs/concepts/resources/get/
 ---
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{< chooser language "typescript,python,go,csharp,java,yaml" >}}
 
 {{% choosable language "typescript,python,csharp,java" %}}
 
@@ -34,12 +34,6 @@ You can use the `get` stanza, which is available on all resource types, to look 
 
 {{% /choosable %}}
 
-{{% choosable language hcl %}}
-
-Pulumi HCL has no `get` function. To look up an existing resource that is not managed by Pulumi, use a `data` block, which calls the [provider function](/docs/iac/concepts/functions/provider-functions/) behind that data source. A `data` block takes the data source's own lookup arguments, such as `id`, rather than a logical name and physical ID.
-
-{{% /choosable %}}
-
 {{< /chooser >}}
 
 The `get` function is different from the [`import` CLI command](/docs/iac/cli/commands/pulumi_import/): `pulumi import` is used to bring an existing resource under management by Pulumi. `get` is used to allow the attributes of an existing resource to be used within a Pulumi program. A resource read with the `get` function will never be updated or deleted by Pulumi during an update.
@@ -51,7 +45,7 @@ Two values are passed to the `get` function:
 
 You can use the `get` function to consume properties from a resource that was provisioned elsewhere. For example, this program reads an existing EC2 Security Group whose ID is `sg-0dfd33cdac25b1ec9` and uses the result as input to create an EC2 Instance that Pulumi will manage:
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{< chooser language "typescript,python,go,csharp,java,yaml" >}}
 
 {{% choosable language typescript %}}
 
@@ -167,7 +161,12 @@ resources:
 ```
 
 {{% /choosable %}}
-{{% choosable language hcl %}}
+{{< /chooser >}}
+
+In the example above, Pulumi will never attempt to modify the security group. It queries the attributes of the security group from your cloud account and then uses its name as an input for the new EC2 Instance.
+
+{{% in-language "hcl" %}}
+HCL has no `get` function. Use a `data` block instead. A `data` block calls the [provider function](/docs/iac/concepts/functions/provider-functions/) behind that data source, so it takes the data source's own lookup arguments, such as `id`, rather than a logical name and physical ID:
 
 ```hcl
 data "aws_security_group" "group" {
@@ -181,11 +180,7 @@ resource "aws_instance" "web_server" {
 }
 ```
 
-{{% /choosable %}}
-
-{{< /chooser >}}
-
-In the example above, Pulumi will never attempt to modify the security group. It queries the attributes of the security group from your cloud account and then uses its name as an input for the new EC2 Instance.
+{{% /in-language %}}
 
 {{% notes type="warning" %}}
 If the resource that you are trying to look up does not exist, Pulumi will throw an exception or error (depending on the language being used) and the program will terminate.
