@@ -71,7 +71,7 @@ When an organization moves to an edition without teams, its custom teams become 
 - You can remove its access to stacks, environments, and cloud accounts, but you can't add or change that access.
 - You can delete it.
 
-A pending approval whose ruleset names a custom team waits until the organization's edition includes teams again.
+A Delivery [approval gate](/docs/delivery/concepts/stages-and-gates/#approval-gates) that names a custom team waits until the organization's edition includes teams again.
 
 ## Team Access Types
 
