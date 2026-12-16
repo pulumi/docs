@@ -248,7 +248,7 @@ Only required if using GitLab as the backing identity provider for your organiza
 
 Pulumi Cloud records the IP address of the client behind each request in audit logs, and uses it for per-IP sign-in rate limits and analytics. When the service sits behind a proxy or load balancer, the connection comes from that proxy, so the service takes the client's address from a header the proxy sets or from a PROXY protocol header sent by a TCP load balancer. Three settings control which of these it believes.
 
-The [Console service](/docs/administration/self-hosting/components/console/) reads the same three variables. Sign-ins pass through the Console, which hands the client's address on to the API, so set the variables to the same values on both containers. Otherwise sign-in audit events and rate limits record the proxy's address.
+The [Console service](/docs/administration/self-hosting/components/console/) reads the same three variables. Sign-ins pass through the Console, which hands the client's address on to the API, so set the variables to the same values on both containers.
 
 ### Trusted proxy ranges
 
