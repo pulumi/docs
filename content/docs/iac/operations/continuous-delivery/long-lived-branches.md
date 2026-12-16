@@ -350,7 +350,7 @@ This is the same effect described in [Previewing infrastructure changes](/docs/i
 
 ### GitHub Actions
 
-In [GitHub Actions](/docs/iac/operations/continuous-delivery/github-actions/), a matrix job previews a pull request against every stack, whichever branch the pull request targets. Each preview posts its own comment on the pull request: The workflow authenticates with OIDC instead of a stored token, so set that up first, as described in [Authentication](#authentication).
+In [GitHub Actions](/docs/iac/operations/continuous-delivery/github-actions/), a matrix job previews a pull request against every stack, whichever branch the pull request targets. The workflow authenticates with OIDC instead of a stored token, so set that up first, as described in [Authentication](#authentication). Each preview posts its own comment on the pull request:
 
 ```yaml
 name: Preview all environments
