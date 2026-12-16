@@ -256,7 +256,7 @@ result = stack.up(on_output=lambda chunk: logger.info("pulumi", extra={"output":
 
 ### Reading structured results
 
-`up`, `destroy`, `preview`, and `refresh` all return a result object with a `summary` describing the update---its resulting [permalink](/docs/iac/guides/basics/how-pulumi-works/) URL, per-resource-operation counts, and duration---plus, for `up`, the stack's `outputs`. Use these instead of scraping console text to drive decisions in your program:
+`up`, `destroy`, and `refresh` all return a result object with a `summary` describing the update---its result, per-resource-operation counts, and start and end times---plus, for `up`, the stack's `outputs`. `preview` returns a `changeSummary` of per-resource-operation counts instead. Use these instead of scraping console text to drive decisions in your program:
 
 {{< chooser language "typescript,python" >}}
 
