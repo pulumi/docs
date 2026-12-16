@@ -562,7 +562,10 @@
             "type": "object"
           },
           "vault": {
-            "description": "The vault to read from",
+            "description": "The name of the Azure Key Vault to read from.",
+            "maxLength": 24,
+            "minLength": 3,
+            "pattern": "^[a-zA-Z](-?[a-zA-Z0-9])*$",
             "type": "string"
           }
         },
