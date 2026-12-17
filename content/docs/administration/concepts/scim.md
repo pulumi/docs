@@ -116,7 +116,7 @@ To remove a member your identity provider did not add:
 1. Add the user to the group in your identity provider and let the change synchronize. Pulumi accepts the request and leaves the team unchanged, and your identity provider now tracks the user as a member.
 1. Remove the user from the group and let the change synchronize. Your identity provider sends the removal, and Pulumi takes the user off the team.
 
-The user must be provisioned to your organization for the first step to succeed. See [Group members must already be provisioned](#group-members-must-already-be-provisioned). For someone who should have no access to the organization at all, remove them from the organization instead. That removes them from its teams too.
+The user must be provisioned to your organization for the first step to succeed. See [Group members must already be provisioned](#group-members-must-already-be-provisioned). For someone who should have no access to the organization at all, remove them from the organization instead. They lose the access its teams gave them.
 
 The [Microsoft Entra ID guide](/docs/administration/guides/scim/entra/#remove-team-members-that-entra-id-did-not-add) has the provider-specific steps.
 
