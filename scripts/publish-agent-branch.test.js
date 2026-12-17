@@ -83,6 +83,20 @@ test("pushes the tip's tree as one commit on base and prints it", () => {
     assert.equal(git(env.origin, "rev-parse", `${pushed}^`), env.base);
 });
 
+test("DRY_RUN runs the checks and pushes nothing", () => {
+    const env = setup();
+    commitOnBranch(env.agent, "fix/x", { "content/a.md": "b\n" });
+    const ok = publish(env, bundle(env, "fix/x"), "fix/x", env.base, ALLOW, DENY, { DRY_RUN: "1" });
+    assert.equal(ok.status, 0, ok.stderr);
+    assertNotPushed(env);
+
+    git(env.agent, "checkout", "-q", "master");
+    commitOnBranch(env.agent, "fix/y", { "scripts/x.sh": "x\n" });
+    const bad = publish(env, bundle(env, "fix/y"), "fix/y", env.base, ALLOW, DENY, { DRY_RUN: "1" });
+    assert.notEqual(bad.status, 0);
+    assert.match(bad.stderr, /outside the allowlist/);
+});
+
 test("pushes a non-ASCII path under an allowed directory", () => {
     const env = setup();
     commitOnBranch(env.agent, "fix/x", { "content/alexandre-n\u00e9d\u00e9lec.md": "b\n" });

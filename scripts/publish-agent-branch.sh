@@ -21,7 +21,8 @@
 # (GIT_CONFIG_* or a credential helper), never from argv. COMMIT_MESSAGE sets
 # the commit message. Author and committer are pulumi-bot unless the caller's
 # GIT_AUTHOR_* / GIT_COMMITTER_* say otherwise; nothing is taken from the
-# model's commits, whose identity it controls.
+# model's commits, whose identity it controls. With DRY_RUN set it runs every
+# check and stops before the push.
 #
 # Usage: publish-agent-branch.sh <bundle> <branch> <base-sha> <allow-regex> <remote> [<deny-regex>]
 # Prints the pushed commit SHA on stdout.
@@ -118,6 +119,11 @@ GIT_AUTHOR_EMAIL=${GIT_AUTHOR_EMAIL:-bot@pulumi.com}
 GIT_COMMITTER_NAME=${GIT_COMMITTER_NAME:-pulumi-bot}
 GIT_COMMITTER_EMAIL=${GIT_COMMITTER_EMAIL:-bot@pulumi.com}
 NEW=$(git commit-tree "$TIP^{tree}" -p "$BASE" -m "${COMMIT_MESSAGE:-Automated changes on $BRANCH}")
+
+if [ -n "${DRY_RUN:-}" ]; then
+    echo "$NEW"
+    exit 0
+fi
 
 git push -q "$REMOTE" "$NEW:refs/heads/$BRANCH" >&2
 echo "$NEW"

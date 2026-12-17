@@ -31,6 +31,9 @@ bash .claude/commands/docs-review/scripts/pinned-comment.sh fetch --pr "$PR_NUMB
 # PR every time. The compare API also works under CI's shallow checkout, which
 # a local `git diff "$LAST_SHA..HEAD"` would not.
 #
+# The `/update-review` CI lane has no `gh api` in its tool list. There, skip
+# this call and take the history-rewritten fallback below.
+#
 # Branch on `.status`, NOT on the exit code. A force-pushed-away commit usually
 # still exists in the repo network, so comparing against it returns HTTP 200
 # with status "diverged" — only a SHA GitHub has never seen 404s. Keying the

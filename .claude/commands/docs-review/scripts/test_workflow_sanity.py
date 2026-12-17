@@ -187,26 +187,79 @@ def _step_index(steps, **match):
     raise AssertionError(f"no step matching {match}")
 
 
-def test_chat_lane_checks_access_before_opening_secrets():
-    """claude.yml opens ESC for the bot token. The permission check and the
-    fork check must run first, and ESC, the checkout and the action must wait
-    for both."""
+def test_chat_lane_checks_access_before_the_checkout_and_the_model():
+    """The permission check and the fork check must run first, and the
+    checkout and the action must wait for both."""
     steps = yaml.safe_load((_WF_DIR / "claude.yml").read_text())["jobs"]["claude"]["steps"]
     check = _step_index(steps, id="check-access")
     fork = _step_index(steps, id="fork")
-    esc = _step_index(steps, uses="pulumi/esc-action@")
     checkout = _step_index(steps, uses="actions/checkout@")
     action = _step_index(steps, uses="anthropics/claude-code-action@")
-    assert check < fork < esc < checkout < action, \
-        "the access and fork checks must come before ESC and the checkout"
+    assert check < fork < checkout < action, \
+        "the access and fork checks must come before the checkout"
     assert "steps.check-access.outputs.has_write_access == 'true'" in steps[fork]["if"]
     assert "isCrossRepository" in steps[fork]["run"]
     is_pr = steps[fork]["env"]["IS_PR"]
     assert "github.event.issue.pull_request" in is_pr and "github.event.pull_request" in is_pr
     route = _step_index(steps, id="route")
-    for i in (esc, checkout, route, action):
+    for i in (checkout, route, action):
         assert "steps.fork.outputs.allowed == 'true'" in steps[i]["if"]
     assert steps[checkout]["with"]["ref"] == "${{ github.event.repository.default_branch }}"
+
+
+def _uses(step, prefix):
+    return str(step.get("uses", "")).startswith(prefix)
+
+
+def _allowed_tools(step):
+    args = step["with"]["claude_args"]
+    return next(line for line in args.splitlines() if line.strip().startswith("--allowed-tools"))
+
+
+_PUSH_SPLITS = [
+    ("claude.yml", "claude", "push"),
+    ("claude-update.yml", "claude-update", "push-fixes"),
+]
+
+
+@pytest.mark.parametrize("wf,model_job,push_job", _PUSH_SPLITS, ids=lambda v: v)
+def test_the_model_never_shares_a_job_with_the_bot_token(wf, model_job, push_job):
+    """The model runs on the job's token, with read-only contents, and can't
+    push or call the API directly. The bot token is opened only in a job that
+    runs no model, and only after the model's commits pass the path check."""
+    text = (_WF_DIR / wf).read_text()
+    jobs = yaml.safe_load(text)["jobs"]
+    model, push = jobs[model_job], jobs[push_job]
+
+    assert model["permissions"]["contents"] == "read"
+    actions = [st for st in model["steps"] if _uses(st, "anthropics/claude-code-action@")]
+    assert actions
+    for st in actions:
+        assert st["with"]["github_token"] == "${{ github.token }}"
+        tools = _allowed_tools(st)
+        assert "Bash(gh api" not in tools and "Bash(git push" not in tools
+    last_model = max(i for i, st in enumerate(model["steps"]) if _uses(st, "anthropics/claude-code-action@"))
+    for st in model["steps"][:last_model]:
+        assert not _uses(st, "pulumi/esc-action@"), f"{wf}:{model_job} opens ESC before the model runs"
+    for st in model["steps"]:
+        assert "token" not in (st.get("with") or {}) or not _uses(st, "actions/checkout@"), \
+            f"{wf}:{model_job} checkout {st.get('name')!r} must use the job token"
+    assert "PULUMI_BOT_TOKEN" not in yaml.safe_dump(model)
+
+    assert push["needs"] == model_job
+    assert "needs.%s.outputs.has_bundle == 'true'" % model_job in push["if"]
+    assert not any(_uses(st, "anthropics/claude-code-action@") for st in push["steps"])
+    assert text.count("PULUMI_BOT_TOKEN }}") == 1, "only the push step may read the bot token"
+    run = push["steps"][_step_index(push["steps"], id="push")]["run"]
+    assert "tools/scripts/push-model-commits.sh" in run
+    for st in push["steps"]:
+        if _uses(st, "actions/checkout@"):
+            assert st["with"]["persist-credentials"] is False
+
+
+def test_chat_model_job_holds_no_oidc():
+    job = yaml.safe_load((_WF_DIR / "claude.yml").read_text())["jobs"]["claude"]
+    assert "id-token" not in job["permissions"]
 
 
 def _run_fork_step(is_pr: str, gh_out: str, gh_status: int) -> str:
@@ -238,14 +291,13 @@ def test_chat_lane_fork_step_allows_only_same_repo_prs_and_issues():
 
 
 def test_chat_lane_drops_known_escape_hatches():
-    """The chat agent runs in a job that can mint an OIDC token. Keep out the
-    rules that hand it an HTTP client or a way to run any program: curl and
-    wget; git with any subcommand (`-c`, `--upload-pack`, `rebase --exec`);
+    """Keep out the rules that hand the chat agent an HTTP client or a way
+    to run any program: curl and wget; git with any subcommand (`-c`, `--upload-pack`, `rebase --exec`);
     and the utilities that run commands (`command`, `find -exec`, awk's
     `system()`, sed's `e`, `rg --pre`, `sort --compress-program`). This is a
     floor, not a sandbox."""
     steps = yaml.safe_load((_WF_DIR / "claude.yml").read_text())["jobs"]["claude"]["steps"]
-    args = next(s for s in steps if s.get("name") == "Run Claude Code")["with"]["claude_args"]
+    args = _allowed_tools(next(s for s in steps if s.get("name") == "Run Claude Code"))
     for tool in ("curl", "wget", "git", "command", "find", "awk", "sed", "rg", "sort", "tee",
                  "bash", "sh", "python3"):
         assert f"Bash({tool}:*)" not in args, f"claude.yml must not allow Bash({tool}:*)"
