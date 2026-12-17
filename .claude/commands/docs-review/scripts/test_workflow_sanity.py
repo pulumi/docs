@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import collections
 import pathlib
+import re
 
 import pytest
 import yaml
@@ -246,7 +247,8 @@ def test_the_model_runs_without_the_bot_token(wf, model_job, push_job):
             f"{wf}:{model_job} checkout {st.get('name')!r} must use the job token"
     assert "PULUMI_BOT_TOKEN" not in yaml.safe_dump(model)
 
-    assert push["needs"] == model_job
+    needs = push["needs"]
+    assert model_job in ([needs] if isinstance(needs, str) else needs)
     assert "needs.%s.outputs.has_bundle == 'true'" % model_job in push["if"]
     assert not any(_uses(st, "anthropics/claude-code-action@") for st in push["steps"])
     assert model["outputs"]["has_bundle"] == "${{ steps.package.outputs.has_bundle }}"
@@ -262,6 +264,50 @@ def test_the_model_runs_without_the_bot_token(wf, model_job, push_job):
     tools = [w for w in checkouts if w["path"] == "tools"]
     assert len(tools) == 1 and tools[0]["ref"] == "${{ github.event.repository.default_branch }}", \
         f"{wf}:{push_job} must take the push scripts from the default branch"
+
+
+def test_update_model_job_holds_no_oidc_and_publish_runs_no_model():
+    """The update lane's model job can't ask for an OIDC token, so it opens
+    neither ESC nor AWS. The publish job does that on its own runner, with
+    no model, scripts from the default branch, and the PR head as files in
+    `pr/`."""
+    jobs = yaml.safe_load((_WF_DIR / "claude-update.yml").read_text())["jobs"]
+    model, publish, push = jobs["claude-update"], jobs["publish"], jobs["push-fixes"]
+
+    assert "id-token" not in model["permissions"]
+    assert "environment" not in model
+    for st in model["steps"]:
+        for action in ("pulumi/esc-action@", "aws-actions/configure-aws-credentials@", "pulumi/actions@"):
+            assert not _uses(st, action), f"the model job must not run {action}"
+    assert "aws s3" not in yaml.safe_dump(model)
+
+    assert "claude-update" in publish["needs"]
+    assert publish["if"].lstrip().startswith("always()")
+    assert publish["permissions"]["id-token"] == "write"
+    assert publish["permissions"]["contents"] == "read"
+    assert not any(_uses(st, "anthropics/claude-code-action@") for st in publish["steps"])
+    assert "ANTHROPIC_API_KEY" not in yaml.safe_dump(publish)
+    assert "PULUMI_BOT_TOKEN" not in yaml.safe_dump(publish)
+
+    checkouts = [st["with"] for st in publish["steps"] if _uses(st, "actions/checkout@")]
+    assert all(w["persist-credentials"] is False for w in checkouts)
+    by_path = {w["path"]: w for w in checkouts}
+    assert set(by_path) == {"pr", ".review-tools"}
+    assert by_path[".review-tools"]["ref"] == "${{ github.event.repository.default_branch }}"
+    assert by_path["pr"]["ref"] == "${{ needs.claude-update.outputs.head_sha }}"
+
+    # Every script the publish job runs comes from .review-tools; none from
+    # the PR head's tree or the workspace root.
+    script = re.compile(r"(?:python3|bash)\s+(\S+\.(?:py|sh))")
+    for st in publish["steps"]:
+        for path in script.findall(st.get("run", "")):
+            assert path.startswith(('"$T"/', '"$S/', '"$GITHUB_WORKSPACE/.review-tools"/')) or path == '"$ACK"', \
+                f"publish step {st.get('name')!r} runs {path}"
+    assert any("apply-update.py" in st.get("run", "") for st in publish["steps"])
+
+    # The publish comes before the push, whose follow-up refresh would
+    # otherwise race this run's cards.
+    assert "publish" in push["needs"]
 
 
 def test_chat_model_cannot_push():
