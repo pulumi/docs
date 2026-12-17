@@ -151,6 +151,12 @@ Cause: Pulumi team names created through SCIM must be 100 characters or fewer, a
 
 Suggested Resolution: Rename the group in the identity provider so that its name fits within the limit, then push it again. _This action must be done by an admin on the identity provider side (e.g. Okta)_.
 
+### A team has members who are not in the identity provider's group
+
+Cause: Your identity provider linked the group to a team that already existed in your organization, and the team kept the members it had. Your identity provider removes only the members it added, and the Pulumi Cloud console does not edit the members of a SCIM-managed team.
+
+Suggested Resolution: In the identity provider, add each extra user to the group, let the change synchronize, then remove the user and let that synchronize. See [A group that matches an existing team keeps the team's members](/docs/administration/concepts/scim/#a-group-that-matches-an-existing-team-keeps-the-teams-members). _This action must be done by an admin on the identity provider side (e.g. Okta)_.
+
 ## Managing Pulumi-local teams alongside SCIM
 
 Alongside the SCIM-managed teams, you can also configure and manage Pulumi-local teams in Pulumi Cloud. See [Teams](/docs/administration/concepts/rbac/teams/) for how to configure teams in Pulumi Cloud.

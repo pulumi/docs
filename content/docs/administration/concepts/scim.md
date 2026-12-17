@@ -103,6 +103,23 @@ A group search returns every team in your organization whose display name matche
 This matters because an identity provider that reconciles group state may treat a team it does not own as one to remove, and a delete request succeeds against any team in the organization. Scope reconciliation to the groups your identity provider provisions, or give SCIM-managed teams a distinct naming convention so the others are easy to exclude.
 {{% /notes %}}
 
+### A group that matches an existing team keeps the team's members
+
+Some identity providers, Microsoft Entra ID among them, search for a group by display name before they create it. If your organization already has a team with that display name, the search returns it, and your identity provider links the group to that team instead of creating a new one. A team left by an earlier provisioning setup is the usual match.
+
+Your identity provider then adds the group's members to the team. It does not remove the members the team already had, because it never added them. Those members keep the team's roles and its permissions on stacks and environments. You can't remove them in the Pulumi Cloud console either, because the console does not edit the members of a SCIM-managed team.
+
+Before you assign a group to your provisioning app, check your organization's teams for one with the same display name, and compare its members with the group's.
+
+To remove a member your identity provider did not add:
+
+1. Add the user to the group in your identity provider and let the change synchronize. Pulumi accepts the request and leaves the team unchanged, and your identity provider now tracks the user as a member.
+1. Remove the user from the group and let the change synchronize. Your identity provider sends the removal, and Pulumi takes the user off the team.
+
+The user must be provisioned to your organization for the first step to succeed. See [Group members must already be provisioned](#group-members-must-already-be-provisioned). For someone who should have no access to the organization at all, remove them from the organization instead. That removes them from its teams too.
+
+The [Microsoft Entra ID guide](/docs/administration/guides/scim/entra/#remove-team-members-that-entra-id-did-not-add) has the provider-specific steps.
+
 ### Changing the identity provider revokes the SCIM token
 
 Your organization's SCIM access token is tied to its SAML configuration. If an admin switches the organization to a different [identity provider](/docs/administration/concepts/identity-providers/#changing-your-organizations-identity-provider), that configuration is discarded along with the SCIM token, the organization's SAML identities, and its SAML member roster.
