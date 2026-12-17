@@ -1789,7 +1789,8 @@ def regen_gh(*, files=None, pushers=("pulumi-bot",), labeler="pulumi-bot", branc
     pr = pr_meta(author="pulumi-bot", labels=labels, branch=branch)
     pr.update(number=7, state="open", changed_files=len(files))
     activity = [{"actor": {"login": who}, "after": HEAD if i == len(pushers) - 1 else f"{i:040d}",
-                 "timestamp": "2026-12-16T07:04:34Z"}
+                 "timestamp": f"2026-12-16T07:04:{34 + i}Z",
+                 "activity_type": "push" if i else "branch_creation"}
                 for i, who in enumerate(pushers)]
     events = [{"event": "labeled", "label": {"name": "automation/merge"}, "actor": {"login": labeler}}]
     return StubGh(pr=pr, files=files, activity=activity, label_events=events, generator_runs=[REGEN_RUN])
@@ -2576,7 +2577,7 @@ def test_a_bot_push_after_the_generator_run_is_governed():
     gh.activity.append({"actor": {"login": "pulumi-bot"}, "after": "c" * 40,
                         "timestamp": "2026-12-16T11:00:00Z"})
     v = sentinel.evaluate(gh, CONFIG)
-    assert v.title != "Not governed" and "outside a run of `update-rbac-scopes.yml`" in v.summary
+    assert v.title != "Not governed" and "pushes besides the one that created it" in v.summary
     gone = regen_gh()
     gone.generator_runs = []
     assert sentinel.evaluate(gone, CONFIG).title != "Not governed"

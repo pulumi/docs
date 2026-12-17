@@ -384,8 +384,9 @@ overrides:
 #     generators push as (some push with the bot's token, some with the
 #     workflow's own);
 #   - every one of those pushes landed while the lane's `workflow` was
-#     running from the default branch. A `<run>` branch names its run; a
-#     fixed branch is matched to a recent run by time.
+#     running from the default branch. A `<run>` branch names its run and
+#     has the one push that created it; a fixed branch is matched to a
+#     recent run by time.
 # The approver runs the same function, so a PR is approved without a person
 # exactly when the Sentinel doesn't gate it. Anything else pulumi-bot opens
 # (content-review, glow-up, broken-link PRs), and a generated update that

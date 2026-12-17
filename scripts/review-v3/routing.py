@@ -779,6 +779,13 @@ def _validate_generated_updates(raw, errors: list[str]) -> None:
                 errors.append(f"{at}.paths: '{path}' must be a repository path outside dot-directories")
 
 
+def plain(text) -> str:
+    """Text from a PR (a file name, a login) made safe to put in a message:
+    printable ASCII only, with no backtick to close a code span. Messages
+    reach a job log, where a line break could start a workflow command."""
+    return re.sub(r"[^\x20-\x7e]|`", "?", str(text))
+
+
 def _branch_matches(pattern: str, branch: str) -> bool:
     regex = r"[0-9]+-[0-9]+".join(re.escape(part) for part in pattern.split(RUN_TOKEN))
     return re.fullmatch(regex, branch) is not None
@@ -822,7 +829,7 @@ def generated_update_file_holds(lane: dict, files: list[dict], changed_files: in
                 outside.append(name)
     if outside:
         more = f" and {len(outside) - 3} more" if len(outside) > 3 else ""
-        holds.append(f"`{'`, `'.join(outside[:3])}`{more} is outside what `{lane['branch']}` generates")
+        holds.append(f"`{'`, `'.join(plain(n) for n in outside[:3])}`{more} is outside what `{lane['branch']}` generates")
     return holds
 
 
@@ -862,7 +869,10 @@ def _run_holds(lane: dict, branch: str, default_branch: str, pushes: list[dict],
         if start and (end or run.get("status") != "completed"):
             windows.append((start - skew, end + skew if end else None))
     if not windows:
-        return [f"no run of `{workflow}` on `{default_branch}` matches the branch"]
+        return [f"no run of `{workflow}` on `{plain(default_branch)}` matches the branch"]
+    # A generator pushes a `<run>` branch once, when it creates it.
+    if named and [p.get("activity_type") for p in pushes] != ["branch_creation"]:
+        return ["the branch has pushes besides the one that created it"]
     for push in pushes:
         at = _when(push.get("timestamp"))
         if not at or not any(start <= at and (end is None or at <= end) for start, end in windows):
@@ -894,7 +904,7 @@ def generated_update_holds(config: Config, lane: dict, *, head_sha: str, base_re
     if not same_repo:
         holds.append("the branch is in another repository")
     if base_ref != default_branch:
-        holds.append(f"the PR targets `{base_ref}`, not `{default_branch}`")
+        holds.append(f"the PR targets `{plain(base_ref)}`, not `{plain(default_branch)}`")
     holds.extend(generated_update_file_holds(lane, files, changed_files))
 
     # A branch name can be reused once its PR merges and the branch is
@@ -911,7 +921,7 @@ def generated_update_holds(config: Config, lane: dict, *, head_sha: str, base_re
         others = sorted({(a.get("actor") or {}).get("login") or "unknown" for a in pushes}
                         - set(gu["pushers"]))
         if others:
-            holds.append(f"the branch has pushes from {', '.join(others)}")
+            holds.append(f"the branch has pushes from {', '.join(plain(o) for o in others)}")
         if head_sha not in {a.get("after") for a in pushes}:
             holds.append("the branch's recorded pushes don't include the PR's head commit yet")
 
@@ -922,7 +932,7 @@ def generated_update_holds(config: Config, lane: dict, *, head_sha: str, base_re
     if not appliers:
         holds.append(f"no record of who applied `{label}`")
     elif appliers[-1] != bot:
-        holds.append(f"`{label}` was applied by {appliers[-1]}")
+        holds.append(f"`{label}` was applied by {plain(appliers[-1])}")
     return holds
 
 

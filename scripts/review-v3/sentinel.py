@@ -468,16 +468,18 @@ class Gh:
         """The runs of a generator workflow that could have made a branch:
         the one run a `<run>` branch is named after, or the workflow's
         latest runs on `branch` (the default branch) for a fixed name. A run
-        that can't be read is no run, which holds the PR."""
-        try:
-            if run_id is not None:
-                return [json.loads(self._run(["api", f"repos/{self.repo}/actions/runs/{run_id}"]))]
+        id that doesn't exist is no run, which holds the PR; any other
+        failed read raises, like the check's other reads."""
+        if run_id is None:
             out = self._run(["api", f"repos/{self.repo}/actions/workflows/{workflow_file}/runs"
                                     f"?branch={urllib.parse.quote(branch, safe='')}&per_page=100"])
             return json.loads(out).get("workflow_runs") or []
-        except Exception as exc:
-            print(f"::warning::could not read the runs of {workflow_file}: {exc}", file=sys.stderr)
-            return []
+        try:
+            return [json.loads(self._run(["api", f"repos/{self.repo}/actions/runs/{run_id}"]))]
+        except SentinelDataError as exc:
+            if "HTTP 404" in str(exc):
+                return []
+            raise
 
     def get_workflow_runs(self, workflow_file: str, head_sha: str) -> list[dict]:
         """Completed runs of one workflow at an EXACT head SHA.

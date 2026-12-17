@@ -13,8 +13,6 @@ from __future__ import annotations
 import copy
 from pathlib import Path
 
-import functools
-
 import pytest
 
 import routing
@@ -331,6 +329,12 @@ def _run(**over):
     return run
 
 
+def _created(**over):
+    entry = {"activity_type": "branch_creation", "actor": {"login": BOT}, "after": SHA, "timestamp": PUSHED_AT}
+    entry.update(over)
+    return entry
+
+
 def _holds(config, **over):
     lane = routing.generated_update_lane(config, BOT, {LABEL}, "rbac-scopes/48744869707-31")
     assert lane is not None
@@ -360,8 +364,8 @@ def test_generated_update_lane_needs_author_label_and_branch(config):
 def test_generated_update_with_nothing_wrong_has_no_holds(config):
     assert _holds(config) == []
     # Some generators push with the workflow's own token.
-    assert _holds(config, activity=[{"actor": {"login": "github-actions[bot]"}, "after": SHA,
-                                     "timestamp": PUSHED_AT}]) == []
+    assert _holds(config, activity=[{"activity_type": "branch_creation", "actor": {"login": "github-actions[bot]"},
+                                     "after": SHA, "timestamp": PUSHED_AT}]) == []
 
 
 @pytest.mark.parametrize("over, expected", [
@@ -392,12 +396,17 @@ def test_generated_update_with_nothing_wrong_has_no_holds(config):
     (dict(runs=[_run(created_at=None)]), "no run of"),
     (dict(runs=[_run(updated_at=None)]), "no run of"),
     # A push once the run has finished is somebody else's.
-    (dict(activity=[{"actor": {"login": BOT}, "after": "b" * 40, "timestamp": PUSHED_AT},
-                    {"actor": {"login": BOT}, "after": SHA, "timestamp": "2026-12-16T09:00:00Z"}]),
-     "a push from outside a run"),
-    (dict(activity=[{"actor": {"login": BOT}, "after": SHA, "timestamp": "2026-12-16T06:00:00Z"}]),
-     "a push from outside a run"),
-    (dict(activity=[{"actor": {"login": BOT}, "after": SHA}]), "a push from outside a run"),
+    # A run-named branch is pushed once, by the run, when it is created.
+    (dict(activity=[_created(after="b" * 40), dict(_created(timestamp="2026-12-16T07:04:40Z"), activity_type="push")]),
+     "pushes besides the one that created it"),
+    (dict(activity=[dict(_created(), activity_type="force_push")]), "pushes besides the one that created it"),
+    (dict(activity=[_created(timestamp="2026-12-16T09:00:00Z")]), "a push from outside a run"),
+    (dict(activity=[_created(timestamp=None)]), "a push from outside a run"),
+    # The window is the run plus the clock skew, at both ends.
+    (dict(activity=[_created(timestamp="2026-12-16T07:01:18Z")]), "a push from outside a run"),
+    (dict(activity=[_created(timestamp="2026-12-16T07:09:00Z")]), "a push from outside a run"),
+    # A file name is the PR's to choose, and the message goes to a job log.
+    (dict(files=[{"filename": "x\n::set-output name=approve::true`"}]), "`x?::set-output name=approve::true?` is outside"),
     (dict(label_events=[]), "no record of who applied"),
     (dict(label_events=[{"label": {"name": LABEL}, "actor": {"login": BOT}},
                         {"label": {"name": LABEL}, "actor": {"login": "someone"}}]), "applied by someone"),
@@ -408,7 +417,13 @@ def test_generated_update_holds(config, over, expected):
     assert any(expected in h for h in holds), holds
 
 
-def test_only_pushes_since_the_branch_was_last_created_count(config):
+@pytest.mark.parametrize("stamp", ["2026-12-16T07:01:20Z", "2026-12-16T07:08:58Z"])
+def test_a_push_within_the_clock_skew_of_the_run_counts(config, stamp):
+    assert routing.RUN_WINDOW_SKEW_S == 120
+    assert _holds(config, activity=[_created(timestamp=stamp)]) == []
+
+
+def test_only_pushes_since_the_branch_was_last_created_count(base_config):
     """`self-hosted-feature-parity/update` is reused for every PR, so its
     history holds earlier PRs' pushes, including fixes people pushed to them."""
     def entry(ts, kind, who, after):
@@ -418,8 +433,20 @@ def test_only_pushes_since_the_branch_was_last_created_count(config):
                entry("2026-12-03T00:00:00Z", "branch_deletion", BOT, "0" * 40)]
     current = [entry("2026-12-10T00:00:00Z", "branch_creation", BOT, "3" * 40),
                entry("2026-12-11T00:00:00Z", "force_push", BOT, SHA)]
-    running = [_run(created_at="2026-12-09T00:00:00Z", status="in_progress")]
-    _holds = functools.partial(globals()["_holds"], runs=running)
+    lane = base_config["not_governed"]["generated_updates"]["lanes"][0]
+    lane.update(branch="parity/update", workflow="parity.yml")
+    config, errors, _ = routing.validate_raw(base_config)
+    assert not errors
+    lane = routing.generated_update_lane(config, BOT, {LABEL}, "parity/update")
+    running = [_run(path=".github/workflows/parity.yml", created_at="2026-12-09T00:00:00Z", status="in_progress")]
+
+    def _holds(config, activity):
+        return routing.generated_update_holds(
+            config, lane, head_sha=SHA, base_ref="master", default_branch="master", same_repo=True,
+            files=[{"filename": "data/rbac_scopes.json"}], changed_files=1, activity=activity,
+            label_events=[{"label": {"name": LABEL}, "actor": {"login": BOT}}],
+            branch="parity/update", runs=running)
+
     # Whatever order the API returns them in.
     assert _holds(config, activity=earlier + current) == []
     assert _holds(config, activity=list(reversed(earlier + current))) == []
@@ -1133,3 +1160,13 @@ def test_every_configured_path_pattern_matches_a_tracked_file(live_config, track
         "configured path patterns that match no tracked file:\n  "
         + "\n  ".join(dead)
     )
+
+
+def test_plain_keeps_pr_text_to_one_printable_line():
+    assert routing.plain("data/a b.json") == "data/a b.json"
+    assert routing.plain("x\r\n::set-output name=approve::true") == "x??::set-output name=approve::true"
+    assert routing.plain("a`b\x1b[0m\u2028") == "a?b?[0m?"
+    # The approver's status line goes to the job log through it.
+    script = (HERE / "approve-generated-update.py").read_text()
+    assert 'line = " ".join(routing.plain(line).split())\n    print(line)' in script
+    assert script.count("print(") == 1

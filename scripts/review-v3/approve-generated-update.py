@@ -75,6 +75,9 @@ def main() -> int:
         reviews = json.loads(gh._run(["api", "--paginate", f"repos/{args.repo}/pulls/{args.pr}/reviews"]))
         outputs, line = decide(gh, config, pr, reviews)
 
+    # The line can quote names from the PR. Keep it to one printable line, so
+    # nothing in it can start a workflow command in the job log.
+    line = " ".join(routing.plain(line).split())
     print(line)
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
