@@ -17,7 +17,7 @@ Don't watch a PR that will never post one.
 | Trivial short-circuit | `review:trivial` | No cards are coming. If `review:prose-flagged` is also set, triage posted an advisory comment — walk that instead. |
 | Frontmatter-only | `review:frontmatter-only` | Same as above. |
 | Oversized | `review:oversized` | Triage posted a `<!-- TRIAGE_OVERSIZED -->` warning: no automated review runs, so the approving reviewer is the only review. Offer to split the hand-written source into its own PR — that PR gets a real review. |
-| Bot-authored PR | author is `pulumi-bot` / `dependabot[bot]` | Review skips bot PRs. |
+| Bot-authored PR | author is `pulumi-bot` / `pulumi-renovate[bot]` / `dependabot[bot]` | Review skips bot PRs. |
 | `review:error` | Workflow failed before publishing | Watching won't help. Read the Actions log; `/new-review` reruns from scratch. |
 
 A short-circuited PR is not an ungoverned one. Where the Sentinel is enforcing, a mechanical lane skips the *model* review but never the approver — G1/G2 pass on triage's `<!-- TRIAGE_PROSE -->` comment, and the team named in `.github/review-routing.yml` still has to approve. So "no review is coming" means "nothing here for us to work," not "merge it."

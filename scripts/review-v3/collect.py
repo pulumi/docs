@@ -90,7 +90,7 @@ def worklist():
 
 # ---- trust axes (ported from contributor-detection.sh) ------------------
 
-TRUSTED_BOT_PREFIXES = ("dependabot", "pulumi-bot", "renovate", "copilot", "github-actions", "workprentice")
+TRUSTED_BOT_PREFIXES = ("dependabot", "pulumi-bot", "pulumi-renovate", "renovate", "copilot", "github-actions", "workprentice")
 # Bots that read a review and push a revision. Everything else machine-authored
 # (pulumi-bot's content-review / glow-up / regen lanes, dependabot, renovate)
 # is a workflow: a changes-requested review lands on a PR nobody will answer,

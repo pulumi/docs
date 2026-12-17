@@ -82,7 +82,7 @@ since the plan); a failed preflight skips that step and the batch continues.
 `--dry-run` runs the preflights and records every write it would make
 without sending any of them, and never runs git.
 
-Bot branches: dependabot and the generated-docs regens (pulumi-bot +
+Bot branches: the dependency bots and the generated-docs regens (pulumi-bot +
 `automation/merge`) are never pushed to; workprentice and content-review/*
 branches may be, as merge commits. Pushes are made from a temporary detached
 worktree, never from the person's checkout. Every comment act.py posts
@@ -200,6 +200,8 @@ def push_allowed(pr: dict) -> tuple[bool, str]:
     labels = set(pr.get("labels") or [])
     if login.startswith("dependabot"):
         return False, "dependabot PRs are regenerated, never edited"
+    if login.startswith("pulumi-renovate"):
+        return False, "renovate PRs are regenerated, never edited"
     if login == "pulumi-bot" and "automation/merge" in labels:
         return False, "generated-docs regens are regenerated, never edited"
     if (pr.get("head") or {}).get("is_fork"):

@@ -67,7 +67,7 @@ from pathlib import Path
 # park the page at the back of the queue.
 BOT_AUTHORS = {
     "pulumi-bot", "Pulumi Bot", "workprentice[bot]",
-    "dependabot[bot]", "github-actions[bot]",
+    "dependabot[bot]", "pulumi-renovate[bot]", "github-actions[bot]",
 }
 
 # Statuses a ledger entry can carry (set by record-review.py / record-findings.py).

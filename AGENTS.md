@@ -29,6 +29,8 @@ Agents must use these exact commands:
 
 Do not substitute other tools or commands. The root, `theme/`, and `infrastructure/` are Yarn projects, each with its own `yarn.lock`: install and run packages there with `yarn`, never `npm install` or pnpm, and don't change `package.json` to use another package manager. A stray `package-lock.json` beside a `yarn.lock` is a mistake. npm is only for the few directories that deliberately carry their own `package-lock.json` (e.g. `scripts/snippet-sweep/`).
 
+Dependency updates come from Renovate only, configured in `renovate.json5`. Don't add a `.github/dependabot.yml` or turn on Dependabot security updates. Pin third-party actions as `@<sha> # vX.Y.Z` and Docker actions as `docker://<image>:<tag>@sha256:<digest>` so Renovate can move them. See "Dependency management" in `BUILD-AND-DEPLOY.md`.
+
 ---
 
 ## Code & Content Rules
