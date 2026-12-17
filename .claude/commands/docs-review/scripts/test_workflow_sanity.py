@@ -271,6 +271,10 @@ def test_update_model_job_holds_no_oidc_and_publish_runs_no_model():
     assert set(by_path) == {"pr", ".review-tools"}
     assert by_path[".review-tools"]["ref"] == "${{ github.event.repository.default_branch }}"
     assert by_path["pr"]["ref"] == "${{ steps.pr.outputs.sha }}"
+    names = [st.get("name", "") for st in publish["steps"]]
+    drop = names.index("Drop links from the PR checkout")
+    assert drop == names.index("Checkout the PR head (files to read)") + 1
+    assert "-type l" in publish["steps"][drop]["run"]
 
     # Every script the publish job runs comes from .review-tools; none from
     # the PR head's tree or the workspace root.

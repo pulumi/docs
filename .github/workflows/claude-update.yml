@@ -1381,6 +1381,9 @@ jobs:
       needs.claude-update.outputs.quick_mode != 'reply'
     # Publishes for one PR go one at a time, in the order their model jobs
     # finished. Each re-fetches the live cards before it applies its update.
+    # A second request's model can read the cards before the first one's
+    # publish lands; apply-update.py drops its stale resolve and concede
+    # entries.
     concurrency:
       group: claude-update-publish-${{ github.event.inputs.pr_number || github.event.pull_request.number || github.event.issue.number }}
       cancel-in-progress: false
@@ -1433,6 +1436,15 @@ jobs:
           path: pr
           persist-credentials: false
           sparse-checkout: ${{ needs.claude-update.outputs.quick_mode == 'accept' && '.github' || '' }}
+      # The checkout is read as plain files, so it holds none that point
+      # anywhere else.
+      - name: Drop links from the PR checkout
+        if: needs.claude-update.outputs.adjudicated == 'true'
+        run: |
+          find pr -type l -not -path 'pr/.git/*' -delete
+          if [ -n "$(find pr -type l -not -path 'pr/.git/*' -print -quit)" ]; then
+            echo "::error::links remain in the PR checkout"; exit 1
+          fi
 
       # Sparse and blobless, like the initial lane's publish job: the review
       # scripts (they load their siblings and ../footer-*.md) and
@@ -1461,10 +1473,16 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           PR: ${{ steps.pr.outputs.number }}
+          ADJUDICATED: ${{ needs.claude-update.outputs.adjudicated }}
         run: |
           P="$GITHUB_WORKSPACE/.review-tools/.claude/commands/docs-review/scripts/pinned-comment.sh"
-          A=$(bash "$P" find --pr "$PR" --repo "$REPO" --role author || true)
-          B=$(bash "$P" find --pr "$PR" --repo "$REPO" --role brief || true)
+          for try in 1 2 3; do
+            A=$(bash "$P" find --pr "$PR" --repo "$REPO" --role author || true)
+            B=$(bash "$P" find --pr "$PR" --repo "$REPO" --role brief || true)
+            if [[ "$A" =~ ^[0-9]+$ ]] && [[ "$B" =~ ^[0-9]+$ ]]; then break; fi
+            [ "$ADJUDICATED" = "true" ] || break
+            sleep 5
+          done
           if [[ "$A" =~ ^[0-9]+$ ]] && [[ "$B" =~ ^[0-9]+$ ]]; then
             {
               echo "surface=v3"
@@ -1871,6 +1889,9 @@ jobs:
           # requires the deterministic publish chain: an adjudication that
           # never published is a failure, and a partial publish (brief
           # updated, author not) must land on review:error, not silence.
+          # An adjudication only exists on v3, so one that didn't publish is
+          # a failure even when this job couldn't find the cards.
+          if [ "$ADJUDICATED" = "true" ]; then SURFACE="v3"; fi
           if [ "$SURFACE" = "v3" ]; then
             # An `/update-review accept F<n>` published with no model step;
             # its success is the publish's.
