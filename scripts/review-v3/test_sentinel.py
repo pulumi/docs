@@ -1911,6 +1911,8 @@ def test_approver_workflow_runs_base_code_only_and_splits_the_write_token():
     assert jobs["approve"]["needs"] == "verify"
     # A failed check dismisses; it never approves.
     assert "needs.verify.result == 'failure'" in jobs["approve"]["if"]
+    # Without always(), a failed `verify` skips this job before the rest is read.
+    assert jobs["approve"]["if"].startswith("always() && (")
     approve_step, dismiss_step = jobs["approve"]["steps"]
     assert approve_step["if"] == "needs.verify.outputs.approve == 'true'"
     assert dismiss_step["if"] == "needs.verify.outputs.dismiss == 'true' || needs.verify.result == 'failure'"

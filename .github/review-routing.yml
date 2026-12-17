@@ -515,9 +515,11 @@ not_governed:
           - data/package_schema/language_go.json
       - branch: "package-schema-docs-dotnet/<run>"
         workflow: package-schema-docs-dotnet.yml
+        pushers: [pulumi-bot]
         paths: [data/package_schema/language_csharp.json]
       - branch: "package-schema-docs-java/<run>"
         workflow: package-schema-docs-java.yml
+        pushers: [pulumi-bot]
         paths: [data/package_schema/language_java.json]
       # pulumi-sdk-*-docs.yml
       - branch: "pulumi-sdk-typescript-docs/<run>"
