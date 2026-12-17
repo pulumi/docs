@@ -51,27 +51,9 @@ In every edition, Everyone can't be the identity that [Deployments](/docs/deploy
 
 ## Editions without custom teams {#editions-without-custom-teams}
 
-Any team other than Everyone is a custom team. In an edition without teams, only the Everyone team can be used, and Pulumi Cloud refuses to:
+Any team other than Everyone is a custom team. In an edition without teams, you can only use the Everyone team, to share entities with everyone in the organization.
 
-- Create a custom team, including from GitHub teams.
-- Grant a custom team access to a stack, an environment, or a cloud account.
-- Name a custom team when you create a stack.
-- Assign a role to a team.
-- Name a custom team as an approver in an environment's [approval ruleset](/docs/esc/concepts/approvals/#configuring-a-ruleset) or a Delivery [approval gate](/docs/delivery/concepts/stages-and-gates/#approval-gates).
-- Make a custom team the owner of a [service](/docs/idp/concepts/services/).
-
-Granting access to the Everyone team still works.
-
-### Custom teams after moving to an edition without teams
-
-When an organization moves to an edition without teams, its custom teams become read-only. The **Teams** tab still lists them, with a **Requires upgrade** badge. For each of these teams:
-
-- You can't rename it, change its members, or assign it roles.
-- You can't create new team access tokens for it.
-- You can remove its roles and its access to stacks, environments, and cloud accounts, but you can't add or change that access.
-- You can delete it.
-
-A Delivery [approval gate](/docs/delivery/concepts/stages-and-gates/#approval-gates) that names a custom team waits until the organization's edition includes teams again.
+When an organization moves to an edition without teams, its custom teams become read-only, except that you can remove their access or delete them. A Delivery [approval gate](/docs/delivery/concepts/stages-and-gates/#approval-gates) that names a custom team waits until the edition includes teams again.
 
 ## Team Access Types
 

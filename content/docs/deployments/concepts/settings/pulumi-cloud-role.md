@@ -31,7 +31,7 @@ Deployment roles are being deprecated. Prefer a service principal or a team, whi
 
 Select **Service principal** and pick one from the list, or select **Create new service principal** to create one without leaving the page. Select **Team** to run as a team instead.
 
-The [Everyone team](/docs/administration/concepts/rbac/teams/#the-everyone-team) can't be selected in any edition. Selecting a team requires an edition with teams. If the organization moves to an edition without teams, deployments of a stack that runs as a team fail with an error until its settings select a service principal instead.
+The [Everyone team](/docs/administration/concepts/rbac/teams/#the-everyone-team) can't be selected. If the organization moves to an edition without teams, deployments that run as a team fail until you select a service principal.
 
 The identity you select needs:
 

@@ -245,7 +245,7 @@ resource "delivery_pipeline" "shop" {
 
 Set `userId` or `teamName`, not both.
 
-A pipeline, stage, job, or stack can't run as the [Everyone team](/docs/administration/concepts/rbac/teams/#the-everyone-team). Registering a pipeline whose program names `everyone` as a `teamName` fails.
+A pipeline, stage, job, or stack can't run as the [Everyone team](/docs/administration/concepts/rbac/teams/#the-everyone-team).
 
 Registration gives the team write access to the pipeline stack, unless the team already has it. Delivery grants a team nothing else, because access given to a team reaches every member of the team. If the team doesn't already have it, give the team:
 
