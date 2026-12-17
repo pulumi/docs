@@ -913,7 +913,7 @@ A schedule rule takes one argument:
 
 - `cron` (required): A standard cron expression in UTC with five fields: minute, hour, day of month, month, and day of week. A descriptor such as `@daily` or `@hourly` also works. There is no seconds field. The expression can't be a secret, because the console shows it.
 
-The schedule can't fire more often than every 5 minutes. A schedule that fires more often, or one that never fires, is refused when the pipeline is registered.
+The schedule can't fire more often than every 5 minutes. A schedule that fires more often, or one that never fires, is refused. The provider checks this at preview, and Pulumi Cloud checks it again when the pipeline is registered.
 
 #### How a schedule gate behaves
 
@@ -925,7 +925,33 @@ A paused stage stays closed at a tick. The run waits for the first tick after yo
 
 In the Pulumi Cloud console, the gate shows "Waiting for the schedule", the time of the next tick in UTC, and the cron expression in words next to the expression, for example "At 03:00 PM, Monday through Friday · 0 15 * * 1-5".
 
-A schedule rule combines with other rules. With `anyOf(schedule, manual)`, someone can release a run outside the schedule. With `allOf(schedule, manual)`, a person continues the gate first, and the run then goes at the next tick. Use one schedule rule in each `allOf`. Two schedule rules in one `allOf` pass only at a tick they share.
+A schedule rule combines with other rules. A schedule and a manual rule inside `anyOf` let someone release a run outside the schedule. A schedule and a manual rule inside `allOf` make a person continue the gate first, and the run then goes at the next tick. Use one schedule rule in each `allOf`. Two schedule rules in one `allOf` pass only at a tick they share.
+
+```typescript
+when: delivery.anyOfOutput({
+    rules: [
+        delivery.scheduleOutput({ cron: "0 15 * * 1-5" }),
+        delivery.manualOutput(),
+    ],
+}),
+```
+
+A schedule rule can't be inside a secret rule, because the console shows the cron expression. `httpOutput()` with a secret header makes the whole combined rule a secret. To combine a schedule with an HTTP rule that holds a secret, write the rule as a plain object and mark only the secret value as a secret:
+
+```typescript
+when: {
+    kind: "all",
+    rules: [
+        { kind: "schedule", cron: "0 15 * * 1-5" },
+        {
+            kind: "http",
+            url: "https://status.example.com/api/health",
+            headers: { Authorization: pulumi.interpolate`Bearer ${healthToken}` },
+            successExpression: "status == 200",
+        },
+    ],
+},
+```
 
 ### Combining rules
 
