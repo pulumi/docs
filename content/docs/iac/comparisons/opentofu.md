@@ -123,7 +123,7 @@ OpenTofu was forked from Terraform 1.5 in 2023 after HashiCorp changed Terraform
 
 ### Can Pulumi use existing OpenTofu providers and modules?
 
-Yes. The [Any Terraform Provider](/docs/iac/concepts/providers/any-terraform-provider/) feature generates a typed Pulumi SDK from any provider in the OpenTofu or Terraform registry by running `pulumi package add terraform-provider <name>`. Pulumi can also [execute existing OpenTofu modules](/docs/integrations/terraform/modules/) as components inside a Pulumi program — Pulumi auto-installs OpenTofu and invokes it to run the module.
+Yes. The [Any Terraform Provider](/docs/iac/concepts/providers/any-terraform-provider/) feature generates a typed Pulumi SDK from any provider in the OpenTofu or Terraform registry by running `pulumi package add terraform-provider <name>`. Pulumi can also [execute existing OpenTofu modules](/docs/integrations/terraform/modules/) as components inside a Pulumi program.
 
 ### Can I write Pulumi programs in HCL?
 
