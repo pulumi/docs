@@ -47,7 +47,7 @@ You can [grant Everyone access](#team-entity-access-grants) like any other team,
 
 Membership of Everyone follows the organization, so you can't add or remove members. You also can't rename it, change its description, assign it roles or create team access tokens for it.
 
-Everyone has no service principal, so in every edition it can't be the identity that [Deployments](/docs/deployments/concepts/settings/pulumi-cloud-role/), secret rotations, or [Delivery pipelines](/docs/delivery/concepts/identity/#running-as-a-team) run as. Select another team or a service principal instead.
+In every edition, Everyone can't be the identity that [Deployments](/docs/deployments/concepts/settings/pulumi-cloud-role/), secret rotations, or [Delivery pipelines](/docs/delivery/concepts/identity/#running-as-a-team) run as. Select another team or a service principal instead.
 
 ## Editions without custom teams {#editions-without-custom-teams}
 

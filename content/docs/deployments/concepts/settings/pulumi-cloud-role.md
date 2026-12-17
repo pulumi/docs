@@ -18,7 +18,7 @@ On the stack's **Settings** → **Deploy** page, the **Permissions** section has
 | Run as | What it means | Editions |
 |--------|---------------|----------|
 | **Service principal** | Every run uses a [service principal](/docs/administration/concepts/rbac/service-principals/) your organization manages, with its own permissions, no matter who or what starts it. | Essentials, Pro, Enterprise |
-| **Team** | Every run uses the team's service principal, so the team's permissions apply. | {{< pulumi-cloud-editions "teams" >}} |
+| **Team** | Every run has the team's permissions. | {{< pulumi-cloud-editions "teams" >}} |
 | **Deployment role** | Automatic runs use a background runner limited to this role. Manual runs use the permissions of whoever starts them. | Essentials, Pro, Enterprise |
 
 In the Free edition, deployments always run as the organization's single member.
@@ -29,9 +29,9 @@ Deployment roles are being deprecated. Prefer a service principal or a team, whi
 
 ## Running as a service principal or a team
 
-Select **Service principal** and pick one from the list, or select **Create new service principal** to create one without leaving the page. Select **Team** to run as a team's service principal instead.
+Select **Service principal** and pick one from the list, or select **Create new service principal** to create one without leaving the page. Select **Team** to run as a team instead.
 
-The [Everyone team](/docs/administration/concepts/rbac/teams/#the-everyone-team) has no service principal, so it can't be selected in any edition. Selecting a team requires an edition with teams. If the organization moves to an edition without teams, deployments of a stack that runs as a team fail with an error until its settings select a service principal instead.
+The [Everyone team](/docs/administration/concepts/rbac/teams/#the-everyone-team) can't be selected in any edition. Selecting a team requires an edition with teams. If the organization moves to an edition without teams, deployments of a stack that runs as a team fail with an error until its settings select a service principal instead.
 
 The identity you select needs:
 
