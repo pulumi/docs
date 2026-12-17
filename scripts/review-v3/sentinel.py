@@ -457,6 +457,13 @@ class Gh:
         )
         return [e for e in json.loads(out) if e.get("event") == "labeled"]
 
+    def list_branch_activity(self, branch: str) -> list[dict]:
+        """Every recorded push to `branch`, with who made it. One page: a
+        branch with a full page is held by `routing.generated_update_holds`."""
+        ref = urllib.parse.quote(f"refs/heads/{branch}", safe="")
+        out = self._run(["api", f"repos/{self.repo}/activity?ref={ref}&per_page={routing.ACTIVITY_PAGE_SIZE}"])
+        return json.loads(out)
+
     def get_workflow_runs(self, workflow_file: str, head_sha: str) -> list[dict]:
         """Completed runs of one workflow at an EXACT head SHA.
 
@@ -1347,6 +1354,53 @@ def _stamp_report_only(verdict: Verdict) -> Verdict:
     return verdict
 
 
+# GitHub records a push in the branch's activity a moment after the event
+# that reports it, so the check waits this long, this many times, for the
+# head commit to show up before it holds the PR.
+ACTIVITY_WAIT_S = 10
+ACTIVITY_TRIES = 3
+
+
+def generated_update_check(gh: Gh, config: routing.Config, pr: dict) -> tuple[dict | None, list[str]]:
+    """Is this PR one of pulumi-bot's generated updates?
+
+    Returns the lane the PR claims (None when it claims none) and why it is
+    held; a claimed lane with no holds is a generated update. The approver
+    (approve-generated-update.py) and `evaluate` both decide from this, so
+    they can't disagree. Reads the PR's files, pushes and label events only
+    once it has claimed a lane.
+    """
+    head = pr.get("head") or {}
+    base = pr.get("base") or {}
+    labels = {(l.get("name") or "") for l in (pr.get("labels") or [])}
+    author = (pr.get("user") or {}).get("login") or ""
+    branch = head.get("ref") or ""
+    lane = routing.generated_update_lane(config, author, labels, branch)
+    if lane is None:
+        return None, []
+    base_repo = base.get("repo") or {}
+    files = gh.list_files()
+    label_events = gh.get_label_events()
+    holds: list[str] = []
+    for attempt in range(ACTIVITY_TRIES):
+        holds = routing.generated_update_holds(
+            config, lane,
+            head_sha=head.get("sha") or "",
+            base_ref=base.get("ref") or "",
+            default_branch=base_repo.get("default_branch") or "",
+            same_repo=bool(base_repo.get("full_name"))
+            and (head.get("repo") or {}).get("full_name") == base_repo.get("full_name"),
+            files=files,
+            changed_files=pr.get("changed_files"),
+            activity=gh.list_branch_activity(branch),
+            label_events=label_events,
+        )
+        if not any("recorded pushes" in h for h in holds) or attempt == ACTIVITY_TRIES - 1:
+            break
+        time.sleep(ACTIVITY_WAIT_S)
+    return lane, holds
+
+
 def evaluate(gh: Gh, config: routing.Config, *, report_only: bool = False) -> Verdict:
     pr = gh.get_pr()
     head_sha = (pr.get("head") or {}).get("sha") or ""
@@ -1363,7 +1417,18 @@ def evaluate(gh: Gh, config: routing.Config, *, report_only: bool = False) -> Ve
     # Automation lanes the Sentinel does not govern (Dependabot, the
     # generated-docs regens): success with the reason on record, no gates
     # evaluated. Logged like a waive so the digest can count them.
-    ng_reason = routing.not_governed_reason(config, author, labels)
+    ng_reason = routing.not_governed_reason(config, author)
+    generated_note = ""
+    if not ng_reason:
+        lane, holds = generated_update_check(gh, config, pr)
+        if lane and not holds:
+            ng_reason = (f"`{author}` generated update on `{lane['branch']}`, listed in "
+                         "not_governed.generated_updates")
+        elif lane:
+            generated_note = (
+                "_Not treated as a generated update, so it needs a review and an approval like "
+                f"any other PR: {'; '.join(holds)}._"
+            )
     if ng_reason:
         verdict = Verdict(
             conclusion="success", title="Not governed",
@@ -1749,6 +1814,8 @@ def evaluate(gh: Gh, config: routing.Config, *, report_only: bool = False) -> Ve
         )
     if skip_note:
         parts.append(skip_note)
+    if generated_note:
+        parts.append(generated_note)
     if brief:
         parts.append(_strip_brief_for_summary(brief.get("body") or ""))
     summary = "\n\n".join(p for p in parts if p)

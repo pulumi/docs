@@ -232,9 +232,8 @@ def test_load_config_real_file_is_valid():
     assert cfg.warnings == []
     assert cfg.matrix["frontend"]["substantive"] == "marketing"
     assert cfg.matrix["other"]["substantive"] == "tools"
-    assert routing.not_governed_reason(cfg, "dependabot[bot]", set())
-    assert routing.not_governed_reason(cfg, "pulumi-bot", {"automation/merge"})
-    assert routing.not_governed_reason(cfg, "pulumi-bot", {"domain:docs"}) is None
+    assert routing.not_governed_reason(cfg, "dependabot[bot]")
+    assert routing.not_governed_reason(cfg, "pulumi-bot") is None
     # Every cell routes somewhere — no unrouted lanes in the live config.
     for subject, cell in cfg.matrix.items():
         for change_type in routing.CHANGE_TYPES:
@@ -254,7 +253,8 @@ def test_not_governed_is_optional(base_config):
     cfg, errors, _ = routing.validate_raw(base_config)
     assert errors == []
     assert cfg.not_governed == {}
-    assert routing.not_governed_reason(cfg, "dependabot[bot]", set()) is None
+    assert routing.not_governed_reason(cfg, "dependabot[bot]") is None
+    assert routing.generated_update_lane(cfg, "pulumi-bot", {"automation/merge"}, "rbac-scopes/1-2") is None
 
 
 def test_retired_auto_approve_section_is_error(base_config):
@@ -280,10 +280,33 @@ def test_not_governed_unknown_key_is_error(base_config):
     assert any("not_governed: unknown key 'labels'" in e for e in errors)
 
 
-def test_not_governed_pair_missing_label_is_error(base_config):
-    base_config["not_governed"]["author_label_pairs"] = [{"author": "pulumi-bot"}]
+def test_retired_author_label_pairs_is_error(base_config):
+    """An author and a label say who opened a PR and what someone called it,
+    not what it changes. A config still carrying the pair fails closed."""
+    base_config["not_governed"]["author_label_pairs"] = [{"author": "pulumi-bot", "label": "automation/merge"}]
     _, errors, _ = routing.validate_raw(base_config)
-    assert any("author_label_pairs[0].label" in e for e in errors)
+    assert any("author_label_pairs is retired" in e for e in errors)
+    assert not any("unknown key 'author_label_pairs'" in e for e in errors)
+
+
+@pytest.mark.parametrize("mutate, expected", [
+    (lambda gu: gu.pop("label"), "generated_updates.label"),
+    (lambda gu: gu.update(lanes=[]), "generated_updates.lanes must be a non-empty list"),
+    (lambda gu: gu.pop("pushers"), "generated_updates.pushers"),
+    (lambda gu: gu.update(pushers=[]), "generated_updates.pushers"),
+    (lambda gu: gu["lanes"][0].pop("paths"), "lanes[0].paths"),
+    (lambda gu: gu["lanes"][0].update(paths=[".github/workflows/"]), "outside dot-directories"),
+    (lambda gu: gu["lanes"][0].update(paths=["../x"]), "outside dot-directories"),
+    (lambda gu: gu["lanes"][0].update(paths=["/"]), "outside dot-directories"),
+    (lambda gu: gu["lanes"][0].update(branch="rbac scopes"), "lanes[0].branch"),
+    (lambda gu: gu["lanes"][0].update(branch="rbac-*"), "lanes[0].branch"),
+    (lambda gu: gu["lanes"].append(dict(gu["lanes"][0])), "listed twice"),
+    (lambda gu: gu["lanes"][0].update(label="x"), "unknown key 'label'"),
+])
+def test_generated_updates_validation(base_config, mutate, expected):
+    mutate(base_config["not_governed"]["generated_updates"])
+    _, errors, _ = routing.validate_raw(base_config)
+    assert any(expected in e for e in errors), errors
 
 
 def test_not_governed_authors_must_be_list(base_config):
@@ -292,11 +315,96 @@ def test_not_governed_authors_must_be_list(base_config):
     assert any("not_governed.authors must be a list" in e for e in errors)
 
 
-def test_not_governed_pair_needs_both_author_and_label(config):
-    assert routing.not_governed_reason(config, "pulumi-bot", set()) is None
-    assert routing.not_governed_reason(config, "someone", {"automation/merge"}) is None
-    reason = routing.not_governed_reason(config, "pulumi-bot", {"automation/merge", "domain:docs"})
-    assert reason and "automation/merge" in reason
+BOT = "pulumi-bot"
+LABEL = "automation/merge"
+SHA = "a" * 40
+
+
+def _holds(config, **over):
+    lane = routing.generated_update_lane(config, BOT, {LABEL}, "rbac-scopes/48744869707-31")
+    assert lane is not None
+    facts = dict(
+        head_sha=SHA, base_ref="master", default_branch="master", same_repo=True,
+        files=[{"filename": "data/rbac_scopes.json"}], changed_files=1,
+        activity=[{"activity_type": "branch_creation", "actor": {"login": BOT}, "after": SHA}],
+        label_events=[{"label": {"name": LABEL}, "actor": {"login": BOT}}],
+    )
+    facts.update(over)
+    return routing.generated_update_holds(config, lane, **facts)
+
+
+def test_generated_update_lane_needs_author_label_and_branch(config):
+    lane = routing.generated_update_lane(config, BOT, {LABEL, "domain:docs"}, "rbac-scopes/1-2")
+    assert lane and lane["branch"] == "rbac-scopes/<run>"
+    assert routing.generated_update_lane(config, BOT, set(), "rbac-scopes/1-2") is None
+    assert routing.generated_update_lane(config, "someone", {LABEL}, "rbac-scopes/1-2") is None
+    # The label on any other pulumi-bot branch claims nothing.
+    for branch in ("content-review/docs-x", "fix/broken-links-2026-12-16", "rbac-scopes/1-2/x",
+                   "rbac-scopes/update", "x/rbac-scopes/1-2", "rbac-scopes/1-2\nmaster", "rbac-scopes/"):
+        assert routing.generated_update_lane(config, BOT, {LABEL}, branch) is None, branch
+
+
+def test_generated_update_with_nothing_wrong_has_no_holds(config):
+    assert _holds(config) == []
+    # Some generators push with the workflow's own token.
+    assert _holds(config, activity=[{"actor": {"login": "github-actions[bot]"}, "after": SHA}]) == []
+
+
+@pytest.mark.parametrize("over, expected", [
+    (dict(same_repo=False), "another repository"),
+    (dict(base_ref="release"), "targets `release`"),
+    (dict(files=[], changed_files=0), "changes no files"),
+    (dict(files=[{"filename": "data/rbac_scopes.json"}, {"filename": "data/rbac_scope_notes.yaml"}],
+          changed_files=2), "`data/rbac_scope_notes.yaml` is outside"),
+    (dict(files=[{"filename": "data/rbac_scopes.json", "previous_filename": "scripts/x.sh"}]),
+     "`scripts/x.sh` is outside"),
+    (dict(files=[{"filename": "data/rbac_scopes.json.sh"}]), "is outside"),
+    # GitHub's file list stops at 3,000; a short list proves nothing.
+    (dict(changed_files=2), "1 of the PR's 2 changed files"),
+    (dict(activity=[]), "no recorded pushes"),
+    (dict(activity=[{"actor": {"login": BOT}, "after": "b" * 40},
+                    {"actor": {"login": "someone"}, "after": SHA}]), "pushes from someone"),
+    (dict(activity=[{"actor": {"login": BOT}, "after": "b" * 40}]), "don't include the PR's head commit"),
+    (dict(activity=[{"actor": {"login": BOT}, "after": SHA}] * routing.ACTIVITY_PAGE_SIZE), "too many pushes"),
+    (dict(activity=[{"after": SHA}]), "pushes from unknown"),
+    (dict(label_events=[]), "no record of who applied"),
+    (dict(label_events=[{"label": {"name": LABEL}, "actor": {"login": BOT}},
+                        {"label": {"name": LABEL}, "actor": {"login": "someone"}}]), "applied by someone"),
+    (dict(label_events=[{"label": {"name": "domain:docs"}, "actor": {"login": BOT}}]), "no record of who applied"),
+])
+def test_generated_update_holds(config, over, expected):
+    holds = _holds(config, **over)
+    assert any(expected in h for h in holds), holds
+
+
+def test_directory_paths_match_by_prefix_and_files_exactly(base_config):
+    base_config["not_governed"]["generated_updates"]["lanes"][0]["paths"] = ["data/policy/", "static/latest-version"]
+    config, errors, _ = routing.validate_raw(base_config)
+    assert errors == []
+    ok = [{"filename": "data/policy/a/b.json"}, {"filename": "static/latest-version"}]
+    assert _holds(config, files=ok, changed_files=2) == []
+    for name in ("data/policy", "data/policy.json", "static/latest-version/x", "static/latest-version2"):
+        assert _holds(config, files=[{"filename": name}]), name
+
+
+def test_real_config_lanes_cover_every_generator_that_applies_the_label():
+    """A generator that labels its PR `automation/merge` but has no lane
+    opens PRs nothing approves, so derive the list from the workflows."""
+    import re
+    cfg = routing.load_config(str(routing.DEFAULT_CONFIG_PATH))
+    workflows = HERE.parent.parent / ".github" / "workflows"
+    checked = 0
+    for wf in sorted(workflows.glob("*.yml")):
+        text = "\n".join(l for l in wf.read_text().splitlines() if not l.lstrip().startswith("#"))
+        if "automation/merge" not in text or wf.name in ("auto-approve-for-auto-merge.yml", "review-sentinel.yml"):
+            continue
+        branches = set(re.findall(r'source_branch: "([^"$]+)/\$\{\{ github\.run_id \}\}-\$\{\{ github\.run_number \}\}"', text))
+        branches = {b + "/1-2" for b in branches} | set(re.findall(r"branch=(self-hosted-feature-parity/update)", text))
+        assert branches, f"{wf.name}: can't tell which branch it opens its PR from"
+        for branch in branches:
+            assert routing.generated_update_lane(cfg, BOT, {LABEL}, branch), f"{wf.name}: no lane for {branch}"
+            checked += 1
+    assert checked >= 25
 
 
 # ---- frontend / other subjects -----------------------------------------------

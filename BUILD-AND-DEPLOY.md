@@ -1263,7 +1263,7 @@ If you add a script to a review pipeline outside the paths above, add its path t
 #### Dependabot and bot PRs
 
 - **label-dependabot.yml** (Dependabot PRs; manual `workflow_dispatch`): labels each PR from Dependabot's signed commit metadata (flagging Lambda@Edge risk and bulk updates). When the `DEPS_AUTO_MERGE` variable is `'true'` and no risk flag applies, it approves the PR and arms auto-merge with `PULUMI_BOT_TOKEN`, so the merge still triggers a deploy. See [Dependency management](#dependency-management).
-- **auto-approve-for-auto-merge.yml** (pull request events): approves PRs authored by pulumi-bot from a same-repo branch that carry the `automation/merge` label. This is what lets the generated-docs PRs described below merge themselves. It approves nothing else.
+- **auto-approve-for-auto-merge.yml** (`pull_request_target`, running the default branch's copy): approves a pulumi-bot PR only when it is a generated update as `.github/review-routing.yml` defines one (`not_governed.generated_updates`): labeled `automation/merge` by pulumi-bot, on a generator's branch, changing only the files that generator writes, with no pushes from anyone else. The approval is pinned to the commit that was checked, and a later push or label change that fails the check dismisses it. The Sentinel uses the same check to decide the PR needs no review. This is what lets the generated-docs PRs described below merge themselves. It approves nothing else. A new generator needs a lane in that file, and because the workflow runs on `pull_request_target`, the repository's Actions event policy has to allow it.
 
 ### Pre-merge review pipeline
 
@@ -1400,7 +1400,7 @@ Every generator except `scheduled-upgrade-programs.yml` follows the same pattern
 
 1. A `pull-request` job creates a branch and PR as pulumi-bot, labels it `automation/merge`, and arms auto-merge with `gh pr merge --auto --squash`.
 1. A build job runs `make ensure` and the generator, then commits to the PR branch.
-1. `auto-approve-for-auto-merge.yml` approves the PR because of the label.
+1. `auto-approve-for-auto-merge.yml` approves the PR once it matches the generator's lane in `.github/review-routing.yml` (branch, changed files, pushes, and the label).
 1. Once required checks pass, GitHub squash-merges it and `build-and-deploy.yml` ships it.
 1. A `notify` job posts to `#docs-ops` if the generator fails.
 
@@ -1546,7 +1546,7 @@ Every workflow in `.github/workflows/`, grouped by family.
 | `staging-deploy-auto.yml` | PR checks | Pull request | Staging deploy for infra PRs |
 | `staging-status.yml` | PR checks | Every 10 min, after testing deploy, manual | Staging commit status and Sentinel poke |
 | `label-dependabot.yml` | PR checks | Pull request, manual | Dependabot labels and auto-merge |
-| `auto-approve-for-auto-merge.yml` | PR checks | Pull request | Approve `automation/merge` bot PRs |
+| `auto-approve-for-auto-merge.yml` | PR checks | Pull request (target) | Approve pulumi-bot's generated updates |
 | `claude-triage.yml` | AI review | Pull request | Labels, prose check, team request |
 | `claude-code-review.yml` | AI review | After triage, PR push, manual | Full pre-merge review |
 | `claude-update.yml` | AI review | `/update-review`, auto-refresh | Refresh the pinned review |

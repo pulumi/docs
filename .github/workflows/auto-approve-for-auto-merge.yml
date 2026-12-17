@@ -1,14 +1,129 @@
 name: Auto approve
 
+# Approves pulumi-bot's generated updates so they can merge themselves, and
+# nothing else. Whether a PR is one is decided by
+# scripts/review-v3/approve-generated-update.py from
+# .github/review-routing.yml (`not_governed.generated_updates`): the same
+# check the Sentinel uses, so a PR is approved here exactly when the Sentinel
+# doesn't ask for a review of it.
+#
+# Runs on `pull_request_target` so the workflow and the script are the
+# default branch's copies whatever the PR changes. That is safe only because
+# nothing from the PR is checked out or run: the one checkout below is the
+# default branch, and the PR is read through the GitHub API as data. Keep it
+# that way.
+#
+# No concurrency group: a cancelled run shows as a failed check on the PR.
+# Each run acts only on the commit its event named, so a run that lost a
+# race to a newer push does nothing.
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, labeled]
+  pull_request_target:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions: {}
 
 jobs:
-  auto-approve:
+  verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    if: >-
+      github.event.pull_request.user.login == 'pulumi-bot' &&
+      ((github.event.action != 'labeled' && github.event.action != 'unlabeled') ||
+       github.event.label.name == 'automation/merge')
+    outputs:
+      approve: ${{ steps.check.outputs.approve }}
+      dismiss: ${{ steps.check.outputs.dismiss }}
+    steps:
+      - name: Checkout base (default branch)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/review-v3
+            .claude/commands/docs-review
+            .github
+          sparse-checkout-cone-mode: true
+
+      - name: Check for PyYAML
+        id: pyyaml
+        run: |
+          if python3 -c 'import sys, yaml; assert sys.version_info >= (3, 10)' 2>/dev/null; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Python
+        if: steps.pyyaml.outputs.ok != 'true'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install PyYAML
+        if: steps.pyyaml.outputs.ok != 'true'
+        run: python3 -m pip install --quiet pyyaml
+
+      - name: Check the pull request
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          python3 scripts/review-v3/approve-generated-update.py \
+            --repo "$GITHUB_REPOSITORY" --pr "$PR" --head-sha "$HEAD_SHA"
+
+  # The only job with a token that can approve. It runs no script from the
+  # repository: the decision arrives as two job outputs.
+  approve:
+    needs: verify
+    if: needs.verify.outputs.approve == 'true' || needs.verify.outputs.dismiss == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       pull-requests: write
-    if: (github.event.pull_request.user.login == 'pulumi-bot') && (github.event.pull_request.head.repo.full_name == github.repository) && (contains(github.event.pull_request.labels.*.name, 'automation/merge'))
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ github.event.pull_request.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
     steps:
-      - uses: hmarr/auto-approve-action@f0939ea97e9205ef24d872e76833fa908a770363 # v4.0.0
+      - name: Approve the commit that was checked
+        if: needs.verify.outputs.approve == 'true'
+        run: |
+          current_head() { gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '.head.sha'; }
+          if [ "$(current_head)" != "$HEAD_SHA" ]; then
+            echo "The PR moved to another commit after it was checked; that push's run handles it."
+            exit 0
+          fi
+          approved="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" \
+            --jq ".[] | select(.state == \"APPROVED\" and .commit_id == \"$HEAD_SHA\" and .user.login == \"github-actions[bot]\") | .id" \
+            | wc -l)"
+          if [ "$approved" -gt 0 ]; then
+            echo "Already approved at this commit."
+            exit 0
+          fi
+          review="$(gh api --method POST "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" \
+            -f event=APPROVE -f commit_id="$HEAD_SHA" --jq '.id')"
+          # A push can land between the check above and the approval.
+          if [ "$(current_head)" != "$HEAD_SHA" ]; then
+            gh api --method PUT "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews/$review/dismissals" \
+              -f message="The pull request changed while it was being approved." -f event=DISMISS --silent
+            echo "::warning::The PR moved to another commit while it was being approved, so the approval was dismissed."
+          fi
+
+      - name: Dismiss an approval the pull request no longer qualifies for
+        if: needs.verify.outputs.dismiss == 'true'
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" \
+            --jq '.[] | select(.state == "APPROVED" and .user.login == "github-actions[bot]") | .id' \
+          | while read -r review; do
+              gh api --method PUT "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews/$review/dismissals" \
+                -f message="This pull request is no longer a generated update the automation approves, so it needs a reviewer. The Sentinel check on the PR says what changed." \
+                -f event=DISMISS --silent
+            done

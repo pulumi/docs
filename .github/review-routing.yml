@@ -363,19 +363,35 @@ overrides:
 #
 # What makes these safe to exempt is not that they are bots — it is that a
 # real approval and a real merge already exist for them.
-# `auto-approve-for-auto-merge.yml` posts an actual GitHub approval for
-# `pulumi-bot` + `automation/merge`, and the generating workflow arms
+# `auto-approve-for-auto-merge.yml` posts an actual GitHub approval for a
+# pulumi-bot generated update, and the generating workflow arms
 # `gh pr merge --auto --squash`. So the CLI-version bumps, package-schema
 # regens, and ESC schema syncs satisfy the repo's required-review rule for
 # real, and exempting them here just stops the Sentinel from also demanding
 # a review nobody was ever going to run on generated output.
 #
-# Two shapes: `authors` matches on the PR author alone (Dependabot, whose
-# own lane in `label-dependabot.yml` does the same job);
-# `author_label_pairs` needs both the author and a label. The label half is
-# load-bearing — pulumi-bot's generated-docs regens all carry
-# `automation/merge`, while its content-review, glow-up, and broken-link PRs
-# do not, and those ARE governed, routed, and need a human.
+# Two shapes. `authors` matches on the PR author alone (Dependabot, whose
+# own lane in `label-dependabot.yml` does the same job).
+#
+# `generated_updates` is pulumi-bot's generators, and it is decided per PR
+# from what the PR is, by `routing.generated_update_holds`:
+#   - the author is `author` and the PR carries `label`, applied by `author`;
+#   - the branch is one a lane names (`<run>` stands for the
+#     `<run_id>-<run_number>` suffix the generators use);
+#   - every changed file is one of that lane's `paths` (a file, or a
+#     directory ending in `/`);
+#   - every push to the branch came from one of `pushers`, the accounts the
+#     generators push as (some push with the bot's token, some with the
+#     workflow's own).
+# The approver runs the same function, so a PR is approved without a person
+# exactly when the Sentinel doesn't gate it. Anything else pulumi-bot opens
+# (content-review, glow-up, broken-link PRs), and a generated update that
+# someone has pushed to or that reaches outside its paths, IS governed,
+# routed, and needs a human.
+#
+# A new generator gets a lane here in the PR that adds its workflow. Keep
+# `paths` to what the generator writes: `git add static/` in the workflow is
+# not a reason to list `static/`.
 #
 # **Do not add a bot here to make its PRs quieter.** The test for this list
 # is "does something already post a real approval and merge it?" If the
@@ -462,5 +478,76 @@ waive: { label: "review:waived", log_prefix: "pr-review/waives/" }
 
 not_governed:
   authors: ["dependabot[bot]"]
-  author_label_pairs:
-    - { author: pulumi-bot, label: automation/merge }
+  generated_updates:
+    author: pulumi-bot
+    label: automation/merge
+    pushers: [pulumi-bot, "github-actions[bot]"]
+    lanes:
+      # pulumi-cli-dev-version.yml
+      - branch: "pulumi/<run>"
+        paths: [static/latest-dev-version]
+      # pulumi-cli-docs.yml
+      - branch: "pulumi-cli-docs/<run>"
+        paths: [content/docs/iac/cli/commands/, data/versions.json, static/latest-version]
+      # esc-cli.yml
+      - branch: "esc/<run>"
+        paths: [static/esc/latest-version]
+      # customer-managed-workflow-agent-cli.yml
+      - branch: "customer-managed-workflow-agent/<run>"
+        paths: [static/customer-managed-workflow-agent/latest-version]
+      # package-schema-docs*.yml
+      - branch: "package-schema-docs/<run>"
+        paths:
+          - data/package_schema/core.json
+          - data/package_schema/language_typescript.json
+          - data/package_schema/language_python.json
+          - data/package_schema/language_go.json
+      - branch: "package-schema-docs-dotnet/<run>"
+        paths: [data/package_schema/language_csharp.json]
+      - branch: "package-schema-docs-java/<run>"
+        paths: [data/package_schema/language_java.json]
+      # pulumi-sdk-*-docs.yml
+      - branch: "pulumi-sdk-typescript-docs/<run>"
+        paths: [static-prebuilt/docs/reference/pkg/nodejs/pulumi/pulumi/]
+      - branch: "pulumi-sdk-python-docs/<run>"
+        paths: [static-prebuilt/docs/reference/pkg/python/pulumi/]
+      - branch: "pulumi-sdk-dotnet-docs/<run>"
+        paths: [static-prebuilt/docs/reference/pkg/dotnet/]
+      - branch: "pulumi-sdk-java-docs/<run>"
+        paths: [static-prebuilt/docs/reference/pkg/java/]
+      # pulumi-policy-sdk-*-docs.yml
+      - branch: "pulumi-policy-sdk-typescript-docs/<run>"
+        paths: [static-prebuilt/docs/reference/pkg/nodejs/pulumi/policy/]
+      - branch: "pulumi-policy-sdk-python-docs/<run>"
+        paths: [static-prebuilt/docs/reference/pkg/python/pulumi_policy/]
+      # pulumi-esc-sdk-*-docs.yml
+      - branch: "pulumi-esc-sdk-typescript-docs/<run>"
+        paths: [static-prebuilt/docs/reference/pkg/nodejs/pulumi/esc-sdk/]
+      - branch: "pulumi-esc-sdk-python-docs/<run>"
+        paths: [static-prebuilt/docs/reference/pkg/python/pulumi_esc_sdk/]
+      - branch: "pulumi-esc-sdk-dotnet-docs/<run>"
+        paths: [static-prebuilt/docs/reference/pkg/dotnet/esc-sdk/]
+      # pulumi-cloud-sdk-*-docs.yml
+      - branch: "pulumi-cloud-sdk-typescript-docs/<run>"
+        paths: [static-prebuilt/docs/reference/pkg/nodejs/pulumi/cloud-sdk/]
+      - branch: "pulumi-cloud-sdk-python-docs/<run>"
+        paths: [static-prebuilt/docs/reference/pkg/python/pulumi_cloud_sdk/]
+      - branch: "pulumi-cloud-sdk-dotnet-docs/<run>"
+        paths: [static-prebuilt/docs/reference/pkg/dotnet/cloud-sdk/]
+      - branch: "pulumi-cloud-sdk-java-docs/<run>"
+        paths: [static-prebuilt/docs/reference/pkg/java/cloud-sdk/]
+      # The nightly data syncs.
+      - branch: "esc-schemas/<run>"
+        paths: [data/esc_schemas.json, data/esc_schemas_updated.json]
+      - branch: "audit-log-events/<run>"
+        paths: [data/audit_log_events.json, data/audit_log_events_updated.json]
+      - branch: "rbac-scopes/<run>"
+        paths: [data/rbac_scopes.json, data/rbac_scopes_updated.json]
+      - branch: "openapi-lastmod/<run>"
+        paths: [data/openapi_lastmod.json]
+      - branch: "policy-packs/<run>"
+        paths: [data/policy_pack_policies/, data/policy_pack_lastmod.json]
+      # self-hosted-feature-parity.yml labels its PR only when no changed row
+      # needs a person.
+      - branch: "self-hosted-feature-parity/update"
+        paths: [content/docs/administration/self-hosting/feature-parity.md]

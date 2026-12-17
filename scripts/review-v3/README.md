@@ -525,17 +525,23 @@ field it set.
 One optional config block still shapes what the Sentinel governs:
 
 - `not_governed:` — the automated processes the Sentinel does not gate at
-  all (`authors:` matches the PR author alone, e.g. Dependabot;
-  `author_label_pairs:` needs both, e.g. pulumi-bot + `automation/merge` for
-  the generated-docs regens). The check concludes `success` titled "Not
-  governed" with no gates evaluated and `governed: false` in the verdict
-  JSON. What makes these safe is not that they are bots: it is that
-  `auto-approve-for-auto-merge.yml` posts a real approval for that exact
-  author+label pair and the generating workflow arms `gh pr merge --auto`,
-  so they satisfy the repo's required-review rule for real. pulumi-bot's
-  content-review, glow-up, and broken-link PRs carry no such label and are
-  governed, routed, and need a human — as are `workprentice[bot]`'s,
-  `github-copilot[bot]`'s, `eon-pulumi-agent[bot]`'s, and `eon-pulumi[bot]`'s.
+  all. The check concludes `success` titled "Not governed" with no gates
+  evaluated and `governed: false` in the verdict JSON. `authors:` matches the
+  PR author alone (Dependabot). `generated_updates:` is pulumi-bot's
+  generators, decided per PR by `sentinel.generated_update_check`: the PR is
+  pulumi-bot's, carries `automation/merge` applied by pulumi-bot, sits on a
+  branch a lane names, changes only that lane's `paths`, and has no push from
+  outside `pushers`. What makes these safe is not that they are bots: it is
+  that `auto-approve-for-auto-merge.yml` posts a real approval and the
+  generating workflow arms `gh pr merge --auto`, so they satisfy the repo's
+  required-review rule for real. That workflow asks the same function
+  (`approve-generated-update.py`), approves the commit it checked, and
+  dismisses its approval when a later event finds the PR no longer
+  qualifies. A PR that claims a lane and fails the check is governed, and the
+  Sentinel's summary says which part failed. pulumi-bot's content-review,
+  glow-up, and broken-link PRs claim no lane and are governed, routed, and
+  need a human — as are `workprentice[bot]`'s, `github-copilot[bot]`'s,
+  `eon-pulumi-agent[bot]`'s, and `eon-pulumi[bot]`'s.
 
 `review:prose-flagged` (triage's Haiku + Vale pass on a short-circuited PR)
 demotes a mechanical PR to substantive inside the Sentinel — the bar cannot
