@@ -12,8 +12,8 @@ on:
 
 jobs:
   label:
-    # head.repo guard mirrors auto-approve-for-auto-merge.yml: github.actor
-    # alone is spoofable from a fork.
+    # The head.repo guard is here because github.actor alone is spoofable
+    # from a fork.
     if: >-
       (github.actor == 'dependabot[bot]' &&
        github.event.pull_request.head.repo.full_name == github.repository) ||
