@@ -65,7 +65,13 @@ jobs:
       - name: Set the pulumi-java version
         env:
           RAW_VERSION: ${{ github.event.inputs.version || github.event.client_payload.ref }}
-        run: echo "SOURCE_VERSION=${RAW_VERSION#v}" >> $GITHUB_ENV
+        run: |
+          semver='^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$'
+          if [[ ! "$RAW_VERSION" =~ $semver ]]; then
+            echo "::error::The version must be a semantic version, such as 3.150.0 or v0.13.1."
+            exit 1
+          fi
+          echo "SOURCE_VERSION=${RAW_VERSION#v}" >> "$GITHUB_ENV"
       - name: Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -105,7 +111,13 @@ jobs:
       - name: Set the pulumi-java version
         env:
           RAW_VERSION: ${{ github.event.inputs.version || github.event.client_payload.ref }}
-        run: echo "SOURCE_VERSION=${RAW_VERSION#v}" >> $GITHUB_ENV
+        run: |
+          semver='^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$'
+          if [[ ! "$RAW_VERSION" =~ $semver ]]; then
+            echo "::error::The version must be a semantic version, such as 3.150.0 or v0.13.1."
+            exit 1
+          fi
+          echo "SOURCE_VERSION=${RAW_VERSION#v}" >> "$GITHUB_ENV"
       - name: Open pull request
         id: create-pr
         uses: repo-sync/pull-request@7e79a9f5dc3ad0ce53138f01df2fad14a04831c5 # v2.12.1
