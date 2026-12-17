@@ -530,8 +530,9 @@ One optional config block still shapes what the Sentinel governs:
   PR author alone (Dependabot). `generated_updates:` is pulumi-bot's
   generators, decided per PR by `sentinel.generated_update_check`: the PR is
   pulumi-bot's, carries `automation/merge` applied by pulumi-bot, sits on a
-  branch a lane names, changes only that lane's `paths`, and has no push from
-  outside `pushers`. What makes these safe is not that they are bots: it is
+  branch a lane names, changes only that lane's `paths`, has no push from
+  outside `pushers`, and every push landed during a run of the lane's
+  `workflow` on the default branch. What makes these safe is not that they are bots: it is
   that `auto-approve-for-auto-merge.yml` posts a real approval and the
   generating workflow arms `gh pr merge --auto`, so they satisfy the repo's
   required-review rule for real. That workflow asks the same function

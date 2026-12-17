@@ -27,6 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
+      actions: read        # the generator run a branch came from
       contents: read
       issues: read
       pull-requests: read
@@ -88,6 +89,11 @@ jobs:
     timeout-minutes: 5
     permissions:
       pull-requests: write
+    # Named so the steps run with pipefail: a failed read must fail the step,
+    # not read as "no reviews".
+    defaults:
+      run:
+        shell: bash
     env:
       GH_TOKEN: ${{ github.token }}
       PR: ${{ github.event.pull_request.number }}

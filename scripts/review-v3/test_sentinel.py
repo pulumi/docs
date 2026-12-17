@@ -16,6 +16,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parent.parent
@@ -75,7 +76,7 @@ RAW_CONFIG = {
             "author": "pulumi-bot",
             "label": "automation/merge",
             "pushers": ["pulumi-bot", "github-actions[bot]"],
-            "lanes": [{"branch": "rbac-scopes/<run>",
+            "lanes": [{"branch": "rbac-scopes/<run>", "workflow": "update-rbac-scopes.yml",
                        "paths": ["data/rbac_scopes.json", "data/rbac_scopes_updated.json"]}],
         },
     },
@@ -110,8 +111,10 @@ class StubGh:
         workflow_runs_by_sha=None,
         contents=None,
         activity=None,
+        generator_runs=None,
     ):
         self.activity = activity or []  # the head branch's recorded pushes
+        self.generator_runs = generator_runs or []
         self.pr = pr or {}
         self.files = files or []
         self.comments = list(comments or [])  # a copy: posts must not leak into a shared fixture
@@ -177,6 +180,9 @@ class StubGh:
 
     def list_branch_activity(self, branch):
         return self.activity
+
+    def list_generator_runs(self, workflow_file, run_id, branch):
+        return self.generator_runs
 
     def get_workflow_runs(self, workflow_file, head_sha):
         if self.workflow_runs_error:
@@ -1768,6 +1774,9 @@ def test_not_governed_dependabot_success_no_gates():
 
 
 REGEN_BRANCH = "rbac-scopes/48744869707-31"
+REGEN_RUN = dict(id=48744869707, run_number=31, path=".github/workflows/update-rbac-scopes.yml",
+                 head_branch="master", event="schedule", status="completed",
+                 created_at="2026-12-16T07:03:19Z", updated_at="2026-12-16T07:06:59Z")
 REGEN_FILE = {"filename": "data/rbac_scopes.json", "status": "modified", "additions": 1, "deletions": 1,
               "patch": "@@ -1 +1 @@\n-a\n+b"}
 
@@ -1779,10 +1788,11 @@ def regen_gh(*, files=None, pushers=("pulumi-bot",), labeler="pulumi-bot", branc
     files = [REGEN_FILE] if files is None else files
     pr = pr_meta(author="pulumi-bot", labels=labels, branch=branch)
     pr.update(number=7, state="open", changed_files=len(files))
-    activity = [{"actor": {"login": who}, "after": HEAD if i == len(pushers) - 1 else f"{i:040d}"}
+    activity = [{"actor": {"login": who}, "after": HEAD if i == len(pushers) - 1 else f"{i:040d}",
+                 "timestamp": "2026-12-16T07:04:34Z"}
                 for i, who in enumerate(pushers)]
     events = [{"event": "labeled", "label": {"name": "automation/merge"}, "actor": {"login": labeler}}]
-    return StubGh(pr=pr, files=files, activity=activity, label_events=events)
+    return StubGh(pr=pr, files=files, activity=activity, label_events=events, generator_runs=[REGEN_RUN])
 
 
 def test_generated_update_is_not_governed():
@@ -1890,7 +1900,20 @@ def test_approver_workflow_runs_base_code_only_and_splits_the_write_token():
     assert 'commit_id="$HEAD_SHA"' in code
     verify, approve = code.split("\n  approve:\n")
     assert "pull-requests: write" not in verify and "pull-requests: write" in approve
+    parsed = yaml.safe_load(wf)
+    assert parsed["permissions"] == {}
+    jobs = parsed["jobs"]
+    assert set(jobs) == {"verify", "approve"}
+    assert jobs["verify"]["permissions"] == {
+        "actions": "read", "contents": "read", "issues": "read", "pull-requests": "read"}
+    assert jobs["approve"]["permissions"] == {"pull-requests": "write"}
+    assert jobs["approve"]["needs"] == "verify"
+    assert "github.event.pull_request.user.login == 'pulumi-bot'" in jobs["verify"]["if"]
+    # `on` parses as YAML's boolean true.
+    assert set(parsed[True]) == {"pull_request_target"}
     assert "uses:" not in approve and "python" not in approve
+    # GitHub adds pipefail only when the shell is named.
+    assert "defaults:\n      run:\n        shell: bash" in approve
 
 
 def test_not_governed_report_only_wraps_neutral():
@@ -2544,3 +2567,16 @@ def test_old_status_comments_are_removed_and_quotes_are_left_alone():
     gh = StubGh(pr=pr_meta(), files=[docs_file_substantive()], comments=[bot, dup, quote])
     assert sentinel.remove_status_comments(gh, comments=[bot, dup, quote]) == 2
     assert sorted(gh.deleted) == [5, 6]
+
+
+def test_a_bot_push_after_the_generator_run_is_governed():
+    """pulumi-bot's account also pushes for other workflows, so the account
+    alone doesn't make a push the generator's."""
+    gh = regen_gh()
+    gh.activity.append({"actor": {"login": "pulumi-bot"}, "after": "c" * 40,
+                        "timestamp": "2026-12-16T11:00:00Z"})
+    v = sentinel.evaluate(gh, CONFIG)
+    assert v.title != "Not governed" and "outside a run of `update-rbac-scopes.yml`" in v.summary
+    gone = regen_gh()
+    gone.generator_runs = []
+    assert sentinel.evaluate(gone, CONFIG).title != "Not governed"

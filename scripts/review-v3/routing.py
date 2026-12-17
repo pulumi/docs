@@ -29,6 +29,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import datetime
 import re
 import sys
 from dataclasses import dataclass, field
@@ -92,13 +93,18 @@ STALE_PRS_KEYS = frozenset({"close_days", "notice_days", "extended_label", "exte
 WAIVE_KEYS = frozenset({"label", "log_prefix"})
 NOT_GOVERNED_KEYS = frozenset({"authors", "generated_updates"})
 GENERATED_UPDATES_KEYS = frozenset({"author", "label", "pushers", "lanes"})
-GENERATED_LANE_KEYS = frozenset({"branch", "paths"})
+GENERATED_LANE_KEYS = frozenset({"branch", "paths", "workflow"})
 # In a lane's `branch`, the name a generator gives each run's branch:
 # `<run_id>-<run_number>`.
 RUN_TOKEN = "<run>"
-# The branch activity API returns at most this many pushes per page. A branch
-# with a full page can't be checked from one page, so it is held.
+# The branch activity API returns at most this many pushes per page. A full
+# page that doesn't reach the branch's creation can't be checked, so it is held.
 ACTIVITY_PAGE_SIZE = 100
+# The events a generator workflow runs on. A run started by a pull request
+# or a push runs that branch's copy of the workflow, not the default branch's.
+GENERATOR_RUN_EVENTS = frozenset({"schedule", "workflow_dispatch", "repository_dispatch"})
+# GitHub stamps a push and a run from different clocks.
+RUN_WINDOW_SKEW_S = 120
 # Closed vocabulary for external_contributors.skip_gates. Add a gate id here
 # when the Sentinel grows a new gate that a fork PR can legitimately skip.
 KNOWN_GATES = frozenset({"review-ran", "findings-answered"})
@@ -740,7 +746,7 @@ def _validate_generated_updates(raw, errors: list[str]) -> None:
         errors.append(f"{where}.pushers must be a non-empty list of the accounts the generators push as")
     lanes = raw.get("lanes")
     if not isinstance(lanes, list) or not lanes:
-        errors.append(f"{where}.lanes must be a non-empty list of {{branch, paths}} mappings")
+        errors.append(f"{where}.lanes must be a non-empty list of {{branch, workflow, paths}} mappings")
         return
     seen: set[str] = set()
     for i, lane in enumerate(lanes):
@@ -752,10 +758,16 @@ def _validate_generated_updates(raw, errors: list[str]) -> None:
         branch = lane.get("branch")
         if not _is_nonempty_str(branch) or not re.fullmatch(r"[A-Za-z0-9._/-]+", branch.replace(RUN_TOKEN, "")):
             errors.append(f"{at}.branch must be a branch name, with {RUN_TOKEN} for a run's id and number")
+        elif branch.count(RUN_TOKEN) > 1:
+            errors.append(f"{at}.branch may hold {RUN_TOKEN} once")
         elif branch in seen:
             errors.append(f"{at}.branch '{branch}' is listed twice")
         else:
             seen.add(branch)
+        workflow = lane.get("workflow")
+        if not _is_nonempty_str(workflow) or not re.fullmatch(r"[A-Za-z0-9._-]+\.ya?ml", workflow):
+            errors.append(f"{at}.workflow must be the file name of the workflow in .github/workflows/ "
+                          "that makes the branch")
         paths = lane.get("paths")
         if not isinstance(paths, list) or not paths or not all(_is_nonempty_str(p) for p in paths):
             errors.append(f"{at}.paths must be a non-empty list of file paths or directories ending in '/'")
@@ -814,20 +826,67 @@ def generated_update_file_holds(lane: dict, files: list[dict], changed_files: in
     return holds
 
 
+def generated_update_run_id(lane: dict, branch: str) -> tuple[int, int] | None:
+    """The workflow run id and run number a `<run>` branch is named after.
+    None for a lane with a fixed branch name, whose run is found by time."""
+    if RUN_TOKEN not in lane["branch"]:
+        return None
+    prefix, suffix = lane["branch"].split(RUN_TOKEN, 1)
+    run_id, _, number = branch[len(prefix):len(branch) - len(suffix)].partition("-")
+    return int(run_id), int(number)
+
+
+def _when(stamp) -> datetime.datetime | None:
+    try:
+        return datetime.datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def _run_holds(lane: dict, branch: str, default_branch: str, pushes: list[dict],
+               runs: list[dict]) -> list[str]:
+    """Why `pushes` can't all have come from a run of the lane's workflow."""
+    workflow = lane["workflow"]
+    named = generated_update_run_id(lane, branch)
+    skew = datetime.timedelta(seconds=RUN_WINDOW_SKEW_S)
+    windows = []
+    for run in runs:
+        if (run.get("path") or "").split("@")[0] != f".github/workflows/{workflow}":
+            continue
+        if run.get("head_branch") != default_branch or run.get("event") not in GENERATOR_RUN_EVENTS:
+            continue
+        if named and (run.get("id"), run.get("run_number")) != named:
+            continue
+        start = _when(run.get("created_at"))
+        end = _when(run.get("updated_at")) if run.get("status") == "completed" else None
+        if start and (end or run.get("status") != "completed"):
+            windows.append((start - skew, end + skew if end else None))
+    if not windows:
+        return [f"no run of `{workflow}` on `{default_branch}` matches the branch"]
+    for push in pushes:
+        at = _when(push.get("timestamp"))
+        if not at or not any(start <= at and (end is None or at <= end) for start, end in windows):
+            return [f"the branch has a push from outside a run of `{workflow}`"]
+    return []
+
+
 def generated_update_holds(config: Config, lane: dict, *, head_sha: str, base_ref: str,
                            default_branch: str, same_repo: bool, files: list[dict],
                            changed_files: int | None, activity: list[dict],
-                           label_events: list[dict]) -> list[str]:
+                           label_events: list[dict], branch: str, runs: list[dict]) -> list[str]:
     """Why a PR that claims `lane` is not a generated update. Empty when it is.
 
     The claim (author, label, branch) can be made by hand, so this checks
     the rest: the files the PR changes, who pushed every commit on its
-    branch, and who applied the label. The
+    branch, that each push landed while the lane's workflow was running from
+    the default branch, and who applied the label. The
     approver and the Sentinel both call this, so a PR is approved without a
     person exactly when the Sentinel doesn't gate it.
 
     `activity` is the branch's entries from the repository activity API;
-    `label_events` is the PR's `labeled` timeline events, oldest first.
+    `label_events` is the PR's `labeled` timeline events, oldest first;
+    `runs` is the workflow runs that could have made the branch (see
+    `generated_update_run_id`).
     """
     gu = config.not_governed["generated_updates"]
     bot, label = gu["author"], gu["label"]
@@ -838,17 +897,25 @@ def generated_update_holds(config: Config, lane: dict, *, head_sha: str, base_re
         holds.append(f"the PR targets `{base_ref}`, not `{default_branch}`")
     holds.extend(generated_update_file_holds(lane, files, changed_files))
 
-    if not activity:
+    # A branch name can be reused once its PR merges and the branch is
+    # deleted, so only the pushes since it was last created belong to this PR.
+    pushes = sorted(activity, key=lambda a: a.get("timestamp") or "", reverse=True)
+    created = next((i for i, a in enumerate(pushes) if a.get("activity_type") == "branch_creation"), None)
+    if not pushes:
         holds.append("the branch has no recorded pushes")
-    elif len(activity) >= ACTIVITY_PAGE_SIZE:
+    elif created is None and len(pushes) >= ACTIVITY_PAGE_SIZE:
         holds.append("the branch has too many pushes to check")
     else:
-        others = sorted({(a.get("actor") or {}).get("login") or "unknown" for a in activity}
+        if created is not None:
+            pushes = pushes[:created + 1]
+        others = sorted({(a.get("actor") or {}).get("login") or "unknown" for a in pushes}
                         - set(gu["pushers"]))
         if others:
             holds.append(f"the branch has pushes from {', '.join(others)}")
-        if head_sha not in {a.get("after") for a in activity}:
+        if head_sha not in {a.get("after") for a in pushes}:
             holds.append("the branch's recorded pushes don't include the PR's head commit yet")
+
+        holds.extend(_run_holds(lane, branch, default_branch, pushes, runs))
 
     appliers = [(e.get("actor") or {}).get("login") or "unknown"
                 for e in label_events if (e.get("label") or {}).get("name") == label]
@@ -894,7 +961,8 @@ _CANNED_CONFIG = {
             "author": "pulumi-bot",
             "label": "automation/merge",
             "pushers": ["pulumi-bot", "github-actions[bot]"],
-            "lanes": [{"branch": "rbac-scopes/<run>", "paths": ["data/rbac_scopes.json"]}],
+            "lanes": [{"branch": "rbac-scopes/<run>", "workflow": "update-rbac-scopes.yml",
+                       "paths": ["data/rbac_scopes.json"]}],
         },
     },
 }

@@ -13,6 +13,8 @@ from __future__ import annotations
 import copy
 from pathlib import Path
 
+import functools
+
 import pytest
 
 import routing
@@ -318,6 +320,15 @@ def test_not_governed_authors_must_be_list(base_config):
 BOT = "pulumi-bot"
 LABEL = "automation/merge"
 SHA = "a" * 40
+PUSHED_AT = "2026-12-16T07:04:34Z"
+
+
+def _run(**over):
+    run = dict(id=48744869707, run_number=31, path=".github/workflows/update-rbac-scopes.yml",
+               head_branch="master", event="schedule", status="completed",
+               created_at="2026-12-16T07:03:19Z", updated_at="2026-12-16T07:06:59Z")
+    run.update(over)
+    return run
 
 
 def _holds(config, **over):
@@ -326,8 +337,10 @@ def _holds(config, **over):
     facts = dict(
         head_sha=SHA, base_ref="master", default_branch="master", same_repo=True,
         files=[{"filename": "data/rbac_scopes.json"}], changed_files=1,
-        activity=[{"activity_type": "branch_creation", "actor": {"login": BOT}, "after": SHA}],
+        activity=[{"activity_type": "branch_creation", "actor": {"login": BOT}, "after": SHA,
+                   "timestamp": PUSHED_AT}],
         label_events=[{"label": {"name": LABEL}, "actor": {"login": BOT}}],
+        branch="rbac-scopes/48744869707-31", runs=[_run()],
     )
     facts.update(over)
     return routing.generated_update_holds(config, lane, **facts)
@@ -347,7 +360,8 @@ def test_generated_update_lane_needs_author_label_and_branch(config):
 def test_generated_update_with_nothing_wrong_has_no_holds(config):
     assert _holds(config) == []
     # Some generators push with the workflow's own token.
-    assert _holds(config, activity=[{"actor": {"login": "github-actions[bot]"}, "after": SHA}]) == []
+    assert _holds(config, activity=[{"actor": {"login": "github-actions[bot]"}, "after": SHA,
+                                     "timestamp": PUSHED_AT}]) == []
 
 
 @pytest.mark.parametrize("over, expected", [
@@ -367,6 +381,23 @@ def test_generated_update_with_nothing_wrong_has_no_holds(config):
     (dict(activity=[{"actor": {"login": BOT}, "after": "b" * 40}]), "don't include the PR's head commit"),
     (dict(activity=[{"actor": {"login": BOT}, "after": SHA}] * routing.ACTIVITY_PAGE_SIZE), "too many pushes"),
     (dict(activity=[{"after": SHA}]), "pushes from unknown"),
+    (dict(runs=[]), "no run of `update-rbac-scopes.yml` on `master`"),
+    (dict(runs=[_run(path=".github/workflows/claude.yml")]), "no run of"),
+    (dict(runs=[_run(head_branch="someone/branch")]), "no run of"),
+    (dict(runs=[_run(event="pull_request")]), "no run of"),
+    (dict(runs=[_run(event="issue_comment")]), "no run of"),
+    # The run the branch is named after, not another run of the workflow.
+    (dict(runs=[_run(id=1)]), "no run of"),
+    (dict(runs=[_run(run_number=32)]), "no run of"),
+    (dict(runs=[_run(created_at=None)]), "no run of"),
+    (dict(runs=[_run(updated_at=None)]), "no run of"),
+    # A push once the run has finished is somebody else's.
+    (dict(activity=[{"actor": {"login": BOT}, "after": "b" * 40, "timestamp": PUSHED_AT},
+                    {"actor": {"login": BOT}, "after": SHA, "timestamp": "2026-12-16T09:00:00Z"}]),
+     "a push from outside a run"),
+    (dict(activity=[{"actor": {"login": BOT}, "after": SHA, "timestamp": "2026-12-16T06:00:00Z"}]),
+     "a push from outside a run"),
+    (dict(activity=[{"actor": {"login": BOT}, "after": SHA}]), "a push from outside a run"),
     (dict(label_events=[]), "no record of who applied"),
     (dict(label_events=[{"label": {"name": LABEL}, "actor": {"login": BOT}},
                         {"label": {"name": LABEL}, "actor": {"login": "someone"}}]), "applied by someone"),
@@ -375,6 +406,54 @@ def test_generated_update_with_nothing_wrong_has_no_holds(config):
 def test_generated_update_holds(config, over, expected):
     holds = _holds(config, **over)
     assert any(expected in h for h in holds), holds
+
+
+def test_only_pushes_since_the_branch_was_last_created_count(config):
+    """`self-hosted-feature-parity/update` is reused for every PR, so its
+    history holds earlier PRs' pushes, including fixes people pushed to them."""
+    def entry(ts, kind, who, after):
+        return {"timestamp": ts, "activity_type": kind, "actor": {"login": who}, "after": after}
+    earlier = [entry("2026-12-01T00:00:00Z", "branch_creation", BOT, "1" * 40),
+               entry("2026-12-02T00:00:00Z", "push", "someone", "2" * 40),
+               entry("2026-12-03T00:00:00Z", "branch_deletion", BOT, "0" * 40)]
+    current = [entry("2026-12-10T00:00:00Z", "branch_creation", BOT, "3" * 40),
+               entry("2026-12-11T00:00:00Z", "force_push", BOT, SHA)]
+    running = [_run(created_at="2026-12-09T00:00:00Z", status="in_progress")]
+    _holds = functools.partial(globals()["_holds"], runs=running)
+    # Whatever order the API returns them in.
+    assert _holds(config, activity=earlier + current) == []
+    assert _holds(config, activity=list(reversed(earlier + current))) == []
+    # A person's push to the current branch still holds it.
+    mine = current + [entry("2026-12-10T12:00:00Z", "push", "someone", "4" * 40)]
+    assert any("pushes from someone" in h for h in _holds(config, activity=earlier + mine))
+    # A long history is fine once it reaches the creation.
+    many = [entry(f"2026-12-12T00:{i // 60:02d}:{i % 60:02d}Z", "force_push", BOT, SHA)
+            for i in range(routing.ACTIVITY_PAGE_SIZE)]
+    assert _holds(config, activity=current + many) == []
+    assert any("too many pushes" in h for h in _holds(config, activity=many))
+
+
+def test_a_fixed_branch_is_matched_to_a_run_by_time(base_config):
+    lane = base_config["not_governed"]["generated_updates"]["lanes"][0]
+    lane.update(branch="parity/update", workflow="parity.yml")
+    config, errors, _ = routing.validate_raw(base_config)
+    assert not errors
+    lane = routing.generated_update_lane(config, BOT, {LABEL}, "parity/update")
+    assert routing.generated_update_run_id(lane, "parity/update") is None
+
+    def holds(runs):
+        return routing.generated_update_holds(
+            config, lane, head_sha=SHA, base_ref="master", default_branch="master", same_repo=True,
+            files=[{"filename": "data/rbac_scopes.json"}], changed_files=1,
+            activity=[{"activity_type": "branch_creation", "actor": {"login": BOT}, "after": SHA,
+                       "timestamp": PUSHED_AT}],
+            label_events=[{"label": {"name": LABEL}, "actor": {"login": BOT}}],
+            branch="parity/update", runs=runs)
+
+    night = _run(id=7, run_number=3, path=".github/workflows/parity.yml")
+    earlier = dict(night, id=6, created_at="2026-12-15T07:03:19Z", updated_at="2026-12-15T07:06:59Z")
+    assert holds([earlier, night]) == []
+    assert any("outside a run" in h for h in holds([earlier]))
 
 
 def test_directory_paths_match_by_prefix_and_files_exactly(base_config):
@@ -402,7 +481,9 @@ def test_real_config_lanes_cover_every_generator_that_applies_the_label():
         branches = {b + "/1-2" for b in branches} | set(re.findall(r"branch=(self-hosted-feature-parity/update)", text))
         assert branches, f"{wf.name}: can't tell which branch it opens its PR from"
         for branch in branches:
-            assert routing.generated_update_lane(cfg, BOT, {LABEL}, branch), f"{wf.name}: no lane for {branch}"
+            lane = routing.generated_update_lane(cfg, BOT, {LABEL}, branch)
+            assert lane, f"{wf.name}: no lane for {branch}"
+            assert lane["workflow"] == wf.name, f"{branch}: made by {wf.name}, lane says {lane['workflow']}"
             checked += 1
     assert checked >= 25
 

@@ -382,7 +382,10 @@ overrides:
 #     directory ending in `/`);
 #   - every push to the branch came from one of `pushers`, the accounts the
 #     generators push as (some push with the bot's token, some with the
-#     workflow's own).
+#     workflow's own);
+#   - every one of those pushes landed while the lane's `workflow` was
+#     running from the default branch. A `<run>` branch names its run; a
+#     fixed branch is matched to a recent run by time.
 # The approver runs the same function, so a PR is approved without a person
 # exactly when the Sentinel doesn't gate it. Anything else pulumi-bot opens
 # (content-review, glow-up, broken-link PRs), and a generated update that
@@ -485,69 +488,95 @@ not_governed:
     lanes:
       # pulumi-cli-dev-version.yml
       - branch: "pulumi/<run>"
+        workflow: pulumi-cli-dev-version.yml
         paths: [static/latest-dev-version]
       # pulumi-cli-docs.yml
       - branch: "pulumi-cli-docs/<run>"
+        workflow: pulumi-cli-docs.yml
         paths: [content/docs/iac/cli/commands/, data/versions.json, static/latest-version]
       # esc-cli.yml
       - branch: "esc/<run>"
+        workflow: esc-cli.yml
         paths: [static/esc/latest-version]
       # customer-managed-workflow-agent-cli.yml
       - branch: "customer-managed-workflow-agent/<run>"
+        workflow: customer-managed-workflow-agent-cli.yml
         paths: [static/customer-managed-workflow-agent/latest-version]
       # package-schema-docs*.yml
       - branch: "package-schema-docs/<run>"
+        workflow: package-schema-docs.yml
         paths:
           - data/package_schema/core.json
           - data/package_schema/language_typescript.json
           - data/package_schema/language_python.json
           - data/package_schema/language_go.json
       - branch: "package-schema-docs-dotnet/<run>"
+        workflow: package-schema-docs-dotnet.yml
         paths: [data/package_schema/language_csharp.json]
       - branch: "package-schema-docs-java/<run>"
+        workflow: package-schema-docs-java.yml
         paths: [data/package_schema/language_java.json]
       # pulumi-sdk-*-docs.yml
       - branch: "pulumi-sdk-typescript-docs/<run>"
+        workflow: pulumi-sdk-typescript-docs.yml
         paths: [static-prebuilt/docs/reference/pkg/nodejs/pulumi/pulumi/]
       - branch: "pulumi-sdk-python-docs/<run>"
+        workflow: pulumi-sdk-python-docs.yml
         paths: [static-prebuilt/docs/reference/pkg/python/pulumi/]
       - branch: "pulumi-sdk-dotnet-docs/<run>"
+        workflow: pulumi-sdk-dotnet-docs.yml
         paths: [static-prebuilt/docs/reference/pkg/dotnet/]
       - branch: "pulumi-sdk-java-docs/<run>"
+        workflow: pulumi-sdk-java-docs.yml
         paths: [static-prebuilt/docs/reference/pkg/java/]
       # pulumi-policy-sdk-*-docs.yml
       - branch: "pulumi-policy-sdk-typescript-docs/<run>"
+        workflow: pulumi-policy-sdk-typescript-docs.yml
         paths: [static-prebuilt/docs/reference/pkg/nodejs/pulumi/policy/]
       - branch: "pulumi-policy-sdk-python-docs/<run>"
+        workflow: pulumi-policy-sdk-python-docs.yml
         paths: [static-prebuilt/docs/reference/pkg/python/pulumi_policy/]
       # pulumi-esc-sdk-*-docs.yml
       - branch: "pulumi-esc-sdk-typescript-docs/<run>"
+        workflow: pulumi-esc-sdk-typescript-docs.yml
         paths: [static-prebuilt/docs/reference/pkg/nodejs/pulumi/esc-sdk/]
       - branch: "pulumi-esc-sdk-python-docs/<run>"
+        workflow: pulumi-esc-sdk-python-docs.yml
         paths: [static-prebuilt/docs/reference/pkg/python/pulumi_esc_sdk/]
       - branch: "pulumi-esc-sdk-dotnet-docs/<run>"
+        workflow: pulumi-esc-sdk-dotnet-docs.yml
         paths: [static-prebuilt/docs/reference/pkg/dotnet/esc-sdk/]
       # pulumi-cloud-sdk-*-docs.yml
       - branch: "pulumi-cloud-sdk-typescript-docs/<run>"
+        workflow: pulumi-cloud-sdk-typescript-docs.yml
         paths: [static-prebuilt/docs/reference/pkg/nodejs/pulumi/cloud-sdk/]
       - branch: "pulumi-cloud-sdk-python-docs/<run>"
+        workflow: pulumi-cloud-sdk-python-docs.yml
         paths: [static-prebuilt/docs/reference/pkg/python/pulumi_cloud_sdk/]
       - branch: "pulumi-cloud-sdk-dotnet-docs/<run>"
+        workflow: pulumi-cloud-sdk-dotnet-docs.yml
         paths: [static-prebuilt/docs/reference/pkg/dotnet/cloud-sdk/]
       - branch: "pulumi-cloud-sdk-java-docs/<run>"
+        workflow: pulumi-cloud-sdk-java-docs.yml
         paths: [static-prebuilt/docs/reference/pkg/java/cloud-sdk/]
       # The nightly data syncs.
       - branch: "esc-schemas/<run>"
+        workflow: esc-update-schemas.yml
         paths: [data/esc_schemas.json, data/esc_schemas_updated.json]
       - branch: "audit-log-events/<run>"
+        workflow: update-audit-log-events.yml
         paths: [data/audit_log_events.json, data/audit_log_events_updated.json]
       - branch: "rbac-scopes/<run>"
+        workflow: update-rbac-scopes.yml
         paths: [data/rbac_scopes.json, data/rbac_scopes_updated.json]
       - branch: "openapi-lastmod/<run>"
+        workflow: update-openapi-lastmod.yml
         paths: [data/openapi_lastmod.json]
       - branch: "policy-packs/<run>"
+        workflow: update-policy-packs.yml
         paths: [data/policy_pack_policies/, data/policy_pack_lastmod.json]
       # self-hosted-feature-parity.yml labels its PR only when no changed row
       # needs a person.
       - branch: "self-hosted-feature-parity/update"
+        workflow: self-hosted-feature-parity.yml
         paths: [content/docs/administration/self-hosting/feature-parity.md]

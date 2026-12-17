@@ -464,6 +464,21 @@ class Gh:
         out = self._run(["api", f"repos/{self.repo}/activity?ref={ref}&per_page={routing.ACTIVITY_PAGE_SIZE}"])
         return json.loads(out)
 
+    def list_generator_runs(self, workflow_file: str, run_id: int | None, branch: str) -> list[dict]:
+        """The runs of a generator workflow that could have made a branch:
+        the one run a `<run>` branch is named after, or the workflow's
+        latest runs on `branch` (the default branch) for a fixed name. A run
+        that can't be read is no run, which holds the PR."""
+        try:
+            if run_id is not None:
+                return [json.loads(self._run(["api", f"repos/{self.repo}/actions/runs/{run_id}"]))]
+            out = self._run(["api", f"repos/{self.repo}/actions/workflows/{workflow_file}/runs"
+                                    f"?branch={urllib.parse.quote(branch, safe='')}&per_page=100"])
+            return json.loads(out).get("workflow_runs") or []
+        except Exception as exc:
+            print(f"::warning::could not read the runs of {workflow_file}: {exc}", file=sys.stderr)
+            return []
+
     def get_workflow_runs(self, workflow_file: str, head_sha: str) -> list[dict]:
         """Completed runs of one workflow at an EXACT head SHA.
 
@@ -1381,19 +1396,24 @@ def generated_update_check(gh: Gh, config: routing.Config, pr: dict) -> tuple[di
     base_repo = base.get("repo") or {}
     files = gh.list_files()
     label_events = gh.get_label_events()
+    default_branch = base_repo.get("default_branch") or ""
+    named = routing.generated_update_run_id(lane, branch)
+    runs = gh.list_generator_runs(lane["workflow"], named[0] if named else None, default_branch)
     holds: list[str] = []
     for attempt in range(ACTIVITY_TRIES):
         holds = routing.generated_update_holds(
             config, lane,
             head_sha=head.get("sha") or "",
             base_ref=base.get("ref") or "",
-            default_branch=base_repo.get("default_branch") or "",
+            default_branch=default_branch,
             same_repo=bool(base_repo.get("full_name"))
             and (head.get("repo") or {}).get("full_name") == base_repo.get("full_name"),
             files=files,
             changed_files=pr.get("changed_files"),
             activity=gh.list_branch_activity(branch),
             label_events=label_events,
+            branch=branch,
+            runs=runs,
         )
         if not any("recorded pushes" in h for h in holds) or attempt == ACTIVITY_TRIES - 1:
             break
