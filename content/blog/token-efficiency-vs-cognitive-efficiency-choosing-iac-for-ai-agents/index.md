@@ -2,6 +2,7 @@
 title: "Token Efficiency vs Cognitive Efficiency: Choosing IaC for AI Agents"
 allow_long_title: true
 date: 2026-03-03
+updated: 2026-12-10
 draft: false
 meta_desc: "We benchmarked Terraform HCL and Pulumi TypeScript across two LLMs. HCL uses fewer tokens, but Pulumi's total pipeline cost is 41% lower."
 feature_image: feature.png
@@ -31,6 +32,8 @@ social:
 When an AI agent writes infrastructure code, two things matter: how compact the output is (token efficiency) and how well the model actually reasons about what it's writing (cognitive efficiency). HCL produces fewer tokens for the same resource. But does that make it the better choice when agents need to refactor, debug, and iterate? We ran a benchmark across [Claude Opus 4.6](https://docs.anthropic.com/en/docs/about-claude/models) and [GPT-5.2-Codex](https://platform.openai.com/docs/models) to find out.
 
 <!--more-->
+
+{{% hcl-note %}}
 
 ## These two goals pull in opposite directions
 

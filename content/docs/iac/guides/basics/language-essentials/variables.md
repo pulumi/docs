@@ -1,6 +1,6 @@
 ---
 title_tag: "Variables & Values | Language Essentials"
-meta_desc: Learn how variables, types, and string interpolation work in Pulumi programs, translated from Pulumi YAML and Terraform HCL.
+meta_desc: Learn how variables, types, and string interpolation work in Pulumi programs, translated from Pulumi YAML and HCL.
 title: Variables
 h1: Variables and Values
 menu:
@@ -34,7 +34,7 @@ resources:
       bucket: ${bucketName}
 ```
 
-In Terraform HCL, a `locals` block does the same thing, and `${...}`
+In HCL, a `locals` block does the same thing, and `${...}`
 interpolation substitutes it into a string:
 
 ```hcl

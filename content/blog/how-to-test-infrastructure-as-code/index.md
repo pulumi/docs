@@ -1,6 +1,7 @@
 ---
 title: "How to Test Infrastructure as Code"
 date: 2026-06-30T14:00:00-07:00
+updated: 2026-12-10
 draft: false
 meta_desc: "Learn how to test infrastructure as code with Pulumi—unit tests, integration tests, and policy checks in Python, TypeScript, Go, .NET, and Java."
 feature_image: feature.png
@@ -19,6 +20,8 @@ aliases:
 IaC testing means validating your infrastructure code the same way you test application software—unit tests with mocked cloud providers that run in milliseconds, integration tests that deploy and inspect real resources, and policy checks that enforce compliance rules on every preview and deploy. Together, these layers catch misconfigurations before they reach production.
 
 <!--more-->
+
+{{% hcl-note %}}
 
 Untested infrastructure code is a liability. A missing tag in a security group rule, an S3 bucket with public read access, a misconfigured IAM policy—any of these can slip through code review and land in production. Infrastructure bugs are often harder to debug than application bugs, because the feedback loop is slow (deploy, observe, destroy) and the blast radius is large (an outage, a security incident, a surprise AWS bill).
 

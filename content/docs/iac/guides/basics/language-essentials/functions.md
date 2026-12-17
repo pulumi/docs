@@ -108,7 +108,7 @@ you can't add to that set from within a YAML program.
 {{% /choosable %}}
 {{% choosable language hcl %}}
 
-Terraform HCL doesn't support user-defined functions either; it ships a fixed
+HCL doesn't support user-defined functions either; it ships a fixed
 set of built-in functions instead. A module is the closest equivalent to
 reuse, shown above, but it reuses a group of resources, not a single
 computed value.
