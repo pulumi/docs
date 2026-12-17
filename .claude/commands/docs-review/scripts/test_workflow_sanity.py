@@ -223,7 +223,7 @@ _PUSH_SPLITS = [
 
 
 @pytest.mark.parametrize("wf,model_job,push_job", _PUSH_SPLITS, ids=lambda v: v)
-def test_the_model_never_shares_a_job_with_the_bot_token(wf, model_job, push_job):
+def test_the_model_runs_without_the_bot_token(wf, model_job, push_job):
     """The model runs on the job's token, with read-only contents, and can't
     push or call the API directly. The bot token is opened only in a job that
     runs no model, and only after the model's commits pass the path check."""

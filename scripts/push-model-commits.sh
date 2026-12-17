@@ -6,7 +6,8 @@
 # are untrusted. This works out for itself where the commits may go, then has
 # publish-agent-branch.sh check the changed paths and push:
 #   - An open PR from a branch in this repo: its head branch, and only while
-#     the head is still the commit the model started from.
+#     the head is still the commit the model started from. Never the default
+#     branch or a protected branch.
 #   - Anything else (an issue, a closed PR): a new claude/issue-<n>-<stamp> or
 #     claude/pr-<n>-<stamp> branch, which is what claude-code-action names
 #     them, starting from a commit on the default branch.
@@ -45,6 +46,10 @@ if [ "$STATE" = "open" ] && [ "$BRANCH" = "$HEAD_REF" ]; then
     HEAD_REPO=$(jq -r '.head.repo.full_name // empty' <<< "$PR_JSON")
     HEAD_SHA=$(jq -r '.head.sha // empty' <<< "$PR_JSON")
     [ "$HEAD_REPO" = "$REPO" ] || refuse target "PR #$NUMBER comes from a fork"
+    DEFAULT=$(gh api "repos/$REPO" --jq .default_branch 2>/dev/null) || refuse target "couldn't read the default branch"
+    [ "$BRANCH" != "$DEFAULT" ] || refuse target "PR #$NUMBER's head is the default branch"
+    PROTECTED=$(gh api "repos/$REPO/branches/$BRANCH" --jq .protected 2>/dev/null || echo unknown)
+    [ "$PROTECTED" = "false" ] || refuse target "PR #$NUMBER's head branch is protected, or that couldn't be checked"
     [ "$HEAD_SHA" = "$BASE" ] || refuse moved "PR #$NUMBER moved from $BASE to $HEAD_SHA while the model ran"
 else
     [[ "$BRANCH" =~ ^claude/(issue|pr)-${NUMBER}-[0-9]{8}-[0-9]{4}$ ]] \

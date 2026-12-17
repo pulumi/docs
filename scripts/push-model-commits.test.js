@@ -76,7 +76,11 @@ function openPr(env, overrides = {}) {
 }
 
 function push(env, bundleFile, branch, responses, base = env.base) {
-    const bin = stubGh(fs.mkdtempSync(path.join(env.root, "gh-")), responses);
+    const bin = stubGh(fs.mkdtempSync(path.join(env.root, "gh-")), {
+        "repos/o/r": { default_branch: "master" },
+        "repos/o/r/branches/feature": { protected: false },
+        ...responses,
+    });
     const reasonFile = path.join(env.root, "reason");
     fs.rmSync(reasonFile, { force: true });
     const r = spawnSync("bash", [SCRIPT, bundleFile, "o/r", "7", branch, base, ALLOW], {
@@ -131,6 +135,24 @@ test("refuses a branch that isn't the PR's head, such as the default branch", ()
     assert.equal(r.status, 3);
     assert.equal(r.reason, "target");
     assert.equal(tip(env, "master"), env.base);
+});
+
+test("refuses an open PR whose head is the default branch or a protected branch", () => {
+    const env = setup();
+    let b = commit(env, "master", { "content/a.md": "b\n" });
+    const fromMaster = openPr(env, { head: { ref: "master", sha: env.base, repo: { full_name: "o/r" } } });
+    let r = push(env, b, "master", { "repos/o/r/pulls/7": fromMaster, "repos/o/r/branches/master": { protected: false } });
+    assert.equal(r.status, 3);
+    assert.equal(r.reason, "target");
+    assert.equal(tip(env, "master"), env.base);
+
+    b = commit(env, "feature", { "content/a.md": "b\n" });
+    for (const branchInfo of [{ protected: true }, null]) {
+        r = push(env, b, "feature", { "repos/o/r/pulls/7": openPr(env), "repos/o/r/branches/feature": branchInfo });
+        assert.equal(r.status, 3);
+        assert.equal(r.reason, "target");
+        assert.equal(tip(env, "feature"), env.base);
+    }
 });
 
 test("pushes a new claude/issue branch that starts on the default branch", () => {

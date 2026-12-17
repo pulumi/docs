@@ -1715,7 +1715,7 @@ jobs:
           if-no-files-found: ignore
       # ---- end usage telemetry ----------------------------------------------
 
-  # The only job in this workflow that holds PULUMI_BOT_TOKEN, and it runs no
+  # The only job in this workflow that reads PULUMI_BOT_TOKEN, and it runs no
   # model. Pushing as pulumi-bot is what lets downstream workflows
   # (build-and-deploy, etc.) fire on the commit.
   push-fixes:
