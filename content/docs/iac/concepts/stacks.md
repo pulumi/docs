@@ -422,7 +422,7 @@ Stack outputs respect secret annotations and are encrypted appropriately. If a s
 
 To add a README to a stack, export a stack output named `readme` whose value is the rendered markdown — most commonly by reading from a template file checked into your project (for example, `Pulumi.README.md`):
 
-{{< chooser language "typescript,python,go,csharp,java" >}}
+{{< chooser language "typescript,python,go,csharp,java,hcl" >}}
 
 {{% choosable language typescript %}}
 
@@ -498,6 +498,17 @@ public class App {
             }
         });
     }
+}
+```
+
+{{% /choosable %}}
+
+{{% choosable language hcl %}}
+
+```hcl
+# The stack output must be named "readme".
+output "readme" {
+  value = file("./Pulumi.README.md")
 }
 ```
 
@@ -909,7 +920,7 @@ provider "kubernetes" {
   kubeconfig = pulumi_stack_reference.infra.outputs["kubeConfig"]
 }
 
-resource "kubernetes_namespace" "app" {
+resource "kubernetes_core_v1_namespace" "app" {
   metadata = {
     name = "my-app"
   }
@@ -1166,7 +1177,7 @@ resource "aws_s3_object" "log" {
 The following example uses `getOutputDetails`, which bypasses the `Output` wrapper, in a case
 where the referenced stack exports a database hostname as a plain string:
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{< chooser language "typescript,python,go,csharp,java" >}}
 
 {{% choosable language typescript %}}
 
@@ -1271,28 +1282,12 @@ infra.outputDetailsAsync("dbHost").thenAccept(dbHostDetails -> {
 ```
 
 {{% /choosable %}}
-{{% choosable language yaml %}}
-
-{{% notes type="info" %}}
-`getOutputDetails` is not supported in Pulumi YAML. To read a stack reference
-output in YAML, use the `outputs` property of a `StackReference` resource, as shown in the
-`requireOutput` example above.
-{{% /notes %}}
-
-{{% /choosable %}}
-{{% choosable language hcl %}}
-
-{{% notes type="info" %}}
-`getOutputDetails` has no Pulumi HCL equivalent. HCL expressions are not wrapped in
-`Output`, so there is nothing to unwrap: index the `outputs` map of a
-`pulumi_stack_reference` resource, as shown in the `requireOutput` example above, and use
-the result like any other value. A secret output stays secret as it flows through the
-program.
-{{% /notes %}}
-
-{{% /choosable %}}
 
 {{< /chooser >}}
+
+{{% in-language "yaml,hcl" %}}
+YAML and HCL have no `getOutputDetails`, and don't need one. Read the output from the stack reference's `outputs` map, as shown in the `requireOutput` example above, and use it like any other value. A secret output stays secret as it flows through the program.
+{{% /in-language %}}
 
 ## Import and export a stack deployment
 

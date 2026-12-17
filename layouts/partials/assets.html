@@ -32,7 +32,7 @@
   Do NOT manually inline CSS here — the full stylesheets use @layer and
   unlayered inline styles will override them.
 -->
-{{ $nonMarketingSections := slice "docs" "registry" "blog" "providers" "ai" "authors" "tags" "legal" }}
+{{ $nonMarketingSections := slice "docs" "registry" "blog" "providers" "ai" "authors" "tags" }}
 {{ $isMarketing := not (in $nonMarketingSections .Section) }}
 
 {{ template "css-link" (dict "source" "css/bundle.css" "name" "bundle") }}

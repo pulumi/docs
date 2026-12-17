@@ -1,5 +1,8 @@
 name: aws-import-export-pulumi-config-typescript
-runtime: nodejs
+runtime:
+  name: nodejs
+  options:
+    packagemanager: npm
 description: An example that retrieves and exports a Pulumi config value
 config:
   pulumi:tags:

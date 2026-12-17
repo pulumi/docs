@@ -1,6 +1,6 @@
 // Copyright 2026, Pulumi Corporation.  All rights reserved.
 
-// Behavior order matters; invalidate-marketing-web-cache.yml reads this list from the stack output.
+// Behavior order matters.
 export const marketingWebPaths = [
     // The homepage. Exact paths: a wildcard here would also take every other
     // top-level page this repo still serves off S3.
@@ -10,11 +10,8 @@ export const marketingWebPaths = [
     "/dev*",
     // The Dev Center's root-relative CSS/JS/images; this repo serves its own from /css and /js.
     "/assets*",
-    // Exact paths: /community* would also take /community/team/* and the redirects under /community/ off S3.
-    "/community",
-    "/community/",
-    "/community.md",
-    "/community/puluminaries*",
+    // marketing-web 301s the old /community/community-engineering/ profile URLs at its own CDN.
+    "/community*",
     // marketing-web 301s the old /pricing/open-source-free-tier/ URL at its own CDN.
     "/pricing*",
     // Exact paths: /up* would also take the /updateplans/ alias off S3. /up/* also matches /up/.
@@ -58,10 +55,8 @@ export const marketingWebPaths = [
     // Hides every S3 object under /whitepapers/, so marketing-web 301s the two retired papers itself.
     "/whitepapers*",
     "/state-of-agentic-infrastructure*",
-    // /professional-services* would also take the /professional-services-agreement/ legal page off S3. /professional-services/* also matches /professional-services/.
-    "/professional-services",
-    "/professional-services/*",
-    "/professional-services.md",
+    // Also takes the /professional-services-agreement/ legal page.
+    "/professional-services*",
     // Wildcards so the .md twins (/about.md) match too; nothing on S3 shares these prefixes.
     "/about*",
     // Also takes the /careers/jobs/ redirect off S3.
@@ -80,4 +75,20 @@ export const marketingWebPaths = [
     "/kubernetes*",
     "/terraform*",
     "/automation*",
+    // marketing-web 301s /support/ to /support/new/ at its own CDN, as the Hugo page's redirect_to did.
+    "/support*",
+    // marketing-web 301s /why-pulumi/point-of-view/ to /whitepapers/ at its own CDN.
+    "/why-pulumi*",
+    // marketing-web 301s the retired event URLs, /resources/* and /webinar(s) at its own CDN.
+    "/events*",
+    "/resources*",
+    // Also matches /webinars.
+    "/webinar*",
+    // Wildcards so the .md twins match too; nothing on S3 shares these prefixes.
+    "/trademark*",
+    "/acceptable-use*",
+    "/terms-and-conditions*",
+    "/privacy*",
+    // Exact path: /search-index* would also take Hugo's /search-index.json off S3.
+    "/search-index-www.json",
 ];

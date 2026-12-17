@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The Sentinel — deterministic merge-gate evaluator for the v3 review workflow.
 
-One blocking commit status answers "is this PR mergeable?" from four gates,
+One blocking commit status answers "is this PR mergeable?" from three gates,
 each also published as its own informational status (`Sentinel / <gate>`):
 
   review     a current review exists at head SHA (or none is required:
@@ -15,16 +15,21 @@ each also published as its own informational status (`Sentinel / <gate>`):
              build already runs the pipeline in preview mode. NOT the same
              set as `domain:infra`: the matrix answers who reviews, this
              answers what must be applied to be believed
-  oversized  review:oversized PRs replace review/findings with an explicit
-             `/oversized-ack` in an approving review
+
+A `review:oversized` PR skips review and findings: the automated review
+doesn't run on it, so the approval branch protection asks for is its only
+review. Nothing else stands in for one.
 
 The gates used to be numbered G1-G5. G3, the approver gate (who may approve,
 which teams, which bots), is gone: it duplicated GitHub branch protection's
 required-review rule while disagreeing with it at the edges, threw away an
 approval on every push, rebases included, and needed an org-scoped token for
 team reads. Branch protection decides who can approve and merge now, Eon
-included. The numbers went with it; old comments and logs say G1/G2/G4/G5
-for review/findings/staging/oversized.
+included. The numbers went with it; old comments and logs say G1/G2/G4
+for review/findings/staging. G5 was an `oversized` gate that wanted
+`/oversized-ack` in an approval; it's gone too, because it read the
+approver's org membership from `author_association`, which hides private
+members, and an approval already says the same thing.
 
 One config-driven shortcut sits around the gates
 (`.github/review-routing.yml`): `not_governed` lanes (Dependabot, the
@@ -95,7 +100,7 @@ a clean trivial fix, sat red):
     doesn't review (`REVIEW_LANE_REVIEWED_BOT_BRANCHES`), e.g. the
     marketing-web editions sync. Mirrored from the workflow; a test pins
     the two together.
-  - `review:oversized`, which G5 owns.
+  - `review:oversized` (see above).
 
 Every one of them still needs the approval branch protection asks for: a
 skipped review moves the reading to the approver, it never removes it. A review card at any
@@ -118,7 +123,9 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
+import urllib.parse
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -197,19 +204,6 @@ STAGING_WORKFLOW_FILE = "testing-build-and-deploy.yml"
 # on #22524 someone looking for the staging deploy dispatched this one at an
 # unmerged branch, and only a manual cancel kept it from shipping.
 PRODUCTION_WORKFLOW_FILE = "build-and-deploy.yml"
-# A review slash command, like `/update-review`: it counts only at the start
-# of a line of the approving review's comment (command-gate.py's grammar,
-# restated here because this file runs from a sparse checkout of
-# scripts/review-v3 and can't import it). It replaced the bare
-# `sentinel:oversized-ack` token, which matched anywhere.
-OVERSIZED_ACK = "/oversized-ack"
-_OVERSIZED_ACK_RE = re.compile(r"^[ \t]{0,3}/oversized-ack(?![\w-])", re.M | re.I)
-
-
-def _has_oversized_ack(body: str) -> bool:
-    return bool(_OVERSIZED_ACK_RE.search((body or "").replace("\r\n", "\n")))
-
-
 BREAK_GLASS = (
     "override: a member of a routing team (`.github/review-routing.yml` `teams:`) "
     "can apply `review:waived` (logged)"
@@ -244,13 +238,11 @@ def _waiting_on(g: Gate, n_blocking: int) -> str:
         return f"answers to {n} finding{'' if n_blocking == 1 else 's'} (/update-review)"
     if gate == "staging":
         return "a staging deploy (running)" if g.status == "pending" else "a staging deploy"
-    if gate == "oversized":
-        return f"{OVERSIZED_ACK} in an approval"
     return g.name
 
 
 _PLAIN_GATE = {"review": "the review", "findings": "the review's answers",
-               "staging": "the staging deploy", "oversized": "the oversized ack"}
+               "staging": "the staging deploy"}
 
 
 def _plain_join(items: list[str]) -> str:
@@ -268,7 +260,6 @@ GATE_CONTEXTS = {
     "review": "Sentinel / review",
     "findings": "Sentinel / findings",
     "staging": "Sentinel / staging",
-    "oversized": "Sentinel / oversized",
 }
 STATUS_DESCRIPTION_MAX = 140
 
@@ -376,13 +367,25 @@ class Gh:
         out = self._run(["api", "--paginate", f"repos/{self.repo}/issues/{self.pr}/comments"])
         return json.loads(out)
 
-    def list_reviews(self) -> list[dict]:
-        out = self._run(["api", "--paginate", f"repos/{self.repo}/pulls/{self.pr}/reviews"])
-        return json.loads(out)
-
     def get_commit_statuses(self, sha: str) -> list[dict]:
         out = self._run(["api", "--paginate", f"repos/{self.repo}/commits/{sha}/statuses"])
         return json.loads(out)
+
+    def get_file_at(self, path: str, ref: str) -> str | None:
+        """A file's text at `ref`, read as data (never executed). None when
+        GitHub can't serve it: the seeding it feeds falls back to the
+        diff-only tracker, which only ever errs toward "code"."""
+        url = f"repos/{self.repo}/contents/{urllib.parse.quote(path)}?ref={urllib.parse.quote(ref)}"
+        try:
+            # Bytes, not `_run`'s strict text decoding: invalid UTF-8 in a PR's
+            # file must cost the seed, never crash the gate.
+            result = subprocess.run(["gh", "api", "-H", "Accept: application/vnd.github.raw", url],
+                                    capture_output=True, timeout=30)
+        except (OSError, subprocess.SubprocessError):
+            return None
+        if result.returncode != 0:
+            return None
+        return result.stdout.decode("utf-8", errors="replace")
 
     def require_org_read(self) -> None:
         """Fail loudly when this process cannot read org team membership.
@@ -749,6 +752,12 @@ REVIEW_LANE_REVIEWED_BOT_BRANCHES = ("content-review/", "fix/broken-links-", "va
 # evaluator_reads` can derive the workflow's trigger list from the evaluator
 # instead of restating it.
 OVERSIZED_LABEL = "review:oversized"
+# Shown as the review gate's state on an oversized PR, where nothing else
+# warns the approver that their review is the only one.
+OVERSIZED_REVIEW_SKIP = (
+    "oversized — the automated review does not run. Whoever approves is the "
+    "only reviewer: read every hand-written change before you approve"
+)
 # Set by the review lanes (claude-code-review.yml, claude-update.yml) inside
 # their own runs, so it needs no label-event trigger: the Sentinel already
 # re-evaluates on those workflows' `workflow_run` completion, after the label
@@ -778,8 +787,60 @@ def _is_external(pr_detail: dict) -> bool:
     return head_name != base_name
 
 
+# Bounds the contents reads below. Neither shortcut can apply past a
+# handful of files (trivial caps at 2), and the mechanical bar is a line cap
+# too, so a PR over this many markdown files just goes unseeded.
+FENCE_SEED_MAX_FILES = 20
+
+
+def _fence_seed_root(gh, head_sha: str, files: list[dict]):
+    """A temporary tree holding the head version of each changed markdown
+    file, for triage-classify's fence tracker (`classify_file(repo_root=)`).
+
+    Triage seeds that tracker from its checkout, so it knows whether a hunk
+    starts inside a code fence opened above it. The Sentinel runs under
+    `pull_request_target` with a sparse checkout of the base and no content,
+    so without this it classified the same diff unseeded: a prose hunk whose
+    leading context is the CLOSING fence of a block above reads as code, the
+    trivial skip triage applied was refused, and #23011, #23040 and #23317
+    sat red on "Waiting on a current review (/new-review)" over prose-only
+    edits. The files are written as data and never executed.
+
+    Returns a `TemporaryDirectory` (its finalizer removes the tree), or None
+    when there is nothing to seed or the head can't be named; any file that
+    can't be read is simply left out, and the tracker falls back as before."""
+    if not head_sha or not hasattr(gh, "get_file_at"):
+        return None
+    # `.md` only: that is all classify_file seeds (`is_md`).
+    md = [f["filename"] for f in files
+          if (f.get("filename") or "").endswith(".md") and f.get("status") != "removed"]
+    if not md or len(md) > FENCE_SEED_MAX_FILES:
+        return None
+    try:
+        tmp = tempfile.TemporaryDirectory(prefix="sentinel-fence-seed-")
+    except OSError:
+        return None
+    root = Path(tmp.name).resolve()
+    for path in md:
+        # Fail soft, per file: a name the filesystem refuses, a read that
+        # errors, anything -- that file goes unseeded and the gate goes on.
+        try:
+            target = (root / path).resolve()
+            if root not in target.parents:  # no `..` or absolute-path escapes
+                continue
+            text = gh.get_file_at(path, head_sha)
+            if text is None:
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(text, encoding="utf-8")
+        except Exception:  # noqa: BLE001 — never crash the gate over a seed
+            continue
+    return tmp
+
+
 def _mechanical_and_claims(
-    pr_detail: dict, files: list[dict], labels: set[str] | frozenset[str] = frozenset()
+    pr_detail: dict, files: list[dict], labels: set[str] | frozenset[str] = frozenset(),
+    fence_root: str | None = None,
 ) -> tuple[bool, bool, list[str]]:
     """Run the tightened bar over the reconstructed diff. Fail-closed.
 
@@ -797,7 +858,7 @@ def _mechanical_and_claims(
         pr_data = _replay.build_pr_data(pr_detail, files)
         tc = _replay.tc
         file_diffs = tc.split_files(diff_text)
-        file_flags = [tc.classify_file(p, d) for p, d in file_diffs]
+        file_flags = [tc.classify_file(p, d, repo_root=fence_root) for p, d in file_diffs]
         ok, reasons = tc.classify_mechanical(pr_data, file_flags, diff_text, _REPO_ROOT)
         # The marketing claims OVERLAY stacks only on pricing-sensitive
         # changes; an ordinary Layer-A prose hit already makes the PR
@@ -811,7 +872,7 @@ def _mechanical_and_claims(
         return False, False, [f"classifier error (treated as substantive): {exc}"]
 
 
-def _shortcut_shape(pr_detail: dict, files: list[dict]) -> str | None:
+def _shortcut_shape(pr_detail: dict, files: list[dict], fence_root: str | None = None) -> str | None:
     """The review-lane shortcut the diff itself qualifies for under triage's
     own bar (`classify_pr`): "trivial", "frontmatter-only", or None.
 
@@ -824,7 +885,7 @@ def _shortcut_shape(pr_detail: dict, files: list[dict]) -> str | None:
         diff_text = _replay.build_pr_diff(files)
         pr_data = _replay.build_pr_data(pr_detail, files)
         tc = _replay.tc
-        file_flags = [tc.classify_file(p, d) for p, d in tc.split_files(diff_text)]
+        file_flags = [tc.classify_file(p, d, repo_root=fence_root) for p, d in tc.split_files(diff_text)]
         shape = tc.classify_pr(pr_data, file_flags)
     except Exception:  # noqa: BLE001 — fail closed, never crash the gate
         return None
@@ -1210,15 +1271,12 @@ def _staging_gate(gh: Gh, pr: dict, head_sha: str) -> Gate:
 def _gate_links(pr: dict, card_url: str) -> dict:
     """Where each gate's status links when the gate has no link of its own:
     the author card for review and findings (that's where they're answered),
-    the Files tab for the oversized ack (that's where Approve is), and the
-    PR itself for the rest. Never the Sentinel's own run page, which is for
+    and the PR itself for the rest. Never the Sentinel's own run page, which is for
     debugging the Sentinel."""
     pr_url = pr.get("html_url") or ""
     links = {"pr": pr_url}
     if card_url:
         links.update(review=card_url, findings=card_url)
-    if pr_url:
-        links["oversized"] = f"{pr_url}/files"
     return links
 
 
@@ -1264,32 +1322,6 @@ def _waive_state(gh: Gh, config: routing.Config, labels: set[str]) -> tuple[bool
 # ---- Evaluation ---------------------------------------------------------
 
 
-
-
-# Who may supply G5's ack: GitHub's own `author_association` on the review.
-# Branch protection still needs a write-access approval to merge; this only
-# keeps a passer-by (anyone can review a public repo) from supplying the ack,
-# and it needs no API call or org token.
-ACK_ASSOCIATIONS = frozenset({"OWNER", "MEMBER", "COLLABORATOR"})
-
-
-def _oversized_ack(config: routing.Config, reviews: list[dict],
-                   head_sha: str, author: str) -> str:
-    """The login whose approval at this head carries `/oversized-ack`, or "".
-    Not the author, not a bot, and an owner, org member or collaborator."""
-    latest: dict[str, dict] = {}
-    for r in reviews:
-        user = (r.get("user") or {}).get("login") or ""
-        if user and r.get("state") != "COMMENTED":
-            latest[user] = r
-    for login, r in latest.items():
-        u = r.get("user") or {}
-        if (r.get("state") == "APPROVED" and r.get("commit_id") == head_sha and login != author
-                and u.get("type") != "Bot" and login not in set(config.bots or [])
-                and (r.get("author_association") or "").upper() in ACK_ASSOCIATIONS
-                and _has_oversized_ack(r.get("body") or "")):
-            return login
-    return ""
 
 
 def _stamp_report_only(verdict: Verdict) -> Verdict:
@@ -1346,9 +1378,20 @@ def evaluate(gh: Gh, config: routing.Config, *, report_only: bool = False) -> Ve
 
     files = gh.list_files()
     comments = gh.list_issue_comments()
-    reviews = gh.list_reviews()
-
-    mechanical, claims, mech_reasons = _mechanical_and_claims(pr, files, labels)
+    # Seeds the fence tracker the way triage's checkout does (see
+    # `_fence_seed_root`).
+    # Both classifications run here, so the tree is gone before the rest
+    # of the evaluation. If the head moved between `get_pr` and
+    # `list_files`, the fetched text won't line up with the patch and
+    # `_fence_parity_from_file` falls back to the unseeded reading.
+    fence_seed = _fence_seed_root(gh, head_sha, files)
+    try:
+        fence_root = fence_seed.name if fence_seed else None
+        mechanical, claims, mech_reasons = _mechanical_and_claims(pr, files, labels, fence_root)
+        shortcut_shape = _shortcut_shape(pr, files, fence_root)
+    finally:
+        if fence_seed:
+            fence_seed.cleanup()
     paths = [f["filename"] for f in files]
     resolution = routing.resolve_lanes(paths, mechanical, claims, config)
 
@@ -1361,8 +1404,8 @@ def evaluate(gh: Gh, config: routing.Config, *, report_only: bool = False) -> Ve
     brief = _find_comment(comments, BRIEF_MARKER)
     legacy = _find_legacy_comment(comments) if author_card is None else None
     # The label is the one source of truth. Computing size here instead
-    # would flip PRs already reviewed and approved under the normal gates
-    # (G1/G2 skipped, G5 newly red), and a forced /new-review could never put
+    # would flip PRs already reviewed under the normal gates (G1/G2
+    # suddenly skipped), and a forced /new-review could never put
     # an oversized PR back under them. #21936's race — this evaluation ran
     # before triage's label landed — is closed on the triage side: it
     # re-dispatches the Sentinel whenever it moves the label.
@@ -1392,7 +1435,7 @@ def evaluate(gh: Gh, config: routing.Config, *, report_only: bool = False) -> Ve
             "is still being computed, push again to re-evaluate.",
         ))
     elif oversized:
-        gates.append(Gate("review", "skip", "oversized — see the oversized gate"))
+        gates.append(Gate("review", "skip", OVERSIZED_REVIEW_SKIP))
     elif "review-ran" in skip_gates:
         gates.append(Gate(
             "review", "skip",
@@ -1412,7 +1455,7 @@ def evaluate(gh: Gh, config: routing.Config, *, report_only: bool = False) -> Ve
         # The review lane skipped this PR on the label, and it is not
         # mechanical (that bar is stricter). The diff, not the label, decides
         # whether the skip was legitimate.
-        shape = _shortcut_shape(pr, files)
+        shape = shortcut_shape
         if shape is None:
             gates.append(Gate(
                 "review", "red",
@@ -1491,7 +1534,7 @@ def evaluate(gh: Gh, config: routing.Config, *, report_only: bool = False) -> Ve
 
     # G2 findings-answered ------------------------------------------------
     if oversized:
-        gates.append(Gate("findings", "skip", "oversized — see the oversized gate"))
+        gates.append(Gate("findings", "skip", "oversized — no automated review, so no findings"))
     elif "findings-answered" in skip_gates:
         gates.append(Gate("findings", "skip", "external contribution"))
     elif mechanical:
@@ -1595,7 +1638,7 @@ def evaluate(gh: Gh, config: routing.Config, *, report_only: bool = False) -> Ve
     else:
         gates.append(Gate("findings", "skip", "no review present — see the review gate"))
 
-    # Shared by G4 (a deploy carries over a base-only head move) and G5.
+    # G4: a deploy carries over a base-only head move.
     carry = _Carry(gh, pr, files)
 
     # G4 infra-evidence ---------------------------------------------------
@@ -1627,31 +1670,6 @@ def evaluate(gh: Gh, config: routing.Config, *, report_only: bool = False) -> Ve
             "staging", "skip",
             "no changed path affects the deploy",
         ))
-
-    # G5 oversized-ack ----------------------------------------------------
-    if oversized:
-        acked = _oversized_ack(config, reviews, head_sha, author)
-        if acked:
-            gates.append(Gate("oversized", "ok",
-                              f"`{acked}` confirmed a hand review with `{OVERSIZED_ACK}`"))
-        else:
-            # Say who, where, and what doesn't count. The near misses (a PR
-            # comment, a line comment, an approval from before the last
-            # push) all look like they should work.
-            number = pr.get("number") or "<number>"
-            gates.append(Gate(
-                "oversized", "red",
-                "The automated review doesn't run on an oversized PR, so a Pulumi "
-                "approver (org member or collaborator) confirms they reviewed it by hand: submit an **Approve** "
-                f"review on the latest commit with `{OVERSIZED_ACK}` at the start of a line "
-                f"in its comment, or run `gh pr review {number} --approve --body {OVERSIZED_ACK}`. "
-                "Already approved? Approve again with it, or edit your approval's comment to "
-                "add it. A PR comment, a line comment, or an approval of an earlier commit "
-                "doesn't count.",
-                short=f"an approval with {OVERSIZED_ACK}",
-            ))
-    else:
-        gates.append(Gate("oversized", "skip", "not oversized"))
 
     # ---- Conclusion -----------------------------------------------------
     waived, waive_note = _waive_state(gh, config, labels)
@@ -1951,7 +1969,7 @@ def main() -> int:
     gh = Gh(args.repo, args.pr)
     # A read failure must PUBLISH action_required, not kill the process.
     # Without this, an uncaught SentinelDataError from get_pr / list_files /
-    # list_issue_comments / list_reviews failed the step, so the publish
+    # list_issue_comments failed the step, so the publish
     # steps were skipped and NOTHING was written — and because the verdict
     # is keyed on (name, head sha), whatever was published earlier at this
     # head stayed the latest. The fail-open sequence: PR green at head H, an

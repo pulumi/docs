@@ -20,6 +20,21 @@ pulumi_cloud_feature: self-hosting
 
 ## 2026
 
+### December
+
+* Added [service principals](/docs/administration/concepts/rbac/service-principals/), [permission grants on individual stacks, environments, and cloud accounts](/docs/administration/concepts/rbac/entities/#entity-access), the restricted [permission mode](/docs/administration/concepts/rbac/permission-modes/), and [Run as](/docs/deployments/concepts/settings/pulumi-cloud-role/) for deployments.
+* On the first start after upgrading, every organization moves from the `Member` role to a [default role](/docs/administration/concepts/rbac/default-roles/) with the same permissions. Members keep their assigned roles, team access, and tokens. See [Moving from the Member role](/docs/administration/concepts/rbac/default-roles/#moving-from-member).
+* New organizations start in the restricted permission mode, on `Builder`, and can't switch to permissive. Their deployments run only as a service principal or team selected under [Run as](/docs/deployments/concepts/settings/pulumi-cloud-role/). Existing organizations stay permissive, and admins can [switch them to restricted](/docs/administration/concepts/rbac/permission-modes/#switching-the-permission-mode).
+* SSRF (server-side request forgery) protection now also covers webhook delivery, and registering an OIDC issuer and fetching its signing keys. See [SSRF protection](/docs/administration/self-hosting/components/api/#ssrf-protection).
+
+{{< notes type="warning" >}}
+Breaking Change: If you manage members with the Pulumi Service provider, upgrade it to [version 1.7.0](https://github.com/pulumi/pulumi-pulumiservice/releases/tag/v1.7.0) or later before you upgrade Pulumi Cloud. In versions 1.2 to 1.5, an `OrganizationMember` with `role: member` fails once its organization has moved off the `Member` role. See [Pulumi Service provider](/docs/administration/concepts/rbac/default-roles/#pulumi-service-provider).
+{{< /notes >}}
+
+{{< notes type="warning" >}}
+Breaking Change: Webhook delivery now refuses destinations that resolve to a loopback, private, link-local, or other reserved address, and so do registering an OIDC issuer and fetching its signing keys. If your webhooks deliver to services on your private network, add `WEBHOOKS` to `PULUMI_DISABLE_SSRF_PROTECTION`. If an OIDC issuer you trust is on your private network, add `OIDC_ISSUER`. For example, `PULUMI_DISABLE_SSRF_PROTECTION=WEBHOOKS,OIDC_ISSUER`.
+{{< /notes >}}
+
 ### October
 
 * Added the [Context API](/docs/discovery-governance/concepts/context-api/) to self-hosted installations with a configured [OpenSearch cluster](/docs/administration/self-hosting/components/search/#context-api). It is enabled unless your license key explicitly disables it.

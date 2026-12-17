@@ -720,7 +720,7 @@ def test_author_cell_names_the_claim_and_the_block_carries_the_reason(tmp_path):
     card = author.read_text()
     row = next(ln for ln in card.splitlines() if ln.startswith("| **F3** |"))
     parsed = cr.parse_finding_line(row)
-    assert parsed is not None and "— verdict: unverifiable" in parsed["body"]
+    assert parsed is not None and "— needs acknowledgment" in parsed["body"]
     quoted = parsed["body"].split('"')[1]
     assert quoted.endswith("…") and len(quoted) <= cr.AUTHOR_CELL_TRUNC
     assert LONG_CLAIM.startswith(quoted[:-1].rstrip())

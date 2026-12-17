@@ -3,9 +3,9 @@
     "Neo": {
       "marketing_name": "Neo",
       "publish": true,
-      "public_name": "Pulumi Neo",
-      "docs_url": "/docs/ai/concepts/neo/",
-      "public_notes": "Not available yet. Features built on Neo, such as Neo tasks, aren't available either."
+      "public_name": "Pulumi Agents and Pulumi Neo",
+      "docs_url": "/docs/ai/agents/",
+      "public_notes": "Not available yet. Features built on Pulumi Agents and Pulumi Neo, such as Neo tasks, aren't available either."
     },
     "Approvals": {
       "marketing_name": "Approvals",
@@ -18,6 +18,13 @@
       "publish": true,
       "public_name": "Custom roles",
       "docs_url": "/docs/administration/concepts/rbac/roles/"
+    },
+    "Delivery": {
+      "marketing_name": "Delivery",
+      "publish": true,
+      "public_name": "Pulumi Delivery",
+      "docs_url": "/docs/delivery/",
+      "public_notes": "Needs a self-hosted release from November 18, 2026 or later. Turn it on by setting `PULUMI_ENABLE_DELIVERY=true` on the [API service](/docs/administration/self-hosting/components/api/#pulumi-delivery). Stack updates and jobs in a pipeline run on the [customer-managed agents](/docs/administration/concepts/customer-managed-runners/) in your agent pool, as Deployments do. Before you start, [contact us](/contact/) to set up time with a Pulumi engineer, who can help you configure your agents so runs start promptly."
     },
     "Deployments": {
       "marketing_name": "Deployments",
@@ -76,6 +83,27 @@
       "public_name": "Terraform module registry",
       "docs_url": "/docs/integrations/terraform/module-registry/",
       "public_notes": "Not available yet, so modules can't be published to the registry or converted into Pulumi packages."
+    },
+    "Core - Permission Mode": {
+      "marketing_name": "Core - Permission Mode",
+      "publish": true,
+      "public_name": "Permission modes",
+      "docs_url": "/docs/administration/concepts/rbac/permission-modes/",
+      "public_notes": "Needs a self-hosted release from December 2026 or later. New organizations start in the restricted mode, and can't switch to permissive."
+    },
+    "User-Defined Service Principals": {
+      "marketing_name": "User-Defined Service Principals",
+      "publish": true,
+      "public_name": "Service principals",
+      "docs_url": "/docs/administration/concepts/rbac/service-principals/",
+      "public_notes": "Needs a self-hosted release from December 2026 or later."
+    },
+    "Entity access - User assignments": {
+      "marketing_name": "Entity access - User assignments",
+      "publish": true,
+      "public_name": "Permission grants on individual entities",
+      "docs_url": "/docs/administration/concepts/rbac/entities/#entity-access",
+      "public_notes": "Needs a self-hosted release from December 2026 or later."
     }
   }
 }

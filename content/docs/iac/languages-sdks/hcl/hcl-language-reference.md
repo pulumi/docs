@@ -49,6 +49,22 @@ HCL files declare infrastructure using the top-level blocks listed below. The fu
 
 In many locations within these blocks, values are HCL expressions that reference variables, locals, resources, data sources, or modules. See [Expressions](#expressions) for the supported forms.
 
+## Pulumi concepts in HCL
+
+The [concepts docs](/docs/iac/concepts/) describe Pulumi's programming model with examples in each language. Some concepts take a different form in HCL, or don't apply to it:
+
+| Pulumi concept | In HCL |
+| - | - |
+| [Configuration](/docs/iac/concepts/config/) | `variable` blocks, set per stack with `pulumi config set`. See [Variables](#variables). |
+| [Stack outputs](/docs/iac/concepts/stacks/#outputs) | `output` blocks. See [Outputs](#outputs). |
+| [Resource options](/docs/iac/concepts/resources/options/) | A nested `pulumi` block, plus Terraform's `lifecycle` and `timeouts` blocks. See [Resource options](#resource-options). |
+| [Get functions](/docs/iac/concepts/functions/get-functions/) and [provider functions](/docs/iac/concepts/functions/provider-functions/) | `data` blocks. See [Data sources](#data-sources). |
+| [Resource methods](/docs/iac/concepts/functions/resource-methods/) | `call` blocks. See [Call blocks](#call-blocks). |
+| [`apply`](/docs/iac/concepts/inputs-outputs/apply/) and [`all`](/docs/iac/concepts/inputs-outputs/all/) | Not needed. Reference attributes directly in an expression, and Pulumi resolves them once they're known. See [References](#references). |
+| [Stack references](/docs/iac/concepts/stacks/#stackreferences) | The `pulumi_stack_reference` resource. See [Stack references](#stack-references). |
+| [Components](/docs/iac/concepts/components/) | To use one, declare its package in `required_providers` and declare the component as a `resource`. To author one, add a `component` block to a module. See [Multi-language components](#multi-language-components). |
+| [Resource hooks](/docs/iac/concepts/resources/options/hooks/), [transforms](/docs/iac/concepts/resources/options/transforms/), and [transformations](/docs/iac/concepts/resources/options/transformations/) | Not available. |
+
 ## Variables
 
 `variable` blocks declare input values for the program. Each block has one label, the variable name, which is referenced in expressions as `var.<name>`.
@@ -123,7 +139,7 @@ resource "aws_instance" "web" {
 
 ## Resources
 
-`resource` blocks declare managed infrastructure. The first label is the resource type (Terraform-style, for example `aws_instance`); the second label is the logical name; the body contains the resource's input properties.
+`resource` blocks declare managed infrastructure. The first label is the resource type (Terraform-style, for example `aws_instance`); the second label is the logical name; the body contains the resource's input properties. The part of the type before the first `_` is the name of the provider (e.g., `aws`), so the type also determines which provider the resource uses.
 
 ```hcl
 resource "aws_instance" "web" {
@@ -135,6 +151,25 @@ resource "aws_instance" "web" {
   }
 }
 ```
+
+### Type names for native Pulumi providers
+
+A provider bridged from the OpenTofu registry, such as an unqualified `aws`, uses its Terraform resource names as-is: `aws_instance`, `aws_vpc`. A provider declared with a [`pulumi/` source](#pulumi-only-packages) uses names derived from the Pulumi resource token instead, and block and attribute shapes follow the Pulumi schema:
+
+1. Join the token's package, module, and type with `_`.
+1. Drop the module when it's `index`.
+1. Write the module and type in snake_case, replacing `/` in the module with `_`.
+
+| Pulumi token | HCL type |
+| - | - |
+| `aws:ec2:Vpc` | `aws_ec2_vpc` |
+| `awsx:ec2:Vpc` | `awsx_ec2_vpc` |
+| `eks:index:Cluster` | `eks_cluster` |
+| `kubernetes:core/v1:Service` | `kubernetes_core_v1_service` |
+| `azure-native:storage:StorageAccount` | `azure-native_storage_storage_account` |
+| `pulumiservice:index:Webhook` | `pulumiservice_webhook` |
+
+Property names follow the same rule: the camelCase schema property `cidrBlock` is `cidr_block` in HCL. Because resource names differ between the two forms of a provider, check which source a configuration declares before copying a resource block between programs.
 
 ### Meta-arguments
 
@@ -399,6 +434,29 @@ terraform {
 ```
 
 Sources prefixed with `pulumi/` consume a native Pulumi provider; any other source is bridged from its Terraform provider using [`pulumi-terraform-provider`](/registry/packages/terraform-provider/). Pulumi providers require an exact semver version rather than a version constraint. After changing the set of providers, run `pulumi install`.
+
+#### Pulumi-only packages
+
+Some Pulumi packages have no Terraform provider of the same name, so an unqualified name can't resolve them: it is looked up as `hashicorp/<name>` in the OpenTofu registry, and `pulumi install` fails or picks up an unrelated provider. Declare these packages with a `pulumi/` source in `required_providers`. Examples include `awsx`, `command`, `delivery`, `docker-build`, `eks`, and `pulumiservice`; the same applies to any component package published to the [Pulumi Registry](/registry/).
+
+```hcl
+terraform {
+  required_providers {
+    command = {
+      source = "pulumi/command"
+    }
+    pulumiservice = {
+      source = "pulumi/pulumiservice"
+    }
+  }
+}
+
+resource "command_local_command" "hello" {
+  create = "echo hello"
+}
+```
+
+Resource types from these packages follow the [type names for native Pulumi providers](#type-names-for-native-pulumi-providers).
 
 ### Provider configuration
 
@@ -821,13 +879,13 @@ Pulumi HCL supports nearly all Terraform built-in functions, grouped by category
 | - | - |
 | Numeric         | `abs`, `ceil`, `floor`, `log`, `max`, `min`, `pow`, `signum`, `parseint` |
 | String          | `chomp`, `endswith`, `format`, `formatlist`, `indent`, `join`, `lower`, `regex`, `regexall`, `replace`, `split`, `startswith`, `strcontains`, `strrev`, `substr`, `title`, `trim`, `trimprefix`, `trimsuffix`, `trimspace`, `upper` |
-| Collection      | `alltrue`, `anytrue`, `chunklist`, `coalesce`, `coalescelist`, `compact`, `concat`, `contains`, `distinct`, `element`, `entries`, `flatten`, `index`, `keys`, `length`, `list`, `lookup`, `map`, `matchkeys`, `merge`, `one`, `range`, `reverse`, `setintersection`, `setproduct`, `setsubtract`, `setunion`, `slice`, `sort`, `sum`, `transpose`, `values`, `zipmap` |
+| Collection      | `alltrue`, `anytrue`, `chunklist`, `coalesce`, `coalescelist`, `compact`, `concat`, `contains`, `distinct`, `element`, `flatten`, `index`, `keys`, `length`, `list`, `lookup`, `map`, `matchkeys`, `merge`, `one`, `range`, `reverse`, `setintersection`, `setproduct`, `setsubtract`, `setunion`, `slice`, `sort`, `sum`, `transpose`, `values`, `zipmap` |
 | Encoding        | `base64decode`, `base64encode`, `base64gzip`, `base64gunzip`, `csvdecode`, `jsondecode`, `jsonencode`, `textdecodebase64`, `textencodebase64`, `urlencode`, `urldecode`, `yamldecode`, `yamlencode` |
 | Filesystem      | `abspath`, `basename`, `dirname`, `file`, `filebase64`, `fileexists`, `fileset`, `pathexpand`, `templatefile`, `templatestring` |
 | Date and time   | `formatdate`, `plantimestamp`, `timeadd`, `timecmp`, `timestamp` |
 | Hash and crypto | `base64sha256`, `base64sha512`, `bcrypt`, `filebase64sha256`, `filebase64sha512`, `filemd5`, `filesha1`, `filesha256`, `filesha512`, `md5`, `rsadecrypt`, `sha1`, `sha256`, `sha512`, `uuid`, `uuidv5` |
 | IP network      | `cidrcontains`, `cidrhost`, `cidrnetmask`, `cidrsubnet`, `cidrsubnets` |
-| Type conversion | `can`, `ephemeralasnull`, `issensitive`, `nonsensitive`, `recover`, `sensitive`, `tobool`, `tolist`, `tomap`, `tonumber`, `toset`, `tostring`, `try`, `type` |
+| Type conversion | `can`, `ephemeralasnull`, `issensitive`, `nonsensitive`, `sensitive`, `tobool`, `tolist`, `tomap`, `tonumber`, `toset`, `tostring`, `try`, `type` |
 
 Pulumi has no plan/apply split, so `plantimestamp` resolves to the current time exactly as `timestamp` does.
 

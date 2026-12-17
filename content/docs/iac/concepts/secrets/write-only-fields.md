@@ -1,13 +1,13 @@
 ---
 title_tag: "Write-Only Fields | Pulumi Concepts"
 meta_desc: This page provides an overview of write-only fields in Pulumi secrets handling.
-title: Write-only Fields
-h1: Write-only Fields
+title: Write-only fields
+h1: Write-only fields
 menu:
     iac:
-        name: Write-Only Fields
+        name: Write-only fields
         parent: iac-concepts-secrets
-        weight: 1
+        weight: 2
 aliases:
 - /docs/intro/concepts/secrets/write-only-fields/
 - /docs/concepts/secrets/write-only-fields/

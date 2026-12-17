@@ -30,17 +30,17 @@ sections:
 - type: button-cards
   heading: Getting started
   cards:
-  - icon: rocket-launch
+  - icon: lightbulb
     heading: Concepts
     link: /docs/idp/concepts/
     description: Learn the IDP approach and how platform teams provide self-service infrastructure workflows.
 
-  - icon: package
+  - icon: book-bookmark
     heading: Private Registry
     link: /docs/idp/concepts/private-registry/
     description: Centralized registry for your organization's templates, components, and infrastructure building blocks.
 
-  - icon: target
+  - icon: blueprint
     heading: Organization Templates
     link: /docs/idp/concepts/organization-templates/
     description: Scaffold new projects from organization templates that encode standards and best practices.
@@ -50,12 +50,12 @@ sections:
     link: /docs/idp/concepts/no-code-stacks/
     description: Deploy infrastructure without writing code using the New Project Wizard and templates.
 
-  - icon: buildings
+  - icon: rows
     heading: Services
     link: /docs/idp/concepts/services/
     description: Logical groupings of stacks, environments, and resources that model your infrastructure.
 
-  - icon: link
+  - icon: magic-wand
     heading: New Project Wizard
     link: /docs/idp/concepts/new-project-wizard/
     description: Create new projects from templates directly in your browser with automatic deployment setup.
@@ -65,7 +65,7 @@ sections:
     link: /docs/idp/guides/
     description: Learn best practices, the Four Factors framework, and how to automate component publishing.
 
-  - icon: link
+  - icon: plug
     heading: Integrations
     link: /docs/idp/integrations/
     description: Surface self-service workflows in the tools your developers already use, like the Deploy with Pulumi button and the Backstage plugin.

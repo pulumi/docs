@@ -20,6 +20,8 @@ Each transformation is a callback that gets invoked by the Pulumi runtime. It re
 
 {{< resource-option-scope "transformations" >}}
 
+Transformations are available in TypeScript, JavaScript, Python, Go, .NET, and Java.
+
 {{% notes type="warning" %}}
 Transformations will be deprecated in the future in favor of [Transforms](/docs/iac/concepts/resources/options/transforms/).
 
@@ -32,7 +34,7 @@ The following example defines a `MyVpcComponent` component resource that creates
 
 First, define the component resource:
 
-{{< chooser language "typescript,python,go,csharp,java,yaml" >}}
+{{< chooser language "typescript,python,go,csharp,java" >}}
 
 {{% choosable language typescript %}}
 
@@ -167,19 +169,11 @@ public class MyVpcComponent extends ComponentResource {
 ```
 
 {{% /choosable %}}
-{{% choosable language yaml %}}
-
-```yaml
-# Pulumi YAML does not support transformations
-```
-
-{{% /choosable %}}
-
 {{< /chooser >}}
 
 With the component defined, the following transformation finds all VPC and Subnet resources inside the component's child hierarchy and adds an option to ignore any changes for tags properties (perhaps because we manage all VPC and Subnet tags outside of Pulumi):
 
-{{< chooser language "typescript,python,go,csharp,java,yaml" >}}
+{{< chooser language "typescript,python,go,csharp,java" >}}
 
 {{% choosable language typescript %}}
 
@@ -282,21 +276,13 @@ var vpc = new MyVpcComponent("vpc",
 ```
 
 {{% /choosable %}}
-{{% choosable language yaml %}}
-
-```yaml
-# Pulumi YAML does not support transformations
-```
-
-{{% /choosable %}}
-
 {{< /chooser >}}
 
 ## Stack transformations
 
 Transformations can also be applied in bulk to many or all resources in a stack by using stack transformations, which are applied to the root stack resource and as a result inherited by all other resources in the stack. This applies only to resources that are registered after the stack transformation is registered. Resources in the stack that have already been registered will not get the stack transformation applied to them. For full coverage, register the stack transformation at the start of your program, before declaring any resources.
 
-{{< chooser language "typescript,python,go,csharp,java,yaml" >}}
+{{< chooser language "typescript,python,go,csharp,java" >}}
 
 {{% choosable language typescript %}}
 
@@ -408,14 +394,6 @@ Pulumi.withOptions(stackOptions).run(ctx -> {
 ```
 
 {{% /choosable %}}
-{{% choosable language yaml %}}
-
-```yaml
-# Pulumi YAML does not support transformations
-```
-
-{{% /choosable %}}
-
 {{< /chooser >}}
 
 ## Migrating from Transformations to Transforms

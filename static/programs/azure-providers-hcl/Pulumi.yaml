@@ -1,0 +1,3 @@
+name: azure-providers-hcl
+runtime: hcl
+description: An example that uses the Azure Native and Azure AD providers together to create a resource group and an Entra ID service principal.

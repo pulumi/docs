@@ -20,8 +20,8 @@
 
 scopes:
   stack:
-    "stack:create":
-      note: The same scope as the organization-level `stack:create`, granted on a set of stacks.
+    "stack:decrypt":
+      note: Decrypts every secret in a stack that uses the default secrets provider. Leave it out of a custom permission set to let someone read a stack without reading its secrets. See [who can decrypt stack secrets](/docs/iac/concepts/secrets/secrets-providers/#who-can-decrypt-stack-secrets).
     "stack:import":
       note: This is the permission `pulumi stack import` needs, which replaces the stack's state.
     # pulumi/pulumi-service#52195: the API says "stack teams", but the scope covers users too.

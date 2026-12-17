@@ -41,9 +41,9 @@ If you need to create a resource that depends on an output value, pass the outpu
 You cannot create [stack outputs](/docs/iac/concepts/stacks/#outputs) (using `export` in TypeScript/JavaScript, `pulumi.export()` in Python, `ctx.Export()` in Go, etc.) inside an `apply`. Stack outputs must be created at the top level of your Pulumi program. If you need to export a value that depends on an output, you can export the output directly—Pulumi will automatically handle resolving the value when the stack output is accessed.
 {{% /notes %}}
 
-{{% notes type="info" %}}
-The `apply` method does not apply to Pulumi YAML. YAML is a declarative language with no facility for running a function against a resolved value, so it has no `apply` equivalent. To use an output value in a YAML program, reference it directly with interpolation syntax (for example, `${myResource.myProperty}`) and Pulumi resolves the value for you. For this reason, the examples on this page do not include YAML.
-{{% /notes %}}
+{{% in-language "yaml,hcl" %}}
+YAML and HCL have no `apply` method, and don't need one. Reference an output directly, such as `${myResource.myProperty}` in YAML or `aws_s3_bucket.site.arn` in HCL, and Pulumi resolves the value once it's known and tracks the dependency.
+{{% /in-language %}}
 
 ## Printing output values { search.keywords="pulumi.apply" }
 
@@ -418,6 +418,8 @@ Suppose you want to validate your certificate by creating an [Amazon Route 53 re
 
 An easier way to access deeply nested properties is by using _lifting_. Lifting allows you to access properties and elements directly from a {{< pulumi-output >}} without needing an {{< pulumi-apply >}}.
 
+Lifting is available in TypeScript, Python, Go, and C#. In Java, use `apply` as shown in the previous section.
+
 Lifting is handled automatically by Pulumi's type system, so in most cases you don't need to think about it. When you access a property or array element on an output value, Pulumi automatically "lifts" that access into the output context, returning a new output that will resolve to that nested value. This approach is easier to read and write and does not lose any important dependency information that is needed to properly create and maintain the stack.
 
 {{% notes type="info" %}}
@@ -426,7 +428,7 @@ Lifting works in most scenarios for accessing nested properties and array elemen
 
 Returning to the certificate validation example from the previous section, you can use lifting to simplify the code as shown below:
 
-{{< chooser language "typescript,python,go,csharp,java" >}}
+{{< chooser language "typescript,python,go,csharp" >}}
 
 {{% choosable language typescript %}}
 
@@ -460,15 +462,6 @@ Returning to the certificate validation example from the previous section, you c
 
 ```csharp
 {{< example-program-snippet path="apply-nested-output-values" language="csharp" from="28" to="36" >}}
-```
-
-{{% /choosable %}}
-
-{{% choosable language java %}}
-
-```java
-// Lifting is currently not supported in Java.
-// Use apply as shown in the previous section.
 ```
 
 {{% /choosable %}}
@@ -608,7 +601,7 @@ If you have an output in the form of a JSON string and you need to interact with
 
 The following example shows how to use a helper method to parse an IAM policy defined as a `pulumi.Output<string>` into a native object and then manipulate that object to remove all of the policy statements:
 
-{{< example-program path="aws-iampolicy-jsonparse" languages="typescript,python,go,csharp,java" >}}
+{{< example-program path="aws-iampolicy-jsonparse" languages="typescript,python,go,csharp,java,hcl" >}}
 
 {{% choosable language typescript %}}
 

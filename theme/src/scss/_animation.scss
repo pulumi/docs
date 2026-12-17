@@ -24,10 +24,6 @@
     animation: rotate360 1s linear infinite;
 }
 
-.blink {
-    animation: fadeIn 500ms linear infinite alternate;
-}
-
 @keyframes sparkle-primary {
     0% {
         opacity: 1;

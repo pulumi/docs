@@ -4,8 +4,8 @@
         "title": "Pulumi MCP Server",
         "version": "1.0.0",
         "description": "Query Pulumi Cloud stacks and resources, search the Pulumi Registry, review policy violations, generate infrastructure code, and delegate tasks to Pulumi Neo from any MCP-capable AI assistant.",
-        "websiteUrl": "https://www.pulumi.com/docs/ai/mcp-server/",
-        "documentationUrl": "https://www.pulumi.com/docs/ai/mcp-server/"
+        "websiteUrl": "https://www.pulumi.com/docs/ai/guides/set-up-mcp-server/",
+        "documentationUrl": "https://www.pulumi.com/docs/ai/guides/set-up-mcp-server/"
     },
     "transport": {
         "type": "streamable-http",

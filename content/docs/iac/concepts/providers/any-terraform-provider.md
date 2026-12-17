@@ -29,15 +29,15 @@ Reach for it when:
 
 ## Language support
 
-The Any Terraform Provider feature works with every Pulumi language. In every language except Pulumi HCL, `pulumi package add` is how you add a provider; what differs is whether you also get a generated SDK.
+The Any Terraform Provider feature works with every Pulumi language. In every language except HCL, `pulumi package add` is how you add a provider; what differs is whether you also get a generated SDK.
 
 In TypeScript, Python, Go, .NET, and Java, `pulumi package add` generates a typed SDK for the provider in your project, so you get autocompletion, type checking, and inline documentation in your editor, the same as with a provider published to the [Pulumi Registry](/registry/).
 
 In YAML there's no SDK to generate. `pulumi package add` records the package in your `Pulumi.yaml`, and you reference its resources by their schema token, which takes the form `<package-name>:<module>:<Resource>`.
 
-{{% notes type="info" %}}
-[Pulumi HCL](/docs/iac/languages-sdks/hcl/) doesn't need `pulumi package add` at all. Terraform and OpenTofu providers resolve from the OpenTofu registry and are bridged automatically, the same way they are in OpenTofu. Declare a provider in a `required_providers` block if you want to pin its source and version, then run `pulumi install`.
-{{% /notes %}}
+{{% in-language "hcl" %}}
+[HCL](/docs/iac/languages-sdks/hcl/) programs don't need `pulumi package add` at all. Terraform and OpenTofu providers resolve from the OpenTofu registry and are bridged automatically, the same way they are in OpenTofu. Declare a provider in a `required_providers` block if you want to pin its source and version, then run `pulumi install`.
+{{% /in-language %}}
 
 ## Adding a Terraform provider
 

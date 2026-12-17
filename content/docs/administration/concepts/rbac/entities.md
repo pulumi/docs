@@ -9,7 +9,6 @@ menu:
     parent: administration-concepts-rbac
     weight: 3
     identifier: administration-concepts-rbac-entities
-pulumi_cloud_feature: rbac
 aliases:
   - /docs/administration/access-identity/rbac/entities/
 ---
@@ -32,11 +31,11 @@ Pulumi Cloud has three entity types:
 
 ## Giving someone permissions on an entity {#entity-access}
 
-You can give a member, a team, or a [service principal](/docs/administration/concepts/rbac/service-principals/) a [permission set](/docs/administration/concepts/rbac/permission-sets) on a single stack, environment, or cloud account, on top of what their role allows. This is available in the Essentials, Pro, and Enterprise editions.
+You can give a member, a team, or a [service principal](/docs/administration/concepts/rbac/service-principals/) a [permission set](/docs/administration/concepts/rbac/permission-sets) on a single stack, environment, or cloud account, on top of the access they already have. This is available in the Essentials, Pro, and Enterprise editions.
 
 1. Open the entity's access settings. For a stack or an environment, select **Settings** > **Access**. For a cloud account, select the **Access** tab.
 1. Choose **Add Principal**.
-1. Choose **User**, **Team**, or **Service Principal**, then the member, team, or service principal.
+1. Choose **User**, **Team**, or **Service Principal**, then the member, team, or service principal. In the Essentials edition, the only team is [Everyone](/docs/administration/concepts/rbac/teams/#the-everyone-team).
 1. Choose a permission set and confirm.
 
 Each principal holds one permission set on an entity, so granting another one replaces it. To change a grant, pick a different permission set in the principal's row. To remove it, select **Remove**.
@@ -55,7 +54,7 @@ Organization admins have full access through their role and aren't listed unless
 
 Anyone who can read the entity can see who has access to it. To change it, you need the entity's `stack_access:update`, `environment_access:update`, or `insights_account_access:update` scope, which the built-in Admin permission sets include.
 
-You can only grant what you hold: you must have every scope in the permission set on that same entity, through your role, your teams, or a grant of your own. The console offers the permission sets your role is likely to hold: Readers and Builders can grant Read, Maintainers and members on `Member (legacy)` can grant every set except Admin, and organization admins, the entity's owner, and members with a custom role can grant any permission set, including [custom ones](/docs/administration/concepts/rbac/permission-sets/#custom-permission-sets).
+You can only grant what you hold: you must have every scope in the permission set on that same entity, through your role, your teams, or a grant of your own. The console offers the permission sets your role is likely to hold: Readers and Builders can grant Read, Maintainers and members on `Member (legacy)` can grant every set except Admin, and organization admins, the entity's owner, and members with a custom role can grant any permission set, including [custom ones](/docs/administration/concepts/rbac/permission-sets/#custom-permission-sets). In the Essentials edition, admins and the entity's owner can grant any permission set, and other members can grant Read.
 
 Without permission to change access, the controls are disabled and say why. Access can't be changed while the organization is locked.
 

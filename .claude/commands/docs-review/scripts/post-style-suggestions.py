@@ -213,6 +213,9 @@ def validate_entries(
         if not original or original == replacement:
             dropped.append(f"{tag}: empty original or no-op replacement")
             continue
+        if _scan(replacement)[1] - _scan(original)[1]:
+            dropped.append(f"{tag}: replacement adds text the disclosure guard removes")
+            continue
         if (fname, line) in seen:
             dropped.append(f"{tag}: duplicate anchor")
             continue
@@ -254,11 +257,29 @@ def validate_entries(
     return valid, dropped
 
 
+def _load_guard():
+    spec = importlib.util.spec_from_file_location(
+        "disclosure_guard", Path(__file__).with_name("disclosure-guard.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.scan
+
+
+_scan = _load_guard()
+
+
+def _public(text: str) -> str:
+    # Model-written text in a public inline comment. The suggested line isn't
+    # rewritten here, since it has to apply cleanly; validation drops an entry
+    # whose replacement adds something the guard would remove.
+    return _scan(text)[0]
+
+
 def comment_body(e: dict) -> str:
     if e.get("kind") == "fix":
         ids = ", ".join(f"**{i}**" for i in e["ids"])
         verb = "blocks" if len(e["ids"]) == 1 else "block"
-        why = " ".join(w for w in e.get("whys", []) if w).strip()
+        why = _public(" ".join(w for w in e.get("whys", []) if w).strip())
         why_part = f" — {why}" if why else ""
         return (
             f"{FIX_MARKER}\n"
@@ -267,8 +288,8 @@ def comment_body(e: dict) -> str:
             f"{e['new_line']}\n"
             "```"
         )
-    cat = str(e.get("category") or "style")
-    note = str(e.get("note") or "").strip()
+    cat = _public(str(e.get("category") or "style"))
+    note = _public(str(e.get("note") or "").strip())
     note_part = f" — {note}" if note else ""
     return (
         f"{MARKER}\n"
