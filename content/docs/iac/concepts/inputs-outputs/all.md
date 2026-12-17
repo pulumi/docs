@@ -17,10 +17,6 @@ If you need to access and use multiple outputs together, the `all` function acts
 
 This can be used to compute an entirely new output value, such as creating a new string by adding or concatenating outputs from two different resources together, or by creating a new data structure that uses their values. Just like with `apply`, the result of `all` is itself an Output<T>.
 
-{{% notes type="info" %}}
-The `all` function doesn't apply to HCL. In an HCL program, reference the attributes of several resources directly in one expression, such as `"Server=tcp:${azurerm_mssql_server.sql_server.name}.database.windows.net;"`, and Pulumi resolves the value once they're all known. For this reason, the examples on this page don't include HCL.
-{{% /notes %}}
-
 {{< notes type="warning" >}}
 Creating resources inside an `all` callback should be avoided whenever possible. Resources created inside `all` will not appear in `pulumi preview` unless all output values are already known. This means the preview output may not match the actual changes when `pulumi up` is run, making it difficult to understand what changes will be made to your infrastructure.
 
@@ -55,7 +51,7 @@ Server=tcp:<YourServerName>.database.windows.net;initial catalog=<YourDatabaseNa
 
 In the following example, you provide the name of the server and the name of the database as arguments to `all()`. Those arguments are made available to the {{< pulumi-apply >}} function and subsequently used to create the database connection string:
 
-{{< chooser language "typescript,python,go,csharp,java,yaml" >}}
+{{< chooser language "typescript,python,go,csharp,java" >}}
 
 {{% choosable language typescript %}}
 
@@ -144,17 +140,6 @@ var connectionString2 = Output.tuple(sqlServer.name(), database.name())
 
 {{% /choosable %}}
 
-{{% choosable language yaml %}}
-
-YAML does not have the `Apply` or `All` functions. Instead, you can access property values directly.
-
-```yaml
-variables:
-  connectionString: Server=tcp:${sqlServer.name}.database.windows.net;initial catalog=${database.name};
-```
-
-{{% /choosable %}}
-
 {{< /chooser >}}
 
 The `all` function works by returning an output that represents the combination of multiple outputs. Based on the example output values provided above, the final value of the generated connection string will resemble the following:
@@ -162,6 +147,22 @@ The `all` function works by returning an output that represents the combination 
 ```bash
 Server=tcp:myDbServer.database.windows.net;initial catalog=myExampleDatabase;
 ```
+
+{{% in-language "yaml,hcl" %}}
+YAML and HCL have no `all` function, and don't need one. Reference several outputs in one expression, and Pulumi resolves it once they're all known:
+
+```yaml
+variables:
+  connectionString: Server=tcp:${sqlServer.name}.database.windows.net;initial catalog=${database.name};
+```
+
+```hcl
+locals {
+  connection_string = "Server=tcp:${azurerm_mssql_server.sql_server.name}.database.windows.net;initial catalog=${azurerm_mssql_database.database.name};"
+}
+```
+
+{{% /in-language %}}
 
 ### Using string interpolation
 
@@ -180,7 +181,7 @@ In addition to strings, the `all` function can also be used to create new data s
 
 Using the same example server and database resources and their corresponding output values, you can see this demonstrated in the example below:
 
-{{< chooser language "typescript,python,go,csharp,java,yaml" >}}
+{{< chooser language "typescript,python,go,csharp,java" >}}
 
 {{% choosable language typescript %}}
 
@@ -294,24 +295,6 @@ var connectionDetails = Output.tuple(sqlServer.ipAddress(), database.port())
 // An example of creating an Output of type List
 var connectionDetails2 = Output.tuple(sqlServer.ipAddress(), database.port())
     .applyValue(t -> List.of(t.t1, t.t2));
-```
-
-{{% /choosable %}}
-
-{{% choosable language yaml %}}
-
-YAML does not have the `Apply` or `All` functions. Instead, you can access property values directly.
-
-```yaml
-variables:
-  # An example of creating a map
-  connectionDetails:
-    serverIp: ${sqlServer.ipAddress}
-    databasePort: ${database.port}
-  # An example of creating a list
-  connectionDetails2:
-    - ${sqlServer.ipAddress}
-    - ${database.port}
 ```
 
 {{% /choosable %}}

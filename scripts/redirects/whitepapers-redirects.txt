@@ -1,3 +1,2 @@
 # /whitepapers and the security whitepaper moved to pulumi/marketing-web.
-why-pulumi/point-of-view/index.html|/whitepapers/
 documents/whitepapers/pulumi-whitepaper-agentic-infrastructure-operating-model.pdf|/assets/whitepapers/agentic-infrastructure-operating-model.pdf

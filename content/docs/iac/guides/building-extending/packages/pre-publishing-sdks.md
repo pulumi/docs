@@ -14,10 +14,10 @@ Most Pulumi programs use a package through its SDK, such as a provider SDK insta
 For a package without a published SDK, such as your own component or provider, a Terraform provider used through [Any Terraform Provider](/docs/iac/concepts/providers/any-terraform-provider/), or a [Terraform module](/docs/integrations/terraform/modules/), [`pulumi package add`](/docs/iac/cli/commands/pulumi_package_add/) generates a [local SDK](/docs/iac/guides/building-extending/packages/local-sdks/) in your project by default.
 You can also pre-publish these SDKs: generate each SDK ahead of time and publish it to a package registry, so consumers install it with their package manager, for example `npm install @my-org/dns`.
 
-{{% notes type="info" %}}
-Pulumi YAML and Pulumi HCL programs don't use language SDKs, so there's nothing to pre-publish for them.
+{{% in-language "yaml,hcl" %}}
+YAML and HCL programs don't use language SDKs, so there's nothing to pre-publish for them.
 They use a package directly: `pulumi package add` records it in the `packages` section of `Pulumi.yaml`, as described in [How local SDK versions are tracked](/docs/iac/guides/building-extending/packages/local-sdks/#how-local-sdk-versions-are-tracked).
-{{% /notes %}}
+{{% /in-language %}}
 
 This guide applies to every kind of package:
 

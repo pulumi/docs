@@ -44,6 +44,8 @@ The most common way to run Pulumi in CI/CD workflows follows a trunk-based devel
 1. **Merge to the main branch.** The pipeline runs [`pulumi up`](/docs/iac/cli/commands/pulumi_up/) to deploy the change to an environment that receives continuous delivery, such as a shared development or staging environment.
 1. **Promote to production.** Pushing a git tag — or otherwise marking a release — triggers a deployment to production, keeping production updates deliberate and traceable.
 
+If your team keeps one long-lived branch per environment instead, see [Promoting changes with long-lived branches](/docs/iac/operations/continuous-delivery/long-lived-branches/).
+
 ## Previewing infrastructure changes
 
 A Pulumi preview compares your code against the *current* state of your infrastructure, so a change merged to the main branch can alter what an open pull request would actually do. Require that a branch be up to date with the main branch before it merges, and re-run `pulumi preview` after each update to the branch. Review the refreshed preview carefully: an intervening change to the main branch can invalidate an earlier preview in consequential ways — for example, by adding or removing resources that the original review never showed.

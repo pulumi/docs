@@ -37,6 +37,24 @@ In many locations within this schema, values may be expressions that compute a v
 
 The supported expression forms for each of these are detailed in [Expressions](#expressions).
 
+## Pulumi concepts in YAML
+
+The [concepts docs](/docs/iac/concepts/) describe Pulumi's programming model with examples in each language. Some concepts take a different form in YAML, or don't apply to it:
+
+| Pulumi concept | In YAML |
+| - | - |
+| [Configuration](/docs/iac/concepts/config/) | The `config` section. See [Config](#config). |
+| [Stack outputs](/docs/iac/concepts/stacks/#outputs) | The `outputs` section. See [Outputs and stack references](#outputs-and-stack-references). |
+| [Resource options](/docs/iac/concepts/resources/options/) | The `options` property of a resource. See [Resource options](#resource-options). |
+| [Get functions](/docs/iac/concepts/functions/get-functions/) | A `get` property on a resource declaration. See [Resource getter](#resource-getter). |
+| [Provider functions](/docs/iac/concepts/functions/provider-functions/) | `fn::invoke`, which has a single form. See [`fn::invoke`](#fninvoke). |
+| [`apply`](/docs/iac/concepts/inputs-outputs/apply/) and [`all`](/docs/iac/concepts/inputs-outputs/all/) | Not needed. Reference values with `${...}` interpolation, and Pulumi resolves them once they're known. See [Interpolation](#interpolation). |
+| [Stack references](/docs/iac/concepts/stacks/#stackreferences) | A `pulumi:pulumi:StackReference` resource. See [Outputs and stack references](#outputs-and-stack-references). |
+| [Components](/docs/iac/concepts/components/) | To use one, declare it like any other resource type. To author one, see the [YAML component reference](/docs/iac/languages-sdks/yaml/yaml-component-reference/). |
+| [Resource hooks](/docs/iac/concepts/resources/options/hooks/), [transforms](/docs/iac/concepts/resources/options/transforms/), and [transformations](/docs/iac/concepts/resources/options/transformations/) | Not available. |
+
+For loops, conditionals, and other things YAML doesn't do, see [Limitations compared with other languages](/docs/iac/languages-sdks/yaml/#limitations-compared-with-other-languages).
+
 ## Config
 
 {{% notes %}}

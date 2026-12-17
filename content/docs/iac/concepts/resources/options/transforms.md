@@ -20,15 +20,17 @@ Each transform is a callback that the Pulumi engine invokes. It receives the res
 
 {{< resource-option-scope "transforms" >}}
 
-{{% notes type="info" %}}
-The `transforms` resource option doesn't apply to YAML or HCL programs, so the examples on this page don't include them.
-{{% /notes %}}
+Transforms are available in TypeScript, JavaScript, Python, Go, and .NET.
+
+{{% in-language "java" %}}
+The Java SDK doesn't have the `transforms` option yet. Use the `resourceTransformations` option of `ComponentResourceOptions` instead, or of `StackOptions` for a stack-wide transform. See [Transformations](/docs/iac/concepts/resources/options/transformations/) for Java examples of both.
+{{% /in-language %}}
 
 ## VPC example
 
 This example looks for all VPC and Subnet resources in a component's child hierarchy and adds an option to ignore any changes to their `tags` property (for example, because you manage all VPC and Subnet tags outside of Pulumi):
 
-{{< chooser language "typescript,python,go,csharp,java" >}}
+{{< chooser language "typescript,python,go,csharp" >}}
 
 {{% choosable language typescript %}}
 
@@ -105,19 +107,13 @@ var vpc = new MyVpcComponent("vpc", new ComponentResourceOptions
 ```
 
 {{% /choosable %}}
-{{% choosable language java %}}
-
-The Java SDK does not yet have the `transforms` option. Use the `resourceTransformations` option of `ComponentResourceOptions` instead, which applies a callback to a resource and its children. See the Java example in [Transformations](/docs/iac/concepts/resources/options/transformations/).
-
-{{% /choosable %}}
-
 {{< /chooser >}}
 
 ## Stack transforms
 
 To apply a transform in bulk to many or all resources in a stack, use a stack transform. A stack transform applies to all future resources constructed in the stack.
 
-{{< chooser language "typescript,python,go,csharp,java" >}}
+{{< chooser language "typescript,python,go,csharp" >}}
 
 {{% choosable language typescript %}}
 
@@ -236,12 +232,6 @@ return await Deployment.RunAsync(async () =>
 ```
 
 {{% /choosable %}}
-{{% choosable language java %}}
-
-The Java SDK does not yet have stack-level `transforms`. Use the `resourceTransformations` option of `StackOptions` instead. See the Java example in [Stack transformations](/docs/iac/concepts/resources/options/transformations/#stack-transformations).
-
-{{% /choosable %}}
-
 {{< /chooser >}}
 
 ## Transforms vs. transformations

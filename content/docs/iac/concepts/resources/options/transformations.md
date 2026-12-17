@@ -20,9 +20,7 @@ Each transformation is a callback that gets invoked by the Pulumi runtime. It re
 
 {{< resource-option-scope "transformations" >}}
 
-{{% notes type="info" %}}
-The `transformations` resource option doesn't apply to YAML or HCL programs, so the examples on this page don't include them.
-{{% /notes %}}
+Transformations are available in TypeScript, JavaScript, Python, Go, .NET, and Java.
 
 {{% notes type="warning" %}}
 Transformations will be deprecated in the future in favor of [Transforms](/docs/iac/concepts/resources/options/transforms/).
@@ -171,7 +169,6 @@ public class MyVpcComponent extends ComponentResource {
 ```
 
 {{% /choosable %}}
-
 {{< /chooser >}}
 
 With the component defined, the following transformation finds all VPC and Subnet resources inside the component's child hierarchy and adds an option to ignore any changes for tags properties (perhaps because we manage all VPC and Subnet tags outside of Pulumi):
@@ -279,7 +276,6 @@ var vpc = new MyVpcComponent("vpc",
 ```
 
 {{% /choosable %}}
-
 {{< /chooser >}}
 
 ## Stack transformations
@@ -398,7 +394,6 @@ Pulumi.withOptions(stackOptions).run(ctx -> {
 ```
 
 {{% /choosable %}}
-
 {{< /chooser >}}
 
 ## Migrating from Transformations to Transforms

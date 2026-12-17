@@ -1,6 +1,7 @@
 ---
 title: "What the HashiCorp CI incident means for Pulumi users"
 date: 2026-12-07
+updated: 2026-12-10
 draft: false
 meta_desc: "HashiCorp's HCSEC-2026-64 doesn't affect Pulumi providers. If you use Any Terraform Provider or Pulumi HCL, pin to known-good versions."
 feature_image: feature.png
@@ -42,8 +43,8 @@ Since many people use Pulumi alongside Terraform or have recently migrated from 
 ## Summary
 
 - If you use official Pulumi providers like [`aws`](/registry/packages/aws/) and [`gcp`](/registry/packages/gcp/), including those bridged from Terraform providers, you're unaffected, so there's nothing you need to do.
-- If you use the [Any Terraform Provider](/docs/iac/concepts/providers/any-terraform-provider/) to generate local packages that use Terraform provider binaries, you're advised to follow HashiCorp's guidance and [pin your provider versions](/docs/iac/concepts/providers/any-terraform-provider/#specifying-a-version).
-- If you use [Pulumi HCL](/docs/iac/languages-sdks/hcl/), you should follow the same guidance and [pin your Terraform providers](/docs/iac/languages-sdks/hcl/hcl-language-reference/#required-providers) to their exact versions.
+- If you use the [Any Terraform Provider](/docs/iac/concepts/providers/any-terraform-provider/) to wrap a Terraform provider published by HashiCorp, you're advised to follow HashiCorp's guidance and [pin that provider's version](/docs/iac/concepts/providers/any-terraform-provider/#specifying-a-version). Terraform providers published by others aren't affected by this incident.
+- If you use [Pulumi HCL](/docs/iac/languages-sdks/hcl/) with providers published by HashiCorp, you should follow the same guidance and [pin those providers](/docs/iac/languages-sdks/hcl/hcl-language-reference/#required-providers) to their exact versions.
 
 Otherwise, you're unaffected. Read on for details.
 
@@ -61,9 +62,14 @@ Users of the Pulumi ESC [Vault secrets provider](/docs/esc/providers/secrets/vau
 
 To support the many Terraform providers that don't yet have bridged Pulumi providers of their own, Pulumi can also wrap Terraform providers using the [Any Terraform Provider](/docs/iac/concepts/providers/any-terraform-provider/) package.
 
-Because this package downloads and runs Terraform provider binaries (from the OpenTofu registry by default), packages built with it are potentially exposed to this incident. Pulumi does validate the SHA checksum and GPG signature of every such provider it downloads, but since HashiCorp's investigation includes the credentials it uses to sign its releases, you should pin the version of the Terraform provider you're targeting.
+A package built this way has two parts: the `terraform-provider` package itself, which Pulumi builds and publishes, and the Terraform provider binary it downloads and runs (from the OpenTofu registry by default).
+The `terraform-provider` package is unaffected.
+Whether you need to act depends on who publishes the Terraform provider you're wrapping:
 
-To do this, use the `packages` section of `Pulumi.yaml` to set the Terraform provider's version to an exact version published before December 5, 2026:
+- **Providers published by HashiCorp**, those with a `hashicorp/` source like `hashicorp/dns`, are potentially exposed to this incident. Pulumi validates the SHA checksum and GPG signature of every provider it downloads, but HashiCorp's investigation includes the credentials it uses to sign its releases, so pin these providers to a version published before December 5, 2026.
+- **Providers published by anyone else** aren't signed with HashiCorp's credentials, so this incident doesn't affect them. Pinning their versions is still good practice: without a pinned version, `pulumi package add` and `pulumi install` fetch the latest release.
+
+To pin a provider, use the `packages` section of `Pulumi.yaml` to set the Terraform provider's version to an exact version:
 
 ```yaml
 packages:

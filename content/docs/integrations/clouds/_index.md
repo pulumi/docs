@@ -26,11 +26,11 @@ sections:
     heading: AWS
     description: Providers, packages (AWSx, API Gateway, EKS), Dev Center tutorials and templates, guides (including the CDK adapter), ESC integrations, Discovery, and policy packs.
     link: /docs/integrations/clouds/aws/
-  - image: /logos/tech/azure.svg
+  - image: /logos/tech/azure-logo.svg
     heading: Azure
     description: Azure Native and Classic providers, Dev Center tutorials and templates, ARM template conversion, ESC integrations, Discovery, and policy packs.
     link: /docs/integrations/clouds/azure/
-  - image: /logos/tech/gcp.svg
+  - image: /logos/tech/gcp-logo.svg
     heading: Google Cloud
     description: Google Cloud provider, Dev Center tutorials and templates, ESC integrations, Discovery, and policy packs.
     link: /docs/integrations/clouds/gcp/

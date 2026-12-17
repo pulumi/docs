@@ -413,9 +413,9 @@ public class AppData extends ComponentResource {
 
 In your program, replace the standalone `Database` and `Cache` declarations with a single `new AppData(...)` (or the language-equivalent constructor). After the next `pulumi up`, the resources move under the new component in state with no churn in the cloud.
 
-{{% notes type="info" %}}
-YAML programs don't define component resources directly. To group resources in YAML, factor the group into a [component package](/docs/iac/concepts/packages/) or move the program to one of the languages above.
-{{% /notes %}}
+{{% in-language "yaml" %}}
+YAML programs don't define component resources inline. To group resources, factor the group into a [YAML component](/docs/iac/languages-sdks/yaml/yaml-component-reference/) or another [component package](/docs/iac/concepts/packages/).
+{{% /in-language %}}
 
 ## Changing a resource's type
 

@@ -1,16 +1,12 @@
-{{- /* Renders a template-driven page's frontmatter `sections:` array as markdown,
-       for the text/markdown output format (Accept: text/markdown negotiation).
-       Shared by the homepage (layouts/index.md), template pages
-       (layouts/page/template-page.md), and the generic fallbacks
-       (layouts/_default/single.md, list.md).
+{{- /* Renders a page's frontmatter `sections:` array as markdown, for the
+       text/markdown output format (Accept: text/markdown negotiation).
+       Used by the generic fallbacks (layouts/_default/single.md, list.md).
 
-       Rather than dispatching on section type (as template-page-content.html
-       does for HTML), this walks the textual fields the section types share —
-       headings, descriptions, cards, columns, features, quotes — so new
-       section types degrade gracefully. Purely visual sections (logo
-       carousels, image grids, code overlays, social embeds) contribute
-       nothing. Section descriptions are authored as markdown in frontmatter
-       and pass through unmodified. */ -}}
+       This walks the textual fields sections share — headings, descriptions,
+       cards, columns, features, quotes — so any section type degrades
+       gracefully. Purely visual sections (logo carousels, image grids, code
+       overlays, social embeds) contribute nothing. Section descriptions are
+       authored as markdown in frontmatter and pass through unmodified. */ -}}
 {{- range .Params.sections -}}
 {{- if .quote -}}
 {{- /* Testimonials: .title is the speaker's role here, not a heading. */}}

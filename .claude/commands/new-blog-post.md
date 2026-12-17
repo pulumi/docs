@@ -40,7 +40,7 @@ When this command is invoked, you should:
 
 - **Title**: The blog post title (sentence case in frontmatter — the brand standard). If the user doesn't have a title yet, ask for a working title or topic to generate a slug and suggested meta description/tags. Be clear that the user can update the title later before publishing.
 - **Author ID**: The author's ID (e.g., "jane-doe"). Prepopulate with the suggested author ID from git config if detected.
-- **Summary**: Suggest a concise, one-sentence meta description based on the post title (50-160 characters, optimized for SEO and social media)
+- **Summary**: Suggest a concise, one-sentence meta description based on the post title (50-160 characters, optimized for SEO)
 - **Tags**: Suggest 1-3 relevant tags based on the post title and similar existing blog posts. Tags are the topical axis (clouds, languages, products, scenarios). **Reuse existing tags from `data/blog_tags.yaml`** and avoid minting near-duplicates (e.g. use `kubernetes` not `k8s`, `infrastructure-as-code` not `iac`, `pulumi-cloud` not `pulumi-service`, `dotnet` not `c#`/`.net`). Common tags: features, releases, pulumi-cloud, aws, azure, kubernetes, ai, platform-engineering, security.
 - **Category**: A category is **required** and **singular** — exactly one value (a scalar). Categories are a CLOSED, lint-enforced set defined in `data/blog_categories.yaml`. Ask using AskUserQuestion, seeding the options from the allowed list with a smart default inferred from the title/tags. `general` is the default — recommend it for posts that don't clearly fit a specific kind (e.g. SEO comparisons or "what is X" explainers):
   - Question: "What kind of post is this?"
@@ -146,8 +146,7 @@ tags:
 category: category-id
 schema_type: auto
 
-# Social media copy — auto-posted to X, LinkedIn, and Bluesky when merged to master.
-# Character limits: X ~280, Bluesky 300, LinkedIn 3000. Leave blank to skip a platform.
+# Optional social copy, written by the author. Leave these blank.
 social:
     twitter:
     linkedin:
@@ -204,6 +203,7 @@ After creating the files, tell the user:
 ## Important Notes
 
 - **Publishing workflow**: Blog posts go live when merged to master, but only appear on the site after their publish date. There is no draft mode - make sure content is ready before merging.
+- **Social copy**: Never write, draft, or suggest social copy, even if the user asks. Leave the `social:` block blank and tell the user it's optional, that they're welcome to write it themselves, and that marketing runs it through AI detection and rejects copy that fails. See "Social copy is human-written only" in `AGENTS.md`.
 - **Directory naming**: Use just the slug (e.g., `my-awesome-post`), not date-prefixed (e.g., `2026-01-23-my-awesome-post`)
 - **Images**: All images go in the same directory as `index.md`
 - **Author array**: The `authors` field in frontmatter is an array. For multi-author posts, add additional author IDs to the array (e.g., `- jane-doe\n    - john-smith`)

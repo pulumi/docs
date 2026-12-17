@@ -18,9 +18,7 @@ The `hooks` resource option provides a set of resource hooks linked to a resourc
 
 {{< resource-option-scope "hooks" >}}
 
-{{% notes type="info" %}}
-Resource hooks are supported in TypeScript/JavaScript, Python, Go, and C#/.NET. Java, YAML, and HCL do not support resource hooks, so the examples on this page don't include them.
-{{% /notes %}}
+Resource hooks are available in TypeScript, JavaScript, Python, Go, and .NET.
 
 Each hook is a callback that the Pulumi engine invokes. Hooks that execute before an action are called **before hooks** and have names beginning with `before` or `Before` depending on the language. Hooks that execute after an action are called **after hooks** and have names beginning with `after` or `After` depending on the language. Pulumi supports the following hook types:
 
@@ -485,7 +483,6 @@ nohup python3 -m http.server 80 &";
 ```
 
 {{% /choosable %}}
-
 {{< /chooser >}}
 
 ## Ignoring hook errors

@@ -230,6 +230,13 @@ environment:
 
 Because credentials come from each stack's config file, each stack can get its own: `Pulumi.dev.yaml` can import the sandbox environment, `Pulumi.prod.yaml` the production one, and so on.
 
+The IAM role's trust policy must match the subject a stack update presents.
+Set `subjectAttributes: [currentEnvironment.name]` in the environment's `aws-login` block, and use a `sub` condition that names that environment, as in [Configuring OIDC for AWS](/docs/esc/guides/configuring-oidc/aws/).
+Every stack that imports the environment then gets its credentials with no further setup.
+Without `subjectAttributes`, a stack update presents the subject `pulumi:environments:org:<org>:env:<yaml>`, which is the same for every environment.
+Set `duration` to fit within the role's maximum session duration, and raise both if a stage's updates run longer than an hour.
+See [Session duration](/docs/esc/guides/configuring-oidc/aws/#session-duration).
+
 The same works for Google Cloud with the [`gcp-login`](/docs/esc/providers/login/gcp-login/) provider:
 
 ```yaml

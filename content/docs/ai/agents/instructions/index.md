@@ -41,7 +41,7 @@ When proposing AWS infrastructure changes:
 
 ### Set organization instructions {#configuring-custom-instructions}
 
-1. Open **Agent Settings** in Pulumi Cloud.
+1. Open **AI settings** in Pulumi Cloud.
 1. Select **Organization instructions**.
 1. Enter the requirements for Neo tasks.
 1. Save your changes.

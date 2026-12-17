@@ -88,6 +88,27 @@ FOOTER_PATH = Path(__file__).resolve().parent.parent / "footer.md"
 # value keeps the draft structurally valid.)
 PROMOTE_UNVERIFIABLE_TO = "warning"
 
+# What an `unverifiable` row says on the v3 cards. The verdict word stays
+# `unverifiable` everywhere a machine reads it (the trail, `origin`, the
+# evidence object); on the cards it read as the bot doubting the author, when
+# all it means is that no public source covers the claim and someone who knows
+# has to vouch for it.
+UNVERIFIABLE_LABEL = "needs acknowledgment"
+UNVERIFIABLE_FRAMING = (
+    "Write the row's text as `needs acknowledgment: no public source found for <what>; "
+    "the author or an approver can confirm it` — it asks someone to vouch for the claim, "
+    "and the acknowledgment records who did. Never say the claim looks made up or tell "
+    "the author to cite a source.")
+
+# Blog posts announce things before any public source exists, so an
+# `unverifiable` claim in one is advisory: it goes to the brief's ⚠️ list, not
+# the author card's ❓. A contradicted claim still blocks on a blog.
+BLOG_PREFIX = "content/blog/"
+# Only the kinds where nobody found a source. A verifier outage leaves every
+# claim unchecked, and a source-discipline gate can be a contradiction the
+# gate couldn't confirm, so both keep blocking on a blog.
+BLOG_ADVISORY_KINDS = ("ordinary", "turn-cap")
+
 # `flagged` is the detector verdict: anything synthesized from a deterministic
 # pre-flight check (Hugo build, frontmatter collisions, readthrough coherence)
 # carries `verdict: "flagged"` + `route: "preflight"`. It is NOT a fact-check
@@ -98,7 +119,7 @@ PROMOTE_UNVERIFIABLE_TO = "warning"
 # but the claim's published meaning differs from what the source supports"
 # (widened denominator, usage → intent, dropped qualifier). It stubs into
 # ⚠️ Low-confidence by default — the reviewer promotes to 🚨 when the drifted
-# phrasing also rides `social.*` frontmatter (auto-posted on merge) or
+# phrasing also rides `social.*` frontmatter (marketing publishes it) or
 # otherwise misleads a reader. It is counted SEPARATELY from the contradiction
 # family in the headline tallies — see DRIFT_VERDICTS below.
 TRAIL_VERDICT_WORDS = ("verified", "matches", "not-a-claim", "unverifiable", "contradicted", "mismatch", "flagged", "framing-drift")
@@ -1593,7 +1614,7 @@ def build_stubs(verdicts: list[dict]) -> tuple[list[dict], list[dict]]:
                 v, "this is a `framing-drift` finding — the anchor value is accurate but the claim's published meaning "
                    "differs from what the source supports (see the framing note). Write the fix as a quote-and-rewrite "
                    "that restores the source's framing (scope, denominator, tense, qualifiers). PROMOTE to 🚨 Outstanding "
-                   "if the drifted phrasing also appears in `social.*` frontmatter (it auto-posts on merge) or would "
+                   "if the drifted phrasing also appears in `social.*` frontmatter (marketing publishes it) or would "
                    "materially mislead a reader; move to 📋 Triaged with `**Spurious:**` only if the framing comparison "
                    "itself is wrong."))
         elif verdict == "unverifiable":
@@ -2119,26 +2140,60 @@ def _lines_from_ref(ref: str) -> list[int] | None:
 
 
 def split_v3_buckets(lowconf_stubs: list[dict]) -> tuple[list[dict], list[dict]]:
-    """Deterministic ❓/⚠️ split of the v2 ⚠️ bucket, keyed on verdict alone.
+    """Deterministic ❓/⚠️ split of the v2 ⚠️ bucket, keyed on verdict and path.
 
     `unverifiable` → ❓ (only the author can source or soften their own claim —
     a turn-cap unverifiable still ends the same way: the author supplies the
     source). compose_v3 then lifts out the one exception,
     split_private_source_checks: unverifiable only because the implementing
-    change is private, which a reviewer settles and the author can't. Everything else the composer stubs at low confidence
-    (framing-drift, weakly-verified) → ⚠️: there might be an issue, and that
-    judgment belongs to the reviewer, not the author. The model may PROMOTE
-    (⚠️ → ❓ → 🚨) with a stated reason, never demote — bucket-split-faithful
-    in the validator holds it to that.
+    change is private, which a reviewer settles and the author can't.
+    An `unverifiable` in a blog post (BLOG_PREFIX) goes to ⚠️ instead, with
+    blog_ack_bullet's TODO: a launch post routinely makes claims nothing
+    public covers yet, and blocking the merge on each one taught approvers
+    to bulk-acknowledge them. Everything else the composer stubs at low
+    confidence (framing-drift, weakly-verified) → ⚠️: there might be an
+    issue, and that judgment belongs to the reviewer, not the author. The
+    model may PROMOTE (⚠️ → ❓ → 🚨) with a stated reason, never demote —
+    bucket-split-faithful in the validator holds it to that.
     """
     author_answer: list[dict] = []
     reviewer_check: list[dict] = []
     for s in lowconf_stubs:
-        if s.get("verdict") == "unverifiable":
-            author_answer.append(s)
-        else:
+        if s.get("verdict") != "unverifiable":
             reviewer_check.append(s)
+        elif is_blog_path(s.get("file") or "") and s.get("unverifiable_kind") in BLOG_ADVISORY_KINDS:
+            reviewer_check.append(dict(s, bullet=blog_ack_bullet(s), blog_ack=True))
+        else:
+            author_answer.append(s)
     return author_answer, reviewer_check
+
+
+def is_blog_path(path: str) -> bool:
+    return path.strip().startswith(BLOG_PREFIX)
+
+
+def is_blog_advisory_verdict(v: dict) -> bool:
+    """A verdict split_v3_buckets files as advisory, read off the verdict
+    itself (the same kinds _stub_bullet records as `unverifiable_kind`)."""
+    return (v.get("verdict") == "unverifiable" and is_blog_path(v.get("file") or "")
+            and not v.get("source_discipline_gate") and not is_verifier_outage(v))
+
+
+def blog_ack_bullet(stub: dict) -> str:
+    """The brief's ⚠️ row for an `unverifiable` claim in a blog post: the
+    stub's claim, the card label, and a TODO written for the reviewer brief
+    (the stub's own TODO speaks to an author-card question)."""
+    why = (" The verifier ran out of turn budget on this one, so say the claim is retryable "
+           "rather than that nothing covers it." if stub.get("unverifiable_kind") == "turn-cap" else "")
+    todo = ("blog post: this row is advisory on the reviewer brief and does not block the merge. "
+            + UNVERIFIABLE_FRAMING + why +
+            " Move it to the author card's `### ❓ Questions for you` only if a reader acting on it "
+            "would be hurt if it's wrong (a price, a security property, a command they'll run), and "
+            "say why. Never call the claim wrong.")
+    text = stub.get("text") or ""
+    excerpt = f"*{quote(trunc(text, AUTHOR_CELL_TRUNC))}* " if text else ""
+    file_part = f" `{stub['file']}` —" if stub.get("file") else ""
+    return f"- **[{stub.get('ref') or 'L?'}]**{file_part} {excerpt}— {UNVERIFIABLE_LABEL} <TODO: {todo}>"
 
 
 # ---- the new-feature carve-out ----------------------------------------------
@@ -2222,12 +2277,12 @@ def render_private_check(checks: list[dict], unreadable_refs: list[str]
         text = s.get("text") or ""
         excerpt = f"*{quote(trunc(text, AUTHOR_CELL_TRUNC))}* " if text else ""
         body = (f"{excerpt}— rests on {_refs_phrase(refs)}, which this review can't read "
-                f"(private); check it against that {noun} before approving — verdict: unverifiable")
+                f"(private); check it against that {noun} before approving — {UNVERIFIABLE_LABEL}")
         stub = dict(s)
         return stub, body
     body = (f"{len(checks)} claims about Pulumi's own behavior rest on {_refs_phrase(refs)}, which "
             f"this review can't read (private); check them against that {noun} before approving "
-            "(each is listed on the evidence page) — verdict: unverifiable")
+            f"(each is listed on the evidence page) — {UNVERIFIABLE_LABEL}")
     stub = {"file": GROUP_FILE, "ref": "", "text": body, "origin": "verdict:unverifiable"}
     return stub, body
 
@@ -2271,7 +2326,7 @@ def group_member_records(members: list[dict]) -> list[dict]:
 def render_group_cell(n_members: int, refs: list[str]) -> str:
     """The group's Finding cell. Its Where cell is `—`: the members span files."""
     return (f"{n_members} claims about Pulumi's own behavior, unchecked because the "
-            f"review can't read {_refs_phrase(refs)} — verdict: unverifiable")
+            f"review can't read {_refs_phrase(refs)} — {UNVERIFIABLE_LABEL}")
 
 
 def render_group_detail_block(fid: str, members: list[dict], refs: list[str]) -> list[str]:
@@ -2670,7 +2725,7 @@ _V3_TODO_REWRITES: tuple[tuple[str, str], ...] = (
     ),
     (
         "either way file the author-question buffer line",
-        "otherwise keep it here — this row IS the question the author must answer",
+        "otherwise keep it here — this row IS the question the author must answer. " + UNVERIFIABLE_FRAMING.rstrip("."),
     ),
     (
         "file the author-question line saying verification ran out of budget and the claim is retryable",
@@ -2679,6 +2734,10 @@ _V3_TODO_REWRITES: tuple[tuple[str, str], ...] = (
     (
         " `trail-verdict-bucket-promotion` accepts the bullet under 🚨, 📋, or 💡.",
         "",
+    ),
+    (
+        "— verdict: unverifiable",
+        f"— {UNVERIFIABLE_LABEL}",
     ),
 )
 
@@ -2772,6 +2831,14 @@ def compose_v3(args: argparse.Namespace) -> tuple[str, str, dict]:
     author_answer_stubs, reviewer_check_stubs = split_v3_buckets(lowconf_kept)
     private_checks, author_answer_stubs = split_private_source_checks(
         author_answer_stubs, prep["impl_refs_unreadable"])
+    # A blog claim that rests on a private implementing change keeps the
+    # private-check row, which names the change to check it against.
+    blog_private, _ = split_private_source_checks(
+        [s for s in reviewer_check_stubs if s.get("blog_ack")], prep["impl_refs_unreadable"])
+    if blog_private:
+        picked = {id(s) for s in blog_private}
+        reviewer_check_stubs = [s for s in reviewer_check_stubs if id(s) not in picked]
+        private_checks += blog_private
     group_members, author_answer_stubs = split_private_source_unverifiable(
         author_answer_stubs, prep["impl_refs_unreadable"])
 
@@ -3143,7 +3210,8 @@ def _render_facts_line(verdicts: list[dict], nxyz: tuple[int, int, int, int]) ->
     """The brief's rubber-stamp **Facts** bullet.
 
     Counts only what is SETTLED — open findings belong to "Waiting on the
-    author", never under a ✅ heading (2026-09-01 persona pass: all three
+    author" (or, for a blog post's unverifiable claims, the ⚠️ list), never
+    under a ✅ heading (2026-09-01 persona pass: all three
     reviewer personas read "✅ rubber-stamp … 1 contradicted" as being asked
     to bless a false claim). Extraction candidates the verifier ruled
     non-claims live on the evidence page only.
@@ -3157,11 +3225,12 @@ def _render_facts_line(verdicts: list[dict], nxyz: tuple[int, int, int, int]) ->
     parts: list[str] = []
     if x:
         parts.append(f"{x} verified clean")
-    open_ct = y + z
+    n_blog_ack = sum(1 for v in verdicts if is_blog_advisory_verdict(v))
+    open_ct = y + z - n_blog_ack
     if open_ct:
         parts.append(f'{open_ct} open on the author\'s card ("Waiting on the author" above)')
-    if n_drift:
-        parts.append(f"{n_drift} flagged in the ⚠️ list")
+    if n_drift + n_blog_ack:
+        parts.append(f"{n_drift + n_blog_ack} flagged in the ⚠️ list")
     unaccounted = checked - (x + y + z + n_drift)
     if unaccounted > 0:
         parts.append(f"{unaccounted} other — see the evidence page")

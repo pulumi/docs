@@ -5,7 +5,7 @@ This document explains how structured data (schema.org markup) works on the Pulu
 ## What is Structured Data?
 
 Structured data helps search engines understand your content better, leading to:
-- Rich search results (FAQs, events, articles)
+- Rich search results (FAQs, articles)
 - Better SEO and search visibility
 - Enhanced AI citations (ChatGPT, Perplexity, Google AI Overviews)
 - Improved content discoverability
@@ -23,7 +23,6 @@ The site automatically generates appropriate schema.org markup based on content 
 | `faq` | FAQPage | FAQ pages with Q&A pairs | `/docs/iac/faq/` |
 | `howto` | HowTo | Step-by-step walkthroughs | `/docs/iac/get-started/` |
 | `product` | SoftwareApplication | Product pages | `/product/` |
-| `event` | Event | Webinars, conferences, meetups | `/events/` |
 | `auto` | (various) | Intelligent auto-detection | Default behavior |
 | `none` | (none) | No schema markup | Special cases |
 
@@ -35,7 +34,6 @@ By default (or when `schema_type: auto`), the system automatically determines th
 
 ```
 - type: blog → BlogPosting
-- type: webinars → Event
 - type: docs → TechArticle, plus a supplemental FAQPage entity in the same @graph
   if the page has a "Frequently asked questions" section (H3s ending in `?`)
 - type: what-is → FAQPage (if questions found) or TechArticle (if no questions),
@@ -60,7 +58,7 @@ By default (or when `schema_type: auto`), the system automatically determines th
 
 If a page is detected as FAQ but has no Q&A content, it automatically falls back to Article schema to prevent invalid structured data.
 
-The same principle applies to HowTo: a HowTo entity with no steps is invalid structured data (schema.org and Google both require at least one `step`), so if step extraction finds nothing, the system falls back to Article/TechArticle instead of emitting a broken HowTo. See "HowTo Schema" below for how steps are extracted, including the template-page-specific fallback.
+The same principle applies to HowTo: a HowTo entity with no steps is invalid structured data (schema.org and Google both require at least one `step`), so if step extraction finds nothing, the system falls back to Article/TechArticle instead of emitting a broken HowTo. See "HowTo Schema" below for how steps are extracted.
 
 ## Explicit Schema Declaration
 
@@ -159,31 +157,7 @@ Not a question either...
 
 [Learn more about FAQPage](https://developers.google.com/search/docs/appearance/structured-data/faqpage)
 
-### Event Schema
-
-**Auto-populated from frontmatter:**
-- `main.title` → event name
-- `main.sortable_date` → start date
-- `main.duration` → duration
-- `main.location` → location (physical or virtual)
-- `main.presenters` → speakers/performers
-
-**Example:**
-```yaml
----
-type: webinars
-main:
-    title: "Pulumi Workshop"
-    sortable_date: 2025-03-15T10:00:00-07:00
-    duration: "2 hours"
-    location: "Seattle, WA"
-    presenters:
-        - name: "Jane Smith"
-          role: "Developer Advocate"
----
-```
-
-[Learn more about Event schema](https://schema.org/Event)
+Events live in pulumi/marketing-web; see its `apps/www/docs/events.md`.
 
 ### Article/TechArticle Schema
 
@@ -312,7 +286,6 @@ layouts/partials/schema/
 │   ├── faq-entity.html            # FAQPage schema
 │   ├── howto-entity.html          # HowTo schema
 │   ├── product-entity.html        # SoftwareApplication schema
-│   ├── event-entity.html          # Event schema
 │   ├── video-entity.html          # VideoObject (supplementary)
 │   └── breadcrumb-entity.html     # BreadcrumbList (supplementary)
 └── graph-builder.html             # Assembles @graph structure

@@ -309,6 +309,10 @@ def classify_waiting_state(
                           "changes_requested_at": changes_requested_at}, reasons
 
     files_paths = [f["filename"] for f in files]
+    # Unseeded on purpose, like analyze.py: the sweep fetches no file
+    # contents, so where the Sentinel's fence seed clears a false "code"
+    # reading (a prose edit below a closed fence) this can still read
+    # substantive and start a reviewer clock. That errs toward scrutiny.
     mechanical, claims, mech_reasons = sentinel._mechanical_and_claims(pr_detail, files)
     resolution = routing.resolve_lanes(files_paths, mechanical, claims, config)
     reasons.extend(mech_reasons)

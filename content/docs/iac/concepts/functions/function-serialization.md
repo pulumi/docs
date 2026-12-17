@@ -317,4 +317,4 @@ Note that `pulumi` will not include `@pulumi/...` packages with the Lambda. Thes
 
 #### Referencing `aws-sdk`
 
-It is optional to specify a reference to "aws-sdk" in your `package.json`. AWS always includes this package with Lambdas, so it is not necessary to explicitly include it yourself.
+Lambda's Node.js 18 and later runtimes include the AWS SDK for JavaScript v3 (the `@aws-sdk/*` packages), not the v2 `aws-sdk` package. If your _run time_ code uses `aws-sdk`, add it to the `dependencies` section of your `package.json` so that it's included with the Lambda.

@@ -1,0 +1,47 @@
+{{- /*
+    An "In <language>" aside: how a concept maps to a language that handles it in a
+    different form, such as a `data` block in HCL where other languages call a get
+    function. Place it after the section's main example, in place of a chooser tab.
+    See STYLE-GUIDE.md §Language-specific content.
+
+      {{% in-language "hcl" %}} … {{% /in-language %}}
+      {{% in-language "yaml,hcl" %}} … {{% /in-language %}}
+
+    Ends with a link to each language's "Pulumi concepts in <language>" table, where
+    one exists. Keep in-language.markdown.md in step.
+*/ -}}
+{{- $names := dict "typescript" "TypeScript" "python" "Python" "go" "Go" "csharp" "C#" "java" "Java" "yaml" "YAML" "hcl" "HCL" -}}
+{{- $tables := dict
+    "yaml" "/docs/iac/languages-sdks/yaml/yaml-language-reference/#pulumi-concepts-in-yaml"
+    "hcl" "/docs/iac/languages-sdks/hcl/hcl-language-reference/#pulumi-concepts-in-hcl"
+-}}
+{{- $langs := split (.Get 0) "," -}}
+{{- $labels := slice -}}
+{{- $links := slice -}}
+{{- range $langs -}}
+  {{- $l := trim . " " -}}
+  {{- $name := index $names $l | default $l -}}
+  {{- $labels = $labels | append $name -}}
+  {{- with index $tables $l -}}
+    {{- $links = $links | append (printf `<a href="%s">Pulumi concepts in %s</a>` . $name) -}}
+  {{- end -}}
+{{- end -}}
+{{- $label := delimit $labels ", " " and " -}}
+{{- /* Same leading newline and dedent as the notes shortcode, for the same reasons. */ -}}
+{{- "\n" -}}
+{{- $inner := .Inner -}}
+{{- $indent := -1 -}}
+{{- range (split $inner "\n") -}}
+  {{- if trim . " \t" -}}
+    {{- $n := sub (len .) (len (strings.TrimLeft " \t" .)) -}}
+    {{- if or (lt $indent 0) (lt $n $indent) -}}{{- $indent = $n -}}{{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if gt $indent 0 -}}
+  {{- $inner = replaceRE (printf "(?m)^[ \t]{%d}" $indent) "" $inner -}}
+{{- end -}}
+{{- $text := printf "<p><strong>In %s</strong></p>%s" $label ($inner | markdownify) -}}
+{{- with $links -}}
+  {{- $text = printf "%s<p>For other concepts, see %s.</p>" $text (delimit . ", " " and ") -}}
+{{- end -}}
+{{- partial "notes.html" (dict "type" "info" "text" ($text | safeHTML) "class" "in-language") -}}

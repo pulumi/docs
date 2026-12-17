@@ -2,7 +2,7 @@
 
 Pulumi's **voice, tone, prose, product naming, grammar, and punctuation** guidance lives in the **Pulumi brand guide** at [brand.pulumi.com](https://brand.pulumi.com/), and is consumable programmatically through the **brand MCP server**. That guide is the single source of truth for how Pulumi content reads. Do not restate or fork those rules here.
 
-**Precedence:** wherever the brand guide overlaps with anything in this repo — these mechanics, the skills under `.claude/commands/`, or any social, SEO, or AEO guidance that still lives here — **the brand guide wins.** Some specialized guidance (e.g. social copy, SEO/AEO) currently lives only in this repo's skills; if and when the brand guide grows its own version, the brand guide's version takes priority.
+**Precedence:** wherever the brand guide overlaps with anything in this repo — these mechanics, the skills under `.claude/commands/`, or any SEO or AEO guidance that still lives here — **the brand guide wins.** Some specialized guidance (e.g. social copy, SEO/AEO) currently lives only in this repo's skills; if and when the brand guide grows its own version, the brand guide's version takes priority.
 
 This file covers only the **Hugo- and repo-specific mechanics** that the brand guide doesn't — how content is structured, linked, and rendered in *this* site.
 
@@ -138,7 +138,7 @@ The brand guide owns **alt text** (its [writing style](https://brand.pulumi.com/
 - Use root-relative paths for all image references (see [Links](#links)).
 - Name image files descriptively (helps accessibility and SEO); avoid generic names like `screenshot-1.png`.
 - For partial screenshots where the image may be hard to distinguish from the page background, add a 1px gray #999999 border (the `/add-borders` skill does this).
-- Images on template-driven pages go under `assets/fingerprinted/` (see `AGENTS.md`).
+- Images a layout renders through `fingerprinted-img.html` go under `assets/fingerprinted/` (see `AGENTS.md`).
 
 **Brand assets.** Use approved logos from the brand asset API (`https://brand.pulumi.com/api`); don't recolor, distort, or otherwise alter the logo, and never AI-generate Pulumi brand imagery or the Pulumipus mascot.
 
@@ -157,6 +157,24 @@ Use the `{{ notes }}` shortcode sparingly. Supported levels:
 This is a useful suggestion.
 {{% /notes %}}
 ```
+
+---
+
+## Language-specific content
+
+Pulumi supports general-purpose languages, YAML, and HCL, but not every feature works the same way, or at all, in every one of them. This comes up most with YAML and HCL, whose declarative forms differ the most from the SDKs, but it applies to any language. A page doesn't need to show every language. It needs to tell a reader in any language what applies to them.
+
+1. **A chooser lists only the languages that can show the feature as written.** Different syntax for the same thing still counts: YAML's `get` property takes a resource's ID just as a `get` function does, so YAML gets a tab on a get-function example. Never add a tab that only says a language doesn't support it, such as `# Pulumi YAML does not support transforms`. Leaving a language out of a chooser is correct, not a gap.
+1. **When a language doesn't have the feature at all, say once which languages do.** Put one plain sentence near the top of the page or section, such as "Resource hooks are available in TypeScript, JavaScript, Python, Go, and .NET." Don't list the languages that lack it, and don't repeat it per example.
+1. **When a language does the same thing in a different form, explain the mapping once in an "In \<language\>" aside.** In HCL, a get function is a `data` block, which takes the data source's own lookup arguments rather than a resource ID, and neither YAML nor HCL needs `apply`. Readers of those languages need that connection more than they need another tab. Use the `in-language` shortcode after the section's main example, or near the top when the mapping applies to the whole page. Keep it to a sentence or two and, when it helps, a short example:
+
+    ```go
+    {{% in-language "hcl" %}}
+    HCL has no `get` function. Use a `data` block instead. ...
+    {{% /in-language %}}
+    ```
+
+    The shortcode takes one or more languages (`"yaml,hcl"`), labels the aside, and links to that language's "Pulumi concepts in …" table in its language reference. When a concept maps to YAML or HCL in a new way, add a row to that table too.
 
 ---
 

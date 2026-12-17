@@ -139,10 +139,10 @@ EOF
 
 To configure OIDC for Pulumi ESC, create a new environment in the [Pulumi Cloud console](https://app.pulumi.com/signin). Make sure that you have the correct organization selected in the left-hand navigation menu. Then:
 
-  1. Click the **Environments** link.
-  2. Click the **Create environment** button.
+  1. Select the **Environments** link.
+  2. Select the **Create environment** button.
   3. Provide a project to create your new environment in and a name for your environment.
-  4. Click the **Create environment** button.
+  4. Select the **Create environment** button.
   5. You will be presented with a split-pane document view. Delete the default placeholder content in the editor and replace it with the following code:
 
       ```yaml
@@ -163,7 +163,7 @@ To configure OIDC for Pulumi ESC, create a new environment in the [Pulumi Cloud 
       ```
 
   6. Replace `<your-vault-url>`, `<your-role-name>`, `<your-namespace>`, and `<path-to-secret>` with the values from the previous steps.
-  7. Click **Save**.
+  7. Select **Save**.
 
 {{% notes type="info" %}}
 If you configured the Vault JWT auth method to use a different [mount path](https://developer.hashicorp.com/vault/docs/auth#enabling-disabling-auth-methods) than `jwt`, you will need to specify that path using the `mount` option of the [vault-login](/docs/esc/providers/login/vault-login/) provider.

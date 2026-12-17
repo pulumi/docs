@@ -1,2 +1,5 @@
 name: aws-providers-combine-typescript
-runtime: nodejs
+runtime:
+  name: nodejs
+  options:
+    packagemanager: npm

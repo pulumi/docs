@@ -18,7 +18,7 @@ A provider may make **functions** available in its SDK as well as resource types
 
 For example, the AWS provider includes the function [`aws.ec2.getAmi`](/registry/packages/aws/api-docs/ec2/getami/):
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{< chooser language "typescript,python,go,csharp,java,yaml" >}}
 
 {{% choosable language typescript %}}
 
@@ -222,9 +222,12 @@ resources:
 
 {{% /choosable %}}
 
-{{% choosable language hcl %}}
+{{< /chooser >}}
 
-In HCL, a `data` block calls a provider function. Its results are read as `data.<type>.<name>.<attribute>`.
+The TypeScript, Python, and Go examples above call the direct form of the function, and the C# and Java examples call the output form. [Direct form and output form](#direct-form-and-output-form) explains the difference.
+
+{{% in-language "hcl" %}}
+A `data` block calls a provider function. Declare one with the function's arguments, and read its results as `data.<type>.<name>.<attribute>`:
 
 ```hcl
 data "aws_ami" "latest" {
@@ -242,17 +245,13 @@ data "aws_ami" "latest" {
   }
 }
 
-resource "aws_instance" "my_instance" {
+resource "aws_instance" "web_server" {
   ami           = data.aws_ami.latest.id
   instance_type = "t3.micro"
 }
 ```
 
-{{% /choosable %}}
-
-{{< /chooser >}}
-
-The TypeScript, Python, and Go examples above call the direct form of the function, and the C# and Java examples call the output form. [Direct form and output form](#direct-form-and-output-form) explains the difference.
+{{% /in-language %}}
 
 {{% notes type="info" %}}
 Bridged providers, which take a Terraform provider as an underlying dependency, expose Terraform data sources in the upstream Terraform provider as provider functions in the corresponding Pulumi provider.
@@ -264,7 +263,9 @@ Provider functions are exposed in each language as regular functions, in two var
 
 In most languages, the two variations take the form of **two separately named functions** rather than overloads of a single function. For example, the AWS function `aws.ec2.getAmi` has a corresponding output form named `aws.ec2.getAmiOutput`. Java's naming convention is inverted: `Ec2Functions.getAmi()` is the _output_ form, while `Ec2Functions.getAmiPlain()` is the direct form.
 
-YAML and HCL have only one form. In YAML, every provider function is invoked with `fn::invoke`. In HCL, a `data` block calls a provider function, and its results are read as `data.<type>.<name>.<attribute>`.
+{{% in-language "yaml,hcl" %}}
+YAML and HCL have a single form. In YAML, every provider function is called with `fn::invoke`. In HCL, a `data` block calls a provider function. In both, the function's arguments can reference other resources and outputs, and Pulumi tracks the dependency.
+{{% /in-language %}}
 
 ### Direct form
 
@@ -376,10 +377,6 @@ The following examples show each form. The first uses the direct form so that th
 
 **Using the direct form:**
 
-{{% notes type="info" %}}
-YAML does not distinguish between direct and output forms at the language level — both use `fn::invoke`. The output-form example below applies equally to YAML.
-{{% /notes %}}
-
 {{< chooser language "typescript,python,go,csharp,java" >}}
 
 {{% choosable language typescript %}}
@@ -387,20 +384,23 @@ YAML does not distinguish between direct and output forms at the language level 
 ```typescript
 import * as aws from "@pulumi/aws";
 
-// getAmiIds returns a Promise<GetAmiIdsResult>; await it to get a plain value.
-const candidates = await aws.ec2.getAmiIds({
-    owners: ["amazon"],
-    filters: [{ name: "name", values: ["al2023-ami-2023.*-x86_64"] }],
-});
-
-// Because candidates.ids is a plain string[], we can branch on it freely.
-// The instance is only added to the stack if a matching AMI was found.
-if (candidates.ids.length > 0) {
-    new aws.ec2.Instance("web", {
-        ami: candidates.ids[0],
-        instanceType: "t3.micro",
+// Exporting an async function lets the program use await. Pulumi runs the function and waits for it.
+export = async () => {
+    // getAmiIds returns a Promise<GetAmiIdsResult>; await it to get a plain value.
+    const candidates = await aws.ec2.getAmiIds({
+        owners: ["amazon"],
+        filters: [{ name: "name", values: ["al2023-ami-2023.*-x86_64"] }],
     });
-}
+
+    // Because candidates.ids is a plain string[], we can branch on it freely.
+    // The instance is only added to the stack if a matching AMI was found.
+    if (candidates.ids.length > 0) {
+        new aws.ec2.Instance("web", {
+            ami: candidates.ids[0],
+            instanceType: "t3.micro",
+        });
+    }
+};
 ```
 
 {{% /choosable %}}
@@ -553,7 +553,7 @@ public class App {
 
 **Using the output form:**
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{< chooser language "typescript,python,go,csharp,java,yaml" >}}
 
 {{% choosable language typescript %}}
 
@@ -764,32 +764,6 @@ resources:
     properties:
       ami: ${latestAmi.imageId}
       instanceType: t3.micro
-```
-
-{{% /choosable %}}
-
-{{% choosable language hcl %}}
-
-```hcl
-variable "ami_name_filter" {
-  type      = string
-  sensitive = true
-}
-
-data "aws_ami" "latest" {
-  owners      = ["amazon"]
-  most_recent = true
-
-  filter {
-    name   = "name"
-    values = [var.ami_name_filter]
-  }
-}
-
-resource "aws_instance" "web" {
-  ami           = data.aws_ami.latest.id
-  instance_type = "t3.micro"
-}
 ```
 
 {{% /choosable %}}

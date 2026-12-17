@@ -1,11 +1,11 @@
 ---
 title_tag: "Secrets Handling | Pulumi Concepts"
 meta_desc: This page provides an overview of how Pulumi manages sensitive configuration data using secrets.
-title: Secrets Handling
-h1: Secrets Handling
+title: Secrets handling
+h1: Secrets handling
 menu:
     iac:
-        name: Secrets Handling
+        name: Secrets handling
         parent: iac-concepts
         weight: 80
         identifier: iac-concepts-secrets
@@ -15,12 +15,18 @@ aliases:
 - /secrets/
 ---
 
-All resource input and output values are recorded as stack [_state_](/docs/iac/concepts/state-and-backends/) and stored in Pulumi Cloud, in a state file, or in your DIY backend of choice. Most of these values are plain-text strings, such as configuration settings, computed URLs, or resource identifiers. Sometimes, however, these values contain sensitive data, such as database passwords or service tokens, that must be handled carefully and protected from exposure.
+A Pulumi stack can hold secrets in two places:
 
-Pulumi Cloud transmits and stores entire state files securely, but Pulumi also supports encrypting individual values as _secrets_ for additional protection. Encryption ensures that these values never appear as plain text in your state file. By default, the encryption method uses automatic, per-stack encryption keys provided by Pulumi Cloud, but you can also use a [provider of your own choosing](#configuring-secrets-encryption) instead.
+- **State**: the record of every resource's inputs and outputs, and the stack's outputs. Pulumi stores state in Pulumi Cloud or in a [DIY backend](/docs/iac/concepts/state-and-backends/).
+- **Stack configuration**: the stack's `Pulumi.<stack-name>.yaml` file, when you set secrets with `pulumi config set --secret`. Secrets you keep in [Pulumi ESC](#managing-secrets-with-pulumi-esc-environments) instead don't appear in this file.
+
+Most values in state and configuration are plain text, such as resource names, computed URLs, and resource IDs. Pulumi encrypts the values that are marked secret, such as database passwords and API tokens, before it saves them to either place, so they're never stored in plain text.
 
 {{% notes %}}
-The Pulumi CLI **never** transmits your cloud credentials to Pulumi Cloud.
+Cloud credentials that providers read from your environment, such as environment variables or a credentials file, stay on the machine running the CLI and aren't stored in state.
+Provider configuration you set in stack configuration or pass to a provider resource is different: Pulumi saves it in state as the provider's inputs, so that operations like `pulumi destroy` can run without your program.
+If that configuration includes credentials, they're stored in state, and they're encrypted only if they're marked secret.
+A credential is marked secret if the provider declares it secret, or if you set it with `pulumi config set --secret` or pass it to a provider resource as a secret.
 {{% /notes %}}
 
 {{< pulumi-cloud >}}
@@ -32,70 +38,54 @@ audit trail, instead of copying it into each stack's config. See
 below for how the two work together.
 {{< /pulumi-cloud >}}
 
-## Creating secrets programmatically
+## How Pulumi encrypts secrets
 
-You can create secret values programmatically in two ways:
+Pulumi encrypts a secret value at the point it would otherwise be saved:
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+- **Configuration**: `pulumi config set --secret` encrypts the value before writing it to `Pulumi.<stack-name>.yaml`.
+- **State**: while an operation such as `pulumi up` runs, Pulumi tracks which values are secret (see [Secrets in state](#secrets-in-state)), and encrypts them each time it saves the stack's state. The CLI decrypts secret values in memory for the program and providers that use them.
 
-{{% choosable language typescript %}}
+The stack's [secrets provider](/docs/iac/concepts/secrets/secrets-providers/) does the encryption and decryption.
+By default, that's Pulumi Cloud: it holds a separate encryption key for each stack, and the CLI sends values to Pulumi Cloud to encrypt or decrypt them.
 
-- Using [`getSecret(key)`](/docs/reference/pkg/nodejs/pulumi/pulumi/classes/Config.html#getsecret) or [`requireSecret(key)`](/docs/reference/pkg/nodejs/pulumi/pulumi/classes/Config.html#requiresecret) when reading a value from config.
-- Calling [`pulumi.secret(value)`](/docs/reference/pkg/nodejs/pulumi/pulumi/functions/secret.html) to construct a secret from an existing value.
+If you store state in a [DIY backend](/docs/iac/concepts/state-and-backends/), the Pulumi Cloud secrets provider isn't available.
+DIY stacks use the [`passphrase`](/docs/iac/concepts/secrets/secrets-providers/#passphrase) secrets provider by default, which encrypts secrets with a key derived from a passphrase you supply.
+You can also use a key in AWS KMS, Azure Key Vault, Google Cloud KMS, or HashiCorp Vault, with any backend.
 
-{{% /choosable %}}
-{{% choosable language python %}}
+## Secrets in state {#secrets-in-state}
 
-- Using [`get_secret`](/docs/reference/pkg/python/pulumi/#pulumi.Config.get_secret) or [`require_secret`](/docs/reference/pkg/python/pulumi/#pulumi.Config.require_secret) when reading a value from config.
-- Calling [`Output.secret`](/docs/reference/pkg/python/pulumi/#pulumi.Output.secret) to construct a secret from an existing value.
+State records the inputs and outputs of every resource in the stack, along with the stack's outputs.
+Pulumi doesn't inspect values to decide whether they're sensitive: it encrypts the values that are marked secret.
 
-{{% /choosable %}}
-{{% choosable language go %}}
+### What Pulumi marks secret automatically
 
-- Using `config.GetSecret(key)` or `config.RequireSecret(key)` when reading a value from config.
-- Calling `pulumi.ToSecret(value)` to construct a secret from an existing value.
+Pulumi marks these values secret without any action from you:
 
-{{% /choosable %}}
-{{% choosable language csharp %}}
+- **Resource outputs that the provider marks secret**, as providers do for many generated passwords, keys, and tokens. Each resource's documentation in the [Pulumi Registry](/registry/) shows which of its properties are secret.
+- **Values computed from a secret**, such as a connection string built from a secret password. See [How secrets relate to outputs](#how-secrets-relate-to-outputs).
+- **Configuration values your program reads with a secret getter**, such as `requireSecret`. See [Reading secrets in your program](#using-configuration-and-secrets-in-code).
 
-- Using `Config.GetSecret(key)` or `Config.RequireSecret(key)` when reading a value from config.
-- Calling `Output.CreateSecret(value)` to construct a secret from an existing value.
-
-{{% /choosable %}}
-{{% choosable language java %}}
-
-- Using `ctx.config().getSecret(key)` or `ctx.config().requireSecret(key)` when reading a value from config.
-- Calling `Output.of(value).asSecret()` to construct a secret from an existing value.
-
-{{% /choosable %}}
-{{% choosable language yaml %}}
-
-- Setting `config.${KEY}.secret: true` when reading a value from the config.
-- Calling `fn::secret` to construct a secret from an existing value.
-
-{{% /choosable %}}
-{{% choosable language hcl %}}
-
-- Setting `sensitive = true` on a `variable` block when reading a value from config.
-- Calling `sensitive(value)` to construct a secret from an existing value.
-
-An `output` block marked `sensitive = true` likewise becomes a secret stack output. `issensitive(value)` reports whether a value is already marked.
-
-{{% /choosable %}}
-
-{{< /chooser >}}
-
-As an example, let’s create an AWS Parameter Store secure value. Parameter Store is an AWS service that stores strings. Those strings can either be secret or not. To create an encrypted value, we need to pass an argument to initialize the store’s `value` property. Unfortunately, the obvious thing to do — passing a raw, unencrypted value — means that the value is also stored in the Pulumi state, unencrypted, so we need to ensure that the value is a secret:
+For example, suppose a service needs a signing key stored in AWS Systems Manager Parameter Store.
+Generate the key in your program, and it never appears in your configuration.
+The `random.RandomPassword` resource marks its `result` output as secret, so Pulumi encrypts it in state, and the parameter's `value`, which comes from it, is encrypted too:
 
 {{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
 
 {{% choosable language typescript %}}
 
 ```typescript
-const cfg = new pulumi.Config();
-const param = new aws.ssm.Parameter("a-secret-param", {
+import * as aws from "@pulumi/aws";
+import * as random from "@pulumi/random";
+
+// The provider marks `result` secret, so Pulumi encrypts it in state.
+const signingKey = new random.RandomPassword("signing-key", {
+    length: 32,
+    special: false,
+});
+
+const param = new aws.ssm.Parameter("signing-key", {
     type: "SecureString",
-    value: cfg.requireSecret("my-secret-value"),
+    value: signingKey.result, // secret, because it comes from a secret
 });
 ```
 
@@ -103,10 +93,17 @@ const param = new aws.ssm.Parameter("a-secret-param", {
 {{% choosable language python %}}
 
 ```python
-cfg = pulumi.Config()
-param = ssm.Parameter("a-secret-param",
+import pulumi_aws as aws
+import pulumi_random as random
+
+# The provider marks `result` secret, so Pulumi encrypts it in state.
+signing_key = random.RandomPassword("signing-key",
+    length=32,
+    special=False)
+
+param = aws.ssm.Parameter("signing-key",
     type="SecureString",
-    value=cfg.require_secret("my-secret-value"))
+    value=signing_key.result)  # secret, because it comes from a secret
 ```
 
 {{% /choosable %}}
@@ -117,21 +114,26 @@ package main
 
 import (
     "github.com/pulumi/pulumi-aws/sdk/v7/go/aws/ssm"
+    "github.com/pulumi/pulumi-random/sdk/v4/go/random"
     "github.com/pulumi/pulumi/sdk/v3/go/pulumi"
-    "github.com/pulumi/pulumi/sdk/v3/go/pulumi/config"
 )
 
 func main() {
     pulumi.Run(func(ctx *pulumi.Context) error {
-        cfg := config.New(ctx, "")
-        _, err := ssm.NewParameter(ctx, "a-secret-param", &ssm.ParameterArgs{
-            Type:  pulumi.String("SecureString"),
-            Value: cfg.RequireSecret("my-secret-value"),
+        // The provider marks Result secret, so Pulumi encrypts it in state.
+        signingKey, err := random.NewRandomPassword(ctx, "signing-key", &random.RandomPasswordArgs{
+            Length:  pulumi.Int(32),
+            Special: pulumi.Bool(false),
         })
         if err != nil {
             return err
         }
-        return nil
+
+        _, err = ssm.NewParameter(ctx, "signing-key", &ssm.ParameterArgs{
+            Type:  pulumi.String("SecureString"),
+            Value: signingKey.Result, // secret, because it comes from a secret
+        })
+        return err
     })
 }
 ```
@@ -140,11 +142,24 @@ func main() {
 {{% choosable language csharp %}}
 
 ```csharp
-var cfg = new Pulumi.Config();
-var param = new Aws.Ssm.Parameter("a-secret-param", new Aws.Ssm.ParameterArgs
+using Pulumi;
+using Aws = Pulumi.Aws;
+using Random = Pulumi.Random;
+
+return await Deployment.RunAsync(() =>
 {
-    Type = "SecureString",
-    Value = cfg.RequireSecret("my-secret-value"),
+    // The provider marks Result secret, so Pulumi encrypts it in state.
+    var signingKey = new Random.RandomPassword("signing-key", new()
+    {
+        Length = 32,
+        Special = false,
+    });
+
+    var param = new Aws.Ssm.Parameter("signing-key", new()
+    {
+        Type = "SecureString",
+        Value = signingKey.Result, // secret, because it comes from a secret
+    });
 });
 ```
 
@@ -152,43 +167,67 @@ var param = new Aws.Ssm.Parameter("a-secret-param", new Aws.Ssm.ParameterArgs
 {{% choosable language java %}}
 
 ```java
-var config = ctx.config();
-var param = new com.pulumi.aws.ssm.Parameter("a-secret-param",
-    com.pulumi.aws.ssm.ParameterArgs.builder()
-    .type("SecureString")
-    .value(config.requireSecret("my-secret-value"))
-    .build());
+package myproject;
+
+import com.pulumi.Context;
+import com.pulumi.Pulumi;
+import com.pulumi.aws.ssm.Parameter;
+import com.pulumi.aws.ssm.ParameterArgs;
+import com.pulumi.random.RandomPassword;
+import com.pulumi.random.RandomPasswordArgs;
+
+public class App {
+    public static void main(String[] args) {
+        Pulumi.run(App::stack);
+    }
+
+    public static void stack(Context ctx) {
+        // The provider marks result secret, so Pulumi encrypts it in state.
+        var signingKey = new RandomPassword("signing-key", RandomPasswordArgs.builder()
+            .length(32)
+            .special(false)
+            .build());
+
+        var param = new Parameter("signing-key", ParameterArgs.builder()
+            .type("SecureString")
+            .value(signingKey.result()) // secret, because it comes from a secret
+            .build());
+    }
+}
 ```
 
 {{% /choosable %}}
 {{% choosable language yaml %}}
 
 ```yaml
-config:
-  mySecretValue:
-    secret: true
-
 resources:
-  param:
+  # The provider marks `result` secret, so Pulumi encrypts it in state.
+  signingKey:
+    type: random:RandomPassword
+    properties:
+      length: 32
+      special: false
+  signingKeyParam:
     type: aws:ssm:Parameter
     properties:
       type: SecureString
-      value: ${mySecretValue}
+      value: ${signingKey.result} # secret, because it comes from a secret
 ```
 
 {{% /choosable %}}
 {{% choosable language hcl %}}
 
 ```hcl
-variable "my-secret-value" {
-  type      = string
-  sensitive = true
+# The provider marks `result` secret, so Pulumi encrypts it in state.
+resource "random_password" "signing_key" {
+  length  = 32
+  special = false
 }
 
-resource "aws_ssm_parameter" "a_secret_param" {
-  name  = "a-secret-param"
+resource "aws_ssm_parameter" "signing_key" {
+  name  = "signing-key"
   type  = "SecureString"
-  value = var.my-secret-value
+  value = random_password.signing_key.result # secret, because it comes from a secret
 }
 ```
 
@@ -196,11 +235,7 @@ resource "aws_ssm_parameter" "a_secret_param" {
 
 {{< /chooser >}}
 
-The `Parameter` resource’s `value` property is encrypted in the Pulumi state file.
-
-Pulumi tracks the transitive use of secrets, so that your secret won’t end up accidentally leaking into the state file. Tracking includes automatically marking data generated from secret inputs as secret themselves, as well as encrypting resource properties that include secrets in them. One property is exempt: a resource's physical ID is always stored in plain text, as described in [The resource ID cannot be made secret](#the-resource-id-cannot-be-made-secret).
-
-## How secrets relate to outputs
+### How secrets relate to outputs
 
 Secrets have the same type, `Output<T>`, as unencrypted resource outputs. The difference is that they are marked internally as needing encryption before persisting in the state file. When you combine an existing output that is marked as a secret using `apply` or `Output.all`, the resulting output is also marked as a secret.
 
@@ -219,46 +254,140 @@ As soon as an output is marked secret, the Pulumi engine encrypts it everywhere 
 Be careful that you do not pass this plain-text value to code that might expose it. Note that when using `apply` or `Output.all`, secrets are decrypted into plain text for use within the callback handler. Your program must treat this value sensitively and pass the plain-text value only to code that you trust.
 {{% /notes %}}
 
-### Explicitly marking resource outputs as secrets
+### Marking values secret yourself {#creating-secrets-programmatically}
 
-You can mark resource outputs as containing secrets. In this case, Pulumi automatically treats those outputs as secrets and encrypts them in the state file and anywhere they flow to. To do so, use the [`additional secret outputs`](/docs/iac/concepts/resources/options/additionalsecretoutputs/) option.
+When Pulumi can't tell that a value is sensitive, mark it secret yourself.
+
+#### Explicitly marking resource outputs as secrets
+
+When a provider doesn't mark a sensitive resource output as secret, use the [`additionalSecretOutputs`](/docs/iac/concepts/resources/options/additionalsecretoutputs/) resource option to name it.
+Pulumi then encrypts that output in state, along with every value computed from it.
+
+#### Creating secret values
+
+To mark any other value secret, such as one your program computes or fetches, wrap it as a secret:
+
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+
+{{% choosable language typescript %}}
+
+Call [`pulumi.secret(value)`](/docs/reference/pkg/nodejs/pulumi/pulumi/functions/secret.html).
+
+{{% /choosable %}}
+{{% choosable language python %}}
+
+Call [`Output.secret(value)`](/docs/reference/pkg/python/pulumi/#pulumi.Output.secret).
+
+{{% /choosable %}}
+{{% choosable language go %}}
+
+Call `pulumi.ToSecret(value)`.
+
+{{% /choosable %}}
+{{% choosable language csharp %}}
+
+Call `Output.CreateSecret(value)`.
+
+{{% /choosable %}}
+{{% choosable language java %}}
+
+Call `Output.of(value).asSecret()`.
+
+{{% /choosable %}}
+{{% choosable language yaml %}}
+
+Use the `fn::secret` function.
+
+{{% /choosable %}}
+{{% choosable language hcl %}}
+
+Call `sensitive(value)`. An `output` block marked `sensitive = true` likewise becomes a secret stack output, and `issensitive(value)` reports whether a value is already marked.
+
+{{% /choosable %}}
+
+{{< /chooser >}}
+
+### Secret stack outputs
+
+A stack output whose value is secret is encrypted in state like any other secret.
+[`pulumi stack output`](/docs/iac/cli/commands/pulumi_stack_output/) shows it as `[secret]`:
+
+```bash
+$ pulumi stack output
+Current stack outputs (2):
+    OUTPUT      VALUE
+    bucketName  my-bucket
+    dbPassword  [secret]
+```
+
+Pass `--show-secrets` to see the plain-text value:
+
+```bash
+$ pulumi stack output dbPassword --show-secrets
+S3cr3t
+```
+
+A program that reads the output through a [stack reference](/docs/iac/concepts/stacks/#stackreferences) receives it as a secret.
 
 ### The resource ID cannot be made secret
 
-A resource's [physical ID](/docs/iac/concepts/resources/names/#physicalid) — the `id` output property assigned by the provider — is always stored in plain text in the state file and cannot be encrypted. Adding `id` to [`additionalSecretOutputs`](/docs/iac/concepts/resources/options/additionalsecretoutputs/) has no effect, because `id` is a special property rather than a regular output.
+A resource's [physical ID](/docs/iac/concepts/resources/names/#physicalid) — the `id` output property assigned by the provider — is always stored in plain text in the state file and cannot be encrypted. Adding `id` to [`additionalSecretOutputs`](/docs/iac/concepts/resources/options/additionalsecretoutputs/) has no effect other than a warning, because `id` is a special property rather than a regular output.
 
 {{% notes type="warning" %}}
 This matters when a resource places a sensitive, generated value in its ID. For example, the `result` of `random.RandomString` is also exposed as the resource's `id`, so the generated string ends up unencrypted in state even if you mark `result` as secret.
 
-To keep a generated secret out of plain-text state, use a resource that exposes the sensitive value only as a normal output. For instance, `random.RandomPassword` returns the generated value in its `result` output (its `id` is not the secret), so marking `result` secret encrypts it everywhere it is stored:
+To keep a generated secret out of plain-text state, use a resource that exposes the sensitive value only as a normal output. For instance, `random.RandomPassword` returns the generated value in its `result` output, which its provider marks secret, and its `id` isn't the secret, so the value is encrypted everywhere it's stored:
 
 ```typescript
 const password = new random.RandomPassword("password", {
     length: 16,
-}, { additionalSecretOutputs: ["result"] });
+});
 ```
 
 {{% /notes %}}
 
-## Encrypted secrets in configuration data {#secrets}
+### Write-only fields
 
-Some configuration data is sensitive, such as database passwords or service tokens. For such cases, passing the `--secret` flag to the `config set` command encrypts the data and stores the resulting ciphertext instead of plain text.
+Some providers bridged from Terraform have _write-only fields_: properties, often passwords, that Pulumi sends to the cloud provider but that the cloud provider never returns.
+Pulumi stores the value you set as a secret resource input, but because it can't read the value back, it can't detect changes made outside Pulumi.
+See [Write-only fields](/docs/iac/concepts/secrets/write-only-fields/).
 
-{{% notes type="info" %}}
-By default, the Pulumi CLI uses a per-stack encryption key managed by Pulumi Cloud, and a per-value nonce, to encrypt values. To use an alternative encryption provider, refer to [Configuring Secrets Encryption](#configuring-secrets-encryption).
-{{% /notes %}}
+## Secrets in stack configuration {#secrets}
 
-For example, this command sets a configuration variable named `dbPassword` to the plain-text value `S3cr37`:
+Unless you keep a stack's secrets in [Pulumi ESC](#managing-secrets-with-pulumi-esc-environments), you store them in the stack's configuration file, `Pulumi.<stack-name>.yaml`, as ciphertext.
+
+### What Pulumi does automatically
+
+- **Refuses to store secret-looking values in plain text.** When a key's name contains a word such as `password`, `secret`, or `token` and its value looks random, `pulumi config set` stops and asks you to rerun it with `--secret` to encrypt the value, or with `--plaintext` to store it as plain text. The check is a heuristic, so use `--secret` for every sensitive value rather than relying on it.
+- **Hides secret values in output.** `pulumi config` lists secret values as `[secret]`, and while your program runs, the CLI replaces any secret configuration value that appears in its output with `[secret]`.
+
+### Setting secrets
+
+Pass `--secret` to `pulumi config set` to encrypt a value.
+The safest way to supply the value is to leave it off the command line, so it isn't saved in your shell history or changed by your shell.
+Pulumi then prompts for it without echoing what you type:
 
 ```bash
-$ pulumi config set --secret dbPassword S3cr37
+$ pulumi config set --secret dbPassword
+value:
 ```
 
-{{% notes type="warning" %}}
-When storing secret values containing special characters (such as `$`, `!`, `@`, `#`, etc.), be aware that shell interpretation may modify the value before it reaches Pulumi. Consider using quotes around the value or escaping special characters according to your shell's requirements. For complex values, you may want to use input redirection or pipe the value from a file to avoid shell interpretation entirely.
-{{% /notes %}}
+You can also pipe the value in, which works for multi-line values such as private keys.
+Pulumi strips trailing newlines unless you also pass `--raw`:
 
-If we list the configuration for our stack, the plain-text value for `dbPassword` is not printed:
+```bash
+$ pulumi config set --secret tlsKey < tls.key
+```
+
+If you pass the value as an argument, wrap it in single quotes, so that your shell passes characters such as `$` and `!` through unchanged:
+
+```bash
+$ pulumi config set --secret dbPassword 'S3cr3t$!'
+```
+
+Single quotes work this way in bash, zsh, and PowerShell. In bash and zsh they don't work for a value that itself contains a single quote (in PowerShell, double it: `''`); use the prompt or a pipe instead.
+
+`pulumi config` lists the value without revealing it:
 
 ```bash
 $ pulumi config
@@ -267,108 +396,15 @@ aws:region                 us-west-1
 dbPassword                 [secret]
 ```
 
-Similarly, if our program attempts to print the value of `dbPassword` to the console — either intentionally or accidentally — Pulumi masks it out:
-
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
-
-{{% choosable language typescript %}}
-
-```typescript
-import * as pulumi from "@pulumi/pulumi";
-const config = new pulumi.Config();
-console.log(`Password: ${config.require("dbPassword")}`);
-```
-
-{{% /choosable %}}
-{{% choosable language python %}}
-
-```python
-import pulumi
-config = pulumi.Config()
-print('Password: {}'.format(config.require('dbPassword')))
-```
-
-{{% /choosable %}}
-{{% choosable language go %}}
-
-```go
-c := config.New(ctx, "")
-fmt.Println("Password: "+c.Require("dbPassword"))
-```
-
-{{% /choosable %}}
-{{% choosable language csharp %}}
-
-```csharp
-var config = new Pulumi.Config();
-Console.WriteLine($"Password: {config.Require("dbPassword")}");
-```
-
-{{% /choosable %}}
-{{% choosable language java %}}
-
-```java
-var config = ctx.config();
-ctx.log().info(String.format("Password: %s", config.require("dbPassword")));
-```
-
-{{% /choosable %}}
-{{% choosable language yaml %}}
-
-```yaml
-config:
-  dbPassword:
-    type: string
-    secret: true
-outputs:
-    password: ${dbPassword}
-```
-
-{{% /choosable %}}
-{{% choosable language hcl %}}
-
-```hcl
-variable "dbPassword" {
-  type      = string
-  sensitive = true
-}
-
-output "password" {
-  value     = var.dbPassword
-  sensitive = true
-}
-```
-
-{{% /choosable %}}
-
-{{< /chooser >}}
-
-Running this program yields the following result:
-
-```bash
-$ pulumi up
-Password: [secret]
-```
-
-### Explicitly denote unencrypted values
-
-By default, configuration values are saved in plain text. Given this, there may be times where you need to explicitly denote a value as plain text or unencrypted. For example, for security purposes, the Pulumi CLI tries to detect when something that looks like an API token or password is supplied as a Pulumi configuration value. In some scenarios it incorrectly assumes a string is a secret, alerts you in the command line, and aborts the task.
-
-To avoid this, pass the `--plaintext` flag when creating your configuration value. This flag tells Pulumi that the value is not an encrypted secret.
-
-```bash
-$ pulumi config set --plaintext aws:region us-west-2
-```
-
-## Using configuration and secrets in code
+### Reading secrets in your program {#using-configuration-and-secrets-in-code}
 
 To access configuration or secret values for your package, project, or component, use the `pulumi.Config` type. This type offers a collection of getters for retrieving configuration values of various types by their key.
 
 For example, assume the following configuration values have been set:
 
 ```bash
-$ pulumi config set name BroomeLLC             # set a plain-text value
-$ pulumi config set --secret dbPassword S3cr37 # set an encrypted secret value
+$ pulumi config set name BroomeLLC               # set a plain-text value
+$ pulumi config set --secret dbPassword 'S3cr37'  # set an encrypted secret value
 ```
 
 To begin, allocate an instance of the `pulumi.Config` object as shown in the code below. Its constructor takes an optional namespace for all configuration keys being read back. Similar rules to the CLI usage apply here, in that if you omit the namespace argument, the current project is used. This is the common case for project configuration but is not what you want for packages and components which need their own isolated configuration.
@@ -500,6 +536,73 @@ variable "dbPassword" {
 
 In this example, we have read back the `name` and `dbPassword` configuration variables programmatically. The `name` is the string `BroomeLLC`, while the `dbPassword` is a secret output value that is encrypted.
 
+Each getter has a secret variant, and most SDKs also have typed variants of both, such as `requireSecretNumber` and `getSecretObject`.
+For the full list in your language, see the `Config` reference for [Node.js](/docs/reference/pkg/nodejs/pulumi/pulumi/classes/Config.html), [Python](/docs/reference/pkg/python/pulumi/#pulumi.Config), [Go](https://pkg.go.dev/github.com/pulumi/pulumi/sdk/v3/go/pulumi/config), [.NET](/docs/reference/pkg/dotnet/pulumi/pulumi.config.html), or [Java](/docs/reference/pkg/java/com/pulumi/Config.html).
+
+The getter you use decides whether Pulumi treats the value as a secret, whatever is stored in configuration:
+
+- **A secret getter on a plain-text value** works. Pulumi marks the value secret from then on, so it's encrypted wherever it reaches state.
+- **A non-secret getter on a secret value** returns the plain text, without a warning. The CLI still hides the value in your program's output, but Pulumi doesn't mark it secret, so if it reaches state, as a resource input or a stack output, it's stored unencrypted. `pulumi stack output` then shows it without `--show-secrets`.
+
+For example, this program reads the secret `dbPassword` with a non-secret getter and prints it:
+
+{{< chooser language "typescript,python,go,csharp,java" >}}
+
+{{% choosable language typescript %}}
+
+```typescript
+import * as pulumi from "@pulumi/pulumi";
+const config = new pulumi.Config();
+console.log(`Password: ${config.require("dbPassword")}`);
+```
+
+{{% /choosable %}}
+{{% choosable language python %}}
+
+```python
+import pulumi
+config = pulumi.Config()
+print('Password: {}'.format(config.require('dbPassword')))
+```
+
+{{% /choosable %}}
+{{% choosable language go %}}
+
+```go
+c := config.New(ctx, "")
+fmt.Println("Password: "+c.Require("dbPassword"))
+```
+
+{{% /choosable %}}
+{{% choosable language csharp %}}
+
+```csharp
+var config = new Pulumi.Config();
+Console.WriteLine($"Password: {config.Require("dbPassword")}");
+```
+
+{{% /choosable %}}
+{{% choosable language java %}}
+
+```java
+var config = ctx.config();
+ctx.log().info(String.format("Password: %s", config.require("dbPassword")));
+```
+
+{{% /choosable %}}
+
+{{< /chooser >}}
+
+Running this program yields the following result:
+
+```bash
+$ pulumi up
+Password: [secret]
+```
+
+The printed value is hidden, but if the program passed `dbPassword` to a resource or exported it, Pulumi would store it unencrypted.
+Read secrets with the secret getters.
+
 ### Explicitly set config namespace
 
 Notice the keys used above have no namespaces, both in the CLI gestures and in the `pulumi.Config` constructor. This means they have taken our project name as the default namespace. We could have specified this explicitly, as in `pulumi config set broome-proj:name BroomeLLC` and `new pulumi.Config("broome-proj")`.
@@ -523,287 +626,7 @@ config:
         secure: AAABALsgfFnV0KbGLybu5f+oTqUFmPl2l7oer5EACw15g7rE6GMYQqGgMoZ07QgT
 ```
 
-{{% notes type="warning" %}}
-Secret values are decrypted and made available in plain text to the program at runtime. These values may be read using any of the standard `pulumi.Config` getters shown above. While it is possible to read a secret using the ordinary non-secret getters, this is almost certainly not what you want. Use the secret variants of the configuration APIs instead, as this ensures that all transitive uses of that secret are themselves also marked as secrets.
-{{% /notes %}}
-
-## Managing secrets with Pulumi ESC environments
-
-{{< pulumi-cloud />}}
-
-With [Pulumi ESC](/docs/esc/), you can manage secrets wherever they live. Pulumi ESC provides a centralized abstraction in front of the most common secrets managers and vaults, while providing security through RBAC and audit controls.
-
-### Sharing secrets across multiple teams
-
-You may have multiple teams that each own different secrets and manage their lifetimes, and choose to store them in various AWS secret manager secrets.
-
-For example, let's say you have a centralized billing service team that manages your team's payment process API keys. They can have a `Billing` environment defined like this:
-
-```yaml
-values:
-    aws:
-        creds:
-            fn::open::aws-login:
-                oidc:
-                    duration: 1h
-                    roleArn: arn:aws:iam::************:role/billing-oidc
-                    sessionName: pulumi-environments-session
-    team:
-        secrets:
-            fn::open::aws-secrets:
-                region: us-west-2
-                login: ${aws.creds}
-                get:
-                    paymentApiKey:
-                        secretId: production/paymentAPIKey
-                    backupPaymentAPIKey:
-                        secretId: production/backupPaymentAPIKey
-```
-
-There could be another environment for the Subscription Management team, `Subscription_Management_Prod`, that imports the `Billing` environment.
-
-```yaml
-imports:
-- Billing
-values:
-    serviceName: Subscription Management
-    numInstances: 3
-    # more service specific values  here
-
-    secrets:
-        fn::open::aws-secrets:
-            region: us-west-2
-            login: ${aws.creds}
-            get:
-                dbPassword:
-                    secretId: production/rdsPassword
-```
-
-We can use the command line to open this environment and access this secret, if access controls allow:
-
-```bash
-$ pulumi env open myorg/Subscription_Management_Prod
-```
-
-Which should look like this:
-
-```json
-{
-  "aws": {
-    "creds": {
-      "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
-      "secretAccessKey": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
-      "sessionToken": "eyJpc3MiOiJPbmxpbmUgSldUIEJ1aWxkZXIiLCJpYXQiOjE2OTY1NzA3NTIsImV4cCI6MTcyODEwNjc1MiwiYXVkIjoid3d3LmV4YW1wbGUuY29tIiwic3ViIjoianJvY2tldEBleGFtcGxlLmNvbSIsIkdpdmVuTmFtZSI6IkpvaG5ueSIsIlN1cm5hbWUiOiJSb2NrZXQiLCJFbWFpbCI6Impyb2NrZXRAZXhhbXBsZS5jb20iLCJSb2xlIjpbIk1hbmFnZXIiLCJQcm9qZWN0IEFkbWluaXN0cmF0b3IiXX0.yUSeKObQ29c6VHBdmOA4a35yW3SyhZ5DPiG96_u6Tvk"
-    }
-  },
-  "secrets": {
-    "backupPaymentAPIKey": "prod_3c88Pc8ZfdBdpa135DUEXAMPLE",
-    "dbPassword": "correct horse battery staple",
-    "paymentApiKey": "prod_4kcdWj8ZfdBfgjQea135DU00EXAMPLE"
-  }
-}
-```
-
-### Cross-cloud secrets
-
-Imagine you have a cross-cloud product that uses services in Google Cloud and Azure, and you have to manage secrets to access those services in Google Cloud Secret Manager and in Azure Key Vault. With Pulumi ESC, you can coalesce your secret access to a single entry point.
-
-Here is an example environment config named `Cross_Cloud`:
-
-```yaml
-values:
-    azure:
-        login:
-            fn::open::azure-login:
-                clientId: aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee
-                tenantId: aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee
-                subscriptionId: /subscriptions/00000000-0000-0000-0000-000000000000
-                oidc: true
-    secrets:
-        fn::open::azure-secrets:
-            login: ${azure.login}
-            vault: https://vault-name.vault.azure.net/type/name/version
-            get:
-                api-key:
-                    name: api-key
-                app-secret:
-                    name: app-secret
-
-    # Google Cloud provider examples
-    gcp:
-        login:
-            fn::open::gcp-login:
-                project: 123456789
-                oidc:
-                    workloadPoolId: pulumi-esc
-                    providerId: pulumi-esc
-                    serviceAccount: pulumi-esc@foo-bar-123456.iam.gserviceaccount.com
-    secrets:
-        fn::open::gcp-secrets:
-            login: ${gcp.login}
-            access:
-                dbPassword:
-                    name: db-key
-```
-
-Now stacks or other environments that import this environment have access to the Azure and Google Cloud secrets from a single access point.
-
-```bash
-$ pulumi env open myorg/cross_cloud
-```
-
-Which should look like this:
-
-```json
-{
-  "gcp": {
-    "login": {
-      // removed for brevity
-    }
-  },
-  "azure": {
-    "login": {
-      // removed for brevity
-    }
-  },
-  "secrets": {
-    "api-key": "ZPUpfjKtY2PDWq3EnyVN",
-    "app-secret": "vW62BqN9uewuoTtKJB2W3BCxUbHDXc",
-    "dbPassword": "Rule-Danger-Gray-Dust-9"
-  }
-}
-```
-
-## Configuring secrets encryption
-
-Pulumi Cloud automatically manages per-stack encryption keys on your behalf. Anytime you encrypt a value using `--secret` or by programmatically wrapping it as a secret at runtime, a secure protocol is used between the CLI and Pulumi Cloud that ensures secret data is encrypted in transit, at rest, and physically anywhere it gets stored. For more details about the concept of state files and backends, refer to [State and Backends](/docs/iac/concepts/state-and-backends/).
-
-The default encryption mechanism may be insufficient in the following scenarios:
-
-1. If you are using the Pulumi CLI independent of Pulumi Cloud — either in local mode, or by using one of the
-   available backend plugins (such as those that store state in AWS S3, Azure Blob Store, or Google Object Storage).
-
-1. If your team already has a preferred cloud encryption provider that you would like to use.
-
-In both cases, you can continue using secrets management as described above, but instruct Pulumi to use an alternative encryption provider.
-
-### Initializing a stack with alternative encryption
-
-To specify an alternative encryption provider, specify it at stack initialization time:
-
-```
-$ pulumi stack init <name> --secrets-provider="<provider>://<provider-settings>"
-```
-
-After doing so, all encryption operations for your stack use the custom provider settings. The `<provider>` and `<provider-settings>` are specific to your chosen encryption provider. See [Available encryption providers](#available-encryption-providers) for the supported providers and their options.
-
-Pulumi uses the Go Cloud Development Kit to implement pluggable secrets providers. In the event configuration or authentication options below do not work, the [Go CDK documentation](https://gocloud.dev/howto/secrets/) can be consulted for debugging information.
-
-### Available encryption providers
-
-Pulumi supports the following encryption providers:
-
-- `awskms`: [AWS Key Management Service (KMS)](https://aws.amazon.com/kms/)
-- `azurekeyvault`: [Azure Key Vault](https://azure.microsoft.com/en-us/services/key-vault/)
-- `gcpkms`: [Google Cloud Key Management Service (KMS)](https://cloud.google.com/kms/)
-- `hashivault`: [HashiCorp Vault Transit Secrets Engine](https://www.vaultproject.io/docs/secrets/transit)
-
-Each provider has its own unique `<provider-settings>` and authentication mechanisms.
-
-#### AWS Key Management Service (KMS)
-
-The `awskms` provider uses an existing KMS key in your AWS account for encryption. This key can be specified using one of three approaches:
-
-1. By ID: `awskms://1234abcd-12ab-34cd-56ef-1234567890ab?region=us-east-1`.
-1. By alias: `awskms://alias/ExampleAlias?region=us-east-1`.
-1. By ARN: `awskms:///arn:aws:kms:us-east-1:111122223333:key/1234abcd-12ab-34bc-56ef-1234567890ab?region=us-east-1`.
-
-For example, this configures a stack to use an AWS KMS key with ID `1234abcd-12ab-34cd-56ef-1234567890ab`:
-
-```bash
-$ pulumi stack init my-stack \
-    --secrets-provider="awskms://1234abcd-12ab-34cd-56ef-1234567890ab?region=us-east-1"
-```
-
-If you have previously configured the AWS CLI, the same credentials will be used to encrypt/decrypt secrets using the specified KMS key. For this reason, it is important to ensure that the credentials have the appropriate permissions to interact with the key accordingly. If needed, your AWS CLI credentials can be overridden using the standard `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` environment variables. For more options, refer to the [AWS SDK for Go v2 configuration documentation](https://docs.aws.amazon.com/sdk-for-go/v2/developer-guide/configure-gosdk.html).
-
-To use a named AWS profile, set the `AWS_PROFILE` environment variable, or add `profile=` followed by the profile name to the query string:
-
-1. By ID: `awskms://1234abcd-12ab-34cd-56ef-1234567890ab?region=us-east-1&profile=dev`.
-1. By alias: `awskms://alias/ExampleAlias?region=us-east-1&profile=qa`.
-1. By ARN: `awskms:///arn:aws:kms:us-east-1:111122223333:key/1234abcd-12ab-34bc-56ef-1234567890ab?region=us-east-1&profile=prod`.
-
-{{% notes type="info" %}}
-
-As of Pulumi CLI v3.41.1, this secrets backend supports [encryption context](https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html#encrypt_context) by setting `context_{key}={value}` in the query string.
-
-Encryption context can be used in [IAM policy conditions](https://docs.aws.amazon.com/kms/latest/developerguide/policy-conditions.html#conditions-kms-encryption-context) and it appears in CloudTrail logs.
-
-For example, take a look at `awskms://1234abcd-12ab-34cd-56ef-1234567890ab?region=us-east-1&profile=dev&context_project=myproject&context_environment=staging`.
-
-The encryption context here is `{"project": "myproject", "environment": "staging"}`. Together with an appropriate IAM policy with conditions, one can grant some user permissions only to
-encrypt/decrypt secrets for `staging` environment of the `myproject` project.
-{{% /notes %}}
-
-#### Azure Key Vault
-
-The `azurekeyvault` provider uses an Azure Key Vault key for encryption. This key is specified using an [Azure Key object identifier](https://docs.microsoft.com/en-us/azure/key-vault/keys/about-keys), which includes both your key vault's name and the key to use: `azurekeyvault://mykeyvaultname.vault.azure.net/keys/mykeyname`.
-
-For example, this configures a stack to use an Azure Key Vault key named `payroll` in vault `acmecorpsec`:
-
-```bash
-$ pulumi stack init my-stack \
-    --secrets-provider="azurekeyvault://acmecorpsec.vault.azure.net/keys/payroll"
-```
-
-This provider attempts [a series of authentication methods](https://pkg.go.dev/github.com/Azure/azure-sdk-for-go/sdk/azidentity#readme-defaultazurecredential).
-
-#### Google Cloud Key Management Service (KMS)
-
-The `gcpkms` provider uses an existing Google Cloud KMS key for encryption. Specify the [key resource ID](https://cloud.google.com/kms/docs/object-hierarchy#key) for the key to use, which is a URL including your project, location, keyring, and key name: `gcpkms://projects/MYPROJECT/locations/MYLOCATION/keyRings/MYKEYRING/cryptoKeys/MYKEY`. The key's [purpose](https://cloud.google.com/kms/docs/algorithms#key_purposes) needs to be `ENCRYPT_DECRYPT`.
-
-For example, this configures a stack to use a Google Cloud KMS key `payroll` in project `acmecorpsec`, location `us-west1`, and key ring named `prod`:
-
-```bash
-$ pulumi stack init my-stack \
-    --secrets-provider="gcpkms://projects/acmecorpsec/locations/us-west1/keyRings/prod/cryptoKeys/payroll"
-```
-
-This provider uses your Google Cloud Application Default Credentials. If you've previously configured the `gcloud` CLI, the same credentials are used for authentication. For alternative configuration mechanisms, refer to [Authenticating as a service account](https://cloud.google.com/docs/authentication/production).
-
-#### HashiCorp Vault Transit Secrets Engine
-
-The `hashivault` provider uses Vault's Transit Secrets Engine to encrypt and decrypt information. You only need to pass a key name for the provider setting: `hashivault://mykey`. The Vault server endpoint and authentication token to use are provided with the `VAULT_SERVER_URL` and `VAULT_SERVER_TOKEN`, respectively.
-
-For example, this configures a stack to use a HashiCorp Vault transit key named `payroll`:
-
-```bash
-$ pulumi stack init my-stack \
-    --secrets-provider="hashivault://payroll"
-```
-
-### Changing the secrets provider for a stack
-
-To change the secrets provider for an existing stack use the [`pulumi stack change-secrets-provider`](/docs/iac/cli/commands/pulumi_stack_change-secrets-provider/) command.
-
-```bash
-$ pulumi stack change-secrets-provider "<secrets-provider>"
-```
-
-This changes the encrypted secrets in the provider configuration and the stack's state file to use the new secrets provider.
-The [supported secrets providers](/docs/iac/cli/commands/pulumi_stack_new/) are:
-
-- `default`
-- `passphrase`
-- `awskms`
-- `azurekeyvault`
-- `gcpkms`
-- `hashivault`
-
-After the provider has been changed, you should be able to run `pulumi preview` and see no proposed changes. Your configuration secrets
-and state files are now encrypted using the new secrets provider.
-
-## Committing configuration to source control { search.keywords="checking version control"}
+### Committing configuration to source control { search.keywords="checking version control"}
 
 When you run `pulumi config set --secret` to generate a new Pulumi secret, the Pulumi CLI uses the stack's unique encryption key to encrypt the raw value and store the resulting ciphertext in the stack configuration file (`Pulumi.dev.yaml`, for example). If you opened this file in a text editor, you'd see that the contents would look something like this:
 
@@ -814,6 +637,37 @@ config:
     secure: AAABAIIlW0ewSuZ1FJxw/+Rpw6BNqTUvGJ30O8WkpL2hB4aPyS7UU68=
 ```
 
-Decrypting this ciphertext requires the encryption key that was used to create it. For stacks managed with Pulumi Cloud, these keys are obtained automatically, but only for users with [read access](/docs/administration/concepts/rbac/permission-sets/#stack-permission-sets) to the stack. For DIY backends, the keys must be supplied by the user, either by providing the stack's current passphrase (when using the [`passphrase`](#changing-the-secrets-provider-for-a-stack) provider) or by authenticating with the stack's [encryption provider](#available-encryption-providers).
+Decrypting this ciphertext requires the encryption key that was used to create it. For stacks managed with Pulumi Cloud, Pulumi Cloud decrypts these values automatically, but only for users with the [`stack:decrypt`](/docs/iac/concepts/secrets/secrets-providers/#who-can-decrypt-stack-secrets) permission on the stack, which the [Stack Read permission set](/docs/administration/concepts/rbac/permission-sets/#stack-permission-sets) includes. For DIY backends, the keys must be supplied by the user, either by providing the stack's current passphrase (when using the [`passphrase`](/docs/iac/concepts/secrets/secrets-providers/#passphrase) provider) or by authenticating with the stack's [secrets provider](/docs/iac/concepts/secrets/secrets-providers/#available-secrets-providers).
 
 This makes it safe, and good practice, to check these files into source control (including the `encryptionSalt`s used with the passphrase provider or `encryptedKey` when one of the other secrets providers), as doing so allows you to version your code and configuration in tandem. If you'd prefer not to check in these files, however, you can rebuild them from the most recently deployed configuration with [`pulumi config refresh`](/docs/iac/cli/commands/pulumi_config_refresh/).
+
+## Managing secrets with Pulumi ESC environments
+
+{{< pulumi-cloud />}}
+
+Secrets in stack configuration have to be set separately in each stack that needs them.
+[Pulumi ESC](/docs/esc/) stores secrets centrally, in _environments_, and each stack imports the environments it needs:
+
+- An environment can hold secrets directly, or fetch them when it's opened from systems such as AWS Secrets Manager, Azure Key Vault, and HashiCorp Vault, using [ESC providers](/docs/esc/providers/). Providers can also issue short-lived cloud credentials through OIDC, instead of storing long-lived ones.
+- Environments can import other environments, so you can [compose them](/docs/esc/guides/environment-composition-patterns/), such as a shared database environment that each application's environment imports.
+- Each environment has its own access controls, separate from the stacks that use it, and every operation on it is recorded in your organization's [audit log](/docs/esc/administration/audit-logs/).
+
+Values an environment sets under `pulumiConfig` become the stack's configuration when the program runs, and they're never written to the stack's configuration file.
+Read secret values with the secret getters, as described in [Reading secrets in your program](#using-configuration-and-secrets-in-code).
+To move a stack's configuration and secrets into ESC, see [Adopt ESC for config and secrets](/docs/esc/guides/pulumi-iac/adopt-esc-for-config-and-secrets/).
+
+### Customer managed keys
+
+Pulumi Cloud encrypts each environment's secrets with a data key for that environment.
+With a [customer managed key](/docs/administration/concepts/customer-managed-keys/), Pulumi Cloud encrypts those data keys with a key in your AWS KMS account, which it uses through an IAM role you control.
+Pulumi Cloud still decrypts an environment's secrets when the environment is opened, but only while it can use your key: if you remove the role's permission to use the key or disable the key, Pulumi Cloud can no longer decrypt them.
+
+Customer managed keys apply to ESC, not to stack secrets.
+To keep Pulumi Cloud from decrypting a stack's secrets, use a [client-side secrets provider](/docs/iac/concepts/secrets/secrets-providers/#who-can-decrypt-stack-secrets).
+
+## Secrets providers {#configuring-secrets-encryption}
+
+Every stack has a _secrets provider_ that encrypts and decrypts its secrets.
+Stacks in Pulumi Cloud use Pulumi Cloud by default, and stacks in DIY backends use `passphrase`.
+You can instead use a key you manage in AWS KMS, Azure Key Vault, Google Cloud KMS, or HashiCorp Vault, so that Pulumi Cloud never has access to your stack secrets.
+See [Secrets providers](/docs/iac/concepts/secrets/secrets-providers/) for who can decrypt secrets with each provider, how to configure one, and how to change a stack's secrets provider.
