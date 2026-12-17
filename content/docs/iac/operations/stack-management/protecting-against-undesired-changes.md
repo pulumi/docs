@@ -114,7 +114,7 @@ resource "aws_db_instance" "db" {
 
 Set the variable per stack with `pulumi config set`, the same as any other HCL variable.
 
-Pulumi HCL also honors Terraform's `lifecycle { prevent_destroy = true }`, but the two guards are not the same thing. `prevent_destroy` is enforced by the language plugin and re-evaluated on every run from the program text, so the guard disappears the moment you remove the argument — including when you delete the whole resource block, which is exactly the case `protect` exists to catch. `protect` is a Pulumi resource option recorded in state, so it keeps refusing the delete until you unprotect it. Use `prevent_destroy` to guard against an accidental replacement while the resource is still declared; use `protect` for a resource that must survive being dropped from the program.
+In HCL, Pulumi also honors Terraform's `lifecycle { prevent_destroy = true }`, but the two guards are not the same thing. `prevent_destroy` is enforced by the language plugin and re-evaluated on every run from the program text, so the guard disappears the moment you remove the argument — including when you delete the whole resource block, which is exactly the case `protect` exists to catch. `protect` is a Pulumi resource option recorded in state, so it keeps refusing the delete until you unprotect it. Use `prevent_destroy` to guard against an accidental replacement while the resource is still declared; use `protect` for a resource that must survive being dropped from the program.
 
 {{% /choosable %}}
 

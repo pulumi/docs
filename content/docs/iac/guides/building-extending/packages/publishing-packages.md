@@ -249,7 +249,7 @@ A few things to watch:
 
 - The two shortcodes take different delimiters, and the difference is deliberate. `{{%/* choosable */%}}` renders the content it wraps as Markdown, which the code fences inside each block need. `{{</* chooser */>}}` passes its content through unrendered, which is right because that content is the already-rendered `choosable` blocks. Mixing them up silently breaks the page.
 - YAML consumes the package directly through its schema, so its installation command is `pulumi package add`.
-- [Pulumi HCL](/docs/iac/languages-sdks/hcl/) resolves packages from a `required_providers` block rather than a command. Give the block, and note that `pulumi install` applies it. A `pulumi/`-prefixed source names a Pulumi Registry package, and it takes an exact version rather than a constraint.
+- [HCL](/docs/iac/languages-sdks/hcl/) programs resolve packages from a `required_providers` block rather than a command. Give the block, and note that `pulumi install` applies it. A `pulumi/`-prefixed source names a Pulumi Registry package, and it takes an exact version rather than a constraint.
 - Java has no one-line install command, so give the Maven and Gradle dependency coordinates, as above.
 - If you publish no SDKs, `pulumi package add` is your whole installation section: one command, and no chooser needed. Many bridged providers title this section "Generate Provider", but `## Installation` is the preferred heading.
 - Links to package feeds (npm, PyPI, NuGet, pkg.go.dev, Maven Central) are accepted, and many existing packages use them instead. Prefer commands, and add links alongside them if you like.
@@ -346,7 +346,7 @@ Pulumi generates SDKs from your `schema.json` with [`pulumi package gen-sdk`](/d
 | Java | [Maven Central](https://central.sonatype.com) |
 | Go | your Git repository, by pushing a module tag (no external registry) |
 
-We recommend publishing an SDK for every one of these languages, so consumers in any language get the same experience. Pulumi YAML and Pulumi HCL need no per-language SDK: they reference the package directly through its schema.
+We recommend publishing an SDK for every one of these languages, so consumers in any language get the same experience. Pulumi YAML and HCL need no per-language SDK: they reference the package directly through its schema.
 
 If your package is hosted on GitHub, the [`pulumi/pulumi-package-publisher`](https://github.com/pulumi/pulumi-package-publisher) GitHub Action publishes the npm, PyPI, NuGet, and Maven Central SDKs in a single step (select languages with its `sdk:` input); you push the Go module tag separately. See [Pre-publishing SDKs](/docs/iac/guides/building-extending/packages/pre-publishing-sdks/) for the full workflow.
 

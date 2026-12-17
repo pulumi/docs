@@ -58,7 +58,7 @@ The tools don't all cover the same ground. [HCP Terraform](https://www.hashicorp
 
 A TACOS doesn't change how you write infrastructure. You still author in HCL; the platform runs it, stores its state, and governs it. That's the point of the category — make Terraform manageable without changing Terraform. Pulumi differs a layer down: infrastructure can be a program in a language you already use, so loops, conditionals, functions, real types, unit tests, IDE support, and package managers are all there, and you reach for them the way you would in application code. A Pulumi program can still use [any Terraform or OpenTofu provider](/docs/iac/concepts/providers/any-terraform-provider/), so moving off HCL doesn't cost you provider coverage.
 
-The two changes are separable, though, which is what makes this comparison different from a straight either-or. Adopting Pulumi Cloud as your [Terraform state backend](/docs/integrations/terraform/state-backend/) changes the operations model and leaves the authoring model alone — the same trade a TACOS offers. Adopting [Pulumi HCL](/docs/iac/languages-sdks/hcl/) moves your `.tf` files onto the Pulumi engine without changing their syntax. Rewriting a project in Python or Go is a third, independent step you can take when a team wants it, or never. A TACOS can only ever offer the first of those.
+The two changes are separable, though, which is what makes this comparison different from a straight either-or. Adopting Pulumi Cloud as your [Terraform state backend](/docs/integrations/terraform/state-backend/) changes the operations model and leaves the authoring model alone — the same trade a TACOS offers. Adopting [HCL](/docs/iac/languages-sdks/hcl/) moves your `.tf` files onto the Pulumi engine without changing their syntax. Rewriting a project in Python or Go is a third, independent step you can take when a team wants it, or never. A TACOS can only ever offer the first of those.
 
 ### Where they overlap: the management layer
 
@@ -92,7 +92,7 @@ These aren't mutually exclusive. Pulumi authors infrastructure and manages it, s
 1. Run several IaC tools and want one orchestration plane across them — Spacelift and env0 run Pulumi next to Terraform, OpenTofu, and the rest.
 1. Have already standardized on Spacelift or env0 and want to keep its run workflow, policies, and RBAC while authoring in Pulumi.
 
-Staying in HCL is no longer a reason to wait. Pulumi Cloud can [back your Terraform state](/docs/integrations/terraform/state-backend/) with no change to your configurations, [Pulumi HCL](/docs/iac/languages-sdks/hcl/) runs `.tf` files on the Pulumi engine as-is, and [adopting your existing Terraform](/docs/iac/guides/migration/migrating-to-pulumi/from-terraform/) with a general-purpose language stays available whenever you want it. Pulumi still runs on Spacelift or env0 if you'd rather keep a TACOS in the loop.
+Staying in HCL is no longer a reason to wait. Pulumi Cloud can [back your Terraform state](/docs/integrations/terraform/state-backend/) with no change to your configurations, Pulumi runs `.tf` files as-is as [HCL](/docs/iac/languages-sdks/hcl/) programs, and [adopting your existing Terraform](/docs/iac/guides/migration/migrating-to-pulumi/from-terraform/) with a general-purpose language stays available whenever you want it. Pulumi still runs on Spacelift or env0 if you'd rather keep a TACOS in the loop.
 
 ## Adoption
 
@@ -127,7 +127,7 @@ Yes, for the state and run-management job. [Pulumi Cloud implements the Terrafor
 
 ### How do I move a Terraform estate onto Pulumi?
 
-You can move as little or as much as you want. The smallest step changes no code: use [Pulumi Cloud as your Terraform state backend](/docs/integrations/terraform/state-backend/). Beyond that, [Pulumi HCL](/docs/iac/languages-sdks/hcl/) runs your `.tf` files on the Pulumi engine, [`pulumi convert --from terraform`](/docs/iac/guides/migration/migrating-to-pulumi/from-terraform/) translates HCL into a Pulumi program in another language, [`pulumi import`](/docs/iac/guides/migration/import/) brings existing resources under management, and Pulumi can [use your Terraform modules](/docs/integrations/terraform/modules/) and providers directly. See [Migrating from Terraform to Pulumi](/docs/iac/guides/migration/migrating-to-pulumi/from-terraform/) for a walkthrough.
+You can move as little or as much as you want. The smallest step changes no code: use [Pulumi Cloud as your Terraform state backend](/docs/integrations/terraform/state-backend/). Beyond that, Pulumi runs your `.tf` files as [HCL](/docs/iac/languages-sdks/hcl/) programs on the Pulumi engine, [`pulumi convert --from terraform`](/docs/iac/guides/migration/migrating-to-pulumi/from-terraform/) translates HCL into a Pulumi program in another language, [`pulumi import`](/docs/iac/guides/migration/import/) brings existing resources under management, and Pulumi can [use your Terraform modules](/docs/integrations/terraform/modules/) and providers directly. See [Migrating from Terraform to Pulumi](/docs/iac/guides/migration/migrating-to-pulumi/from-terraform/) for a walkthrough.
 
 ## Next steps
 

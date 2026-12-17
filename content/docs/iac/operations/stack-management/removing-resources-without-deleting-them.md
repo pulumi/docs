@@ -122,7 +122,7 @@ resource "aws_s3_bucket" "my_bucket" {
 }
 ```
 
-Coming from Terraform, the block you'd reach for here is `removed`, but it won't do this job: Pulumi HCL requires `lifecycle { destroy = true }` inside a `removed` block, and rejects Terraform's `destroy = false` "forget" behavior outright, pointing you at `pulumi state delete` instead. Set `retain_on_delete` first, run `pulumi up` so the option lands in state, and only then drop the declaration.
+Coming from Terraform, the block you'd reach for here is `removed`, but it won't do this job: Pulumi requires `lifecycle { destroy = true }` inside a `removed` block, and rejects Terraform's `destroy = false` "forget" behavior outright, pointing you at `pulumi state delete` instead. Set `retain_on_delete` first, run `pulumi up` so the option lands in state, and only then drop the declaration.
 
 {{% /choosable %}}
 

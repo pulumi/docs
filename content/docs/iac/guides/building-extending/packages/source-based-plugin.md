@@ -287,7 +287,13 @@ Two models are used across the supported languages:
 
 ### Automatic component discovery
 
-{{< chooser language "typescript,python,go,csharp,java" >}}
+Automatic discovery is available in TypeScript, Python, .NET, and Java.
+
+{{% in-language "go" %}}
+Go lacks the runtime package introspection that scanning relies on, so register every component explicitly, as shown in [Explicit component registration](#explicit-component-registration).
+{{% /in-language %}}
+
+{{< chooser language "typescript,python,csharp,java" >}}
 
 {{% choosable language typescript %}}
 
@@ -331,12 +337,6 @@ Under the hood, the `pulumi-language-python` host imports the package and iterat
 
 Your args types also appear in the generated SDK, so consumers can construct them in their own language. You don't need to export or register args classes separately — Pulumi finds them by reading the type annotation on each component's `__init__` `args` parameter. Each field of the args class becomes a property on the generated schema; `Optional[...]` fields become optional. The args class must be type-annotated on `args` and importable from the module being analyzed. No decorators are required.
 {{< /notes >}}
-
-{{% /choosable %}}
-
-{{% choosable language go %}}
-
-Not supported. Go lacks the runtime package introspection that the other languages rely on for scanning, so every component must be registered explicitly.
 
 {{% /choosable %}}
 
@@ -391,7 +391,13 @@ Your args types also appear in the generated SDK, so consumers can construct the
 
 ### Explicit component registration
 
-{{< chooser language "typescript,python,go,csharp,java" >}}
+Explicit registration is available in TypeScript, Python, and Go.
+
+{{% in-language "csharp,java" %}}
+The .NET and Java provider hosts always scan for component types, and there's no public API for passing an explicit list. To narrow the scan, put your components in their own assembly and pass it to `ComponentProviderHost.Serve` in .NET, or in their own package and pass it to the `ComponentProviderHost` constructor in Java.
+{{% /in-language %}}
+
+{{< chooser language "typescript,python,go" >}}
 
 {{% choosable language typescript %}}
 
@@ -455,18 +461,6 @@ func main() {
 {{< notes type="info" >}}
 Your args types also appear in the generated SDK, so consumers can construct them in their own language. Under the hood, Pulumi finds them by walking the `Args` struct you declare on each component and mapping each field — using the `pulumi:"..."` struct tags, including the `,optional` marker — into the generated schema.
 {{< /notes >}}
-
-{{% /choosable %}}
-
-{{% choosable language csharp %}}
-
-Not supported. The .NET provider host always scans an assembly for component types; there is no public API for passing an explicit list of types. To narrow the scan, place components in their own assembly and pass that assembly to `ComponentProviderHost.Serve`.
-
-{{% /choosable %}}
-
-{{% choosable language java %}}
-
-Not supported. The Java provider host always scans a package for component types; there is no public API for passing an explicit list of classes. To narrow the scan, place components in their own package and pass that package to the `ComponentProviderHost` constructor.
 
 {{% /choosable %}}
 

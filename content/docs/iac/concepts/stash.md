@@ -136,7 +136,7 @@ outputs:
 {{% /choosable %}}
 {{% choosable language hcl %}}
 
-In Pulumi HCL, Terraform's built-in [`terraform_data`](/docs/iac/languages-sdks/hcl/hcl-language-reference/#terraform-built-in-resources) resource lowers onto this same built-in stash resource:
+In HCL, Terraform's built-in [`terraform_data`](/docs/iac/languages-sdks/hcl/hcl-language-reference/#terraform-built-in-resources) resource lowers onto this same built-in stash resource:
 
 ```hcl
 resource "terraform_data" "my_stash" {
@@ -284,7 +284,7 @@ resource "terraform_data" "config_stash" {
 }
 ```
 
-Map keys are stored exactly as written — Pulumi HCL's `snake_case` to `camelCase` conversion applies to provider schema properties, not to the keys of a map you define yourself.
+Map keys are stored exactly as written — the `snake_case` to `camelCase` conversion Pulumi applies to HCL applies to provider schema properties, not to the keys of a map you define yourself.
 
 {{% /choosable %}}
 
@@ -412,7 +412,7 @@ To update the value stored in a `Stash` you need to replace it. Three ways to do
 
 Without a replacement, changes to the `input` property are reflected in the `input` output property, but the `output` property does not change. It continues to return the original value the `Stash` was constructed with.
 
-In Pulumi HCL, the replacement trigger is the `triggers_replace` argument of `terraform_data`. Because the HCL examples on this page ignore changes to `input`, both `input` and `output` keep returning the stashed value until the resource is replaced, and the replacement stores the current value of `input`.
+In HCL, the replacement trigger is the `triggers_replace` argument of `terraform_data`. Because the HCL examples on this page ignore changes to `input`, both `input` and `output` keep returning the stashed value until the resource is replaced, and the replacement stores the current value of `input`.
 
 ## Deleting a stash
 
