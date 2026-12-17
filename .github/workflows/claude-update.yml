@@ -281,14 +281,9 @@ jobs:
       has_bundle: ${{ steps.package.outputs.has_bundle }}
       branch: ${{ steps.package.outputs.branch }}
       base: ${{ steps.package.outputs.base }}
-      # For the publish job. All but the last three are set before the
-      # model runs.
-      head_sha: ${{ steps.head.outputs.sha }}
-      pr_number: ${{ steps.pr-context.outputs.pr_number }}
-      is_pr: ${{ steps.pr-context.outputs.is_pr }}
-      surface: ${{ steps.pr-context.outputs.surface }}
-      author_cid: ${{ steps.pr-context.outputs.author_cid }}
-      brief_cid: ${{ steps.pr-context.outputs.brief_cid }}
+      # For the publish job, which treats every one as untrusted and looks
+      # the PR number, head and card ids up again itself.
+      superseded: ${{ steps.head.outputs.superseded }}
       retry_initial: ${{ steps.pr-context.outputs.retry_initial }}
       retry_outcome: ${{ steps.retry-initial.outcome }}
       quick_mode: ${{ steps.quick.outputs.mode }}
@@ -1359,20 +1354,30 @@ jobs:
   # and evidence (ESC for the Pulumi token, then AWS), the Sentinel poke,
   # and the progress signal and label. It starts from a clean runner, so the
   # credentials it opens never share a workspace with the model. What it
-  # takes from the model job is untrusted: `.review-update.json` goes
-  # through apply-update.py's closed vocabulary before anything is
-  # rendered, and the PR head is checked out as files to read, never as
-  # code to run. Every script comes from the default branch.
+  # takes from the model job is untrusted, its job outputs included, because
+  # that job runs scripts from the PR head before the model starts:
+  # `.review-update.json` goes through apply-update.py's closed vocabulary
+  # before anything is rendered, outputs reach a script only through `env:`
+  # and a format check, and the PR number, head and card ids are looked up
+  # again here. The PR head is checked out as files to read, never as code
+  # to run. Every script comes from the default branch.
   publish:
     name: Publish the refresh (no model)
     needs: [gate, claude-update]
     # always(): the progress signal and the label reach a terminal state
-    # after a failed or cancelled model job too. Nothing to do for an event
-    # that isn't on a PR, a superseded dispatch (is_pr stays empty), or a
-    # quick reply, which the model job posted itself.
+    # after a failed or cancelled model job too. The gate's three answers
+    # are checked again because always() drops the implicit one. Nothing to
+    # do for an event that isn't on a PR, a superseded dispatch, or a quick
+    # reply, which the model job posted itself.
     if: |
       always() &&
-      needs.claude-update.outputs.is_pr == 'true' &&
+      needs.gate.outputs.fire == 'true' &&
+      needs.gate.outputs.has_write_access == 'true' &&
+      needs.gate.outputs.same_repo == 'true' &&
+      needs.claude-update.result != 'skipped' &&
+      (github.event_name != 'issues') &&
+      (github.event_name != 'issue_comment' || github.event.issue.pull_request != null) &&
+      needs.claude-update.outputs.superseded != 'true' &&
       needs.claude-update.outputs.quick_mode != 'reply'
     # Publishes for one PR go one at a time, in the order their model jobs
     # finished. Each re-fetches the live cards before it applies its update.
@@ -1392,6 +1397,30 @@ jobs:
       id-token: write # ESC and AWS, for the v3 publish
       actions: write # dispatch review-sentinel.yml after a publish
     steps:
+      # The PR number comes from the event and its head from the API, not
+      # from the model job. The fork check repeats the gate's. Python older
+      # than 3.11 ignores PYTHONSAFEPATH (set for the whole workflow), which
+      # is what keeps `python3 -c` in a script from importing out of `pr/`.
+      - name: Resolve the PR
+        id: pr
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.inputs.pr_number || github.event.pull_request.number || github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          [[ "$PR" =~ ^[0-9]+$ ]] || { echo "::error::no PR number in the event"; exit 1; }
+          META=$(gh api "repos/$REPO/pulls/$PR" --jq '.head.sha + " " + (.head.repo.full_name // "")')
+          SHA=${META%% *}
+          HEAD_REPO=${META#* }
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::couldn't read the PR head"; exit 1; }
+          [ "$HEAD_REPO" = "$REPO" ] || { echo "::error::PR #$PR comes from a fork"; exit 1; }
+          python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' \
+            || { echo "::error::python3 is older than 3.11"; exit 1; }
+          [ "${PYTHONSAFEPATH:-}" = "1" ] || { echo "::error::PYTHONSAFEPATH is not set"; exit 1; }
+          echo "number=$PR" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+
       # The PR head as data: validate-pinned.py and the one-click fixes read
       # its files. Nothing in `pr/` is executed. An accept needs none of the
       # tree, so it takes a sparse one, as the model job does.
@@ -1399,7 +1428,7 @@ jobs:
         if: needs.claude-update.outputs.adjudicated == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.claude-update.outputs.head_sha }}
+          ref: ${{ steps.pr.outputs.sha }}
           fetch-depth: 1
           path: pr
           persist-credentials: false
@@ -1409,6 +1438,8 @@ jobs:
       # scripts (they load their siblings and ../footer-*.md) and
       # infrastructure/ for the bucket lookup.
       - name: Checkout review tooling (default branch)
+        id: tools
+        if: always()
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.repository.default_branch }}
@@ -1420,6 +1451,29 @@ jobs:
             scripts/review-v3
             .claude/commands/docs-review
             infrastructure
+
+      # Which surface the PR is on and where its two cards are, looked up
+      # with the default branch's script.
+      - name: Find the review cards
+        id: cards
+        if: always() && steps.tools.outcome == 'success' && steps.pr.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ steps.pr.outputs.number }}
+        run: |
+          P="$GITHUB_WORKSPACE/.review-tools/.claude/commands/docs-review/scripts/pinned-comment.sh"
+          A=$(bash "$P" find --pr "$PR" --repo "$REPO" --role author || true)
+          B=$(bash "$P" find --pr "$PR" --repo "$REPO" --role brief || true)
+          if [[ "$A" =~ ^[0-9]+$ ]] && [[ "$B" =~ ^[0-9]+$ ]]; then
+            {
+              echo "surface=v3"
+              echo "author_cid=$A"
+              echo "brief_cid=$B"
+            } >> "$GITHUB_OUTPUT"
+          else
+            echo "surface=v2" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Download the adjudication
         if: needs.claude-update.outputs.adjudicated == 'true'
@@ -1528,14 +1582,14 @@ jobs:
       - name: Publish v3 refresh
         id: publish-v3
         working-directory: pr
-        if: needs.claude-update.outputs.adjudicated == 'true'
+        if: needs.claude-update.outputs.adjudicated == 'true' && steps.cards.outputs.surface == 'v3'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR: ${{ needs.claude-update.outputs.pr_number }}
+          PR: ${{ steps.pr.outputs.number }}
           REPO: ${{ github.repository }}
-          HEAD_SHA: ${{ needs.claude-update.outputs.head_sha }}
-          AUTHOR_CID: ${{ needs.claude-update.outputs.author_cid }}
-          BRIEF_CID: ${{ needs.claude-update.outputs.brief_cid }}
+          HEAD_SHA: ${{ steps.pr.outputs.sha }}
+          AUTHOR_CID: ${{ steps.cards.outputs.author_cid }}
+          BRIEF_CID: ${{ steps.cards.outputs.brief_cid }}
           T: ${{ github.workspace }}/.review-tools
           PR_REVIEW_EVIDENCE_URI: ${{ steps.buckets.outputs.evidence_uri }}
           PAGES_BUCKET: ${{ steps.buckets.outputs.pages_bucket }}
@@ -1634,18 +1688,21 @@ jobs:
       # The quick step's reply about the IDs an accept couldn't apply. After
       # the publish so it lands after the card; always() so a failed publish
       # doesn't swallow it. Only an accept reaches here with a reply, and no
-      # model runs on that path, so the file is the quick step's own text.
+      # model runs on that path, but the file still crosses from the model
+      # job, so it goes through the disclosure guard like any public text.
       - name: Post quick-command reply
         if: always() && needs.claude-update.outputs.quick_reply == 'true' && needs.claude-update.outputs.quick_mode == 'accept'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ steps.pr.outputs.number }}
         run: |
           F="$RUNNER_TEMP/adjudication/.review-quick-reply.md"
           { [ -f "$F" ] && [ ! -L "$F" ] && [ -s "$F" ]; } || exit 0
           [ "$(wc -c < "$F")" -le 65536 ] || exit 0
-          gh api "repos/${{ github.repository }}/issues/${{ needs.claude-update.outputs.pr_number }}/comments" \
-            -F body=@"$F" >/dev/null
+          python3 "$GITHUB_WORKSPACE/.review-tools/.claude/commands/docs-review/scripts/disclosure-guard.py" --in-place "$F"
+          gh api "repos/$REPO/issues/$PR/comments" -F body=@"$F" >/dev/null
 
       # One-click fixes for what blocks merge (reader feedback, 2026-09-25:
       # authors wanted applyable suggestions inline for the findings they
@@ -1661,10 +1718,12 @@ jobs:
         working-directory: pr
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ steps.pr.outputs.number }}
         run: |
           python3 "$GITHUB_WORKSPACE/.review-tools"/.claude/commands/docs-review/scripts/post-style-suggestions.py \
-            --pr "${{ needs.claude-update.outputs.pr_number }}" \
-            --repo "${{ github.repository }}" \
+            --pr "$PR" \
+            --repo "$REPO" \
             --fixes-from-author-card .review-card-author.out.md
 
       - name: Upload evidence artifact (v3)
@@ -1672,7 +1731,7 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: review-evidence-pr${{ needs.claude-update.outputs.pr_number }}-run${{ github.run_id }}
+          name: review-evidence-pr${{ steps.pr.outputs.number }}-run${{ github.run_id }}
           path: |
             pr/.review-evidence.json
             pr/.review-update.json
@@ -1700,9 +1759,10 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ steps.pr.outputs.number }}
         run: |
-          gh workflow run review-sentinel.yml --repo "${{ github.repository }}" \
-            -f pr_number="${{ needs.claude-update.outputs.pr_number }}"
+          gh workflow run review-sentinel.yml --repo "$REPO" -f pr_number="$PR"
 
       # Runs on success or failure so the progress signal (👀 on the
       # request, or the fallback spinner comment) always reaches a terminal
@@ -1735,24 +1795,48 @@ jobs:
       # hit exactly this). Use `/new-review` there: the initial lane
       # (workflow_run) keeps the PR's own scripts.
       - name: Finalize progress signal
-        if: always() && needs.claude-update.outputs.signal != ''
+        if: |
+          always() && steps.tools.outcome == 'success' &&
+          (needs.claude-update.outputs.signal != '' || needs.claude-update.result == 'cancelled')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.inputs.pr_number || github.event.pull_request.number || github.event.issue.number }}
+          AUTHOR: ${{ needs.gate.outputs.author }}
+          MODEL_JOB: ${{ needs.claude-update.result }}
+          PUBLISH_OUTCOME: ${{ steps.publish-v3.outcome }}
+          SURFACE: ${{ steps.cards.outputs.surface }}
+          # From the model job: checked below before use.
+          COMMENT_ID: ${{ needs.claude-update.outputs.comment_id }}
+          OUTCOME: ${{ needs.claude-update.outputs.claude_outcome }}
+          V3_OUTCOME: ${{ needs.claude-update.outputs.claude_v3_outcome }}
+          RETRY_INITIAL: ${{ needs.claude-update.outputs.retry_initial }}
+          RETRY_OUTCOME: ${{ needs.claude-update.outputs.retry_outcome }}
+          ADJUDICATED: ${{ needs.claude-update.outputs.adjudicated }}
           PROGRESS_FAILURE_JQ: '.[] | select(.user.login == "github-actions[bot]") | select(.body | startswith("<!-- CLAUDE_PROGRESS -->")) | select(.body | test("errored|timed out|Couldn.t start|superseded")) | .id'
           # The API path of the comment that asked for this run, for the
           # 👀 → 🚀 swap. Empty for events that can't take one.
           ACK_TARGET: ${{ github.event_name == 'issue_comment' && format('issues/comments/{0}', github.event.comment.id) || github.event_name == 'pull_request_review_comment' && format('pulls/comments/{0}', github.event.comment.id) || '' }}
         run: |
-          PR="${{ needs.claude-update.outputs.pr_number }}"
-          REPO="${{ github.repository }}"
-          COMMENT_ID="${{ needs.claude-update.outputs.comment_id }}"
-          OUTCOME="${{ needs.claude-update.outputs.claude_outcome }}"
+          [[ "$PR" =~ ^[0-9]+$ ]] || { echo "::error::no PR number in the event"; exit 1; }
+          [[ "$COMMENT_ID" =~ ^[0-9]+$ ]] || COMMENT_ID=""
+          outcome() {
+            case "$1" in success|failure|cancelled|skipped) printf '%s' "$1" ;; esac
+          }
+          OUTCOME=$(outcome "$OUTCOME")
+          V3_OUTCOME=$(outcome "$V3_OUTCOME")
+          RETRY_OUTCOME=$(outcome "$RETRY_OUTCOME")
+          # The spinner is this workflow's own comment on this PR, or it
+          # isn't touched.
+          if [ -n "$COMMENT_ID" ]; then
+            OWN=$(gh api "repos/$REPO/issues/comments/$COMMENT_ID" \
+              --jq '(.user.login == "github-actions[bot]") and (.body | startswith("<!-- CLAUDE_PROGRESS -->")) and (.issue_url | endswith("/issues/'"$PR"'"))' 2>/dev/null || echo false)
+            [ "$OWN" = "true" ] || COMMENT_ID=""
+          fi
           # A cancelled model job may not have reported its step outcomes.
-          MODEL_JOB="${{ needs.claude-update.result }}"
           if [ -z "$OUTCOME" ] && [ "$MODEL_JOB" = "cancelled" ]; then
             OUTCOME="cancelled"
           fi
-          AUTHOR="${{ needs.gate.outputs.author }}"
           S="$GITHUB_WORKSPACE/.review-tools/.claude/commands/docs-review/scripts"
           ACK="$S/ack-request.sh"
           # Take down the in-flight signal: the spinner comment if this run
@@ -1769,8 +1853,8 @@ jobs:
           # Retry path: the initial lane was dispatched and owns the progress
           # comment (it deletes it as dispatcher_comment_id) and the labels.
           # Only a failed dispatch is ours to report.
-          if [ "${{ needs.claude-update.outputs.retry_initial }}" = "true" ]; then
-            if [ "${{ needs.claude-update.outputs.retry_outcome }}" = "success" ]; then
+          if [ "$RETRY_INITIAL" = "true" ]; then
+            if [ "$RETRY_OUTCOME" = "success" ]; then
               echo "retry dispatched; the initial lane owns the progress signal"
               exit 0
             fi
@@ -1787,13 +1871,12 @@ jobs:
           # requires the deterministic publish chain: an adjudication that
           # never published is a failure, and a partial publish (brief
           # updated, author not) must land on review:error, not silence.
-          if [ "${{ needs.claude-update.outputs.surface }}" = "v3" ]; then
+          if [ "$SURFACE" = "v3" ]; then
             # An `/update-review accept F<n>` published with no model step;
             # its success is the publish's.
-            if [ "${{ needs.claude-update.outputs.adjudicated }}" = "true" ] \
-               && [ "${{ steps.publish-v3.outcome }}" = "success" ]; then
+            if [ "$ADJUDICATED" = "true" ] && [ "$PUBLISH_OUTCOME" = "success" ]; then
               OUTCOME="success"
-            elif [ "${{ needs.claude-update.outputs.claude_v3_outcome }}" = "cancelled" ] || [ "$MODEL_JOB" = "cancelled" ]; then
+            elif [ "$V3_OUTCOME" = "cancelled" ] || [ "$MODEL_JOB" = "cancelled" ]; then
               OUTCOME="cancelled"
             else
               OUTCOME="failure"
@@ -1852,7 +1935,7 @@ jobs:
               echo "::warning::count-buckets failed (rc=$rc); leaving label untouched"
             fi
           elif [ "$OUTCOME" != "cancelled" ] && [ "$OUTCOME" != "skipped" ]; then
-            if [ "${{ needs.claude-update.outputs.surface }}" = "v3" ]; then
+            if [ "$SURFACE" = "v3" ]; then
               # A failed v3 publish may have left the two cards inconsistent
               # (brief updated, author not) — review:error unconditionally so
               # nothing reads the half-published state as current.
@@ -1884,9 +1967,10 @@ jobs:
     # After publish, so the follow-up refresh it dispatches can't start
     # while this run's cards are still going out.
     needs: [claude-update, publish]
-    # always(): the commits were checked and packaged, so push them even if a
-    # later step of that job, or the publish, failed.
-    if: always() && needs.claude-update.outputs.has_bundle == 'true'
+    # !cancelled(): the commits were checked and packaged, so push them even
+    # if a later step of that job, or the publish, failed. Cancelling the run
+    # still stops it.
+    if: ${{ !cancelled() && needs.claude-update.outputs.has_bundle == 'true' }}
     runs-on: ubuntu-latest
     environment: production
     permissions:
@@ -1984,6 +2068,10 @@ jobs:
       id-token: write
 
 env:
+  # Python doesn't put the current directory on its import path, so a
+  # `python3 -c` inside a review script can't import a file from a checkout
+  # of the PR head.
+  PYTHONSAFEPATH: '1'
   ALLOW: '^(content|data|static)/'
   DENY: '^static/programs/'
   ESC_ACTION_OIDC_AUTH: true
