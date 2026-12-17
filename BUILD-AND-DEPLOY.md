@@ -3591,7 +3591,6 @@ Dependabot automatically updates GitHub Actions versions. Review and merge Depen
 | `pulumi/action-install-pulumi-cli` | v1.0.1 | Legacy action used in the CLI release workflow; `pulumi/actions` should be used everywhere else |
 | `jaxxstorm/action-install-gh-release` | v2.1.0 | Install tools from GitHub releases |
 | `treosh/lighthouse-ci-action` | v12 | Lighthouse CI integration |
-| `hmarr/auto-approve-action` | v4 | Automated PR approval |
 | `repo-sync/pull-request` | v2 | Pull request creation |
 | `helm/kind-action` | v1 | Kubernetes KinD cluster setup |
 

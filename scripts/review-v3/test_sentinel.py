@@ -1782,11 +1782,12 @@ REGEN_FILE = {"filename": "data/rbac_scopes.json", "status": "modified", "additi
 
 
 def regen_gh(*, files=None, pushers=("pulumi-bot",), labeler="pulumi-bot", branch=REGEN_BRANCH,
-             labels=("automation/merge",), reviews_at=None):
+             labels=("automation/merge",), reviews_at=None, head_repo=BASE_REPO, base_ref="master"):
     """A pulumi-bot generated update as the generator leaves it; each
     argument moves one fact away from that."""
     files = [REGEN_FILE] if files is None else files
-    pr = pr_meta(author="pulumi-bot", labels=labels, branch=branch)
+    pr = pr_meta(author="pulumi-bot", labels=labels, branch=branch, head_repo=head_repo)
+    pr["base"]["ref"] = base_ref
     pr.update(number=7, state="open", changed_files=len(files))
     activity = [{"actor": {"login": who}, "after": HEAD if i == len(pushers) - 1 else f"{i:040d}",
                  "timestamp": f"2026-12-16T07:04:{34 + i}Z",
@@ -1845,6 +1846,15 @@ def test_generated_update_waits_for_the_push_to_be_recorded(monkeypatch):
     assert lane and any("head commit" in h for h in holds)
 
 
+@pytest.mark.parametrize("kwargs", [
+    {"head_repo": "someone/docs"}, {"head_repo": None}, {"base_ref": "release"}])
+def test_generated_update_from_a_fork_or_to_another_base_is_governed(kwargs, monkeypatch):
+    monkeypatch.setattr(sentinel, "ACTIVITY_WAIT_S", 0)
+    gh = regen_gh(**kwargs)
+    assert sentinel.evaluate(gh, CONFIG).governed is True
+    assert _approver().decide(gh, CONFIG, gh.pr, [])[0] == {}
+
+
 def _approver():
     spec = importlib.util.spec_from_file_location(
         "approve_generated_update", Path(sentinel.__file__).with_name("approve-generated-update.py"))
@@ -1878,6 +1888,10 @@ def test_approver_dismisses_its_approval_once_the_pr_stops_qualifying(monkeypatc
     pushed_to = regen_gh(pushers=("pulumi-bot", "someone"))
     outputs, line = approver.decide(pushed_to, CONFIG, pushed_to.pr, [_review("APPROVED")])
     assert outputs == {"dismiss": "true"} and "pushes from someone" in line
+    # A PR that lost the label claims no lane, and its approval goes too.
+    unlabeled = regen_gh(labels=())
+    outputs, line = approver.decide(unlabeled, CONFIG, unlabeled.pr, [_review("APPROVED")])
+    assert outputs == {"dismiss": "true"} and "isn't on a generated-update branch" in line
     # Nothing to dismiss: no approval, one already dismissed, or a person's.
     for reviews in ([], [_review("APPROVED"), _review("DISMISSED", rid=2)],
                     [_review("APPROVED", login="someone")]):
@@ -1916,9 +1930,14 @@ def test_approver_workflow_runs_base_code_only_and_splits_the_write_token():
     approve_step, dismiss_step = jobs["approve"]["steps"]
     assert approve_step["if"] == "needs.verify.outputs.approve == 'true'"
     assert dismiss_step["if"] == "needs.verify.outputs.dismiss == 'true' || needs.verify.result == 'failure'"
-    assert "github.event.pull_request.user.login == 'pulumi-bot'" in jobs["verify"]["if"]
-    # `on` parses as YAML's boolean true.
+    gu = routing.load_config(str(routing.DEFAULT_CONFIG_PATH)).not_governed["generated_updates"]
+    assert f"github.event.pull_request.user.login == '{gu['author']}'" in jobs["verify"]["if"]
+    assert f"github.event.label.name == '{gu['label']}'" in jobs["verify"]["if"]
+    # `on` parses as YAML's boolean true. Without `unlabeled`, an approval
+    # outlives the label.
     assert set(parsed[True]) == {"pull_request_target"}
+    assert set(parsed[True]["pull_request_target"]["types"]) == {
+        "opened", "synchronize", "reopened", "labeled", "unlabeled"}
     assert "uses:" not in approve and "python" not in approve
     # GitHub adds pipefail only when the shell is named.
     assert "defaults:\n      run:\n        shell: bash" in approve
