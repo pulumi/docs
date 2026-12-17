@@ -98,11 +98,20 @@ announcements:
       label: Read the blog
       href: "/blog/pulumi-neo-security/"
   - id: blog-everything-after-code-2026-11-Jp8wZ3
-    active: true
+    active: false
     display: both
     icon: rocket-launch
     text: "**Introducing Pulumi Delivery and Pulumi Agents**: Agentic code to production, and back again."
     cta:
       label: Read the blog
       href: "/blog/everything-after-code-as-code/"
+    dismissible: true
+  - id: hcp-terraform-switch-2026-12-Hq6tW2
+    active: true
+    display: both
+    icon: swap
+    text: "**Looking to replace HCP Terraform?** We got you. Bring your state and your HCL to Pulumi, and we'll cover your costs until your contract ends."
+    cta:
+      label: Talk to us
+      href: "/contact/?form=tf-migration&utm_source=announcement-banner&utm_medium=website&utm_campaign=hcp-terraform-switch"
     dismissible: true

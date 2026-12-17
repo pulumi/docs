@@ -39,8 +39,8 @@ Here's how the ideas map from configuration languages to a general-purpose one:
 ## Pulumi YAML and HCL remain fully supported
 
 Nothing here implies you should stop writing Pulumi YAML or
-[HCL](/docs/iac/languages-sdks/hcl/). Both are Pulumi languages, and for
-many teams and many stacks, they're the right choice. HCL reaches
+[HCL](/docs/iac/languages-sdks/hcl/). Both are Pulumi-supported languages, and for
+many teams and many stacks, they're the right choice. HCL implements
 conditionals and loops through `count` and `for_each`, the same idiom you
 already know from Terraform. Pulumi
 YAML has no equivalent: it covers configuration, resources, providers, outputs,

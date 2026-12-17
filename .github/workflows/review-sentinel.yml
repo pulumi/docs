@@ -68,16 +68,7 @@ on:
   pull_request_target:
     types: [opened, ready_for_review, synchronize, reopened, labeled, unlabeled]
   pull_request_review:
-    # `edited` matters: `oversized` reads `/oversized-ack` out of the approving
-    # review's BODY, so the natural human sequence — approve, see the red gate
-    # explaining the command, edit the review to add it — fired no event
-    # at all. The gate stayed red on a PR that satisfied it, and an oversized
-    # PR is exactly the one you do not want re-pushed to shake an event loose.
-    # Narrowed in the job `if:` below: only an APPROVING review's edit can
-    # move a gate, and editing a typo in your own COMMENTED review is the
-    # common case. Unnarrowed it ran the whole job -- checkout alone is 20s
-    # to 3m40s -- for something that provably changes nothing.
-    types: [submitted, dismissed, edited]
+    types: [submitted, dismissed]
   workflow_run:
     workflows: ["Pre-merge Review (main)", "Pre-merge Review (update-review)"]
     types: [completed]
@@ -154,10 +145,7 @@ jobs:
        github.event.label.name == 'review:trivial' ||
        github.event.label.name == 'review:frontmatter-only' ||
        github.event.label.name == 'review:prose-flagged' ||
-       github.event.label.name == 'automation/merge') &&
-      (github.event_name != 'pull_request_review' ||
-       github.event.action != 'edited' ||
-       github.event.review.state == 'approved')
+       github.event.label.name == 'automation/merge')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -225,7 +213,7 @@ jobs:
         if: steps.pr.outputs.pr != '' && steps.waive.outputs.waived == 'true'
         id: esc-secrets
         continue-on-error: true
-        uses: pulumi/esc-action@v3
+        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
 
       # Base repo default branch ONLY — see the SECURITY INVARIANT above.
       #
@@ -243,7 +231,7 @@ jobs:
       # suite rather than only the one PR whose code path reaches it.
       - name: Checkout base (default branch)
         if: steps.pr.outputs.pr != ''
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 1
@@ -267,7 +255,7 @@ jobs:
 
       - name: Set up Python
         if: steps.pr.outputs.pr != '' && steps.pyyaml.outputs.ok != 'true'
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
@@ -280,13 +268,10 @@ jobs:
         id: verdict
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Org-scoped token for the two endpoints the default token can't
-          # read: the waiver's team membership (`review:waived`) and, on an
-          # oversized PR, the acking approver's effective repo permission
-          # (the `oversized` gate), which wants push access.
-          # The default GITHUB_TOKEN can do neither. sentinel.py treats
-          # lookup failures as action_required, never as "not a member", so
-          # a missing/expired token degrades loud, not wrong.
+          # Org-scoped token for the waiver's team membership
+          # (`review:waived`), which the default GITHUB_TOKEN can't read.
+          # sentinel.py treats lookup failures as action_required, never as
+          # "not a member", so a missing/expired token degrades loud, not wrong.
           GH_TOKEN_TEAM_READ: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
           REPORT_ONLY: ${{ vars.REVIEW_V3_SENTINEL != '1' }}
         run: |

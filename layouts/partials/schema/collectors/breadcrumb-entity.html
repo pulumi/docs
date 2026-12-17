@@ -230,45 +230,18 @@
     "item" "https://www.pulumi.com/product/"
   ) }}
 
-{{/* Events: mirror the visible breadcrumb in layouts/events/single.html, which
-     shows "Events and Workshops" then "Upcoming" or "On-demand" (never the
-     event page itself). */}}
-{{ else if eq .Section "events" }}
-  {{ $position = add $position 1 }}
-  {{ $breadcrumbs = $breadcrumbs | append (dict
-    "@type" "ListItem"
-    "position" $position
-    "name" "Events and Workshops"
-    "item" "https://www.pulumi.com/events/"
-  ) }}
-
-  {{ if .Params.sortable_date }}
-    {{ $second := dict "name" "Upcoming" "url" "/events/#upcoming" }}
-    {{ if .Params.youtube_url }}
-      {{ $second = dict "name" "On-demand" "url" "/events/#on-demand" }}
-    {{ end }}
-    {{ $position = add $position 1 }}
-    {{ $breadcrumbs = $breadcrumbs | append (dict
-      "@type" "ListItem"
-      "position" $position
-      "name" $second.name
-      "item" (printf "https://www.pulumi.com%s" $second.url)
-    ) }}
-  {{ end }}
-
 {{/* Remaining sections that only need a single section-level crumb before the
      page itself. "migrate" and "partner" are intentionally excluded: both
      sections' index pages redirect elsewhere (/migrate/ -> /docs/iac/guides/migration/,
      /partner/ -> /registry/packages/) so a crumb pointing at them would point at
      a redirect target rather than a real page. */}}
-{{ else if in (slice "solutions" "community" "topics" "about" "why-pulumi" "legal") .Section }}
+{{ else if in (slice "solutions" "community" "topics" "about" "why-pulumi") .Section }}
   {{ $sectionNames := dict
     "solutions" "Solutions"
     "community" "Community"
     "topics" "Topics"
     "about" "About"
     "why-pulumi" "Why Pulumi"
-    "legal" "Legal"
   }}
   {{ $position = add $position 1 }}
   {{ $breadcrumbs = $breadcrumbs | append (dict
@@ -279,8 +252,7 @@
   ) }}
 {{ end }}
 
-{{/* A section's own index page (e.g. /docs/, /product/, the new
-     /events/, etc.) already gets a crumb pointing at itself from the
+{{/* A section's own index page (e.g. /docs/, /product/, etc.) already gets a crumb pointing at itself from the
      logic above; appending a second "current page" crumb for that same page
      produces a duplicate node (e.g. "Home > Documentation > Documentation" on
      the live /docs/ index today). Detect that by checking whether the last

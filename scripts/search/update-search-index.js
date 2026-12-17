@@ -13,6 +13,8 @@ const docsSearchIndexUrl = "https://www.pulumi.com/search-index.json";
 // with an empty set so a Dev Center outage never blocks the docs/registry index.
 const devSearchIndexUrl = "https://www.pulumi.com/dev/search-index.json";
 
+const wwwSearchIndexUrl = "https://www.pulumi.com/search-index-www.json";
+
 // Maps a Dev Center search record onto the docs/registry record shape. The Dev
 // Center index carries a large `content` field, but `content` isn't a searchable
 // attribute in our index (see settings.js), so we drop it here — that also keeps
@@ -63,6 +65,7 @@ async function publishIndex() {
     let registryIndex = [];
     let docsIndex = [];
     let devIndex = [];
+    let wwwIndex = [];
 
     async function fetchIndexFiles() {
         return Promise.all([
@@ -93,14 +96,29 @@ async function publishIndex() {
             console.error("error retrieving Dev Center index file (continuing without it):", error.message);
         });
 
-    // De-dupe any registry objects that also may exist in the docs index.
-    const filteredDocsObjects = docsIndex.filter(o => registryIndex.find(ro => ro.href === o.href) === undefined);
+    await axios.get(wwwSearchIndexUrl)
+        .then((response) => {
+            if (!Array.isArray(response.data)) {
+                throw new Error("expected a JSON array of records");
+            }
+            wwwIndex = response.data;
+            console.log(`Fetched ${wwwIndex.length} marketing-web records.`);
+        })
+        .catch((error) => {
+            console.error("error retrieving marketing-web index file (continuing without it):", error.message);
+        });
 
-    // Combine search index objects from docs, registry, and the Dev Center.
+    // De-dupe any registry or marketing-web objects that also may exist in the docs index.
+    const filteredDocsObjects = docsIndex
+        .filter(o => registryIndex.find(ro => ro.href === o.href) === undefined)
+        .filter(o => wwwIndex.find(wo => wo.href === o.href) === undefined);
+
+    // Combine search index objects from docs, registry, the Dev Center, and marketing-web.
     let allObjects = [
         ...filteredDocsObjects,
         ...registryIndex,
         ...devIndex,
+        ...wwwIndex,
     ];
 
     // Temporary hack: Remove any references to `azure-native-v1`. This line can be

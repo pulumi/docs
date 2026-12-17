@@ -32,7 +32,7 @@ sections:
     heading: Sources and triggers
     description: Decide which repositories make up a release and which changes start a run.
     link: /docs/delivery/concepts/sources-and-triggers/
-  - icon: lock-key
+  - icon: traffic-signal
     heading: Stages and gates
     description: Order promotion between environments, hold a release for approval or an AI decision, and publish artifacts for other pipelines.
     link: /docs/delivery/concepts/stages-and-gates/
@@ -40,7 +40,7 @@ sections:
     heading: Stacks and jobs
     description: Update stacks and run commands inside a stage.
     link: /docs/delivery/concepts/stacks-and-jobs/
-  - icon: pulumi-neo
+  - icon: custom/pulumi-agent-custom
     heading: Agents
     description: Run a custom agent in a stage and use its structured response.
     link: /docs/delivery/concepts/agents/
@@ -52,7 +52,7 @@ sections:
     heading: Cloud credentials
     description: Give each stage the cloud credentials it needs to deploy your stacks.
     link: /docs/delivery/guides/cloud-credentials/
-  - icon: blueprint
+  - icon: flow-arrow
     heading: Pipeline patterns
     description: Per-environment helper functions, smoke tests after each deploy, and container image building.
     link: /docs/delivery/guides/pipeline-patterns/

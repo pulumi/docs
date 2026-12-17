@@ -209,6 +209,6 @@ In an informal poll at the end of the workshop, 8 of the 11 people who voted sai
 
 On the Pulumi side, start Neo with [balanced approval](/docs/ai/concepts/neo/permissions/) near production, so it works freely but asks before `pulumi up`, and back the stack with an [ESC environment that uses OIDC](/docs/esc/guides/configuring-oidc/aws/).
 
-{{< blog/card "/events/neo-in-a-docker-sandbox/" >}}
+To watch the workshop this post recaps, see the [Neo in a Docker Sandbox event page](/events/neo-in-a-docker-sandbox/).
 
 If you sandbox your agents differently, tell me how in the [Pulumi Community Slack](https://slack.pulumi.com/).

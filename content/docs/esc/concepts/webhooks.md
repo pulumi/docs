@@ -60,7 +60,7 @@ Pulumi Webhooks may be created through any of the following methods:
 You must be an admin of the organization to create organization webhooks.
 {{% /notes %}}
 
-1. Select **Settings** > **Integrations** > **Webhooks**.
+1. Select **Settings** > **Webhooks**.
 1. Select **Create webhook**.
 1. Under Destination, choose **Webhook**, **Slack** or **Microsoft Teams**.
     1. For generic JSON webhooks, provide a display name, payload URL, and optionally a secret.
@@ -205,12 +205,22 @@ The following table describes the various event filters available and the contex
 | `imported_environment_changed`      | `imported_environment_changed`  | Organization or Environment| When an imported environment was changed.        |
 | `environment_rotation_succeeded`    | `environment_rotation`          | Organization or Environment| When a secret rotation on an environment succeeds.|
 | `environment_rotation_failed`       | `environment_rotation`          | Organization or Environment| When a secret rotation on an environment fails.  |
+| `change_request_created`            | `change_request`                | Organization or Environment| When a change request is created.                |
+| `change_request_updated`            | `change_request`                | Organization or Environment| When a change request gets a new revision or description. |
+| `change_request_submitted`          | `change_request`                | Organization or Environment| When a draft change request is submitted for review. |
+| `change_request_approved`           | `change_request`                | Organization or Environment| When a change request is approved.               |
+| `change_request_unapproved`         | `change_request`                | Organization or Environment| When an approval on a change request is withdrawn. |
+| `change_request_closed`             | `change_request`                | Organization or Environment| When a change request is closed without being applied. |
+| `change_request_applied`            | `change_request`                | Organization or Environment| When a change request is applied.                |
 
-There is also an `environments` filter group that lets you easily subscribe to all environment events.
+Change requests are created by [approvals](/docs/esc/concepts/approvals/).
 
-| Group         | Event Kinds Included                                                                                                |
-|---------------|---------------------------------------------------------------------------------------------------------------------|
-|`environments` |`environment`, `environment_revision`, `environment_revision_tag`, `environment_tag`, `imported_environment_changed` |
+These filter groups let you subscribe to all the events in a group.
+
+| Group             | Event Kinds Included                                                                                                                         |
+|-------------------|----------------------------------------------------------------------------------------------------------------------------------------------|
+| `environments`    | `environment`, `environment_revision`, `environment_revision_tag`, `environment_tag`, `imported_environment_changed`, `environment_rotation` |
+| `change_requests` | `change_request`                                                                                                                             |
 
 ## Webhook Formats
 

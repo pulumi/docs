@@ -23,8 +23,8 @@ The key uses the automation account's permissions. Tools that require OAuth are 
 
 To connect New Relic, you need permission to manage organization integrations (`org_integrations:update`):
 
-1. Open **Agent settings** > **Integrations** > **MCP servers**.
-1. Find **New Relic** under **Available** and select **Authorize**.
-1. Enter your account's **Region** (`us`, `eu`, or `jp`) and the **User API Key**, then select **Save**.
+1. Open **Settings** > **Integrations** and select **New Relic**.
+1. Select **Add connection**.
+1. Enter your account's **Region** (`us`, `eu`, or `jp`) and the **User API Key**, then select **Connect**.
 
 Before you assign a task to an agent your team created, [select New Relic in the agent's integrations](/docs/ai/agents/configure/#select-integrations). Neo tasks have access to New Relic by default; turn it off in the task composer when a task doesn't need it.

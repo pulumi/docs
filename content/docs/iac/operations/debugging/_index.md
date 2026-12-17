@@ -24,7 +24,7 @@ sections:
 - type: button-cards
   heading: Getting started
   cards:
-  - icon: chart-bar
+  - icon: scroll
     heading: Logging
     link: /docs/iac/operations/debugging/logging/
     description: Automatic logging, CLI verbose logging, and program logging for debugging and diagnostics.

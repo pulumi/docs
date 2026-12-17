@@ -1,5 +1,8 @@
 name: aws-s3-bucketpolicy-jsonstringify-typescript
-runtime: nodejs
+runtime:
+  name: nodejs
+  options:
+    packagemanager: npm
 description: An example that uses JSON helpers to define an S3 bucket policy.
 config:
   pulumi:tags:

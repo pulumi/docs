@@ -22,9 +22,9 @@ An organization's permission mode decides how much access the work that runs on 
 
 Automation in Pulumi Cloud has traditionally inherited access without being granted it explicitly. A deployment could run with the permissions of whoever started it, or with an access token stored in its settings, and a team's access token could reach everything the organization's defaults allowed. That made automation work without setup, but it also made it hard to say what a given deployment or token could reach.
 
-The restricted mode removes those implicit grants: a deployment runs as a [service principal](/docs/administration/concepts/rbac/service-principals/) or a team with exactly the access you gave it, and a team token gets its team's access and nothing more. New organizations start there. The permissive mode keeps the earlier behavior, so that existing organizations aren't interrupted and can switch when they're ready.
+The restricted mode removes those implicit grants: a deployment runs as a [service principal](/docs/administration/concepts/rbac/service-principals/) or a team with exactly the access you gave it, every organization token has a role, and a team token gets its team's access and nothing more. New organizations start there. The permissive mode keeps the earlier behavior, so that existing organizations aren't interrupted and can switch when they're ready.
 
-The permission mode applies to deployments and team access tokens. It doesn't change the roles, teams, or entity access your members hold. The one effect on members is at the moment of switching to restricted, which [lowers a broad default role](#what-happens-to-the-default-role).
+The permission mode applies to deployments, organization and team access tokens, and OIDC token exchange. It doesn't change the roles, teams, or entity access your members hold. The one effect on members is at the moment of switching to restricted, which [lowers a broad default role](#what-happens-to-the-default-role).
 
 ## What each mode changes
 
@@ -32,10 +32,12 @@ The permission mode applies to deployments and team access tokens. It doesn't ch
 |---|---|---|
 | **Deployments** | Run as the stack's service principal or team if one is selected. Otherwise, manual runs use the permissions of whoever starts them, and automatic runs use the organization's background runner. | Every stack selects a service principal or a team, and every run uses that identity. A deployment of a stack without one is refused, including scheduled ones. |
 | **`PULUMI_ACCESS_TOKEN` in deployment settings** | Allowed, unless the stack selects a service principal or a team. | Refused. |
+| **Organization access tokens** | Can be created without a role, or as admin tokens. A token without a role has admin permissions on every stack, environment, and cloud account, but can't manage the organization's members or settings. | Need a role (in the Essentials edition, a permission: Admin, Write, or Read) and get exactly its access. Creating a token without one, or an admin token, is refused. |
+| **OIDC policies for organization tokens** | Can have no role. The exchange then issues a token without a role, or an admin token if it requests the `admin` scope and the policy allows it. | Need a role (in the Essentials edition, a permission), and the issued token gets exactly that access. An exchange through a policy without one is refused. |
 | **Team access tokens** | Get the team's roles and entity access, plus the organization-wide default permissions on stacks, environments, and cloud accounts. | Get only the team's roles and entity access. |
 | **Built-in default role** | `Maintainer`, unless an admin chooses another. | `Builder`, unless an admin chooses another. |
 
-Organization access tokens, creator grants, and members' own roles work the same way in both modes. For how to choose what a stack's deployments run as, see [Run as](/docs/deployments/concepts/settings/pulumi-cloud-role/); for how team tokens get their permissions, see [team access tokens](/docs/administration/concepts/access-tokens/#team-access-tokens).
+Creator grants and members' own roles work the same way in both modes. For how to choose what a stack's deployments run as, see [Run as](/docs/deployments/concepts/settings/pulumi-cloud-role/); for how team tokens get their permissions, see [team access tokens](/docs/administration/concepts/access-tokens/#team-access-tokens).
 
 In the Free edition, an organization has a single member, and deployments always run as that member. The only difference between the modes is that restricted refuses a `PULUMI_ACCESS_TOKEN` in a stack's deployment settings.
 
@@ -59,6 +61,7 @@ Switching takes effect immediately, so prepare the organization first:
 
 1. **Give every stack that uses Pulumi Deployments a service principal or a team.** Select it under **Run as** in the stack's [deployment settings](/docs/deployments/concepts/settings/pulumi-cloud-role/). Stacks without one stop deploying once the organization is restricted, including their scheduled deployments.
 1. **Remove `PULUMI_ACCESS_TOKEN` from deployment settings.** Deployments that set it fail until it's removed.
+1. **Give your OIDC policies for organization tokens a role.** After the switch, an exchange through a policy without a role is refused. Organization tokens that already exist keep working: an admin token gets the `Admin` role, and a token without a role keeps its access. New organization tokens need a role.
 1. **Check what your team tokens rely on.** A team token that reads a stack or opens an environment only because every member can by default loses that access. Give the team a [role](/docs/administration/concepts/rbac/teams/#role-assignments) or [entity access](/docs/administration/concepts/rbac/teams/#team-entity-access-grants) that covers it.
 1. **Review your default role.** See the next section. If your default role is `Member (legacy)`, [move to a built-in role](/docs/administration/concepts/rbac/default-roles/#member-legacy) and confirm your members' work still succeeds before you switch, because the switch removes `Member (legacy)`.
 

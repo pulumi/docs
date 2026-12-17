@@ -23,9 +23,9 @@ Here's a list of ESC resources available through Pulumi Service Provider:
 
 If you haven't used Pulumi Service Provider before, see this [installation and configuration guide](https://www.pulumi.com/registry/packages/pulumiservice/installation-configuration/).
 
-Pulumi Service Provider ESC capabilities are available for TypeScript/JavaScript, Go, Python, .NET, Java, and YAML. Here are examples of creating environments in TypeScript/JavaScript, Go, and Python:
+Pulumi Service Provider ESC capabilities are available for TypeScript/JavaScript, Go, Python, .NET, Java, YAML, and HCL. Here are examples of creating environments in TypeScript/JavaScript, Go, Python, and HCL:
 
-{{< chooser language "typescript,python,go" />}}
+{{< chooser language "typescript,python,go,hcl" />}}
 
 {{% choosable language typescript %}}
 
@@ -97,6 +97,35 @@ func main() {
 		}
 		return nil
 	})
+}
+```
+
+{{% /choosable %}}
+
+{{% choosable language hcl %}}
+
+The `pulumiservice` package has no Terraform provider of the same name, so declare its `pulumi/` source in `required_providers`. See [Pulumi-only packages](/docs/iac/languages-sdks/hcl/hcl-language-reference/#required-providers).
+
+```hcl
+terraform {
+  required_providers {
+    pulumiservice = {
+      source = "pulumi/pulumiservice"
+    }
+  }
+}
+
+resource "pulumiservice_environment" "testing_environment" {
+  organization = "service-provider-test-org"
+  name         = "testing-environment-hcl"
+  yaml = stringasset(<<-EOT
+    values:
+      myKey1: "myValue1"
+      myNestedKey:
+        myKey2: "myValue2"
+        myNumber: 1
+  EOT
+  )
 }
 ```
 

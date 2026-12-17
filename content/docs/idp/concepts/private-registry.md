@@ -198,6 +198,10 @@ Browse all packages available to your organization, including public providers a
 - See usage data showing how packages are adopted across your organization
 - Filter by usage status to find packages that need attention
 
+{{% notes type="info" %}}
+In [self-hosted Pulumi Cloud](/docs/administration/self-hosting/), the registry lists only packages published to your installation. It doesn't include public packages from pulumi.com/registry yet, so [usage tracking](#usage-tracking) can't show which stacks use older versions of public providers and components. We're actively working on a solution.
+{{% /notes %}}
+
 ### Private components
 
 This tab shows only the component packages published by your organization.

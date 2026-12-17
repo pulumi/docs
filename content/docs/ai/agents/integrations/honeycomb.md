@@ -25,8 +25,8 @@ Connect Honeycomb so an agent can query traces and analyze performance during an
 
 To connect Honeycomb, you need permission to manage organization integrations (`org_integrations:update`):
 
-1. Open **Agent settings** > **Integrations** > **MCP servers**.
-1. Find **Honeycomb** under **Available** and select **Authorize**.
-1. Enter the **Key ID** and **Key Secret**, then select **Save**.
+1. Open **Settings** > **Integrations** and select **Honeycomb**.
+1. Select **Add connection**.
+1. Enter the **Key ID** and **Key Secret**, then select **Connect**.
 
 Before you assign a task to an agent your team created, [select Honeycomb in the agent's integrations](/docs/ai/agents/configure/#select-integrations). Neo tasks have access to Honeycomb by default; turn it off in the task composer when a task doesn't need it.

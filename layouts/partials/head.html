@@ -149,10 +149,7 @@
     <!-- Google Site Verification for Google Webmaster tools and YouTube. -->
     <meta name="google-site-verification" content="N-ezSTIu4P3bSc4TqidV4wWCkMzFiMN269ZgDYArGkk" />
 
-    {{/* An event hosted elsewhere (event_url) redirects its generated stub there,
-         alongside the general-purpose redirect_to mechanism. */}}
-    {{ $redirectTarget := or .Params.redirect_to .Params.event_url }}
-    {{ if $redirectTarget }}
+    {{ if .Params.redirect_to }}
         {{ $delay := 0 }}
 
         {{/* https://developers.google.com/search/docs/advanced/crawling/301-redirects#metarefresh */}}
@@ -161,12 +158,10 @@
         {{ end }}
 
 
-        <meta http-equiv="refresh" content="{{ $delay }}; url={{ $redirectTarget }}" />
+        <meta http-equiv="refresh" content="{{ $delay }}; url={{ .Params.redirect_to }}" />
     {{ end }}
 
-    {{/* An off-page event (event_url) is never indexable: the generated stub only
-         exists so the list and RSS have something to link out from. */}}
-    {{ if or (eq .Params.block_external_search_index true) .Params.event_url }}
+    {{ if eq .Params.block_external_search_index true }}
         <meta name="robots" content="noindex" />
     {{ end }}
 
@@ -213,8 +208,8 @@
         Optional second og:image: a square (1:1) card for surfaces that prefer
         it. Best-effort — most scrapers use the first og:image (the landscape
         card above), which also stays the twitter:image. Resolved by
-        partials/meta-image-square-url.html (events and blog posts get one; any page
-        can set meta_image_square).
+        partials/meta-image-square-url.html (blog posts get one; any page can set
+        meta_image_square).
     */ -}}
     {{ $squareImage := partial "meta-image-square-url.html" . }}
     {{ with $squareImage }}
@@ -437,7 +432,7 @@
 
 
     <!-- RSS: the main blog feed everywhere, plus this page's own feed (a blog
-         category/tag/author/series term, or the events feed) for autodiscovery. -->
+         category/tag/author/series term) for autodiscovery. -->
     <link rel="alternate" type="application/rss+xml" href="{{ "/blog/rss.xml" | absURL }}" title="Pulumi Blog" />
     {{ with .OutputFormats.Get "rss" }}
         {{ if ne .RelPermalink "/blog/rss.xml" }}

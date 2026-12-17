@@ -42,10 +42,10 @@ Reach for the manual steps below instead when you already have an app registrati
 
 In the navigation pane of the [Microsoft Entra console](https://portal.azure.com/#view/Microsoft_AAD_IAM/ActiveDirectoryMenuBlade/~/Overview):
 
-1. Select **App registrations** and then click **New registration**.
+1. Select **App registrations** and then select **New registration**.
 2. Provide a name for your application (ex: `pulumi-esc-oidc-app`).
 3. In the **Supported account types** section, select **Accounts in this organizational directory only**.
-4. Click **Register**.
+4. Select **Register**.
 
 After the Microsoft Entra application has been created, take note of the following details:
 
@@ -61,7 +61,7 @@ Once you have created your new application registration, you will be redirected 
 
 1. Navigate to the **Certificates & secrets** pane.
 2. Select the **Federated credentials** tab.
-3. Click on the **Add credential** button. This will start the "Add a credential" wizard.
+3. Select the **Add credential** button. This will start the "Add a credential" wizard.
 4. In the wizard, select **Other Issuer** as the **Federated credential scenario**.
 5. Fill in the remaining form fields as follows:
     * **Issuer:** `https://api.pulumi.com/oidc`
@@ -146,7 +146,7 @@ Make sure to replace `<your-org>`, `<your-project>`, and `<your-environment>` wi
 }
 ```
 
-To learn more about how to set up and use the various providers in Pulumi ESC, please refer to the [relevant Pulumi documentation](/docs/esc/integrations/)
+To learn more about how to set up and use the various providers in Pulumi ESC, please refer to the [relevant Pulumi documentation](/docs/esc/providers/)
 
 ## Subject claim customization
 

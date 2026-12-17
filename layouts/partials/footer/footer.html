@@ -81,11 +81,11 @@
                    data-track="footer-legal-privacy-preferences"
                    onclick="window.consentManager && window.consentManager.openConsentManager();">Your Privacy Preferences</a>
             </li>
-            {{ range .Site.Menus.legal }}
+            {{ range $f.legal }}
                 <li>
                     <a class="text-white opacity-70 hover:opacity-100 hover:underline"
-                       data-track="footer-legal-{{ .Title | urlize }}"
-                       href="{{ .URL }}">{{ .Title }}</a>
+                       data-track="{{ .track }}"
+                       href="{{ .href }}">{{ .label }}</a>
                 </li>
             {{ end }}
             <li>

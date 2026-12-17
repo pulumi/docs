@@ -19,6 +19,8 @@
         {{- $program = "src/main/java/myproject/App.java" -}}
     {{- else if eq $language "yaml" -}}
         {{- $program = "Pulumi.yaml" -}}
+    {{- else if eq $language "hcl" -}}
+        {{- $program = "main.tf" -}}
     {{- end -}}
 {{- else -}}
     {{- $program = $specifiedFilename -}}

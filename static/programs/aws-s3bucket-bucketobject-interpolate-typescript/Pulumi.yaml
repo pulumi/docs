@@ -1,5 +1,8 @@
 name: aws-s3bucket-bucketobject-interpolate-typescript
-runtime: nodejs
+runtime:
+  name: nodejs
+  options:
+    packagemanager: npm
 description: An example that creates an S3 bucket and bucket object
 config:
   pulumi:tags:

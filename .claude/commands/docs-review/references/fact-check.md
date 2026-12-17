@@ -238,10 +238,10 @@ After verification, render each claim in the bucket dictated by its verification
 | Verification result | `intuition_check=true` renders in | Evidence-line note |
 |---|---|---|
 | `contradicted` (any confidence) | 🚨 Needs your eyes | No 🤔 note needed; the contradiction already demands a fix |
-| `unverifiable` | ⚠️ Low-confidence | "Shape also suggests fabrication; cite a source" (plus the author-question line) |
+| `unverifiable` | ⚠️ Low-confidence | "Specific figure with no public source; needs acknowledgment from the author or an approver" (plus the author-question line) |
 | `verified` with `confidence: low` | ⚠️ Low-confidence verified | "Shape was suspect; verifier found a low-confidence match" |
 | `verified` with `confidence: medium` or `high` | ✅ Verified | No 🤔 note; evidence resolves the shape concern |
-| **verification timed out / inconclusive** | 🤔 Intuition-check | "Verifier couldn't resolve; author should cite a source" |
+| **verification timed out / inconclusive** | 🤔 Intuition-check | "Verifier couldn't resolve; needs acknowledgment from the author or an approver" |
 
 The 🤔 bucket is therefore **small and specific**: claims whose shape was suspect AND whose verification returned neither a confirmation nor a contradiction. The model should not render 🤔 when the verifier produced a decisive answer either way.
 
@@ -319,7 +319,7 @@ Store the deduped claim list for the verification phase. No interim user output.
 
 **This is the claim floor *and* the verdict source on the normal path** — `verdicts[]` carries one entry per candidate claim (it's a superset of `.candidate-claims.json`). Don't also open `.candidate-claims.json` when `.verified-claims.json` is present with a non-empty `verdicts[]` (see §Pre-step artifact `.candidate-claims.json`). **Read `.verified-claims.json` once. Do not re-verify.** For each verdict, render one line in §🔍 Verification trail using the verdict's `evidence` and `source` fields, with the per-verdict emoji from `docs-review:references:output-format` (✅ `verified` · 🤝 `matches` · ➖ `not-a-claim` · 🤷 `unverifiable` · ❌ `contradicted` · ⚔️ `mismatch` · 🌀 `framing-drift`). The validator's `verified-claims-trail-faithful` rule fails the review when the trail's verdict word disagrees with the artifact's in the dangerous direction (the trail hiding a `contradicted`/`mismatch`/`unverifiable` the verifier recorded, or inventing a `contradicted`/`mismatch` it didn't find). The review's irreducible work is:
 
-1. **Bucket promotion** — `contradicted`/`mismatch` → 🚨 Outstanding; a `framing-drift` claim → ⚠️ Low-confidence by default, PROMOTED to 🚨 when the drifted phrasing also appears in `social.*` frontmatter (it auto-posts on merge) or would materially mislead a reader; an `unverifiable` *factual* claim → ⚠️ Low-confidence (file an author-question buffer line — see §Author-question buffer and `docs-review:references:output-format` §Bucket rules) — and when its record carries `turn_cap_exhausted: true` the bullet must say the verifier ran out of turn budget (retryable), never that the claim is out of scope or unverifiable-in-principle; a `verified` claim with low confidence (or medium under heightened scrutiny) → ⚠️ Low-confidence verified; `verified`/`matches`/`not-a-claim` otherwise → trail-only (no bucket). Trail verdict drives bucket placement; don't relitigate `contradicted`/`mismatch`/`framing-drift`/`unverifiable` via the two-question test (`unverifiable` still bypasses the two-question test — it just lands in ⚠️, not 🚨).
+1. **Bucket promotion** — `contradicted`/`mismatch` → 🚨 Outstanding; a `framing-drift` claim → ⚠️ Low-confidence by default, PROMOTED to 🚨 when the drifted phrasing also appears in `social.*` frontmatter (marketing publishes it) or would materially mislead a reader; an `unverifiable` *factual* claim → ⚠️ Low-confidence (file an author-question buffer line — see §Author-question buffer and `docs-review:references:output-format` §Bucket rules) — and when its record carries `turn_cap_exhausted: true` the bullet must say the verifier ran out of turn budget (retryable), never that the claim is out of scope or unverifiable-in-principle; a `verified` claim with low confidence (or medium under heightened scrutiny) → ⚠️ Low-confidence verified; `verified`/`matches`/`not-a-claim` otherwise → trail-only (no bucket). Trail verdict drives bucket placement; don't relitigate `contradicted`/`mismatch`/`framing-drift`/`unverifiable` via the two-question test (`unverifiable` still bypasses the two-question test — it just lands in ⚠️, not 🚨).
 2. **Framing call** — on top of each verdict's `framing`/`framing_note` (`entailed-narrower`/`overclaim-broader`/`shifted`): mirror it into the rendered bucket bullet, quoting the source form vs the claim form.
 3. **Intuition check** — on top of each verdict's `intuition_flag`: promote to 🤔 only when the verifier flagged it AND its verdict came back inconclusive (see §Intuition-check axis).
 4. **Render the trail and the bucket findings** per `docs-review:references:output-format`. The investigation-log "External claim verification" line's routed-metadata segment maps `.verified-claims.json`'s `meta` directly: `routed: <meta.n_pass0> inline, <meta.n_pass1> Pass 1, <meta.n_pass2> Pass 2, <meta.n_pass3> Pass 3` — `n_pass0` is verify-claims.py's pass-0 lane (claims resolved deterministically with no model verifier dispatched, e.g. a `:latest` Docker tag demoted to `not-a-claim`, a `static/programs/<dir>/` reference confirmed by a directory check); those map to the `inline` counter. Add your in-review additions' routes (a claim you resolved without dispatching a verifier counts as `inline`). The per-lane `(verified V, contradicted C, unverifiable U)` parentheticals count the `pass2`- and `pass3`-routed verdicts by `verdict`; the leading `(N unverifiable, M contradicted)` parenthetical aggregates all verdicts.
@@ -440,7 +440,7 @@ Grep/Read other content files; follow internal links to verify the target exists
 
 #### 2. GitHub via `gh` CLI
 
-For any claim about Pulumi product source, provider behavior, version availability, or feature existence, query GitHub directly using authenticated `gh`. The user has access to virtually all `pulumi/*` repos (including private ones), so this is *deterministic and complete* in a way WebFetch is not.
+For any claim about Pulumi product source, provider behavior, version availability, or feature existence, query GitHub directly using authenticated `gh`. The user has access to virtually all `pulumi/*` repos (including private ones), so this is *deterministic and complete* in a way WebFetch is not. What you read in a private repository decides the verdict and stays out of the output: name only the ref the PR description already gives, with no excerpt, file path, or line number (`docs-review:references:public-disclosure`).
 
 Patterns to use:
 
@@ -469,7 +469,7 @@ gh pr diff <n> -R pulumi/<repo>
 # Read a source file the docs PR body cites (github.com/pulumi/<repo>/blob/<ref>/<path>#L<a>-L<b>)
 # — a citation like any inline one: spot-check it first, then confirm the default
 # branch still agrees if it's pinned to an old SHA. Raw output; slice to the cited lines.
-gh api -H "Accept: application/vnd.github.raw" "repos/pulumi/<repo>/contents/<path>?ref=<ref>" | sed -n '<a>,<b>p'
+gh api -H "Accept: application/vnd.github.raw" "repos/pulumi/<repo>/contents/<path>?ref=<ref>" | head -n <b> | tail -n +<a>
 
 # Read provider schema generation source for resource property claims
 gh api repos/pulumi/pulumi-<provider>/contents/provider/cmd/...
@@ -509,6 +509,8 @@ mcp__claude_ai_Slack__slack_search_public_and_private
 ```
 
 Default search window: last 6 months. Absence of these tools must not fail the workflow -- annotate the evidence as "internal sources unavailable."
+
+These are local-session tools; CI never has them. Whatever they return is for your verdict only. If the review will be posted anywhere public, the evidence line says "confirmed against an internal source" and nothing more: no quote, no paraphrase, no link, no channel or page name (`docs-review:references:public-disclosure`).
 
 #### Cited-claim spot-check
 
@@ -604,12 +606,14 @@ Patterns that trigger redaction on sight:
 
 ## Author-question buffer
 
-For every `unverifiable` claim and every 🤔 intuition-check finding, add a line-anchored entry:
+For every `unverifiable` claim and every 🤔 intuition-check finding, add a line-anchored entry. Word it as a request to vouch for the claim, not as doubt about the author: say what no public source covers, and that the author or an approver can confirm it.
 
 ```
-- content/blog/esc-rotation.md:88 — Source for "ESC supports automatic rotation for Vault secrets"?
-- content/blog/perf.md:14 — Cite a source for "chardet is 41x faster at encoding detection"?
+- content/docs/esc/rotation.md:88 — Needs acknowledgment: no public source found for "ESC supports automatic rotation for Vault secrets"; the author or an approver can confirm it.
+- content/docs/perf.md:14 — Needs acknowledgment: no public benchmark found for "chardet is 41x faster at encoding detection"; the author or an approver can confirm it, or link the benchmark.
 ```
+
+On the v3 cards, an entry for a file under `content/blog/` is advisory (the reviewer brief's ⚠️ list) and doesn't block the merge. See `docs-review:references:output-format` §The ❓/⚠️ split.
 
 ---
 

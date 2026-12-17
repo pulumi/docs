@@ -8,7 +8,7 @@ tags:
     - pulumi-events
 category: community
 block_external_search_index: true
-redirect_to: /pulumi-up/
+redirect_to: /events/
 ---
 
 Calling all cloud engineers! Today we announce the second annual [PulumiUP](/pulumi-up/) virtual conference taking place on May 4, 2022. We will also host the inaugural Pulumi Community Summit on May 5 to virtually assemble the world’s cloud, infrastructure, and Pulumi practitioners of all experience levels (hint: that’s you---all are welcome)! [Register for both events here](/pulumi-up/).

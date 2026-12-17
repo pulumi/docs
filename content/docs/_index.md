@@ -8,7 +8,7 @@ notitle: true
 docs_home: true
 nobreadcrumb: true
 h1: Ship infrastructure with Pulumi
-description: <p>Pulumi is an <a href="https://github.com/pulumi/pulumi" target="_blank">open source</a> <a href="https://www.pulumi.com/topics/infrastructure-as-code/">infrastructure as code</a> platform that lets you and your coding agent build and manage cloud infrastructure in the language you choose, including TypeScript, Python, Go, and HCL.</p>
+description: <p>Pulumi is an <a href="https://github.com/pulumi/pulumi" target="_blank">open source</a> <a href="https://www.pulumi.com/topics/infrastructure-as-code/">infrastructure as code</a> platform that lets you and your coding agent build and manage cloud infrastructure with programming languages.</p>
 outputs:
 - HTML
 - markdown
@@ -46,7 +46,7 @@ sections:
 - type: button-cards
   heading: Work with AI agents
   cards:
-  - icon: head-circuit
+  - icon: puzzle-piece
     heading: Agent Skills
     description: Teach Claude Code, Codex, and other coding agents how to work with Pulumi.
     link: /docs/ai/concepts/agent-skills/
@@ -54,7 +54,7 @@ sections:
     heading: Pulumi MCP server
     description: Let your agent list your stacks and look up resource schemas.
     link: /docs/ai/guides/set-up-mcp-server/
-  - icon: custom/pulumi-neo
+  - icon: custom/pulumi-agents
     heading: Pulumi Agents
     description: Hand a change to Neo, or set up agents that investigate failed updates and drift on their own.
     link: /docs/ai/
@@ -69,7 +69,7 @@ sections:
     heading: Pulumi Cloud
     description: Manage state, secrets, access control, policies, and drift detection for your team.
     link: /docs/iac/concepts/pulumi-cloud/
-  - icon: custom/pulumi-neo
+  - icon: custom/pulumi-agents
     heading: Infrastructure AI
     description: Investigate incidents and maintain infrastructure with Pulumi Agents, or write Pulumi code with your coding agent.
     link: /docs/ai/

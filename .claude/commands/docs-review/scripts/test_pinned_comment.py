@@ -312,6 +312,58 @@ def test_v2_upsert_preserves_role_marker_and_review_state(env):
     assert "<!-- CLAUDE_REVIEW_HEAD " in published
 
 
+@pytest.mark.parametrize("role", [["--role", "author"], []])
+def test_upsert_refuses_to_publish_without_a_working_guard(env, tmp_path, role):
+    stub_dir, e = env
+    set_comments(stub_dir, [comment(81, author_card())])
+    failing = tmp_path / "guard.py"
+    failing.write_text("import sys\nsys.exit(1)\n")
+    for guard_path in (tmp_path / "absent.py", failing):
+        r = run((stub_dir, {**e, "DISCLOSURE_GUARD": str(guard_path)}),
+                "upsert", "--pr", "7", *role, body=author_card())
+        assert r.returncode != 0
+        assert "disclosure guard" in r.stderr
+        assert not (stub_dir / "posted.body").exists()
+        assert not (stub_dir / "patched-81.body").exists()
+
+
+def test_upsert_uses_the_guard_named_by_the_environment(env, tmp_path):
+    stub_dir, e = env
+    stub = tmp_path / "guard.py"
+    stub.write_text(
+        "import sys, pathlib\n"
+        "p = pathlib.Path(sys.argv[-1])\n"
+        "p.write_text(p.read_text().replace('ZEBRA', 'STUBBED'))\n")
+    card = author_card().replace("### ", "ZEBRA\n\n### ", 1)
+    r = run((stub_dir, {**e, "DISCLOSURE_GUARD": str(stub)}),
+            "upsert", "--pr", "7", "--role", "author", body=card)
+    assert r.returncode == 0, r.stderr
+    assert (stub_dir / "posted.body").read_text() == card.replace("ZEBRA", "STUBBED")
+
+
+def test_upserts_publish_through_the_disclosure_guard(env):
+    """Both publish paths strip internal links and credential-shaped strings
+    (references/public-disclosure.md), and leave the caller's file alone."""
+    stub_dir, _ = env
+    link = "https://linear.app/acme/issue/SEC-1/title"
+    leaky = author_card().replace("### ", f"See {link}.\n\n### ", 1)
+    assert link in leaky
+
+    r = run(env, "upsert", "--pr", "7", "--role", "author", body=leaky)
+    assert r.returncode == 0, r.stderr
+    posted = (stub_dir / "posted.body").read_text()
+    assert link not in posted and "[internal link removed]" in posted
+    assert posted == leaky.replace(link, "[internal link removed]")
+    assert "disclosure-guard" in r.stderr and link not in r.stderr
+    assert (stub_dir / "input-body.md").read_text() == leaky
+
+    set_comments(stub_dir, [comment(81, author_card())])
+    r = run(env, "upsert", "--pr", "7", body=leaky)
+    assert r.returncode == 0, r.stderr
+    published = (stub_dir / "patched-81.body").read_text()
+    assert link not in published and "[internal link removed]" in published
+
+
 if __name__ == "__main__":
     import sys
     sys.exit(pytest.main([__file__, "-q"]))
