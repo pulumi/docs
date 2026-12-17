@@ -1721,9 +1721,9 @@ jobs:
   push-fixes:
     name: Push the model's fixes (no model)
     needs: claude-update
-    # always(): the commits were checked and packaged, so push them even if a
-    # later step of that job failed.
-    if: always() && needs.claude-update.outputs.has_bundle == 'true'
+    # !cancelled(): the commits were checked and packaged, so push them even
+    # if a later step of that job failed. Cancelling the run still stops it.
+    if: ${{ !cancelled() && needs.claude-update.outputs.has_bundle == 'true' }}
     runs-on: ubuntu-latest
     environment: production
     permissions:

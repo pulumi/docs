@@ -1,12 +1,12 @@
 name: Review command redirect
 
 # Review commands are slash commands (`/update-review`, `/new-review`);
-# `@claude` is only
-# ever the general assistant. The old `@claude … #update-review` and
+# `@claude` runs
+# no agent. The old `@claude … #update-review` and
 # `@claude … #new-review` shapes run nothing now: claude.yml screens them
 # out, and the review lanes trigger on the slash command alone. So does
 # the hybrid `@claude /update-review …` (a slash command that doesn't start
-# its line), which claude.yml's route step hands over here. This workflow
+# its line), which claude.yml also leaves alone. This workflow
 # is the one place that still recognizes those shapes, so nobody's request
 # vanishes without a word. It replies at once with the
 # same request rewritten as a slash command, ready to paste as a new
