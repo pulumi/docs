@@ -249,12 +249,26 @@ def test_the_model_never_shares_a_job_with_the_bot_token(wf, model_job, push_job
     assert push["needs"] == model_job
     assert "needs.%s.outputs.has_bundle == 'true'" % model_job in push["if"]
     assert not any(_uses(st, "anthropics/claude-code-action@") for st in push["steps"])
-    assert text.count("PULUMI_BOT_TOKEN }}") == 1, "only the push step may read the bot token"
-    run = push["steps"][_step_index(push["steps"], id="push")]["run"]
-    assert "tools/scripts/push-model-commits.sh" in run
-    for st in push["steps"]:
-        if _uses(st, "actions/checkout@"):
-            assert st["with"]["persist-credentials"] is False
+    assert model["outputs"]["has_bundle"] == "${{ steps.package.outputs.has_bundle }}"
+    push_step = push["steps"][_step_index(push["steps"], id="push")]
+    assert "tools/scripts/push-model-commits.sh" in push_step["run"]
+    assert "PULUMI_BOT_TOKEN }}" in push_step["env"]["BOT_TOKEN"]
+    holders = [(name, st.get("id")) for name, job in jobs.items() for st in job.get("steps", [])
+               if "PULUMI_BOT_TOKEN" in yaml.safe_dump(st)]
+    assert holders == [(push_job, "push")], f"only the push step may read the bot token: {holders}"
+    assert text.count("PULUMI_BOT_TOKEN }}") == 1
+    checkouts = [st["with"] for st in push["steps"] if _uses(st, "actions/checkout@")]
+    assert all(w["persist-credentials"] is False for w in checkouts)
+    tools = [w for w in checkouts if w["path"] == "tools"]
+    assert len(tools) == 1 and tools[0]["ref"] == "${{ github.event.repository.default_branch }}", \
+        f"{wf}:{push_job} must take the push scripts from the default branch"
+
+
+def test_chat_model_cannot_push():
+    """Denying `git push` also denies claude-code-action's own push wrapper."""
+    steps = yaml.safe_load((_WF_DIR / "claude.yml").read_text())["jobs"]["claude"]["steps"]
+    args = next(s for s in steps if s.get("name") == "Run Claude Code")["with"]["claude_args"]
+    assert '--disallowed-tools "Bash(git push:*)"' in args
 
 
 def test_chat_model_job_holds_no_oidc():

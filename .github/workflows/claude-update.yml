@@ -779,6 +779,12 @@ jobs:
             -f ack_target="${{ github.event_name == 'issue_comment' && format('issues/comments/{0}', github.event.comment.id) || github.event_name == 'pull_request_review_comment' && format('pulls/comments/{0}', github.event.comment.id) || '' }}"
           echo "dispatched claude-code-review.yml for PR #$PR at ${{ steps.head.outputs.sha }}"
 
+      # Files this job writes into the checkout. Kept out of `git add -A`, so
+      # a model's fix commit can't pick them up and fail the path check.
+      - name: Keep the job's own files out of the model's commits
+        if: steps.pr-context.outputs.is_pr == 'true'
+        run: printf '%s\n' '/.review-tools/' '/.review-card-*.md' '/.review-update.json' >> .git/info/exclude
+
       # ---- v2 lane (freehand self-publish; untouched behavior) ----
       # The v2 model posts through pinned-comment.sh, and its allowlist lets
       # it run that one script. Run the default branch's copy, not the PR
@@ -1009,6 +1015,7 @@ jobs:
           REPO: ${{ github.repository }}
           PR: ${{ steps.pr-context.outputs.pr_number }}
           START: ${{ steps.head.outputs.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
           # `gh pr checkout` leaves a branch whose oldest reflog entry is the
@@ -1030,10 +1037,17 @@ jobs:
           fi
           mkdir -p "$RUNNER_TEMP/handoff"
           git bundle create "$RUNNER_TEMP/handoff/branch.bundle" "$BASE..refs/heads/$BRANCH"
-          if ! DRY_RUN=1 .review-tools/scripts/publish-agent-branch.sh \
-                 "$RUNNER_TEMP/handoff/branch.bundle" "$BRANCH" "$BASE" "$ALLOW" unused "$DENY" > /dev/null; then
-            gh api "repos/$REPO/issues/$PR/comments" -f body="The fix from this refresh wasn't pushed. This lane only pushes changes under \`content/\`, \`data/\` and \`static/\` (not \`static/programs/\`), and the fix touched something else. Make that change yourself, then ask for the refresh again." > /dev/null || true
-            echo "::error::the model's commits touch paths this lane doesn't push"
+          RC=0
+          DRY_RUN=1 .review-tools/scripts/publish-agent-branch.sh \
+            "$RUNNER_TEMP/handoff/branch.bundle" "$BRANCH" "$BASE" "$ALLOW" unused "$DENY" > /dev/null || RC=$?
+          if [ "$RC" -ne 0 ]; then
+            if [ "$RC" -eq 4 ]; then
+              WHY="This lane only pushes changes under \`content/\`, \`data/\` and \`static/\` (not \`static/programs/\`), and the fix touched something else. Make that change yourself, then ask for the refresh again."
+            else
+              WHY="The check on its commits failed. Ask for the refresh again. [Run log]($RUN_URL)"
+            fi
+            gh api "repos/$REPO/issues/$PR/comments" -f body="The fix from this refresh wasn't pushed. $WHY" > /dev/null || true
+            echo "::error::the model's commits can't be pushed (publish-agent-branch.sh exit $RC)"
             exit 1
           fi
           {
@@ -1701,16 +1715,15 @@ jobs:
           if-no-files-found: ignore
       # ---- end usage telemetry ----------------------------------------------
 
-  # Copies the update lane's usage rows to the ledger bucket's `usage/`
-  # prefix. always(): a failed or superseded refresh was still billed.
-  # See record-docs-agent-usage.yml.
   # The only job in this workflow that holds PULUMI_BOT_TOKEN, and it runs no
   # model. Pushing as pulumi-bot is what lets downstream workflows
   # (build-and-deploy, etc.) fire on the commit.
   push-fixes:
     name: Push the model's fixes (no model)
     needs: claude-update
-    if: needs.claude-update.outputs.has_bundle == 'true'
+    # always(): the commits were checked and packaged, so push them even if a
+    # later step of that job failed.
+    if: always() && needs.claude-update.outputs.has_bundle == 'true'
     runs-on: ubuntu-latest
     environment: production
     permissions:
@@ -1795,6 +1808,9 @@ jobs:
           fi
           gh api "repos/$REPO/issues/$PR/comments" -f body="The fix from this refresh wasn't pushed: $WHY. The refreshed review may call a finding fixed that isn't. Ask for the refresh again. [Run log]($RUN_URL)" > /dev/null
 
+  # Copies the update lane's usage rows to the ledger bucket's `usage/`
+  # prefix. always(): a failed or superseded refresh was still billed.
+  # See record-docs-agent-usage.yml.
   record-usage:
     needs: claude-update
     if: always() && needs.claude-update.result != 'skipped'

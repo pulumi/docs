@@ -19,7 +19,8 @@
 # Usage: push-model-commits.sh <bundle> <repo> <number> <branch> <base-sha> <allow-regex> [<deny-regex>]
 # Prints the pushed commit SHA on stdout. Exit 3 means the target was refused
 # and nothing about the bundle was checked; $REASON_FILE, when set, gets one
-# word saying why: moved, target, or paths.
+# word saying why: moved, target, paths (a changed path isn't allowed), or
+# failed (anything else, such as a push that isn't a fast-forward).
 set -euo pipefail
 
 if [ "$#" -lt 6 ] || [ "$#" -gt 7 ]; then
@@ -56,6 +57,6 @@ fi
 RC=0
 "$HERE/publish-agent-branch.sh" "$BUNDLE" "$BRANCH" "$BASE" "$ALLOW" "${PUSH_REMOTE:-https://github.com/$REPO.git}" "$DENY" || RC=$?
 if [ "$RC" -ne 0 ]; then
-    reason paths
+    if [ "$RC" -eq 4 ]; then reason paths; else reason failed; fi
     exit "$RC"
 fi

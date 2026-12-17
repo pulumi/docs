@@ -166,9 +166,24 @@ test("reports paths when the bundle touches something outside the allowlist", ()
     const env = setup();
     const b = commit(env, "feature", { "scripts/x.sh": "x\n" });
     const r = push(env, b, "feature", { "repos/o/r/pulls/7": openPr(env) });
-    assert.equal(r.status, 1);
+    assert.equal(r.status, 4);
     assert.equal(r.reason, "paths");
     assert.equal(tip(env, "feature"), env.base);
+});
+
+test("reports failed, not paths, when the push isn't a fast-forward", () => {
+    const env = setup();
+    const b = commit(env, "feature", { "content/a.md": "b\n" });
+    write(env.publisher, "content/other.md", "x\n");
+    git(env.publisher, "add", ".");
+    git(env.publisher, "commit", "-q", "-m", "someone else");
+    git(env.publisher, "push", "-q", env.origin, "HEAD:feature");
+    const moved = tip(env, "feature");
+    git(env.publisher, "reset", "-q", "--hard", env.base);
+    const r = push(env, b, "feature", { "repos/o/r/pulls/7": openPr(env) });
+    assert.equal(r.status, 1);
+    assert.equal(r.reason, "failed");
+    assert.equal(tip(env, "feature"), moved);
 });
 
 test("refuses a base that isn't a full commit SHA", () => {

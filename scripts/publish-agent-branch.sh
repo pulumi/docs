@@ -25,7 +25,8 @@
 # check and stops before the push.
 #
 # Usage: publish-agent-branch.sh <bundle> <branch> <base-sha> <allow-regex> <remote> [<deny-regex>]
-# Prints the pushed commit SHA on stdout.
+# Prints the pushed commit SHA on stdout. Exit 4 means the branch changes a
+# path this won't push; any other failure exits 1.
 set -euo pipefail
 # In a UTF-8 locale grep hides lines with invalid UTF-8 as "binary", so a path
 # with one bad byte would slip past both lists.
@@ -38,6 +39,7 @@ fi
 BUNDLE=$1 BRANCH=$2 BASE=$3 ALLOW=$4 REMOTE=$5 DENY=${6:-}
 
 fail() { echo "publish-agent-branch: $*" >&2; exit 1; }
+refuse_paths() { echo "publish-agent-branch: $*" >&2; exit 4; }
 
 [ -n "$ALLOW" ] || fail "empty allowlist"
 
@@ -68,26 +70,26 @@ git -c core.quotePath=false diff -z --no-renames --name-only "$BASE" "$TIP" > "$
 # A "." or ".." component would let a path that matches the allowlist point
 # somewhere else; git won't check one out, but the push must not rely on that.
 grep -zEi -- '(^|/)(\.|\.\.|\.git)(/|$)' "$WORK/changed" > "$WORK/bad" || true
-[ ! -s "$WORK/bad" ] || fail "branch has a ., .. or .git path component:"$'\n'"$(tr '\0' '\n' < "$WORK/bad")"
+[ ! -s "$WORK/bad" ] || refuse_paths "branch has a ., .. or .git path component:"$'\n'"$(tr '\0' '\n' < "$WORK/bad")"
 
 # grep exits 1 when nothing is selected and 2 on a bad pattern.
 RC=0
 grep -zEv -- "$ALLOW" "$WORK/changed" > "$WORK/bad" || RC=$?
 [ "$RC" -le 1 ] || fail "invalid allowlist pattern: $ALLOW"
-[ ! -s "$WORK/bad" ] || fail "branch touches paths outside the allowlist:"$'\n'"$(tr '\0' '\n' < "$WORK/bad")"
+[ ! -s "$WORK/bad" ] || refuse_paths "branch touches paths outside the allowlist:"$'\n'"$(tr '\0' '\n' < "$WORK/bad")"
 
 if [ -n "$DENY" ]; then
     RC=0
     grep -zE -- "$DENY" "$WORK/changed" > "$WORK/bad" || RC=$?
     [ "$RC" -le 1 ] || fail "invalid denylist pattern: $DENY"
-    [ ! -s "$WORK/bad" ] || fail "branch touches denied paths:"$'\n'"$(tr '\0' '\n' < "$WORK/bad")"
+    [ ! -s "$WORK/bad" ] || refuse_paths "branch touches denied paths:"$'\n'"$(tr '\0' '\n' < "$WORK/bad")"
 fi
 
 # With -z, each --raw record is ":<old mode> <new mode> ..." then NUL then the
 # path. 120000 is a symlink, 160000 a submodule.
 git diff -z --no-renames --raw "$BASE" "$TIP" | tr '\0' '\n' | awk '/^:/ {print $2}' > "$WORK/modes"
 if grep -qE '^(120000|160000)$' "$WORK/modes"; then
-    fail "branch adds a symlink or submodule"
+    refuse_paths "branch adds a symlink or submodule"
 fi
 
 CODE='(^|/)\.[^/]|(^|/)(CLAUDE|AGENTS)(\.local)?\.md$|(^|/)package\.json$|\.config\.[^/]*$|\.[cm]?[jt]sx?$|(^|/)_content\.[^/]*$|\.(gotmpl|tmpl)$'
@@ -99,7 +101,7 @@ if [ -n "${ALLOW_CODE:-}" ]; then
 else
     cp "$WORK/code" "$WORK/bad"
 fi
-[ ! -s "$WORK/bad" ] || fail "branch touches code or tool config:"$'\n'"$(tr '\0' '\n' < "$WORK/bad")"
+[ ! -s "$WORK/bad" ] || refuse_paths "branch touches code or tool config:"$'\n'"$(tr '\0' '\n' < "$WORK/bad")"
 
 # gray-matter, which the PR build runs over content/, evaluates "---js" front
 # matter as JavaScript. Any changed Markdown that opens with "---" must be

@@ -93,7 +93,7 @@ test("DRY_RUN runs the checks and pushes nothing", () => {
     git(env.agent, "checkout", "-q", "master");
     commitOnBranch(env.agent, "fix/y", { "scripts/x.sh": "x\n" });
     const bad = publish(env, bundle(env, "fix/y"), "fix/y", env.base, ALLOW, DENY, { DRY_RUN: "1" });
-    assert.notEqual(bad.status, 0);
+    assert.equal(bad.status, 4);
     assert.match(bad.stderr, /outside the allowlist/);
 });
 
