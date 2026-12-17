@@ -37,11 +37,6 @@ jobs:
     needs: build-pulumi-cloud-sdk-dotnet-docs
     if: needs.build-pulumi-cloud-sdk-dotnet-docs.outputs.has_changes == 'true' && github.event.inputs.publish_only != 'true'
     steps:
-      - name: Fetch secrets from ESC
-        id: esc-secrets
-        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
-      - name: checkout docs repo
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: set the cloud sdk version
         env:
           RAW_VERSION: ${{ github.event.inputs.version || github.event.client_payload.ref }}
@@ -52,6 +47,11 @@ jobs:
             exit 1
           fi
           echo "CLOUD_SDK_VERSION=${RAW_VERSION#v}" >> "$GITHUB_ENV"
+      - name: Fetch secrets from ESC
+        id: esc-secrets
+        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
+      - name: checkout docs repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: pull-request
         id: create-pr
         uses: repo-sync/pull-request@7e79a9f5dc3ad0ce53138f01df2fad14a04831c5 # v2.12.1
@@ -78,9 +78,6 @@ jobs:
     outputs:
       has_changes: ${{ steps.commit.outputs.has_changes }}
     steps:
-      - name: Fetch secrets from ESC
-        id: esc-secrets
-        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
       - name: set the cloud sdk version
         env:
           RAW_VERSION: ${{ github.event.inputs.version || github.event.client_payload.ref }}
@@ -91,6 +88,9 @@ jobs:
             exit 1
           fi
           echo "CLOUD_SDK_VERSION=${RAW_VERSION#v}" >> "$GITHUB_ENV"
+      - name: Fetch secrets from ESC
+        id: esc-secrets
+        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
       - name: resolve the cloud sdk release tag
         # pulumi-cloud-sdk tags releases v<YYYY-MM-DD>--<HHMM> and publishes the day's first
         # tag as <Y>.<M>.<D> and any later same-day tag as <Y>.<M>.<D>-post<HHMM> (see its

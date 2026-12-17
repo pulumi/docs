@@ -28,11 +28,6 @@ jobs:
     needs: build-customer-managed-workflow-agent-cli-docs
     if: needs.build-customer-managed-workflow-agent-cli-docs.outputs.has_changes == 'true'
     steps:
-      - name: Fetch secrets from ESC
-        id: esc-secrets
-        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
-      - name: checkout docs repo
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: set the customer-managed-workflow-agent version
         env:
           RAW_VERSION: ${{ github.event.inputs.version || github.event.client_payload.ref }}
@@ -43,6 +38,11 @@ jobs:
             exit 1
           fi
           echo "CMWA_VERSION=$RAW_VERSION" >> "$GITHUB_ENV"
+      - name: Fetch secrets from ESC
+        id: esc-secrets
+        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
+      - name: checkout docs repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: pull-request
         id: create-pr
         uses: repo-sync/pull-request@7e79a9f5dc3ad0ce53138f01df2fad14a04831c5 # v2.12.1
@@ -66,9 +66,6 @@ jobs:
     outputs:
       has_changes: ${{ steps.commit.outputs.has_changes }}
     steps:
-      - name: Fetch secrets from ESC
-        id: esc-secrets
-        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
       - name: set the customer-managed-workflow-agent version
         env:
           RAW_VERSION: ${{ github.event.inputs.version || github.event.client_payload.ref }}
@@ -79,6 +76,9 @@ jobs:
             exit 1
           fi
           echo "CMWA_VERSION=$RAW_VERSION" >> "$GITHUB_ENV"
+      - name: Fetch secrets from ESC
+        id: esc-secrets
+        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
       - name: checkout docs repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

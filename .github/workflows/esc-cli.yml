@@ -43,11 +43,6 @@ jobs:
       contents: write
       id-token: write
     steps:
-      - name: Fetch secrets from ESC
-        id: esc-secrets
-        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
-      - name: checkout docs repo
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: set the esc version
         env:
           RAW_VERSION: ${{ github.event.inputs.version || github.event.client_payload.ref }}
@@ -58,6 +53,11 @@ jobs:
             exit 1
           fi
           echo "ESC_VERSION=$RAW_VERSION" >> "$GITHUB_ENV"
+      - name: Fetch secrets from ESC
+        id: esc-secrets
+        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
+      - name: checkout docs repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Update latest version
         # The value must be a bare version with the leading "v" stripped and no trailing
         # whitespace/newline, so consumers' `fetch(...).text().trim()` yields a clean version.
