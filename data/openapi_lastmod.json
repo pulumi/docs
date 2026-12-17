@@ -93,8 +93,8 @@
       "lastmod": "2026-08-25"
     },
     "Neo": {
-      "hash": "5c2b74c08223f2fe16c0eca92b85c009eb677f164924cce15eb64f1381ad7393",
-      "lastmod": "2026-12-09"
+      "hash": "dc3c0aaf7ed760d70bd8c8937717e862d740a9359ece3fe9b5e5e8a0e3e4a169",
+      "lastmod": "2026-12-17"
     },
     "OAuthTokenExchange": {
       "hash": "c38b243b0f25e563b19f0762ef1b2c54d5e3e2bcdac3d85fb84e142d83fca5cc",
@@ -168,8 +168,8 @@
       "lastmod": "2026-12-15"
     },
     "Stacks": {
-      "hash": "e309e8cfbd242f6544de5c603d49304ac605d2a0673d96caddf34eb17c3862b9",
-      "lastmod": "2026-12-15"
+      "hash": "ee8315ab9b036e614f45639e96350f6b989f2597b8cb6b8551b58e069048c22b",
+      "lastmod": "2026-12-17"
     },
     "Users": {
       "hash": "363e44cc36585f276146e22aa3486886ab7c902adcb5591f334f226701bda588",
@@ -413,12 +413,15 @@
       "hash": "36e1f7036fefadc0a3a47ea32a7aa9e179acf4677baaeac19d88c1f596fd8455"
     },
     "AgentTask": {
-      "hash": "4d4d37c4aad0a3a445c54954e2b3f83fe7b039167ce8c7abc6cf970812a51fbe",
-      "lastmod": "2026-11-19"
+      "hash": "57b4a67d6522dc24b13489ec07dab6bc0b848944fa1a876016f283e833ce1aa0",
+      "lastmod": "2026-12-17"
     },
     "AgentTaskIntegrationRef": {
       "hash": "b05a08fca109dbfd03a0975e1a7dd6fd63b4946c794a6603c617893bd2248539",
       "lastmod": "2026-05-13"
+    },
+    "AgentTaskWaitingOn": {
+      "hash": "2bc969e7f9aeef08a9b022b6281a46dd00fd496d978f335d837867c2ed0cd03d"
     },
     "AgentTriggerEvent": {
       "hash": "c1ba1bae999659361f890c875e53a73265e724d69bf8de046a84d3c28e6284f0"
@@ -597,7 +600,8 @@
       "lastmod": "2026-09-15"
     },
     "AppImportStackResponse": {
-      "hash": "17cf6d8f08bfa69ecdf828a47985d179f74ed96452aed10b278e9bc99104fe99"
+      "hash": "059ab1c3ed752eff357d5b886a3e3e62cc896a245ce16367b636f2d472794616",
+      "lastmod": "2026-12-17"
     },
     "AppInsightsAccountReference": {
       "hash": "bc2b11aadf16be653fa998ceed9486985105569bed3478471a3286cf918bbe9f",
@@ -1265,8 +1269,8 @@
       "hash": "9a324b7cdb60f771e2f3c8543f67bed6ba96d12ec905cd43459f9e5ed7768c35"
     },
     "CreateCoherenceWindowSubgroupRequest": {
-      "hash": "0377039c319f0bbc0ea950da9c8a42d309adc1b7e101c23e5d7fe70732ad56e1",
-      "lastmod": "2026-11-11"
+      "hash": "793a565a4fceb2381e7dbfb5c97d30201337aeffdc1196af7ff4c0452eec19e8",
+      "lastmod": "2026-12-17"
     },
     "CreateCoherenceWindowSubgroupResponse": {
       "hash": "ef07c9f0e3d5bf1897d4457b406d88abb29932a247780ff7b57fc18e5bb7e1d3"
@@ -3671,12 +3675,15 @@
       "lastmod": "2026-05-13"
     },
     "Webhook": {
-      "hash": "81b6ffc87ac715a072047c964e738886c666914e66b6811c409921a417ddf72f",
-      "lastmod": "2026-11-11"
+      "hash": "e661ff30cb2e6c9cfd1ec6077ce9562d333e96a8f437cd232034dfbc85d12c8d",
+      "lastmod": "2026-12-17"
     },
     "WebhookDelivery": {
       "hash": "90ab4dbb8b9ec8d070dd2ca355801d41e01adfdee491abadc06a76856b6e3819",
       "lastmod": "2026-09-15"
+    },
+    "WebhookFilterCatalog": {
+      "hash": "6ae4309b3d35f6b1c3dfa71bfd6ee8d09ff421ae1fa574d73b13d54a3c1683d8"
     },
     "WebhookResponse": {
       "hash": "e9948f893cd5c22fcd25b84ea0a7e0b3b98bbf419d0f9579b76f767e73ab76a7"
