@@ -63,7 +63,7 @@
 
 - id: authentication
   name: Authentication and identity
-  description: Logins, identity changes, single sign-on configuration, OIDC issuer registration, and permission-denied events.
+  description: Logins, account locks, identity changes, single sign-on configuration, OIDC issuer registration, and permission-denied events.
   match:
     prefixes:
       - auth-failure-
@@ -73,6 +73,7 @@
       - saml-configuration-updated
       - trust-center-login
       - user-added-new-identity-to-their-account
+      - user-locked
       - user-login
       - user-login-failed
 
