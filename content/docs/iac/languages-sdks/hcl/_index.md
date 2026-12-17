@@ -172,7 +172,7 @@ See [Consuming a component](/docs/iac/concepts/components/?language=hcl#example-
 HCL projects are ordinary Pulumi projects, so Pulumi Cloud features that work at the stack level apply to them unchanged:
 
 - **State and secrets**: stacks store state in [Pulumi Cloud or a DIY backend](/docs/iac/concepts/state-and-backends/), and `sensitive` variables are stored as encrypted [secrets](/docs/iac/concepts/secrets/).
-- **Configuration and ESC**: stack configuration, including values imported from [Pulumi ESC environments](/docs/esc/guides/pulumi-iac/adopt-esc-for-config-and-secrets/), are exposed to the program as `variable` values.
+- **Configuration and ESC**: stack configuration, including values imported from [Pulumi ESC environments](/docs/esc/guides/pulumi-iac/adopt-esc-for-config-and-secrets/), is exposed to the program as `variable` values.
 - **Policies**: [Pulumi Policies](/docs/discovery-governance/concepts/policy-as-code/) written in TypeScript, Python, or OPA apply to HCL programs like any other.
 - **Pulumi Cloud features** like deployment settings, schedules, webhooks, and teams can be managed with HCL using the [Pulumi Cloud provider](/registry/packages/pulumiservice/).
 
