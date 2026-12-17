@@ -74,10 +74,15 @@ Then flag the file-specific issues the brand guide doesn't own:
 - Outdated information
 - Missing code examples where they'd help
 
+**Language-specific content** (`STYLE-GUIDE.md` §Language-specific content), most often YAML and HCL but any language:
+
+- Chooser tabs or per-example notes that only say a feature isn't supported in YAML, HCL, Java, or another language
+- A language that does the thing in a significantly different form, with no `in-language` aside to explain the mapping
+
 **HCL as a Pulumi language** (`AGENTS.md` §HCL as a Pulumi language):
 
 - Language lists that leave HCL out, or call Pulumi's languages "general-purpose" as if that were the whole set
-- Language choosers with no `hcl` tab where HCL supports the feature the page is describing
+- Language choosers with no `hcl` tab where HCL can show the feature as written
 - Framing that treats HCL as the thing Pulumi frees readers from
 - Terraform and migration content that presents converting out of HCL as the only route
 - Blog posts that predate Pulumi's HCL support and need `{{% hcl-note %}}`
@@ -207,7 +212,7 @@ Develop a detailed plan organized by issue category:
 - Missing context to add
 - Code examples to add or improve
 - Outdated information to update
-- HCL gaps: languages lists to switch to `{{< pulumi-languages >}}`, `hcl` chooser tabs to add (only from the HCL docs and pulumi/pulumi-hcl, never invented), and anti-HCL framing to rewrite without superlatives
+- HCL gaps: languages lists to switch to `{{< pulumi-languages >}}`, `hcl` chooser tabs or `in-language` asides to add (only from the HCL docs and pulumi/pulumi-hcl, never invented), "not supported" tabs to remove, and anti-HCL framing to rewrite without superlatives
 
 **8. Estimated impact:**
 

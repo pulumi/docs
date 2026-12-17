@@ -226,6 +226,33 @@ resources:
 
 The TypeScript, Python, and Go examples above call the direct form of the function, and the C# and Java examples call the output form. [Direct form and output form](#direct-form-and-output-form) explains the difference.
 
+{{% in-language "hcl" %}}
+A `data` block calls a provider function. Declare one with the function's arguments, and read its results as `data.<type>.<name>.<attribute>`:
+
+```hcl
+data "aws_ami" "latest" {
+  owners      = ["amazon"]
+  most_recent = true
+
+  filter {
+    name   = "name"
+    values = ["al2023-ami-2023.*-x86_64"]
+  }
+
+  filter {
+    name   = "architecture"
+    values = ["x86_64"]
+  }
+}
+
+resource "aws_instance" "web_server" {
+  ami           = data.aws_ami.latest.id
+  instance_type = "t3.micro"
+}
+```
+
+{{% /in-language %}}
+
 {{% notes type="info" %}}
 Bridged providers, which take a Terraform provider as an underlying dependency, expose Terraform data sources in the upstream Terraform provider as provider functions in the corresponding Pulumi provider.
 {{% /notes %}}
@@ -234,13 +261,17 @@ Bridged providers, which take a Terraform provider as an underlying dependency, 
 
 Provider functions are exposed in each language as regular functions, in two variations.
 
-In most languages, the two variations take the form of **two separately named functions** rather than overloads of a single function. For example, the AWS function `aws.ec2.getAmi` has a corresponding output form named `aws.ec2.getAmiOutput`. Java's naming convention is inverted: `Ec2Functions.getAmi()` is the _output_ form, while `Ec2Functions.getAmiPlain()` is the direct form. YAML has no direct/output distinction at all: every provider function is invoked using `fn::invoke`.
+In most languages, the two variations take the form of **two separately named functions** rather than overloads of a single function. For example, the AWS function `aws.ec2.getAmi` has a corresponding output form named `aws.ec2.getAmiOutput`. Java's naming convention is inverted: `Ec2Functions.getAmi()` is the _output_ form, while `Ec2Functions.getAmiPlain()` is the direct form.
+
+{{% in-language "yaml,hcl" %}}
+YAML and HCL have a single form. In YAML, every provider function is called with `fn::invoke`. In HCL, a `data` block calls a provider function. In both, the function's arguments can reference other resources and outputs, and Pulumi tracks the dependency.
+{{% /in-language %}}
 
 ### Direct form
 
 The **direct form** accepts plain arguments (for example, `string`, as opposed to `pulumi.Input<string>`):
 
-{{< chooser language "typescript,python,go,csharp,java,yaml" >}}
+{{< chooser language "typescript,python,go,csharp,java" >}}
 
 {{% choosable language typescript %}}
 
@@ -272,19 +303,13 @@ The direct form returns a `CompletableFuture<T>`. These functions are typically 
 
 {{% /choosable %}}
 
-{{% choosable language yaml %}}
-
-YAML does not distinguish between direct and output forms; both are invoked using `fn::invoke`.
-
-{{% /choosable %}}
-
 {{< /chooser >}}
 
 ### Output form
 
 The **output form** accepts Pulumi Inputs (or plain values) as arguments and returns a Pulumi Output as a result. For more information on these types, see [Inputs and Outputs](/docs/iac/concepts/inputs-outputs/).
 
-{{< chooser language "typescript,python,go,csharp,java,yaml" >}}
+{{< chooser language "typescript,python,go,csharp,java" >}}
 
 {{% choosable language typescript %}}
 
@@ -313,12 +338,6 @@ The output form returns an `Output<T>`. These functions are typically named `Get
 {{% choosable language java %}}
 
 The output form returns an `Output<T>`. These functions are typically named `ModuleFunctions.getX()`.
-
-{{% /choosable %}}
-
-{{% choosable language yaml %}}
-
-YAML does not distinguish between direct and output forms; both are invoked using `fn::invoke`.
 
 {{% /choosable %}}
 
@@ -357,10 +376,6 @@ Pulumi recommends the output form of a function unless you have a specific need 
 The following examples show each form. The first uses the direct form so that the lookup result can gate whether the instance resource is added to the stack at all. The second uses the output form to pass a secret config value directly into the lookup's filter — no apply call required to pass the secret into the filter.
 
 **Using the direct form:**
-
-{{% notes type="info" %}}
-YAML does not distinguish between direct and output forms at the language level — both use `fn::invoke`. The output-form example below applies equally to YAML.
-{{% /notes %}}
 
 {{< chooser language "typescript,python,go,csharp,java" >}}
 

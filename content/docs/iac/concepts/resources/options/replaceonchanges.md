@@ -20,7 +20,7 @@ For example, with Kubernetes `CustomResource` resources, the Kubernetes resource
 
 {{< resource-option-scope "replaceOnChanges" >}}
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{< chooser language "typescript,python,go,csharp,java,hcl" >}}
 
 {{% choosable language typescript %}}
 
@@ -96,14 +96,6 @@ var widget = new com.pulumi.kubernetes.apiextensions.CustomResource("widget",
 ```
 
 {{% /choosable %}}
-{{% choosable language yaml %}}
-
-```yaml
-# YAML doesn't support kubernetes:apiextensions.k8s.io:CustomResource
-# See https://github.com/pulumi/pulumi-yaml/issues/161 for details.
-```
-
-{{% /choosable %}}
 {{% choosable language hcl %}}
 
 ```hcl
@@ -127,6 +119,10 @@ In HCL, each entry is a bare attribute name (in the provider's `snake_case` form
 {{% /choosable %}}
 
 {{< /chooser >}}
+
+{{% in-language "yaml" %}}
+YAML can't declare a Kubernetes `CustomResource` yet, so this example has no YAML version. See [pulumi/pulumi-yaml#161](https://github.com/pulumi/pulumi-yaml/issues/161). The `replaceOnChanges` option itself works in YAML, under a resource's `options`.
+{{% /in-language %}}
 
 The [property paths](/docs/reference/property-paths/) provided as input to `replaceOnChanges` can each describe a subset of the properties of the resource which should trigger a replacement on changes. The `*` wildcard can be used in any part of a path. A few examples of what changes will trigger replacement for a given property path string are:
 
