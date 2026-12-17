@@ -573,7 +573,7 @@ If the resources you are importing are already described by a Terraform or OpenT
 $ pulumi import --from hcl terraform.tfstate
 ```
 
-This reads your `.tf` files alongside the state file, so run it from the project directory. See [Keep your code in HCL](/docs/iac/guides/migration/migrating-to-pulumi/from-terraform/#keep-your-code-in-hcl) for the full workflow.
+This reads your `.tf` files alongside the state file, so run it from the project directory. See [Keep writing HCL](/docs/iac/guides/migration/migrating-to-pulumi/from-terraform/#keep-your-code-in-hcl) for the full workflow.
 
 {{% /choosable %}}
 

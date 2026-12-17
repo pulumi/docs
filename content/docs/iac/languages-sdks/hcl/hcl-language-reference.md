@@ -1,8 +1,8 @@
 ---
-title_tag: "Pulumi HCL Reference | Languages & SDKs"
-meta_desc: Specification for the Pulumi HCL format, blocks, expressions, built-in functions, and Terraform compatibility.
+title_tag: "HCL Language Reference | Languages & SDKs"
+meta_desc: Specification for writing Pulumi programs in HCL, including blocks, expressions, built-in functions, and Terraform compatibility.
 title: Reference
-h1: Pulumi HCL reference
+h1: HCL language reference
 menu:
     iac:
         identifier: hcl-language-reference
@@ -18,9 +18,9 @@ aliases:
 - /docs/languages-sdks/hcl/hcl-language-reference/
 ---
 
-Pulumi programs can be defined in many languages, and the Pulumi HCL dialect offers an additional language for authoring Pulumi programs using [Terraform](https://developer.hashicorp.com/terraform)'s HCL syntax. You get familiar HCL blocks, expressions, and functions while using Pulumi's state management, secrets, and deployment engine.
+You can write Pulumi programs in HCL, using the same syntax as [Terraform](https://developer.hashicorp.com/terraform). You get familiar HCL blocks, expressions, and functions while using Pulumi's state management, secrets, and deployment engine.
 
-A Pulumi HCL program consists of one or more `.tf` files in a directory whose `Pulumi.yaml` specifies `runtime: hcl`:
+An HCL program consists of one or more `.tf` files in a directory whose `Pulumi.yaml` specifies `runtime: hcl`:
 
 ```yaml
 name: my-project
@@ -765,7 +765,7 @@ resource "example_thing" "a" {
 
 ## Expressions
 
-Pulumi HCL supports the full HCL expression language.
+Pulumi supports the full HCL expression language.
 
 ### Literals
 
@@ -873,7 +873,7 @@ can(var.optional.nested.value)  # returns true or false
 
 ## Built-in functions
 
-Pulumi HCL supports nearly all Terraform built-in functions, grouped by category below.
+Pulumi supports nearly all Terraform built-in functions, grouped by category below.
 
 | Category | Functions |
 | - | - |
@@ -936,11 +936,11 @@ Terraform's two built-in types are supported:
 
 ## Terraform block
 
-The top-level `terraform` block holds [required providers](#required-providers) and version constraints, exactly as it does in Terraform and OpenTofu. In Pulumi HCL it additionally holds [component declarations](#multi-language-components), a Pulumi-specific extension.
+The top-level `terraform` block holds [required providers](#required-providers) and version constraints, exactly as it does in Terraform and OpenTofu. In HCL it additionally holds [component declarations](#multi-language-components), a Pulumi-specific extension.
 
 ### Version constraints
 
-Pulumi HCL uses `required_version_range` to declare a supported Pulumi version range. Terraform's `required_version` is accepted but ignored with a warning.
+An HCL program uses `required_version_range` to declare a supported Pulumi version range. Terraform's `required_version` is accepted but ignored with a warning.
 
 ```hcl
 terraform {
@@ -950,7 +950,7 @@ terraform {
 
 ### Multi-language components
 
-The `component` block, optionally with a `package` block, declares an HCL module as a reusable Pulumi component consumable from any Pulumi language. See the [Pulumi HCL component reference](/docs/iac/languages-sdks/hcl/hcl-component-reference/) for details.
+The `component` block, optionally with a `package` block, declares an HCL module as a reusable Pulumi component consumable from any Pulumi language. See the [HCL component reference](/docs/iac/languages-sdks/hcl/hcl-component-reference/) for details.
 
 ```hcl
 terraform {
@@ -967,7 +967,7 @@ terraform {
 
 ## Terraform compatibility
 
-Pulumi HCL aims to run valid Terraform configurations without changes — the same `.tf` files, the same `terraform` block, and the same provider sources. This section covers the behavioral differences and the few unsupported features. If you find a case where `tofu` works and `pulumi` does not, please [open an issue](https://github.com/pulumi/pulumi-hcl/issues/new).
+Pulumi aims to run valid Terraform configurations without changes — the same `.tf` files, the same `terraform` block, and the same provider sources. This section covers the behavioral differences and the few unsupported features. If you find a case where `tofu` works and `pulumi` does not, please [open an issue](https://github.com/pulumi/pulumi-hcl/issues/new).
 
 ### Behavioral differences
 
@@ -979,7 +979,7 @@ Pulumi HCL aims to run valid Terraform configurations without changes — the sa
 
 ### Ephemeral values
 
-Terraform's ephemeral values exist to keep a value out of state and plan files entirely. Pulumi's state model already encrypts secrets at rest, so Pulumi HCL interprets `ephemeral = true` through that lens instead of reproducing Terraform's persistence rules:
+Terraform's ephemeral values exist to keep a value out of state and plan files entirely. Pulumi's state model already encrypts secrets at rest, so Pulumi interprets `ephemeral = true` through that lens instead of reproducing Terraform's persistence rules:
 
 - **Persisted as secrets.** A value from an ephemeral variable or output is stored in state, but encrypted, exactly like `sensitive = true`. It is masked in CLI output and in the Pulumi Console.
 - **Diffs are hidden.** An ephemeral value is free to differ on every run, so the resource property it flows into is registered with its diff hidden (the [`hideDiffs`](/docs/iac/concepts/resources/options/hidediffs/) resource option), down to the exact property path — an ephemeral value inside one block of a repeated block hides only that block's attribute.
@@ -988,15 +988,15 @@ Terraform's ephemeral values exist to keep a value out of state and plan files e
 
 Differences from Terraform to be aware of:
 
-- Terraform rejects an ephemeral value used in a non-ephemeral context, such as a regular resource argument or a non-ephemeral output. Pulumi HCL accepts it and persists the value encrypted; there is no flow validation.
-- Terraform re-prompts for a required ephemeral variable on every run. Pulumi HCL reads it from stack configuration like any other variable, so set it once with `pulumi config set --secret`.
+- Terraform rejects an ephemeral value used in a non-ephemeral context, such as a regular resource argument or a non-ephemeral output. Pulumi accepts it and persists the value encrypted; there is no flow validation.
+- Terraform re-prompts for a required ephemeral variable on every run. Pulumi reads it from stack configuration like any other variable, so set it once with `pulumi config set --secret`.
 - A root-level ephemeral output becomes a secret stack output rather than being omitted.
 
 ### Feature mappings
 
 | Terraform feature       | Pulumi equivalent      | Notes |
 | - | - | - |
-| `prevent_destroy`       | (native)               | Enforced by Pulumi HCL itself, re-evaluated each run; the guard lifts when the argument is removed from the program. |
+| `prevent_destroy`       | (native)               | Enforced by Pulumi's HCL language plugin, re-evaluated each run; the guard lifts when the argument is removed from the program. |
 | `ignore_changes`        | `ignoreChanges`        | Same behavior. |
 | `create_before_destroy` | `deleteBeforeReplace`  | Inverted; defaults to Terraform's delete-first order. |
 | `replace_triggered_by`  | `replacementTrigger`   | Replaces when a referenced value changes. |
@@ -1020,7 +1020,7 @@ This reads the state file, maps each Terraform resource type to its Pulumi token
 
 ### Unsupported features
 
-- **`backend`, `required_version`, `provider_meta`, and `experiments`** — accepted inside the `terraform` block but ignored with a warning. Pulumi manages state independently and tracks its own version constraints via `required_version_range`, and language experiments have no Pulumi HCL equivalent.
+- **`backend`, `required_version`, `provider_meta`, and `experiments`** — accepted inside the `terraform` block but ignored with a warning. Pulumi manages state independently and tracks its own version constraints via `required_version_range`, and language experiments have no HCL equivalent.
 - **`cloud`** — not accepted inside the `terraform` block at all. It is absent from the block's schema, so a `cloud` block is a parse error rather than a warning. Remove it; Pulumi's own backend configuration lives outside the program.
 - **WinRM connections** — `connection` blocks support `type = "ssh"` only.
 - **`List<Object>` empty versus null** — HCL block syntax cannot distinguish an empty `List<Object>` from a null one, a known incompatibility with some Pulumi programs.

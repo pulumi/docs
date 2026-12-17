@@ -100,7 +100,7 @@ The method takes a list of resources to import, each identified by its Pulumi ty
 
 The method name differs slightly across languages, since `import` is a reserved word in some of them:
 
-{{< chooser language "typescript,python,go,csharp,java" >}}
+{{< chooser language "typescript,python,go,csharp" >}}
 
 {{% choosable language "typescript" %}}
 
@@ -208,13 +208,11 @@ Console.WriteLine(result.GeneratedCode);
 
 {{% /choosable %}}
 
-{{% choosable language "java" %}}
-
-The Java Automation API doesn't yet expose a resource-import method; `WorkspaceStack` has no equivalent to the other languages' `import`/`import_resources`/`ImportResources`/`ImportAsync`. Drive `pulumi import` directly through the CLI in the meantime.
-
-{{% /choosable %}}
-
 {{% /chooser %}}
+
+{{% in-language "java" %}}
+The Java Automation API doesn't have an import method yet. Run [`pulumi import`](/docs/iac/cli/commands/pulumi_import/) through the CLI instead.
+{{% /in-language %}}
 
 Resource import requires Pulumi CLI v3.127.0 or later. If your program [installs the CLI programmatically](/docs/iac/guides/building-extending/automation-api/#install-the-cli-programmatically) rather than relying on a preinstalled copy, make sure it resolves to that version or later.
 

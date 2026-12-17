@@ -148,7 +148,7 @@ only exists in production, is a plain `if` around the resource declaration.
 `pulumi.getStack()` returns the current stack name, which is the language
 equivalent of the stack-scoped variables you'd otherwise branch on in HCL:
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{< chooser language "typescript,python,go,csharp,java,hcl" >}}
 
 {{% choosable language typescript %}}
 
@@ -230,14 +230,6 @@ public class App {
 ```
 
 {{% /choosable %}}
-{{% choosable language yaml %}}
-
-Pulumi YAML has no way to skip declaring a resource based on a condition; every
-resource in the file is always created. Reaching for a general-purpose
-language, or a component someone already wrote in one, is the way to make
-resource creation itself conditional.
-
-{{% /choosable %}}
 {{% choosable language hcl %}}
 
 ```hcl
@@ -250,6 +242,10 @@ resource "aws_s3_bucket" "backups" {
 {{% /choosable %}}
 
 {{< /chooser >}}
+
+{{% in-language "yaml" %}}
+YAML can't skip declaring a resource based on a condition: every resource in the file is always created. To make creating a resource conditional, use a general-purpose language, or a component someone already wrote in one.
+{{% /in-language %}}
 
 ## What to watch out for
 

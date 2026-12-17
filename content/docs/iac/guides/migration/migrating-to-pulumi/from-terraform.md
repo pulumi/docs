@@ -44,7 +44,7 @@ Pulumi doesn't reuse a Terraform state file in place. State lives in whichever b
 $ pulumi import --from hcl terraform.tfstate
 ```
 
-This reads a Terraform or OpenTofu state file and imports every managed resource in the root module into your stack. Resources nested inside modules are skipped with a warning; import those [in the usual way](/docs/iac/guides/migration/import/).
+This reads a Terraform or OpenTofu state file and imports every managed resource it describes into your stack. Resources inside a module your program declares come in as children of that module's component. Resources in a module your program doesn't declare are skipped with a warning; import those [in the usual way](/docs/iac/guides/migration/import/).
 
 `--from hcl` reads your `.tf` files alongside the state file, so run it from the project directory. If you have converted to another Pulumi language and no longer have `.tf` files on disk, use [`--from terraform`](#importing-resources) instead.
 

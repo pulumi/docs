@@ -1,8 +1,8 @@
 ---
-title_tag: "Pulumi HCL Component Reference | Languages & SDKs"
+title_tag: "HCL Component Reference | Languages & SDKs"
 meta_desc: Specification for authoring Pulumi multi-language components in HCL.
 title: Component Reference
-h1: Pulumi HCL component reference
+h1: HCL component reference
 menu:
     iac:
         identifier: hcl-component-reference
@@ -15,9 +15,9 @@ menu:
         weight: 2
 ---
 
-Pulumi HCL modules can be authored as reusable Pulumi components consumable from any Pulumi language (TypeScript, Python, Go, .NET, Java, YAML, or HCL). This is known as a multi-language component (MLC).
+You can package an HCL module as a reusable Pulumi component that programs in any Pulumi language can use. This is known as a multi-language component (MLC).
 
-Any directory of `.tf` files with a `PulumiPlugin.yaml` containing `runtime: hcl` is an MLC — no extra declaration is required. The `component` and `package` blocks inside the module's `terraform` block are optional refinements that set the component's name and the package's name and version. The rest of the module is an ordinary Pulumi HCL program — see the [Pulumi HCL reference](/docs/iac/languages-sdks/hcl/hcl-language-reference/) for the full program model.
+Any directory of `.tf` files with a `PulumiPlugin.yaml` containing `runtime: hcl` is an MLC — no extra declaration is required. The `component` and `package` blocks inside the module's `terraform` block are optional refinements that set the component's name and the package's name and version. The rest of the module is an ordinary HCL program — see the [HCL language reference](/docs/iac/languages-sdks/hcl/hcl-language-reference/) for the full program model.
 
 ## Example
 

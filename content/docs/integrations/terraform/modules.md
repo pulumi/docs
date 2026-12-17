@@ -48,7 +48,7 @@ Also, many Terraform users have created their own custom modules and would like 
 
 The [Any HCL Module](/registry/packages/hcl/) package allows you to consume Terraform modules as if they were native Pulumi packages. It works by:
 
-1. Automatically installing and managing [OpenTofu](https://opentofu.org/) (an open-source Terraform-compatible implementation) to execute the module.
+1. Running the module on Pulumi's engine with Pulumi's [HCL support](/docs/iac/languages-sdks/hcl/), so you don't need Terraform or OpenTofu installed.
 2. Passing the inputs you provide to the module as Terraform variables.
 3. Managing state through your standard Pulumi state backend.
 4. Exposing module outputs as native Pulumi outputs.
