@@ -434,7 +434,7 @@ def test_only_pushes_since_the_branch_was_last_created_count(base_config):
     current = [entry("2026-12-10T00:00:00Z", "branch_creation", BOT, "3" * 40),
                entry("2026-12-11T00:00:00Z", "force_push", BOT, SHA)]
     lane = base_config["not_governed"]["generated_updates"]["lanes"][0]
-    lane.update(branch="parity/update", workflow="parity.yml")
+    lane.update(branch="parity/update", workflow="parity.yml", pushers=[BOT])
     config, errors, _ = routing.validate_raw(base_config)
     assert not errors
     lane = routing.generated_update_lane(config, BOT, {LABEL}, "parity/update")
@@ -462,7 +462,7 @@ def test_only_pushes_since_the_branch_was_last_created_count(base_config):
 
 def test_a_fixed_branch_is_matched_to_a_run_by_time(base_config):
     lane = base_config["not_governed"]["generated_updates"]["lanes"][0]
-    lane.update(branch="parity/update", workflow="parity.yml")
+    lane.update(branch="parity/update", workflow="parity.yml", pushers=[BOT])
     config, errors, _ = routing.validate_raw(base_config)
     assert not errors
     lane = routing.generated_update_lane(config, BOT, {LABEL}, "parity/update")
@@ -1168,5 +1168,29 @@ def test_plain_keeps_pr_text_to_one_printable_line():
     assert routing.plain("a`b\x1b[0m\u2028") == "a?b?[0m?"
     # The approver's status line goes to the job log through it.
     script = (HERE / "approve-generated-update.py").read_text()
-    assert 'line = " ".join(routing.plain(line).split())\n    print(line)' in script
+    assert 'line = " ".join(re.sub(r"[^\\x20-\\x7e]", "?", line).split())\n    print(line)' in script
     assert script.count("print(") == 1
+
+
+def test_a_lane_can_narrow_who_pushes_and_a_fixed_branch_must(base_config):
+    gu = base_config["not_governed"]["generated_updates"]
+    gu["lanes"][0]["pushers"] = [BOT]
+    config, errors, _ = routing.validate_raw(base_config)
+    assert not errors
+    assert _holds(config) == []
+    held = _holds(config, activity=[_created(actor={"login": "github-actions[bot]"})])
+    assert any("pushes from github-actions[bot]" in h for h in held)
+
+    gu["lanes"][0].pop("pushers")
+    gu["lanes"][0]["branch"] = "parity/update"
+    _, errors, _ = routing.validate_raw(base_config)
+    assert any("pushers is required for a branch without <run>" in e for e in errors)
+    gu["lanes"][0]["pushers"] = []
+    _, errors, _ = routing.validate_raw(base_config)
+    assert any("pushers must be a non-empty list" in e for e in errors)
+
+
+def test_real_config_fixed_branches_take_only_the_bots_pushes():
+    cfg = routing.load_config(str(routing.DEFAULT_CONFIG_PATH))
+    fixed = [l for l in cfg.not_governed["generated_updates"]["lanes"] if routing.RUN_TOKEN not in l["branch"]]
+    assert fixed and all(l["pushers"] == [BOT] for l in fixed)

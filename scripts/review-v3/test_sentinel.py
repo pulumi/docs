@@ -1909,6 +1909,11 @@ def test_approver_workflow_runs_base_code_only_and_splits_the_write_token():
         "actions": "read", "contents": "read", "issues": "read", "pull-requests": "read"}
     assert jobs["approve"]["permissions"] == {"pull-requests": "write"}
     assert jobs["approve"]["needs"] == "verify"
+    # A failed check dismisses; it never approves.
+    assert "needs.verify.result == 'failure'" in jobs["approve"]["if"]
+    approve_step, dismiss_step = jobs["approve"]["steps"]
+    assert approve_step["if"] == "needs.verify.outputs.approve == 'true'"
+    assert dismiss_step["if"] == "needs.verify.outputs.dismiss == 'true' || needs.verify.result == 'failure'"
     assert "github.event.pull_request.user.login == 'pulumi-bot'" in jobs["verify"]["if"]
     # `on` parses as YAML's boolean true.
     assert set(parsed[True]) == {"pull_request_target"}

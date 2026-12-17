@@ -382,7 +382,8 @@ overrides:
 #     directory ending in `/`);
 #   - every push to the branch came from one of `pushers`, the accounts the
 #     generators push as (some push with the bot's token, some with the
-#     workflow's own);
+#     workflow's own). A lane that pushes with the bot's token says so with
+#     its own `pushers`, and a fixed branch name has to;
 #   - every one of those pushes landed while the lane's `workflow` was
 #     running from the default branch. A `<run>` branch names its run and
 #     has the one push that created it; a fixed branch is matched to a
@@ -506,6 +507,7 @@ not_governed:
       # package-schema-docs*.yml
       - branch: "package-schema-docs/<run>"
         workflow: package-schema-docs.yml
+        pushers: [pulumi-bot]
         paths:
           - data/package_schema/core.json
           - data/package_schema/language_typescript.json
@@ -563,21 +565,27 @@ not_governed:
       # The nightly data syncs.
       - branch: "esc-schemas/<run>"
         workflow: esc-update-schemas.yml
+        pushers: [pulumi-bot]
         paths: [data/esc_schemas.json, data/esc_schemas_updated.json]
       - branch: "audit-log-events/<run>"
         workflow: update-audit-log-events.yml
+        pushers: [pulumi-bot]
         paths: [data/audit_log_events.json, data/audit_log_events_updated.json]
       - branch: "rbac-scopes/<run>"
         workflow: update-rbac-scopes.yml
+        pushers: [pulumi-bot]
         paths: [data/rbac_scopes.json, data/rbac_scopes_updated.json]
       - branch: "openapi-lastmod/<run>"
         workflow: update-openapi-lastmod.yml
+        pushers: [pulumi-bot]
         paths: [data/openapi_lastmod.json]
       - branch: "policy-packs/<run>"
         workflow: update-policy-packs.yml
+        pushers: [pulumi-bot]
         paths: [data/policy_pack_policies/, data/policy_pack_lastmod.json]
       # self-hosted-feature-parity.yml labels its PR only when no changed row
       # needs a person.
       - branch: "self-hosted-feature-parity/update"
         workflow: self-hosted-feature-parity.yml
+        pushers: [pulumi-bot]
         paths: [content/docs/administration/self-hosting/feature-parity.md]

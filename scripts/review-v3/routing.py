@@ -93,7 +93,7 @@ STALE_PRS_KEYS = frozenset({"close_days", "notice_days", "extended_label", "exte
 WAIVE_KEYS = frozenset({"label", "log_prefix"})
 NOT_GOVERNED_KEYS = frozenset({"authors", "generated_updates"})
 GENERATED_UPDATES_KEYS = frozenset({"author", "label", "pushers", "lanes"})
-GENERATED_LANE_KEYS = frozenset({"branch", "paths", "workflow"})
+GENERATED_LANE_KEYS = frozenset({"branch", "paths", "workflow", "pushers"})
 # In a lane's `branch`, the name a generator gives each run's branch:
 # `<run_id>-<run_number>`.
 RUN_TOKEN = "<run>"
@@ -768,6 +768,14 @@ def _validate_generated_updates(raw, errors: list[str]) -> None:
         if not _is_nonempty_str(workflow) or not re.fullmatch(r"[A-Za-z0-9._-]+\.ya?ml", workflow):
             errors.append(f"{at}.workflow must be the file name of the workflow in .github/workflows/ "
                           "that makes the branch")
+        own = lane.get("pushers")
+        if own is not None and (not isinstance(own, list) or not own
+                                or not all(_is_nonempty_str(p) for p in own)):
+            errors.append(f"{at}.pushers must be a non-empty list of accounts when given")
+        elif own is None and _is_nonempty_str(branch) and RUN_TOKEN not in branch:
+            # A fixed branch outlives a run, so the workflow token, which
+            # every workflow in the repository has, can't vouch for a push.
+            errors.append(f"{at}.pushers is required for a branch without {RUN_TOKEN}")
         paths = lane.get("paths")
         if not isinstance(paths, list) or not paths or not all(_is_nonempty_str(p) for p in paths):
             errors.append(f"{at}.paths must be a non-empty list of file paths or directories ending in '/'")
@@ -919,7 +927,7 @@ def generated_update_holds(config: Config, lane: dict, *, head_sha: str, base_re
         if created is not None:
             pushes = pushes[:created + 1]
         others = sorted({(a.get("actor") or {}).get("login") or "unknown" for a in pushes}
-                        - set(gu["pushers"]))
+                        - set(lane.get("pushers") or gu["pushers"]))
         if others:
             holds.append(f"the branch has pushes from {', '.join(plain(o) for o in others)}")
         if head_sha not in {a.get("after") for a in pushes}:
