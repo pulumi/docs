@@ -394,7 +394,7 @@ Your args types also appear in the generated SDK, so consumers can construct the
 Explicit registration is available in TypeScript, Python, and Go.
 
 {{% in-language "csharp,java" %}}
-The .NET and Java provider hosts always scan for component types, and there's no public API for passing an explicit list. To narrow the scan, put your components in their own assembly and pass it to `ComponentProviderHost.Serve` in .NET, or in their own package and pass it to the `ComponentProviderHost` constructor in Java.
+The C# and Java provider hosts always scan for component types, and there's no public API for passing an explicit list. To narrow the scan, put your components in their own assembly and pass it to `ComponentProviderHost.Serve` in C#, or in their own package and pass it to the `ComponentProviderHost` constructor in Java.
 {{% /in-language %}}
 
 {{< chooser language "typescript,python,go" >}}

@@ -103,7 +103,7 @@ var name = taggedName("app", "production");
 {{< /chooser >}}
 
 {{% in-language "yaml,hcl" %}}
-YAML and HCL don't let you define your own functions. Each has a fixed set of built-in functions instead, such as `fn::join` and `fn::toJSON` in YAML. In HCL, a module is the closest thing to reuse, as shown above, but it reuses a group of resources, not a single computed value.
+YAML and HCL don't let you define your own functions. Each has a fixed set of built-in functions instead, such as `fn::join` and `fn::toJSON` in YAML. In HCL, a module is the closest thing to reuse, as shown in [Where you have seen this before](#where-you-have-seen-this-before), but it reuses a group of resources, not a single computed value.
 {{% /in-language %}}
 
 ## In a Pulumi program
