@@ -22,7 +22,7 @@ Pulumi supports writing your infrastructure as code in HCL. Pulumi's HCL support
 - **No need to rewrite**: your existing `.tf` files, [`module` blocks](/docs/iac/languages-sdks/hcl/hcl-language-reference/#modules), and [`.tfvars` files](/docs/iac/languages-sdks/hcl/hcl-language-reference/#setting-variable-values) run as a Pulumi program, usually with few or no changes, and the HCL your team and coding agents already write carries over.
 - **Pulumi's engine and platform**: state management, encrypted secrets, [Pulumi Policies](/docs/discovery-governance/concepts/policy-as-code/), and [Pulumi ESC](/docs/esc/) work the same way they do for every other Pulumi language.
 - **Providers from both ecosystems**: use any provider in the OpenTofu registry, or a native Pulumi provider from the [Pulumi Registry](/registry/).
-- **Components for every language**: package an HCL module as a [component](/docs/iac/languages-sdks/hcl/hcl-component-reference/) that programs in TypeScript, Python, Go, .NET, Java, YAML, or HCL can use.
+- **Components for every language**: package an HCL module as a [component](/docs/iac/languages-sdks/hcl/hcl-component-reference/) that programs in any Pulumi language can use.
 
 Pulumi's HCL support is open source and under active development in the [pulumi/pulumi-hcl](https://github.com/pulumi/pulumi-hcl) repository.
 
@@ -125,7 +125,16 @@ The [migration guide](/docs/iac/guides/migration/migrating-to-pulumi/from-terraf
 
 ## Components
 
-Any directory of `.tf` files with a `PulumiPlugin.yaml` containing `runtime: hcl` is a Pulumi component that programs in any Pulumi language can consume through `pulumi package add`. See the [HCL component reference](/docs/iac/languages-sdks/hcl/hcl-component-reference/).
+A Pulumi [component](/docs/iac/concepts/components/) groups related resources behind a single set of inputs and outputs, much like a Terraform module. The difference is that a component can be used by a program written in any Pulumi language, not only HCL.
+
+To turn a Terraform module, or any directory of `.tf` files, into a component, add a `PulumiPlugin.yaml` file next to the `.tf` files. You write this file yourself. It tells Pulumi that the directory is a package other programs can install, and that it runs on HCL:
+
+```yaml
+name: my-networking
+runtime: hcl
+```
+
+The module's `variable` blocks become the component's inputs, and its `output` blocks become its outputs. A program then adds the package with `pulumi package add` and uses the component like any other resource. See the [HCL component reference](/docs/iac/languages-sdks/hcl/hcl-component-reference/) for naming the component, versioning the package, and a full example.
 
 HCL programs can also use components written in other Pulumi languages, such as `awsx_ec2_vpc` from the `awsx` package. Declare the package with a `pulumi/` source and use the component as a `resource` block:
 
@@ -183,7 +192,7 @@ If your project outgrows these limits, you can use [`pulumi convert --from hcl`]
 
 The Pulumi programming model defines the core concepts you will use when creating infrastructure as code programs using Pulumi. [Concepts](/docs/iac/concepts/) describes these concepts with examples available in all supported languages.
 
-To learn how the Pulumi programming model is implemented for HCL, refer to the [HCL language reference](/docs/iac/languages-sdks/hcl/hcl-language-reference/).
+To learn how the Pulumi programming model is implemented for HCL, refer to the [HCL language reference](/docs/iac/languages-sdks/hcl/hcl-language-reference/). Its [Pulumi concepts in HCL](/docs/iac/languages-sdks/hcl/hcl-language-reference/#pulumi-concepts-in-hcl) table shows how concepts such as get functions, `apply`, and stack references look in HCL.
 
 ## Terraform compatibility
 
