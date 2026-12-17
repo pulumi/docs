@@ -57,7 +57,7 @@ Pulumi's input and output system enables this declarative approach by automatica
 
 All resources in Pulumi accept values that describe the way the resource behaves. These values are called inputs.
 
-{{< chooser language "typescript,python,go,csharp,java,yaml" >}}
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
 
 {{% choosable language typescript %}}
 
@@ -124,11 +124,21 @@ resources:
 ```
 
 {{% /choosable %}}
+
+{{% choosable language hcl %}}
+
+```hcl
+resource "random_id" "mine" {
+  byte_length = 8 # byte_length is an input
+}
+```
+
+{{% /choosable %}}
 {{< /chooser >}}
 
 Inputs are generally representations of the parameters to the underlying API call of any resource that Pulumi is managing. The simplest way to create a resource with its required inputs is to use a plain value, like a string:
 
-{{< chooser language "typescript,python,go,csharp,java,yaml" >}}
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
 
 {{% choosable language typescript %}}
 
@@ -196,6 +206,16 @@ resources:
 ```
 
 {{% /choosable %}}
+
+{{% choosable language hcl %}}
+
+```hcl
+resource "tls_private_key" "my_private_key" {
+  algorithm = "ECDSA" # ECDSA is a plain value
+}
+```
+
+{{% /choosable %}}
 {{< /chooser >}}
 
 ### Object-typed inputs in Python
@@ -242,6 +262,10 @@ The Pulumi SDK provides these methods for accessing the plain values of outputs 
 - [All](/docs/iac/concepts/inputs-outputs/all/) allows you to access multiple outputs' plain values
 - [Helpers](/docs/iac/concepts/inputs-outputs/helpers/) provides convenient shorthand functions for the most common output transformations: building strings from outputs and working with JSON
 
+{{% in-language "yaml,hcl" %}}
+YAML and HCL don't need these methods. Instead, you can reference outputs directly, such as `${myResource.myProperty}` in YAML or `aws_s3_bucket.site.arn` in HCL, and Pulumi will resolve the value once it's known. Built-in functions, such as `fn::join` in YAML or `format` and `jsonencode` in HCL, work on those values the same way.
+{{% /in-language %}}
+
 Both `apply` and `all` allow you to return a value, which itself is also a Pulumi output. Transforming output values into other outputs is often useful. For example, you may want to take a DNS name that is the output of a load balancer and transform it into a full URL by appending `https://`. You can do this using `apply`.
 
 In addition to `apply` and `all`, each Pulumi language's SDK provides [helper functions](/docs/iac/concepts/inputs-outputs/helpers/) for the most common output manipulation tasks. For example:
@@ -263,7 +287,7 @@ For a complete guide and examples for each language, see [Using output helpers](
 
 In Pulumi programs, you will often use one resource's output as another resource's input. Pulumi keeps track of this dependency behind the scenes to ensure that your resources are changed in the necessary order:
 
-{{< chooser language "typescript,python,go,csharp,java" >}}
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
 
 {{% choosable language typescript %}}
 
@@ -365,6 +389,48 @@ var example = new Instance("example", InstanceArgs.builder()
     .password(password.result()) // We pass the output from password as an input
     .build());
 ```
+
+{{% /choosable %}}
+{{% choosable language yaml %}}
+
+```yaml
+resources:
+  password:
+    type: random:RandomPassword
+    properties:
+      length: 16
+      special: true
+      overrideSpecial: "!#$%&*()-_=+[]{}<>:?"
+  example:
+    type: aws:rds:Instance
+    properties:
+      instanceClass: db.t3.micro
+      allocatedStorage: 64
+      engine: mysql
+      username: someone
+      password: ${password.result} # We pass the output from password as an input
+```
+
+{{% /choosable %}}
+{{% choosable language hcl %}}
+
+```hcl
+resource "random_password" "password" {
+  length           = 16
+  special          = true
+  override_special = "!#$%&*()-_=+[]{}<>:?"
+}
+
+resource "aws_db_instance" "example" {
+  instance_class    = "db.t3.micro"
+  allocated_storage = 64
+  engine            = "mysql"
+  username          = "someone"
+  password          = random_password.password.result # We pass the output from password as an input
+}
+```
+
+In HCL, a reference such as `random_password.password.result` is how you pass an output to an input. Pulumi records the dependency and resolves the value when it's available, so there's no separate output type to work with.
 
 {{% /choosable %}}
 {{< /chooser >}}

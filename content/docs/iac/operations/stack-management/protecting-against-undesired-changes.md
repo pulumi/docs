@@ -103,7 +103,7 @@ variable "protect" {
   default = false
 }
 
-resource "database" "db" {
+resource "aws_db_instance" "db" {
   # ...
 
   pulumi {

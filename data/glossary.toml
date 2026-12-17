@@ -98,7 +98,7 @@ link = "/docs/idp/"
 
 [[entries]]
 term = "Language Executor"
-description = "A small binary named `pulumi-language-<language>` that the Pulumi CLI launches to run a [program](#program) in the corresponding language runtime (Node.js, Python, .NET, Go, Java, or YAML). Language executors ship with the CLI."
+description = "A small binary named `pulumi-language-<language>` that the Pulumi CLI launches to run a [program](#program) in the corresponding language runtime (Node.js, Python, .NET, Go, Java, YAML, or HCL). Most language executors ship with the CLI; the HCL executor is downloaded automatically the first time you run an HCL project."
 link = "/docs/iac/concepts/how-pulumi-works/"
 
 [[entries]]
@@ -163,7 +163,7 @@ link = "/docs/idp/concepts/private-registry/"
 
 [[entries]]
 term = "Program"
-description = "The user-authored code that declares the [resources](#resources), components, and [outputs](#outputs) of a Pulumi [stack](#stack). Programs are written in general-purpose languages (TypeScript, JavaScript, Python, Go, .NET, Java) or YAML and use [packages](#packages) from the [Pulumi Registry](#pulumi-registry) and the language ecosystem."
+description = "The user-authored code that declares the [resources](#resources), components, and [outputs](#outputs) of a Pulumi [stack](#stack). Programs are written in TypeScript, JavaScript, Python, Go, .NET, Java, YAML, or HCL and use [packages](#packages) from the [Pulumi Registry](#pulumi-registry) and the language ecosystem."
 link = "/docs/iac/concepts/how-pulumi-works/"
 
 [[entries]]
@@ -263,7 +263,7 @@ link = "/docs/esc/environments/rotation/"
 
 [[entries]]
 term = "SDK"
-description = "Software Development Kit. A language-specific library, typically generated from a Pulumi provider, that lets programs in TypeScript, Python, Go, .NET, Java, or YAML declare and read [resources](#resources) of that provider."
+description = "Software Development Kit. A language-specific library, typically generated from a Pulumi provider, that lets programs in TypeScript, Python, Go, .NET, Java, YAML, or HCL declare and read [resources](#resources) of that provider."
 link = "https://en.wikipedia.org/wiki/Software_development_kit"
 
 [[entries]]

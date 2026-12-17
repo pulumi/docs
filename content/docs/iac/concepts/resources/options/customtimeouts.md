@@ -87,7 +87,7 @@ resources:
 {{% choosable language hcl %}}
 
 ```hcl
-resource "database" "db" {
+resource "aws_db_instance" "db" {
   # ...
 
   timeouts {
