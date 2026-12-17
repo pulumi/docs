@@ -133,6 +133,10 @@ See the [Delivery quickstart](/docs/delivery/get-started/) and the [`EntireSourc
 
 In this example, we onboard an agent the way you'd onboard a new hire: a scoped badge, a handbook, a small first task, and room to make mistakes without taking production down.
 
+Watch the full walkthrough from our workshop, [Onboarding your first non-human platform engineer](/events/onboarding-your-first-non-human-platform-engineer/):
+
+{{< youtube id="SPipudyDBhA" title="Onboarding your first non-human platform engineer with Pulumi and Entire" >}}
+
 ### Day one: badge and handbook
 
 The agent is defined as code: a Pulumi Agents custom agent called "Acme platform engineer", with instructions, a Linear integration, and its own role. [Pulumi ESC](/docs/esc/) gives it read-only AWS access. It can run `pulumi preview` but never `pulumi up`.
