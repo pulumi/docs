@@ -525,6 +525,16 @@
       "authenticationFailure": false,
       "category": "deployments",
       "deprecated": false,
+      "description": "A stack's deployment settings were created or changed, with the names of the changed fields.",
+      "displayName": "Deployment Settings Updated",
+      "event": "deployment-settings-updated",
+      "requiresOrgAdmin": false,
+      "requiresStackAdmin": false
+    },
+    {
+      "authenticationFailure": false,
+      "category": "deployments",
+      "deprecated": false,
       "description": "A deployment of a stack was queued, with what triggered it and the identity it runs as.",
       "displayName": "Deployment Triggered",
       "event": "deployment-triggered",
