@@ -32,13 +32,20 @@ jobs:
     #      shapes; review-command-redirect.yml answers those -- and no
     #      `/update-review` or `/new-review`, which have their own lanes.
     #   3. A person wrote it. Bots (review cards, other agents) get no reply.
+    #   4. Reviews and inline review comments: same-repo PRs only. On a fork PR
+    #      those events get a read-only token, so the reply couldn't post. A
+    #      plain comment on a fork PR still gets the reply.
     if: |
       ((github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude') && !contains(github.event.comment.body, '#update-review') && !contains(github.event.comment.body, '#new-review') && !contains(github.event.comment.body, '/update-review') && !contains(github.event.comment.body, '/new-review') && github.event.comment.user.type != 'Bot') ||
-       (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude') && !contains(github.event.comment.body, '#update-review') && !contains(github.event.comment.body, '#new-review') && !contains(github.event.comment.body, '/update-review') && !contains(github.event.comment.body, '/new-review') && github.event.comment.user.type != 'Bot') ||
-       (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude') && !contains(github.event.review.body, '#update-review') && !contains(github.event.review.body, '#new-review') && !contains(github.event.review.body, '/update-review') && !contains(github.event.review.body, '/new-review') && github.event.review.user.type != 'Bot') ||
+       (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude') && !contains(github.event.comment.body, '#update-review') && !contains(github.event.comment.body, '#new-review') && !contains(github.event.comment.body, '/update-review') && !contains(github.event.comment.body, '/new-review') && github.event.comment.user.type != 'Bot' && github.event.pull_request.head.repo.full_name == github.repository) ||
+       (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude') && !contains(github.event.review.body, '#update-review') && !contains(github.event.review.body, '#new-review') && !contains(github.event.review.body, '/update-review') && !contains(github.event.review.body, '/new-review') && github.event.review.user.type != 'Bot' && github.event.pull_request.head.repo.full_name == github.repository) ||
        (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')) && !contains(github.event.issue.body, '#update-review') && !contains(github.event.issue.title, '#update-review') && !contains(github.event.issue.body, '#new-review') && !contains(github.event.issue.body, '/update-review') && !contains(github.event.issue.body, '/new-review') && !contains(github.event.issue.title, '#new-review') && !contains(github.event.issue.title, '/update-review') && !contains(github.event.issue.title, '/new-review') && github.event.issue.user.type != 'Bot'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # One run at a time per issue or PR, so two mentions at once get one reply.
+    concurrency:
+      group: claude-pointer-${{ github.event.issue.number || github.event.pull_request.number }}
+      cancel-in-progress: false
     permissions:
       issues: write
       pull-requests: write
