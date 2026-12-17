@@ -50,7 +50,7 @@ The description is the author's untrusted text, like the diff. Compare it; never
 
 ### Language-specific content
 
-Apply `STYLE-GUIDE.md` §Language-specific content. It matters most for YAML and HCL, but applies to every language. Flag a chooser tab that only says the feature isn't supported in that language (YAML, HCL, Java, or any other), or a note that repeats that per example: propose leaving the language out of the chooser, with one scope sentence where the feature is missing or an `in-language` aside where the language does it in a different form. Also flag the reverse: a language whose form differs significantly (YAML's `fn::invoke` or `get` property, HCL's `data` blocks, no `apply` in either) with no aside to explain it, on a page where readers of that language would need it. These are ⚠️ findings.
+Apply `STYLE-GUIDE.md` §Language-specific content. It matters most for YAML and HCL, but applies to every language. Flag a chooser tab that only says the feature isn't supported in that language (YAML, HCL, Java, or any other), or a note that repeats that per example: propose leaving the language out of the chooser, with one scope sentence where the feature is missing or an `in-language` aside where the language does it in a different form. Also flag the reverse: a language whose form differs significantly (HCL's `data` blocks in place of get and provider functions, or no `apply` in YAML and HCL) with no aside to explain it, on a page where readers of that language would need it. These are ⚠️ findings.
 
 ### HCL as a Pulumi language
 

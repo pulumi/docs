@@ -1079,7 +1079,7 @@ There are two important caveats to note about YAML rendering support:
 
 Let's see how to assign our service a public IP address, starting with [the single `ConfigFile` example above](#deploying-a-single-kubernetes-yaml-file), using transforms.
 
-The Kubernetes Guestbook by default does not assign a load balancer for the frontend service. To fix this, we could edit the YAML file, but let's see `transforms` in action instead. By supplying a `transforms` callback in the resource options, we can rewrite the object configuration on the fly and cause a load balancer to get created. Transforms on `ConfigFile` are available in TypeScript, JavaScript, Python, Go, and .NET:
+The Kubernetes Guestbook by default does not assign a load balancer for the frontend service. To fix this, we could edit the YAML file, but you can use `transforms` instead. By supplying a `transforms` callback in the resource options, we can rewrite the object configuration on the fly and cause a load balancer to get created. Transforms on `ConfigFile` are available in TypeScript, JavaScript, Python, Go, and .NET:
 
 {{< chooser language "typescript,python,go,csharp" >}}
 

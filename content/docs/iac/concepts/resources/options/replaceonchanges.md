@@ -120,6 +120,10 @@ In HCL, each entry is a bare attribute name (in the provider's `snake_case` form
 
 {{< /chooser >}}
 
+{{% in-language "yaml" %}}
+YAML can't declare a Kubernetes `CustomResource` yet, so this example has no YAML version. See [pulumi/pulumi-yaml#161](https://github.com/pulumi/pulumi-yaml/issues/161). The `replaceOnChanges` option itself works in YAML, under a resource's `options`.
+{{% /in-language %}}
+
 The [property paths](/docs/reference/property-paths/) provided as input to `replaceOnChanges` can each describe a subset of the properties of the resource which should trigger a replacement on changes. The `*` wildcard can be used in any part of a path. A few examples of what changes will trigger replacement for a given property path string are:
 
 - `*`: any property change
