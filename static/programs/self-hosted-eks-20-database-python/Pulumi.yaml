@@ -1,0 +1,7 @@
+name: selfhosted-20-database
+runtime:
+  name: python
+  options:
+    toolchain: pip
+    virtualenv: venv
+description: Aurora MySQL database for self-hosted Pulumi Cloud on Amazon EKS.

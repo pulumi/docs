@@ -1,0 +1,3 @@
+name: selfhosted-20-database
+runtime: go
+description: Aurora MySQL database for self-hosted Pulumi Cloud on Amazon EKS.

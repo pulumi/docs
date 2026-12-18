@@ -1,0 +1,113 @@
+name: selfhosted-20-database
+runtime: yaml
+description: Aurora MySQL database for self-hosted Pulumi Cloud on Amazon EKS.
+config:
+  dbInstanceType:
+    type: string
+    default: db.r5.large
+variables:
+  iam:
+    fn::invoke:
+      function: pulumi:pulumi:StackReference
+      arguments:
+        name: ${pulumi.organization}/selfhosted-01-iam/${pulumi.stack}
+  network:
+    fn::invoke:
+      function: pulumi:pulumi:StackReference
+      arguments:
+        name: ${pulumi.organization}/selfhosted-02-networking/${pulumi.stack}
+  cluster:
+    fn::invoke:
+      function: pulumi:pulumi:StackReference
+      arguments:
+        name: ${pulumi.organization}/selfhosted-05-ekscluster/${pulumi.stack}
+  tags:
+    Project: pulumi-k8s-aws-cluster
+    Owner: pulumi
+resources:
+  password:
+    type: random:RandomPassword
+    properties:
+      length: 16
+      overrideSpecial: _
+      special: true
+  subnetGroup:
+    type: aws:rds:SubnetGroup
+    properties:
+      subnetIds: ${network.outputs["privateSubnetIds"]}
+      tags: ${tags}
+  finalSnapshotIdentifier:
+    type: random:RandomId
+    properties:
+      prefix: snapshot-
+      byteLength: 6
+  db:
+    type: aws:rds:Cluster
+    properties:
+      backupRetentionPeriod: 7
+      databaseName: pulumi
+      copyTagsToSnapshot: true
+      dbSubnetGroupName: ${subnetGroup.id}
+      engine: aurora-mysql
+      engineVersion: 8.0.mysql_aurora.3.12.0
+      masterUsername: pulumi
+      masterPassword: ${password.result}
+      storageEncrypted: true
+      vpcSecurityGroupIds:
+        - ${cluster.outputs["nodeSecurityGroupId"]}
+      finalSnapshotIdentifier: ${finalSnapshotIdentifier.hex}
+      tags: ${tags}
+    options:
+      protect: true
+  parameterGroup:
+    type: aws:rds:ParameterGroup
+    properties:
+      family: aurora-mysql8.0
+      parameters:
+        - name: slow_query_log
+          value: "1"
+        - name: long_query_time
+          value: "4.9"
+        - name: log_queries_not_using_indexes
+          value: "1"
+        - name: general_log
+          value: "1"
+        - name: log_output
+          value: FILE
+        - name: sql_mode
+          value: ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+      tags: ${tags}
+  databaseInstance-0:
+    type: aws:rds:ClusterInstance
+    properties:
+      clusterIdentifier: ${db.id}
+      engine: aurora-mysql
+      engineVersion: 8.0.mysql_aurora.3.12.0
+      instanceClass: ${dbInstanceType}
+      dbParameterGroupName: ${parameterGroup.name}
+      monitoringInterval: 5
+      monitoringRoleArn: ${iam.outputs["databaseMonitoringRoleArn"]}
+      tags: ${tags}
+    options:
+      protect: true
+  databaseInstance-1:
+    type: aws:rds:ClusterInstance
+    properties:
+      clusterIdentifier: ${db.id}
+      engine: aurora-mysql
+      engineVersion: 8.0.mysql_aurora.3.12.0
+      instanceClass: ${dbInstanceType}
+      dbParameterGroupName: ${parameterGroup.name}
+      monitoringInterval: 5
+      monitoringRoleArn: ${iam.outputs["databaseMonitoringRoleArn"]}
+      tags: ${tags}
+    options:
+      protect: true
+outputs:
+  dbConn:
+    host: ${db.endpoint}
+    port:
+      fn::toString: ${db.port}
+    username: ${db.masterUsername}
+    password:
+      fn::secret: ${password.result}
