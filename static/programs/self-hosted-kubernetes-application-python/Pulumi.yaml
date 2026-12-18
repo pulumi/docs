@@ -1,0 +1,7 @@
+name: selfhosted-kubernetes-application
+runtime:
+  name: python
+  options:
+    toolchain: pip
+    virtualenv: venv
+description: Pulumi Cloud API and console on your own Kubernetes cluster.
