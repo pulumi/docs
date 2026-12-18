@@ -95,5 +95,5 @@ For the canonical risk catalog, consult `BUILD-AND-DEPLOY.md` §Infrastructure C
 - **Style nits in working YAML.** Indentation, blank-line spacing, ordering of top-level keys -- workflows follow GitHub Actions conventions, not a Pulumi style guide.
 - **Refactors to working scripts.** "You could consolidate these three steps" is editorial. Flag when a script is broken; don't rewrite it for aesthetics.
 - **"Missing tests" on infra-only PRs.** Infra changes are tested in staging, not in unit tests.
-- **Dependency-version aesthetic choices.** Whether a pin reads `^1.2.3` or `~1.2.3` is a Dependabot/package-manager concern, not a review finding.
+- **Dependency-version aesthetic choices.** Whether a pin reads `^1.2.3` or `~1.2.3` is a Renovate/package-manager concern, not a review finding.
 - **Hardcoded values that are meant to be constants.** `timeout-minutes: 15` is a choice, not an error. Only flag when the value is clearly wrong (e.g., `timeout-minutes: 5` on a job known to take longer).

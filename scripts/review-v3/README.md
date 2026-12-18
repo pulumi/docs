@@ -284,8 +284,9 @@ same holds for the PRs the review lane skips by policy, as long as they never
 got a review: a `review:trivial` or `review:frontmatter-only` PR whose diff
 really has that shape (the Sentinel re-runs triage's `classify_pr` on the
 diff rather than trust a label anyone with triage access can apply), and a
-`pulumi-bot` or Dependabot PR on a branch the lane doesn't review (anything
-but `content-review/`, `fix/broken-links-`, `vale/brand-sync-`). Triage's
+`pulumi-bot` PR on a branch the lane doesn't review (anything
+but `content-review/`, `fix/broken-links-`, `vale/brand-sync-`). Renovate and
+Dependabot PRs aren't governed at all (`not_governed`, below). Triage's
 `<!-- TRIAGE_PROSE -->` comment rides along as advisory nits; it is required
 only under `review:prose-flagged`, whose nits nobody can see without it.
 Branch protection still asks for an approval in every case.
@@ -527,7 +528,7 @@ One optional config block still shapes what the Sentinel governs:
 - `not_governed:` — the automated processes the Sentinel does not gate at
   all. The check concludes `success` titled "Not governed" with no gates
   evaluated and `governed: false` in the verdict JSON. `authors:` matches the
-  PR author alone (Dependabot). `generated_updates:` is pulumi-bot's
+  PR author alone (the dependency bots, Renovate and Dependabot). `generated_updates:` is pulumi-bot's
   generators, decided per PR by `sentinel.generated_update_check`: the PR is
   pulumi-bot's, carries `automation/merge` applied by pulumi-bot, sits on a
   branch a lane names, changes only that lane's `paths`, has no push from
@@ -543,6 +544,10 @@ One optional config block still shapes what the Sentinel governs:
   glow-up, and broken-link PRs claim no lane and are governed, routed, and
   need a human — as are `workprentice[bot]`'s, `github-copilot[bot]`'s,
   `eon-pulumi-agent[bot]`'s, and `eon-pulumi[bot]`'s.
+  The dependency bots in `authors:` are the exception: `pulumi-renovate-approve`
+  approves the Renovate PRs that automerge, and a maintainer approves and
+  merges the rest by hand. They're exempt because the review lane skips dependency bumps, and gating
+  them on a review that never runs would leave them stuck.
 
 `review:prose-flagged` (triage's Haiku + Vale pass on a short-circuited PR)
 demotes a mechanical PR to substantive inside the Sentinel — the bar cannot

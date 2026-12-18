@@ -19,7 +19,7 @@ Controls tone, welcoming language, default merge behavior, and how the comment t
 |---|---|
 | `low` | First-time external contributor; unknown bot account |
 | `standard` | External contributor with prior merged PRs to `pulumi/docs` |
-| `high` | Internal contributor (Pulumi org member); known good bot (dependabot, pulumi-bot, renovate, copilot) |
+| `high` | Internal contributor (Pulumi org member); known good bot (pulumi-renovate, dependabot, pulumi-bot, copilot) |
 
 ### Content scrutiny
 

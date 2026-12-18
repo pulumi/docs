@@ -194,7 +194,7 @@ config:
 {{% /choosable %}}
 {{% choosable language hcl %}}
 
-In Pulumi HCL, configuration is the program's `variable` blocks. A variable with no `default` is required, and a `default` makes it optional; `sensitive = true` makes the value a [secret](/docs/iac/concepts/secrets/):
+In HCL, configuration is the program's `variable` blocks. A variable with no `default` is required, and a `default` makes it optional; `sensitive = true` makes the value a [secret](/docs/iac/concepts/secrets/):
 
 ```hcl
 variable "name" {
@@ -215,7 +215,7 @@ variable "apiKey" {
 Reference the values elsewhere in the program as `var.name`, `var.lucky`, and `var.apiKey`.
 
 {{% notes type="info" %}}
-Pulumi HCL variables always read from the project's own namespace, so a value set without
+HCL variables always read from the project's own namespace, so a value set without
 an explicit namespace — `pulumi config set name Joe` — resolves to `<project>:name` and
 reaches `var.name`. Variables also load from `terraform.tfvars` and `*.auto.tfvars` files
 and from `TF_VAR_<name>` environment variables; see
@@ -421,7 +421,7 @@ class MyComponent extends ComponentResource {
 {{% /choosable %}}
 {{% choosable language hcl %}}
 
-Pulumi HCL reaches the same isolation through [modules](/docs/iac/languages-sdks/hcl/hcl-language-reference/#modules) rather than a namespace argument. Only the root module reads stack configuration, so a module declares the settings it accepts as its own `variable` blocks and the caller supplies them:
+HCL reaches the same isolation through [modules](/docs/iac/languages-sdks/hcl/hcl-language-reference/#modules) rather than a namespace argument. Only the root module reads stack configuration, so a module declares the settings it accepts as its own `variable` blocks and the caller supplies them:
 
 ```hcl
 # modules/mylib/main.tf

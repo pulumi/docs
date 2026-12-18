@@ -32,7 +32,7 @@ separate module directory.
 
 A class has fields to hold state and a constructor to set them.
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{< chooser language "typescript,python,go,csharp,java" >}}
 
 {{% choosable language typescript %}}
 
@@ -128,25 +128,15 @@ var endpoint = new Endpoint("api.example.com", 443);
 ```
 
 {{% /choosable %}}
-{{% choosable language yaml %}}
-
-Pulumi YAML has no classes and no way to define a reusable type. It works
-directly with the resource types and object shapes that a provider or
-component already defines.
-
-{{% /choosable %}}
-{{% choosable language hcl %}}
-
-HCL has no classes either. A module, shown below, is the closest
-equivalent, and it's a directory-level construct rather than a language-level
-one.
-
-{{% /choosable %}}
 
 {{< /chooser >}}
 
 Go doesn't have classes; a `struct` plus functions that take it as a receiver
 serves the same purpose, as shown above.
+
+{{% in-language "yaml,hcl" %}}
+YAML and HCL have no classes. YAML works directly with the resource types and object shapes that a provider or component defines. In HCL, a module is the closest equivalent, though it's a directory-level construct rather than a language-level one. [In a Pulumi program](#in-a-pulumi-program) shows how a Terraform module maps to a Pulumi class.
+{{% /in-language %}}
 
 ## In a Pulumi program
 

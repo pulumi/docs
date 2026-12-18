@@ -112,6 +112,6 @@ announcements:
     icon: swap
     text: "**Looking to replace HCP Terraform?** We got you. Bring your state and your HCL to Pulumi, and we'll cover your costs until your contract ends."
     cta:
-      label: Talk to us
-      href: "/contact/?form=tf-migration&utm_source=announcement-banner&utm_medium=website&utm_campaign=hcp-terraform-switch"
+      label: Learn more
+      href: "/take-your-state/?utm_source=announcement-banner&utm_medium=website&utm_campaign=hcp-terraform-switch"
     dismissible: true

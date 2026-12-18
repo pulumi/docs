@@ -194,7 +194,7 @@ dotnet add package Pulumi.Awsx
 {{% /choosable %}}
 {{% choosable language hcl %}}
 
-Pulumi HCL has no SDK to install. Declare the package with the `pulumi/` source namespace and an exact version, then run `pulumi install`.
+HCL has no SDK to install. Declare the package with the `pulumi/` source namespace and an exact version, then run `pulumi install`.
 
 ```hcl
 terraform {

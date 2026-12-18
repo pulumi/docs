@@ -34,8 +34,12 @@ env:
 
 jobs:
   test:
-    # Skip tests for Dependabot PRs since they don't have access to ESC secrets
-    if: github.event_name != 'pull_request' || github.event.pull_request.user.login != 'dependabot[bot]'
+    # Skip dependency-bot PRs: Dependabot's have no ESC secrets, and Renovate's
+    # would run every example program with cloud credentials.
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.pull_request.user.login != 'dependabot[bot]' &&
+       github.event.pull_request.user.login != 'pulumi-renovate[bot]')
     runs-on: ${{ matrix.platform }}
     # The nightly full run takes ~3h; anything past 4h is stuck, not slow.
     timeout-minutes: 240
@@ -211,7 +215,7 @@ jobs:
         id: esc-secrets
         uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
       - name: Slack Notification
-        uses: docker://sholung/action-slack-notify@sha256:9a2504d760da48e43e20b584245f362d19ae41158373e1e26e96e244ba99ee3b # v2.3.0
+        uses: docker://sholung/action-slack-notify:v2.3.0@sha256:9a2504d760da48e43e20b584245f362d19ae41158373e1e26e96e244ba99ee3b
         env:
           SLACK_CHANNEL: docs-ops
           SLACK_COLOR: "#F54242"

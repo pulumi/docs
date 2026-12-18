@@ -227,6 +227,7 @@ jobs:
           check_endpoint "/terms-and-conditions/" "Terms and conditions"
           check_endpoint "/privacy/" "Privacy policy"
           check_endpoint "/professional-services-agreement/" "Professional services agreement"
+          check_endpoint "/take-your-state/" "Take your state"
           check_endpoint "/love/" "Wall of love"
           check_endpoint "/product/" "Product landing"
           check_endpoint "/releases/" "Releases landing"
@@ -479,7 +480,7 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Send Slack notification
-        uses: docker://sholung/action-slack-notify@sha256:9a2504d760da48e43e20b584245f362d19ae41158373e1e26e96e244ba99ee3b # v2.3.0
+        uses: docker://sholung/action-slack-notify:v2.3.0@sha256:9a2504d760da48e43e20b584245f362d19ae41158373e1e26e96e244ba99ee3b
         env:
           SLACK_CHANNEL: ${{ needs.health-check.outputs.slack_channel || 'docs-ops' }}
           SLACK_COLOR: "#F54242"

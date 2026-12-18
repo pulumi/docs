@@ -146,7 +146,7 @@ REASON_CODES = {
     "sent-back": "the approver's own changes-requested review, by date; not a blocker (the approval supersedes it). With no push since, the row waits on the author",
     "approved": "the approver's own approval, by date, still standing on GitHub (not dismissed). On a human-authored PR the row waits on the author to merge, pushes since included",
     "approved-by-owner": "<logins>:<date>: a member of every owning lane team approved, and GitHub still counts it (not dismissed). On a human-authored PR the row waits on the author to merge",
-    "unblock": "refused:<why>: act.py will not push to this head (dependabot, a generated-docs regen, a fork), so the conflict is the author's to resolve",
+    "unblock": "refused:<why>: act.py will not push to this head (dependabot, renovate, a generated-docs regen, a fork), so the conflict is the author's to resolve",
     "stances": "the brief lists editorial stances (blocks only with --strict-stances)",
     "mergeable": "GitHub mergeable_state when not clean/blocked",
     "checks": "check rollup when not green, the Sentinel left out (it is red until an approval exists, so it is not a CI failure)",
@@ -695,6 +695,8 @@ def unblock_refusal(pr: dict) -> str | None:
     low = why.lower()
     if "dependabot" in low:
         return "dependabot"
+    if "renovate" in low:
+        return "renovate"
     if "fork" in low:
         return "fork"
     if "regenerated" in low:
@@ -1178,7 +1180,7 @@ def analyze_pr(pr: dict, ctx: dict) -> None:
     # the next run. The remaining way out is to fix the branch yourself --
     # which is a session on the branch, not an act.py write -- so it rides
     # on the row as a handoff instead of a fragment of the composed command.
-    # Only where the fix would survive: dependabot and the generated-docs
+    # Only where the fix would survive: dependabot, renovate and the generated-docs
     # regens are rebuilt from source, and a fork head has no push access.
     open_count = len(blockers) + len(warnings)
     pr["handoffs"] = []

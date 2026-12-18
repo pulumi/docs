@@ -301,7 +301,7 @@ resource "aws_iam_role" "my_role" {
 ```
 
 {{% notes type="info" %}}
-Pulumi HCL needs no `deleteBeforeReplace` here. It keeps Terraform's replacement ordering,
+HCL programs don't need `deleteBeforeReplace` here, because Pulumi keeps Terraform's replacement ordering,
 destroying the old resource before creating its replacement, which is what that option asks
 for elsewhere. Set `create_before_destroy = true` in a `lifecycle` block to opt into
 Pulumi's create-first ordering instead.
@@ -632,7 +632,7 @@ resource "aws_s3_object" "hello_txt" {
 }
 ```
 
-Pulumi HCL has no `Output` wrapper to unpack, so a not-yet-known `id` is referenced like any other value; the engine resolves the dependency for you. `pulumiresourceurn`, `pulumiresourcename`, and `pulumiresourcetype` return a resource's [URN](#urns), logical name, and [type token](#types) when you need those instead.
+HCL has no `Output` wrapper to unpack, so a not-yet-known `id` is referenced like any other value; the engine resolves the dependency for you. `pulumiresourceurn`, `pulumiresourcename`, and `pulumiresourcetype` return a resource's [URN](#urns), logical name, and [type token](#types) when you need those instead.
 
 {{% /choosable %}}
 

@@ -1,4 +1,6 @@
-permissions: write-all # Equivalent to default permissions + id-token: write
+permissions:
+  contents: read
+  id-token: write
 env:
   ESC_ACTION_OIDC_AUTH: true
   ESC_ACTION_OIDC_ORGANIZATION: pulumi
@@ -16,56 +18,96 @@ jobs:
   dispatch-pulumi-cli-docs:
     runs-on: ubuntu-latest
     steps:
+      - name: Check the version
+        env:
+          VERSION: ${{ github.event.client_payload.ref }}
+        run: |
+          semver='^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$'
+          if [[ ! "$VERSION" =~ $semver ]]; then
+            echo "::error::The version must be a semantic version, such as 3.150.0."
+            exit 1
+          fi
       - name: Fetch secrets from ESC
         id: esc-secrets
         uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
       - name: Dispatch Pulumi CLI docs workflow
         env:
           GH_TOKEN: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
+          VERSION: ${{ github.event.client_payload.ref }}
         run: |
           gh workflow run pulumi-cli-docs.yml \
-            --repo ${{ github.repository }} \
+            --repo "$GITHUB_REPOSITORY" \
             --ref master \
-            -f version=${{ github.event.client_payload.ref }}
+            -f version="$VERSION"
   dispatch-pulumi-sdk-typescript-docs:
     runs-on: ubuntu-latest
     steps:
+      - name: Check the version
+        env:
+          VERSION: ${{ github.event.client_payload.ref }}
+        run: |
+          semver='^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$'
+          if [[ ! "$VERSION" =~ $semver ]]; then
+            echo "::error::The version must be a semantic version, such as 3.150.0."
+            exit 1
+          fi
       - name: Fetch secrets from ESC
         id: esc-secrets
         uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
       - name: Dispatch Pulumi SDK TypeScript docs workflow
         env:
           GH_TOKEN: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
+          VERSION: ${{ github.event.client_payload.ref }}
         run: |
           gh workflow run pulumi-sdk-typescript-docs.yml \
-            --repo ${{ github.repository }} \
+            --repo "$GITHUB_REPOSITORY" \
             --ref master \
-            -f version=${{ github.event.client_payload.ref }}
+            -f version="$VERSION"
   dispatch-pulumi-sdk-python-docs:
     runs-on: ubuntu-latest
     steps:
+      - name: Check the version
+        env:
+          VERSION: ${{ github.event.client_payload.ref }}
+        run: |
+          semver='^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$'
+          if [[ ! "$VERSION" =~ $semver ]]; then
+            echo "::error::The version must be a semantic version, such as 3.150.0."
+            exit 1
+          fi
       - name: Fetch secrets from ESC
         id: esc-secrets
         uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
       - name: Dispatch Pulumi SDK Python docs workflow
         env:
           GH_TOKEN: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
+          VERSION: ${{ github.event.client_payload.ref }}
         run: |
           gh workflow run pulumi-sdk-python-docs.yml \
-            --repo ${{ github.repository }} \
+            --repo "$GITHUB_REPOSITORY" \
             --ref master \
-            -f version=${{ github.event.client_payload.ref }}
+            -f version="$VERSION"
   dispatch-package-schema-docs:
     runs-on: ubuntu-latest
     steps:
+      - name: Check the version
+        env:
+          VERSION: ${{ github.event.client_payload.ref }}
+        run: |
+          semver='^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$'
+          if [[ ! "$VERSION" =~ $semver ]]; then
+            echo "::error::The version must be a semantic version, such as 3.150.0."
+            exit 1
+          fi
       - name: Fetch secrets from ESC
         id: esc-secrets
         uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
       - name: Dispatch package schema docs workflow
         env:
           GH_TOKEN: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
+          VERSION: ${{ github.event.client_payload.ref }}
         run: |
           gh workflow run package-schema-docs.yml \
-            --repo ${{ github.repository }} \
+            --repo "$GITHUB_REPOSITORY" \
             --ref master \
-            -f version=${{ github.event.client_payload.ref }}
+            -f version="$VERSION"

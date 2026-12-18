@@ -471,7 +471,7 @@ resource "azure-native_storage_storage_account" "storagecreatedbyarm" {
 }
 ```
 
-Alongside the `.tf` file, `pulumi convert --from arm --language hcl` writes a `Pulumi.yaml` with `runtime: hcl`, so the output is a complete Pulumi HCL project. Run `pulumi install` to fetch the providers it declares.
+Alongside the `.tf` file, `pulumi convert --from arm --language hcl` writes a `Pulumi.yaml` with `runtime: hcl`, so the output is a complete HCL project. Run `pulumi install` to fetch the providers it declares.
 
 {{% /choosable %}}
 

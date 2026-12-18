@@ -667,7 +667,7 @@ variables:
 {{% /choosable %}}
 {{% choosable language hcl %}}
 
-In Pulumi HCL, a stack reference is a `pulumi_stack_reference` resource. Its `outputs` attribute is a map of the referenced stack's exports, indexed by name:
+In HCL, a stack reference is a `pulumi_stack_reference` resource. Its `outputs` attribute is a map of the referenced stack's exports, indexed by name:
 
 ```hcl
 resource "pulumi_stack_reference" "other" {
@@ -858,7 +858,6 @@ import com.pulumi.kubernetes.core.v1.ServiceArgs;
 import com.pulumi.resources.CustomResourceOptions;
 import com.pulumi.resources.StackReference;
 
-
 public class App {
     public static void main(String[] args) {
         Pulumi.run(App::stack);
@@ -1044,7 +1043,7 @@ locals {
 ```
 
 {{% notes type="info" %}}
-Indexing the `outputs` map is the Pulumi HCL equivalent of `requireOutput`: a name that
+Indexing the `outputs` map is the HCL equivalent of `requireOutput`: a name that
 the referenced stack does not export is an `Invalid index` error at deployment time. For
 `getOutput` behavior, see the next example.
 {{% /notes %}}
