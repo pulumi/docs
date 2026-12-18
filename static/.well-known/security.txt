@@ -1,0 +1,5 @@
+Contact: mailto:security@pulumi.com
+Expires: 2031-12-18T00:00:00Z
+Encryption: https://www.pulumi.com/security/security-vulnerability-reporting/#pgp-key
+Policy: https://www.pulumi.com/security/security-vulnerability-reporting/
+Preferred-Languages: en
