@@ -1605,3 +1605,13 @@ def test_every_bot_row_offers_close():
     assert any(a["cmd"] == "--close 1" for a in row(q, 1)["actions"])
     assert any(a["cmd"] == "--close 2" for a in row(q, 2)["actions"])
     assert not any(a["id"] == "close" for a in row(q, 3)["actions"])
+
+
+def test_board_lane_check_reads_a_renamed_file_from_both_names():
+    regen = dict(author="pulumi-bot", author_type="User", labels=["review:no-blockers", "automation/merge"],
+                 head_ref="rbac-scopes/48744869707-31")
+    renamed = dict(_file("data/rbac_scopes.json", ["x"]), status="renamed", previous_filename="scripts/x.sh")
+    q = run([stampable(1, files=[_file("data/rbac_scopes.json", ["x"])], **regen),
+             stampable(2, files=[renamed], **regen)])
+    assert "not-governed" in row(q, 1)["reasons"]
+    assert "not-governed" not in row(q, 2)["reasons"]
