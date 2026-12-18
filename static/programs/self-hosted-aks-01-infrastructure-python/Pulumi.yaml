@@ -1,0 +1,7 @@
+name: selfhosted-aks-01-infrastructure
+runtime:
+  name: python
+  options:
+    toolchain: pip
+    virtualenv: venv
+description: Identity, storage, database, and Key Vault for self-hosted Pulumi Cloud on AKS.

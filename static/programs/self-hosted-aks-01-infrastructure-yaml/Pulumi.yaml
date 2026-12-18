@@ -1,0 +1,220 @@
+name: selfhosted-aks-01-infrastructure
+runtime: yaml
+description: Identity, storage, database, and Key Vault for self-hosted Pulumi Cloud on AKS.
+config:
+  baseName:
+    type: string
+  vnetId:
+    type: string
+  aksSubnetId:
+    type: string
+  dbSubnetId:
+    type: string
+  dbSkuName:
+    type: string
+    default: Standard_D2ads_v5
+variables:
+  client:
+    fn::invoke:
+      function: azure-native:authorization:getClientConfig
+  storageKeys:
+    fn::invoke:
+      function: azure-native:storage:listStorageAccountKeys
+      arguments:
+        resourceGroupName: ${resourceGroup.name}
+        accountName: ${storageAccount.name}
+  keyUriParts:
+    fn::split:
+      - /
+      - ${key.keyUriWithVersion}
+resources:
+  resourceGroup:
+    type: azure-native:resources:ResourceGroup
+    options:
+      protect: true
+  app:
+    type: azuread:Application
+    properties:
+      displayName: ${baseName}-app
+  servicePrincipal:
+    type: azuread:ServicePrincipal
+    properties:
+      clientId: ${app.clientId}
+  servicePrincipalPassword:
+    type: azuread:ServicePrincipalPassword
+    properties:
+      servicePrincipalId: ${servicePrincipal.id}
+      endDate: "2099-01-01T00:00:00Z"
+  adminGroup:
+    type: azuread:Group
+    properties:
+      displayName: ${baseName}-admins
+      securityEnabled: true
+      mailEnabled: false
+      members:
+        - ${client.objectId}
+        - ${servicePrincipal.objectId}
+  networkContributor:
+    type: azure-native:authorization:RoleAssignment
+    properties:
+      roleDefinitionId: /providers/Microsoft.Authorization/roleDefinitions/4d97b98b-1d4f-4787-a291-c67834d212e7
+      scope: ${vnetId}
+      principalId: ${servicePrincipal.objectId}
+      principalType: ServicePrincipal
+  storageAccount:
+    type: azure-native:storage:StorageAccount
+    name: pulumi
+    properties:
+      resourceGroupName: ${resourceGroup.name}
+      sku:
+        name: Standard_LRS
+      kind: StorageV2
+    options:
+      protect: true
+  checkpoints:
+    type: azure-native:storage:BlobContainer
+    name: pulumicheckpoints
+    properties:
+      resourceGroupName: ${resourceGroup.name}
+      accountName: ${storageAccount.name}
+    options:
+      protect: true
+  policyPacks:
+    type: azure-native:storage:BlobContainer
+    name: pulumipolicypacks
+    properties:
+      resourceGroupName: ${resourceGroup.name}
+      accountName: ${storageAccount.name}
+    options:
+      protect: true
+  esc:
+    type: azure-native:storage:BlobContainer
+    name: pulumiesc
+    properties:
+      resourceGroupName: ${resourceGroup.name}
+      accountName: ${storageAccount.name}
+    options:
+      protect: true
+  privateZone:
+    type: azure-native:privatedns:PrivateZone
+    properties:
+      resourceGroupName: ${resourceGroup.name}
+      privateZoneName: pulumi.mysql.database.azure.com
+      location: global
+  zoneLink:
+    type: azure-native:privatedns:VirtualNetworkLink
+    properties:
+      resourceGroupName: ${resourceGroup.name}
+      privateZoneName: ${privateZone.name}
+      registrationEnabled: false
+      location: global
+      virtualNetwork:
+        id: ${vnetId}
+  dbPassword:
+    type: random:RandomPassword
+    properties:
+      length: 20
+      special: true
+  server:
+    type: azure-native:dbformysql:Server
+    properties:
+      resourceGroupName: ${resourceGroup.name}
+      administratorLogin: pulumiadmin
+      administratorLoginPassword: ${dbPassword.result}
+      version: 8.0.21
+      sku:
+        name: ${dbSkuName}
+        tier: GeneralPurpose
+      storage:
+        storageSizeGB: 50
+        autoGrow: Enabled
+      backup:
+        backupRetentionDays: 7
+        geoRedundantBackup: Disabled
+      network:
+        delegatedSubnetResourceId: ${dbSubnetId}
+        privateDnsZoneResourceId: ${privateZone.id}
+    options:
+      protect: true
+      dependsOn:
+        - ${zoneLink}
+  requireSecureTransport:
+    type: azure-native:dbformysql:Configuration
+    properties:
+      resourceGroupName: ${resourceGroup.name}
+      serverName: ${server.name}
+      configurationName: require_secure_transport
+      source: user-override
+      value: "OFF"
+  logBinTrustFunctionCreators:
+    type: azure-native:dbformysql:Configuration
+    properties:
+      resourceGroupName: ${resourceGroup.name}
+      serverName: ${server.name}
+      configurationName: log_bin_trust_function_creators
+      source: user-override
+      value: "ON"
+  invisiblePrimaryKey:
+    type: azure-native:dbformysql:Configuration
+    properties:
+      resourceGroupName: ${resourceGroup.name}
+      serverName: ${server.name}
+      configurationName: sql_generate_invisible_primary_key
+      source: user-override
+      value: "OFF"
+  database:
+    type: azure-native:dbformysql:Database
+    properties:
+      resourceGroupName: ${resourceGroup.name}
+      serverName: ${server.name}
+      databaseName: pulumi
+    options:
+      protect: true
+  vault:
+    type: azure-native:keyvault:Vault
+    name: pulumivault
+    properties:
+      resourceGroupName: ${resourceGroup.name}
+      properties:
+        tenantId: ${client.tenantId}
+        sku:
+          family: A
+          name: standard
+        enableSoftDelete: true
+        accessPolicies:
+          - tenantId: ${client.tenantId}
+            objectId: ${servicePrincipal.objectId}
+            permissions:
+              keys: [Get, List, Create, Decrypt, Encrypt, UnwrapKey, WrapKey, Sign, Verify]
+              secrets: [Get, List, Set]
+    options:
+      protect: true
+  key:
+    type: azure-native:keyvault:Key
+    properties:
+      resourceGroupName: ${resourceGroup.name}
+      vaultName: ${vault.name}
+      properties:
+        kty: RSA
+outputs:
+  resourceGroupName: ${resourceGroup.name}
+  tenantId: ${client.tenantId}
+  subscriptionId: ${client.subscriptionId}
+  aksSubnet: ${aksSubnetId}
+  adGroupId: ${adminGroup.objectId}
+  adApplicationId: ${app.clientId}
+  adApplicationSecret:
+    fn::secret: ${servicePrincipalPassword.value}
+  storageAccountName: ${storageAccount.name}
+  storageKey:
+    fn::secret: ${storageKeys.keys[0].value}
+  checkpointBlobName: ${checkpoints.name}
+  policyBlobName: ${policyPacks.name}
+  escBlobName: ${esc.name}
+  dbEndpoint: ${server.name}.${privateZone.name}
+  dbLogin: ${server.administratorLogin}
+  dbPassword:
+    fn::secret: ${dbPassword.result}
+  keyvaultUri: https://${vault.name}.vault.azure.net
+  keyvaultKeyName: ${key.name}
+  keyvaultKeyVersion: ${keyUriParts[5]}
