@@ -460,7 +460,7 @@ def test_a_workflow_author_is_closed_not_sent_back():
 def test_request_changes_body_voice_by_author_type():
     ext = {"author": {"type": "external"}, "judgments": [{"decision": "Fix the count.", "file": "a.md", "line": 3}]}
     b = act.request_changes_body(ext)
-    assert b.startswith("Thanks for this.") and b.endswith("Mention @claude if you need help.")
+    assert b.startswith("Thanks for this.") and b.endswith("Use your own coding agent if you need help.")
     internal = {"author": {"type": "internal"}, "judgments": [], "review": {"items": [{"id": "F1", "bucket": "outstanding", "file": "a.md", "anchor": "L3", "summary": "Wrong count."}]}}
     assert act.request_changes_body(internal) == "- `a.md` L3: Wrong count."
 

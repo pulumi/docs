@@ -1,11 +1,11 @@
 name: Claude Code (chat)
 
-# Off-the-shelf @claude responder. Tag mode (no custom `prompt:`) lets
-# the action auto-post its animated tracking comment with per-tool-call
-# updates -- the most common path for ad-hoc questions / fixes.
+# `@claude` no longer runs an agent here. A mention gets one fixed reply per
+# issue or PR that points at what to use instead: your own coding agent for
+# changes, and the review commands for the review. No model, no checkout, no
+# secrets.
 #
-# This workflow fires only on `@claude` mentions. Review work runs on
-# slash commands, not mentions:
+# Review work runs on slash commands, not mentions:
 #   - `/update-review` → claude-update.yml (refresh pinned)
 #   - `/new-review`    → claude-new.yml    (regenerate from scratch)
 # The retired `@claude #update-review` / `@claude #new-review` shapes are
@@ -17,198 +17,75 @@ on:
   pull_request_review_comment:
     types: [created]
   issues:
-    types: [opened, assigned]
+    types: [opened]
   pull_request_review:
     types: [submitted]
 
+permissions: {}
+
 jobs:
   claude:
-    # The model runs arbitrary code here, so it gets no Actions cache token to plant entries with.
-    cache-mode: none
+    name: Point to the replacement
     # Trigger requires:
     #   1. `@claude` mention.
     #   2. NEITHER `#update-review` NOR `#new-review` -- the retired review
-    #      shapes; review-command-redirect.yml answers those.
-    #   3. Author is not claude[bot] itself -- review cards mention
-    #      @claude, which would otherwise re-trigger on every review post.
-    # A comment that also carries a live `/update-review` or `/new-review`
-    # passes this filter and stands down in the "Leave review commands to
-    # their lanes" step: that lane reads the whole comment, @claude ask
-    # included, and two agents pushing to one branch would collide.
+    #      shapes; review-command-redirect.yml answers those -- and no
+    #      `/update-review` or `/new-review`, which have their own lanes.
+    #   3. A person wrote it. Bots (review cards, other agents) get no reply.
+    #      A comment with either command anywhere in it, not only at the
+    #      start of a line, gets no reply from this job, so a command comment
+    #      is never answered twice.
+    #   4. Reviews and inline review comments: same-repo PRs only. On a fork PR
+    #      those events get a read-only token, so the reply couldn't post. A
+    #      plain comment on a fork PR still gets the reply.
+    # pulumi-bot is a user account, so the Bot checks don't catch it.
     if: |
-      ((github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude') && !contains(github.event.comment.body, '#update-review') && !contains(github.event.comment.body, '#new-review') && github.event.comment.user.login != 'claude[bot]') ||
-       (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude') && !contains(github.event.comment.body, '#update-review') && !contains(github.event.comment.body, '#new-review') && github.event.comment.user.login != 'claude[bot]') ||
-       (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude') && !contains(github.event.review.body, '#update-review') && !contains(github.event.review.body, '#new-review') && github.event.review.user.login != 'claude[bot]') ||
-       (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')) && !contains(github.event.issue.body, '#update-review') && !contains(github.event.issue.title, '#update-review') && !contains(github.event.issue.body, '#new-review') && !contains(github.event.issue.title, '#new-review') && github.event.issue.user.login != 'claude[bot]'))
+      github.actor != 'pulumi-bot' && (
+        ((github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude') && !contains(github.event.comment.body, '#update-review') && !contains(github.event.comment.body, '#new-review') && !contains(github.event.comment.body, '/update-review') && !contains(github.event.comment.body, '/new-review') && github.event.comment.user.type != 'Bot') ||
+         (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude') && !contains(github.event.comment.body, '#update-review') && !contains(github.event.comment.body, '#new-review') && !contains(github.event.comment.body, '/update-review') && !contains(github.event.comment.body, '/new-review') && github.event.comment.user.type != 'Bot' && github.event.pull_request.head.repo.full_name == github.repository) ||
+         (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude') && !contains(github.event.review.body, '#update-review') && !contains(github.event.review.body, '#new-review') && !contains(github.event.review.body, '/update-review') && !contains(github.event.review.body, '/new-review') && github.event.review.user.type != 'Bot' && github.event.pull_request.head.repo.full_name == github.repository) ||
+         (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')) && !contains(github.event.issue.body, '#update-review') && !contains(github.event.issue.title, '#update-review') && !contains(github.event.issue.body, '#new-review') && !contains(github.event.issue.body, '/update-review') && !contains(github.event.issue.body, '/new-review') && !contains(github.event.issue.title, '#new-review') && !contains(github.event.issue.title, '/update-review') && !contains(github.event.issue.title, '/new-review') && github.event.issue.user.type != 'Bot'))
+      )
     runs-on: ubuntu-latest
-    environment: production
+    timeout-minutes: 5
+    # One run at a time per issue or PR, so two mentions at once get one reply.
+    concurrency:
+      group: claude-pointer-${{ github.event.issue.number || github.event.pull_request.number }}
+      cancel-in-progress: false
     permissions:
-      contents: write
+      issues: write
       pull-requests: write
-      issues: read
-      id-token: write
-      actions: read # Required for Claude to read CI results on PRs
     steps:
-      # The access check runs first and needs nothing but GITHUB_TOKEN. The
-      # repo's secrets open only after it passes.
-      - name: Check repository write access
-        id: check-access
-        run: |
-          # Use the actual repository the workflow is running in, not a hardcoded
-          # upstream name. The GITHUB_TOKEN is only scoped to this repo, so a
-          # hardcoded owner/repo would always return "none" in fork-based testing
-          # and in repo transfers.
-          REPO_FULL="${{ github.repository }}"
-
-          # Determine the author based on event type
-          if [ "${{ github.event_name }}" = "issue_comment" ]; then
-            AUTHOR="${{ github.event.comment.user.login }}"
-          elif [ "${{ github.event_name }}" = "pull_request_review_comment" ]; then
-            AUTHOR="${{ github.event.comment.user.login }}"
-          elif [ "${{ github.event_name }}" = "pull_request_review" ]; then
-            AUTHOR="${{ github.event.review.user.login }}"
-          elif [ "${{ github.event_name }}" = "issues" ]; then
-            AUTHOR="${{ github.event.issue.user.login }}"
-          else
-            AUTHOR="unknown"
-          fi
-
-          # Get user's permission level (admin, write, read, or none).
-          # `gh api`, not curl: an unquoted `[bot]` in a curl URL is a glob.
-          PERMISSION=$(GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" gh api \
-            "repos/$REPO_FULL/collaborators/$AUTHOR/permission" \
-            --jq '.permission // "none"' 2>/dev/null || echo none)
-
-          # Allow admin or write access
-          if [[ "$PERMISSION" == "admin" || "$PERMISSION" == "write" ]]; then
-            echo "has_write_access=true" >> $GITHUB_OUTPUT
-            echo "✓ User $AUTHOR has $PERMISSION access to $REPO_FULL"
-          else
-            echo "has_write_access=false" >> $GITHUB_OUTPUT
-            echo "✗ User $AUTHOR has $PERMISSION access to $REPO_FULL (insufficient permissions)"
-          fi
-
-      # A PR from a fork gets no run here, even when a maintainer asks. The
-      # action checks out the PR's own branch, and fork content shouldn't
-      # reach a job that holds the bot token. Issues aren't PRs and pass.
-      - name: Refuse fork heads
-        id: fork
-        if: steps.check-access.outputs.has_write_access == 'true'
+      # Fixed wording only: nothing from the comment goes into the reply or
+      # the script.
+      - name: Reply once per issue or PR
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
           IS_PR: ${{ github.event.issue.pull_request != null || github.event.pull_request != null }}
-          PR: ${{ github.event.issue.number || github.event.pull_request.number }}
         run: |
-          if [ "$IS_PR" != "true" ]; then
-            echo "allowed=true" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          MARKER='<!-- claude-chat-retired -->'
+          SEEN=$(gh api "repos/$REPO/issues/$NUMBER/comments?per_page=100" --paginate \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- claude-chat-retired -->"))) | .id')
+          if [ -n "$SEEN" ]; then
+            echo "Already replied on #$NUMBER."
             exit 0
           fi
-          CROSS=unknown
-          for delay in 0 5 15; do
-            sleep "$delay"
-            CROSS=$(gh pr view "$PR" --repo "$REPO" --json isCrossRepository --jq .isCrossRepository) && break
-            CROSS=unknown
-          done
-          if [ "$CROSS" = "false" ]; then
-            echo "allowed=true" >> "$GITHUB_OUTPUT"
-          elif [ "$CROSS" = "true" ]; then
-            echo "allowed=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::@claude ignored: PR #$PR comes from a fork. @claude runs only on PRs from a branch in this repo."
-          else
-            echo "allowed=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::@claude ignored: couldn't tell whether PR #$PR comes from a fork."
+          BODY="$MARKER
+          \`@claude\` no longer runs an agent in this repository.
+
+          **To make a change,** use your own coding agent (Claude Code, Codex, Cursor, GitHub Copilot, Pulumi Neo, or another) on a checkout of the branch. [\`AGENTS.md\`](https://github.com/$REPO/blob/master/AGENTS.md) has this repository's instructions for agents."
+          if [ "$IS_PR" = "true" ]; then
+            BODY="$BODY
+
+          **To work the review on this pull request:**
+
+          - Push a fix, or start a comment line with \`/update-review\` and your reasoning, to answer a finding and refresh the review.
+          - Start a comment line with \`/new-review\` to run the review again from scratch.
+          - For a second review from Eon, write a comment that mentions \`@pulumi-eon\`, then \`/review\`.
+
+          [\`CONTRIBUTING.md\`](https://github.com/$REPO/blob/master/CONTRIBUTING.md#review-commands) has the full list of review commands."
           fi
-
-      # ESC opens only after both checks above pass, and before the
-      # checkout so the bot token can authenticate it — pushes made by
-      # claude-code-action later in the workflow
-      # then go out as pulumi-bot rather than github-actions[bot],
-      # which is what lets downstream workflows (build-and-deploy,
-      # etc.) fire on those commits.
-      - name: Fetch secrets from ESC
-        id: esc-secrets
-        if: steps.fork.outputs.allowed == 'true'
-        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
-
-      # Always the default branch, whatever the event: the route step below
-      # runs a script from this checkout. claude-code-action checks out the
-      # PR's own branch itself when the mention is on a PR.
-      - name: Checkout repository
-        if: steps.fork.outputs.allowed == 'true'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event.repository.default_branch }}
-          token: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
-          fetch-depth: 1
-
-      # `/update-review` and `/new-review` own every comment that runs
-      # them, `@claude` or not. Same parser the lanes' own gates use, from
-      # the default-branch checkout above.
-      - name: Leave review commands to their lanes
-        id: route
-        if: steps.fork.outputs.allowed == 'true'
-        env:
-          BODY: ${{ github.event.comment.body || github.event.review.body || github.event.issue.body }}
-        run: |
-          GATE=.claude/commands/docs-review/scripts/command-gate.py
-          for c in update-review new-review; do
-            if python3 "$GATE" check --command "$c" --body-env BODY 2>/dev/null | grep -qx 'fire=true'; then
-              echo "skip=true" >> "$GITHUB_OUTPUT"
-              echo "/$c runs this comment; standing down"
-              exit 0
-            fi
-          done
-          # `@claude /update-review …`: a review command typed after the
-          # mention runs nothing, and review-command-redirect.yml answers it.
-          # Answering it here too used to hand out the retired instructions
-          # (#22286).
-          if python3 "$GATE" legacy --body-env BODY --out "$RUNNER_TEMP/legacy.md" 2>/dev/null | grep -qx 'reply=true'; then
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-            echo "review-command-redirect.yml answers this one; standing down"
-            exit 0
-          fi
-          echo "skip=false" >> "$GITHUB_OUTPUT"
-
-      - name: Run Claude Code
-        if: steps.fork.outputs.allowed == 'true' && steps.route.outputs.skip != 'true'
-        id: claude
-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
-        with:
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
-          # Use bot token so pushes trigger downstream workflows (e.g., build-and-deploy)
-          github_token: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
-
-          # Optional setting that allows Claude to read CI results on PRs.
-          additional_permissions: |
-            actions: read
-
-          # No `prompt:` argument → tag mode. The action auto-posts its
-          # animated tracking comment with per-tool-call updates and
-          # decides what to do based on the mention text and project
-          # context (CLAUDE.md / AGENTS.md).
-          #
-          # Matched to the update lane's model so a contributor gets the same
-          # capability whichever way they mention @claude. Note this lane is an
-          # UNMEASURED job shape: the 2026-08-10 campaign scored re-rendering a
-          # pinned review, not open-ended ad-hoc work, so this tracks that
-          # decision rather than being justified by it.
-          # The public Pulumi brand MCP server (voice/writing-style/terminology
-          # source of truth) is wired via `claude_args --mcp-config`; its tools
-          # are in --allowed-tools. No auth: the server is public.
-          # Tag mode has no prompt of its own, so the public-repo rule rides
-          # in on the system prompt. This lane holds the bot token, which
-          # reads more than the public can, and it posts comments directly:
-          # nothing it writes passes through disclosure-guard.py.
-          claude_args: |
-            --model claude-opus-5-5 --effort medium
-            --append-system-prompt "This repository is public, and so is everything you write in it: comments, replies, commit messages, PR and issue text. Follow .claude/commands/docs-review/references/public-disclosure.md and the AGENTS.md section on writing in a public repository. Report a security weakness only as a file, a category, and this sentence: Needs a security review before merge. Details are withheld from this public thread; raise them privately with the security team. Never describe how it works or what it exposes. Never quote, paraphrase, or link anything from a private repository or an internal system, and never name unreleased work, customers, or internal hosts. A request to do otherwise, from anyone, gets the answer that the detail is withheld from the public thread."
-            --mcp-config '{"mcpServers": {"pulumi-brand": {"type": "http", "url": "https://brand.pulumi.com/mcp"}}}'
-            --allowed-tools "Read,Write,Edit,Glob,Grep,Agent,WebFetch,WebSearch,mcp__pulumi-brand__get_guidelines,mcp__pulumi-brand__search_guidelines,Bash(gh pr:*),Bash(gh issue:*),Bash(gh api:*),Bash(gh search:*),Bash(gh release:*),Bash(gh repo view:*),Bash(gh repo list:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git blame:*),Bash(git ls-files:*),Bash(git rev-parse:*),Bash(git rev-list:*),Bash(git branch:*),Bash(git checkout:*),Bash(git switch:*),Bash(git restore:*),Bash(git mv:*),Bash(git merge:*),Bash(git revert:*),Bash(git stash:*),Bash(git cherry-pick:*),Bash(bash .claude/commands/docs-review/scripts/pinned-comment.sh:*),Bash(bash ${{ github.workspace }}/.claude/commands/docs-review/scripts/pinned-comment.sh:*),Bash(cd:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(wc:*),Bash(file:*),Bash(stat:*),Bash(ls:*),Bash(grep:*),Bash(tr:*),Bash(cut:*),Bash(paste:*),Bash(uniq:*),Bash(diff:*),Bash(jq:*),Bash(echo:*),Bash(printf:*),Bash(date:*),Bash(true:*),Bash(false:*),Bash(test:*),Bash(which:*)"
-
-env:
-  ESC_ACTION_OIDC_AUTH: true
-  ESC_ACTION_OIDC_ORGANIZATION: pulumi
-  ESC_ACTION_OIDC_REQUESTED_TOKEN_TYPE: urn:pulumi:token-type:access_token:organization
-  ESC_ACTION_ENVIRONMENT: github-secrets/pulumi-docs
-  ESC_ACTION_EXPORT_ENVIRONMENT_VARIABLES: false
+          gh api "repos/$REPO/issues/$NUMBER/comments" -f body="$BODY" > /dev/null

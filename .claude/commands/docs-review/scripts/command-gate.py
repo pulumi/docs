@@ -15,8 +15,8 @@ PR conversation comment, an inline review comment, or a review body:
                          gate asks for (staging-deploy-command.yml). Not a
                          review command, but it follows the same grammar.
 
-`@claude` is not part of any command: a bare `@claude` is a request for the
-general assistant (claude.yml) and nothing else. The retired `@claude …
+`@claude` is not part of any command: a bare `@claude` only gets the one-time
+reply from claude.yml. The retired `@claude …
 #update-review` / `#new-review` shapes start nothing; the `legacy` entry
 point below drives review-command-redirect.yml, which answers them with the
 same request rewritten as a slash command.
@@ -243,10 +243,10 @@ def render_redirect(body: str, command: str, author: str, docs_url: str) -> str:
     who = f"@{author} — " if author else ""
     if _MENTION_SLASH_RE.search(strip_quoted(body)):
         lead = (f"🤖 {who}nothing ran: a review command has to start the line on its own, "
-                f"without `@claude` in front. `@claude` is just for asking Claude something. ")
+                f"without `@claude` in front. `@claude` no longer runs an agent. ")
     else:
         lead = (f"🤖 {who}`@claude … #{command}` is retired, so nothing ran. Review commands are "
-                "slash commands now; `@claude` is just for asking Claude something. ")
+                "slash commands now; `@claude` no longer runs an agent. ")
     lines = [
         REDIRECT_MARKER,
         lead + "To run it, post this as a **new** comment (editing the old one won't trigger it):",

@@ -29,7 +29,7 @@ Every 🚨 and ❓ item above needs one of these before merge:
 
    To accept every open item at once: `/update-review accept all <your reason>`.
 
-`/update-review` has to start a line of your comment — it routes your reply to this review, and (besides pushing a fix) **it is the only reply that unblocks merge**. A bare `@claude` gets you ad-hoc help and leaves this card — and the merge block — untouched.
+`/update-review` has to start a line of your comment — it routes your reply to this review, and (besides pushing a fix) **it is the only reply that unblocks merge**. A bare `@claude` leaves this card — and the merge block — untouched.
 
 Full mechanics: [CONTRIBUTING.md §AI-assisted contributions](%%CONTRIBUTING_URL%%).
 
