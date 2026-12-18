@@ -1,3 +1,6 @@
 name: selfhosted-05-ekscluster
-runtime: nodejs
+runtime:
+  name: nodejs
+  options:
+    packagemanager: npm
 description: Amazon EKS cluster and node groups for self-hosted Pulumi Cloud.

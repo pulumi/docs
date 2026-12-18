@@ -1,3 +1,6 @@
 name: selfhosted-90-pulumi-service
-runtime: nodejs
+runtime:
+  name: nodejs
+  options:
+    packagemanager: npm
 description: Pulumi Cloud API and console services for self-hosted Amazon EKS.

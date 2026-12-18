@@ -1,3 +1,6 @@
 name: selfhosted-10-cluster-services
-runtime: nodejs
+runtime:
+  name: nodejs
+  options:
+    packagemanager: npm
 description: Cluster services (CoreDNS and the AWS Load Balancer Controller) for self-hosted Pulumi Cloud on Amazon EKS.

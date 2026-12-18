@@ -1,3 +1,6 @@
 name: selfhosted-gke-03-application
-runtime: nodejs
+runtime:
+  name: nodejs
+  options:
+    packagemanager: npm
 description: Pulumi Cloud API and console on GKE.

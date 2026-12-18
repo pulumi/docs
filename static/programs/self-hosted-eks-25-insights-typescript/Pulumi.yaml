@@ -1,3 +1,6 @@
 name: selfhosted-25-insights
-runtime: nodejs
+runtime:
+  name: nodejs
+  options:
+    packagemanager: npm
 description: OpenSearch cluster for Pulumi Cloud search on self-hosted Amazon EKS.
