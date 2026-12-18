@@ -134,6 +134,7 @@ Some pulumi.com pages ship from [pulumi/marketing-web](https://github.com/pulumi
 - **`/why-pulumi`**: the Why Pulumi page, built from `apps/www/src/content/section-pages/why-pulumi.yaml`. `/why-pulumi*` is one wildcard, so marketing-web 301s the old `/why-pulumi/point-of-view/` alias to `/whitepapers/` at its own CDN.
 - **`/trademark`, `/acceptable-use`, `/terms-and-conditions`, `/privacy`, `/professional-services-agreement`**: the legal pages and their `.md` twins, built from `apps/www/src/content/markdoc/legal/`. The legal links in this repo's footer come from the `legal` list in `data/footer.yml`, so keep it in step when a legal page is added, renamed, or retired.
 - **`/search-index-www.json`**: search records for every marketing-web page outside `/dev`, in this repo's record format. `scripts/search/update-search-index.js` merges them into the Algolia index and drops any Hugo record with the same href. Their `General` section isn't a search facet, so only `Blog` records will show in results. The proxy is an exact path because Hugo's own `/search-index.json` stays on S3.
+- **`/take-your-state`**: the landing page for teams moving off HCP Terraform, and its `.md` twin, built from `apps/www/src/content/section-pages/take-your-state.yaml`. It's new, so there was no Hugo page or redirect to retire.
 
 **Don't build new landing pages here.** Event, conference, campaign, product, and other marketing pages go in marketing-web; this repo no longer has a page system for them.
 

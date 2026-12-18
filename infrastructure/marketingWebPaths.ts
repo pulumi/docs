@@ -91,4 +91,6 @@ export const marketingWebPaths = [
     "/privacy*",
     // Exact path: /search-index* would also take Hugo's /search-index.json off S3.
     "/search-index-www.json",
+    // Wildcard so the .md twin matches too; nothing on S3 shares this prefix.
+    "/take-your-state*",
 ];
