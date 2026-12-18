@@ -294,7 +294,7 @@ jobs:
           gh api "repos/$REPO/pulls/$PR/comments?since=$SINCE&per_page=100" > /tmp/recent-review-comments.json || echo '[]' > /tmp/recent-review-comments.json
           gh api "repos/$REPO/pulls/$PR/reviews?per_page=100" > /tmp/recent-reviews.json || echo '[]' > /tmp/recent-reviews.json
           gh run list --repo "$REPO" --workflow claude-update.yml --limit 30 \
-            --json event,status,createdAt > /tmp/update-runs.json || echo '[]' > /tmp/update-runs.json
+            --json event,status,createdAt,displayTitle > /tmp/update-runs.json || echo '[]' > /tmp/update-runs.json
           python3 "$SCRIPTS/command-gate.py" pending \
             --command update-review --exclude new-review --since "$SINCE" \
             --comments /tmp/recent-issue-comments.json \

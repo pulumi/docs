@@ -71,7 +71,8 @@ jobs:
           REF: ${{ github.event.repository.default_branch }}
           PR: ${{ github.event.pull_request.number }}
         run: |
-          gh workflow run record-review-outcome.yml --repo "$REPO" --ref "$REF" -f pr_number="$PR"
+          gh workflow run record-review-outcome.yml --repo "$REPO" --ref "$REF" -f pr_number="$PR" \
+            || echo "::warning::could not start the outcome recorder for PR #$PR"
 
 env:
   ESC_ACTION_OIDC_AUTH: true
