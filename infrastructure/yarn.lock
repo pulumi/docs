@@ -268,6 +268,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@opentelemetry/api@npm:~1.9":
+  version: 1.9.1
+  resolution: "@opentelemetry/api@npm:1.9.1"
+  checksum: 10c0/c608485fc8b5a91e1f7e05e843b45b509307456b31cd2ad365933d90813e40ebfedf179f1451c762037e82d7c76aa8500e95d2da3609f640a1206cde5322cd14
+  languageName: node
+  linkType: hard
+
 "@opentelemetry/context-async-hooks@npm:2.10.0":
   version: 2.10.0
   resolution: "@opentelemetry/context-async-hooks@npm:2.10.0"
@@ -570,17 +577,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@pulumi/aws@npm:^7.53.0":
-  version: 7.53.0
-  resolution: "@pulumi/aws@npm:7.53.0"
+"@pulumi/aws@npm:^7.56.0":
+  version: 7.56.0
+  resolution: "@pulumi/aws@npm:7.56.0"
   dependencies:
-    "@pulumi/pulumi": "npm:^3.142.0"
+    "@pulumi/pulumi": "npm:^3.269.0"
     mime: "npm:^2.0.0"
-  checksum: 10c0/bde06357af41bcd9272943c6351ce1e23fa202f2f8fe674ced5500e0b5307a9078e4e015e708395e1b4583c69eee0275520c1d0f1c360fa0581c7916d013601f
+  checksum: 10c0/46ee6e44413d2c50a0820f075e448b8f882a4c66a670ebfd68d335cfc4d08d107fa6771018ffb8f5ff8be5410c784d103bb34d774c943200031eb2d2ab9dc013
   languageName: node
   linkType: hard
 
-"@pulumi/pulumi@npm:^3.142.0, @pulumi/pulumi@npm:^3.273.0":
+"@pulumi/pulumi@npm:^3.142.0":
   version: 3.273.0
   resolution: "@pulumi/pulumi@npm:3.273.0"
   dependencies:
@@ -618,6 +625,46 @@ __metadata:
     typescript:
       optional: true
   checksum: 10c0/ca94bf103b2a5e8bae85c34545e34aa9ff4e3335ca033a758747286cddcf13b7419261e16de3203276e1b078636c36d3eab12900c2514e5d23c86de6c102975e
+  languageName: node
+  linkType: hard
+
+"@pulumi/pulumi@npm:^3.269.0, @pulumi/pulumi@npm:^3.279.0":
+  version: 3.279.0
+  resolution: "@pulumi/pulumi@npm:3.279.0"
+  dependencies:
+    "@grpc/grpc-js": "npm:^1.10.1"
+    "@logdna/tail-file": "npm:^2.0.6"
+    "@opentelemetry/api": "npm:~1.9"
+    "@opentelemetry/core": "npm:^2.9"
+    "@opentelemetry/exporter-trace-otlp-grpc": "npm:^0.220"
+    "@opentelemetry/exporter-zipkin": "npm:^2.9"
+    "@opentelemetry/instrumentation": "npm:^0.220"
+    "@opentelemetry/instrumentation-grpc": "npm:^0.220"
+    "@opentelemetry/resources": "npm:^2.9"
+    "@opentelemetry/sdk-trace-base": "npm:^2.9"
+    "@opentelemetry/sdk-trace-node": "npm:^2.9"
+    "@opentelemetry/semantic-conventions": "npm:^1.42"
+    "@types/google-protobuf": "npm:^3.15.5"
+    "@types/semver": "npm:^7.5.6"
+    execa: "npm:^5.1.0"
+    google-protobuf: "npm:^3.21.4"
+    ini: "npm:^2.0.0"
+    js-yaml: "npm:^4.3.2"
+    minimist: "npm:^1.2.6"
+    normalize-package-data: "npm:^6.0.0"
+    require-from-string: "npm:^2.0.1"
+    semver: "npm:^7.5.2"
+    source-map-support: "npm:^0.5.6"
+    upath: "npm:^1.1.0"
+  peerDependencies:
+    ts-node: ">= 7.0.1 < 12"
+    typescript: ">= 3.8.3 < 7"
+  peerDependenciesMeta:
+    ts-node:
+      optional: true
+    typescript:
+      optional: true
+  checksum: 10c0/0af7d32caebead90289a183e81dab08b15c2f69b5ac989c91b3e7201b91586fec8dc178711ce74498c67cafa26da533e8f2f825850c21f21ce6ddaa54eacba52
   languageName: node
   linkType: hard
 
@@ -719,12 +766,21 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/node@npm:>=13.7.0, @types/node@npm:^25.9.9":
+"@types/node@npm:>=13.7.0":
   version: 25.9.9
   resolution: "@types/node@npm:25.9.9"
   dependencies:
     undici-types: "npm:>=7.24.0 <7.24.7"
   checksum: 10c0/2ba08caa7118af2f2761f2f5db9b6304faf5bd027a2dcb72bf6fcae3dd9e470d17045fec27f89023c02e7d4e0661c6e5877174bd39794bef080db8b35ad4a1ea
+  languageName: node
+  linkType: hard
+
+"@types/node@npm:^25.9.12":
+  version: 25.9.12
+  resolution: "@types/node@npm:25.9.12"
+  dependencies:
+    undici-types: "npm:>=7.24.0 <7.24.7"
+  checksum: 10c0/ee2c1c00f70254af5a0e2d5dbf7f4a90b28fe21ee7c7b00d4d3f9c3d1634e41bcd4fd1b7819acf75ee3dbc9c5ca5c5d6784cd9dda8d992fc34f2a9d6a2cec71b
   languageName: node
   linkType: hard
 
@@ -2028,11 +2084,11 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "www.pulumi.com@workspace:."
   dependencies:
-    "@pulumi/aws": "npm:^7.53.0"
-    "@pulumi/pulumi": "npm:^3.273.0"
+    "@pulumi/aws": "npm:^7.56.0"
+    "@pulumi/pulumi": "npm:^3.279.0"
     "@pulumi/random": "npm:^4.21.6"
     "@types/aws-lambda": "npm:^8.10.164"
-    "@types/node": "npm:^25.9.9"
+    "@types/node": "npm:^25.9.12"
     typescript: "npm:^5.7.2"
     url-pattern: "npm:^1.0.3"
   dependenciesMeta:
