@@ -1,3 +1,6 @@
+# Pulumi security contacts and policy
+# Follows the security.txt format recommended by disclose.io (https://policymaker.disclose.io)
+
 Contact: mailto:security@pulumi.com
 Expires: 2031-12-18T00:00:00Z
 Encryption: https://www.pulumi.com/security/security-vulnerability-reporting/#pgp-key
