@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import collections
 import pathlib
+import re
 
 import pytest
 import yaml
@@ -120,17 +121,11 @@ def test_review_commands_are_slash_commands_not_mentions():
 
 def test_retired_review_shapes_reach_only_the_redirect():
     """`@claude … #update-review` / `#new-review` run nothing. claude.yml
-    screens them out so the chat agent doesn't take them, and
+    screens them out so the chat lane doesn't reply to them, and
     review-command-redirect.yml answers them with the slash form."""
     chat = yaml.safe_load((_WF_DIR / "claude.yml").read_text())["jobs"]["claude"]
     for tag in ("#update-review", "#new-review"):
         assert f"!contains(github.event.comment.body, '{tag}')" in chat["if"]
-    steps = {s.get("id"): s for s in chat["steps"] if s.get("id")}
-    assert "route" in steps and "command-gate.py" in steps["route"]["run"]
-    assert "command-gate.py\" legacy" in steps["route"]["run"] or '"$GATE" legacy' in steps["route"]["run"], \
-        "the chat lane must leave `@claude /update-review` to the redirect (#22286)"
-    claude_step = next(s for s in chat["steps"] if s.get("name") == "Run Claude Code")
-    assert "steps.route.outputs.skip != 'true'" in claude_step["if"]
 
     redirect = yaml.safe_load((_WF_DIR / "review-command-redirect.yml").read_text())
     job = next(iter(redirect["jobs"].values()))
@@ -187,70 +182,254 @@ def _step_index(steps, **match):
     raise AssertionError(f"no step matching {match}")
 
 
-def test_chat_lane_checks_access_before_opening_secrets():
-    """claude.yml opens ESC for the bot token. The permission check and the
-    fork check must run first, and ESC, the checkout and the action must wait
-    for both."""
-    steps = yaml.safe_load((_WF_DIR / "claude.yml").read_text())["jobs"]["claude"]["steps"]
-    check = _step_index(steps, id="check-access")
-    fork = _step_index(steps, id="fork")
-    esc = _step_index(steps, uses="pulumi/esc-action@")
-    checkout = _step_index(steps, uses="actions/checkout@")
-    action = _step_index(steps, uses="anthropics/claude-code-action@")
-    assert check < fork < esc < checkout < action, \
-        "the access and fork checks must come before ESC and the checkout"
-    assert "steps.check-access.outputs.has_write_access == 'true'" in steps[fork]["if"]
-    assert "isCrossRepository" in steps[fork]["run"]
-    is_pr = steps[fork]["env"]["IS_PR"]
-    assert "github.event.issue.pull_request" in is_pr and "github.event.pull_request" in is_pr
-    route = _step_index(steps, id="route")
-    for i in (esc, checkout, route, action):
-        assert "steps.fork.outputs.allowed == 'true'" in steps[i]["if"]
-    assert steps[checkout]["with"]["ref"] == "${{ github.event.repository.default_branch }}"
+def _uses(step, prefix):
+    return str(step.get("uses", "")).startswith(prefix)
 
 
-def _run_fork_step(is_pr: str, gh_out: str, gh_status: int) -> str:
-    """Runs claude.yml's fork step with a stub `gh` and returns its outputs."""
-    import os
-    import subprocess
-    import tempfile
-    steps = yaml.safe_load((_WF_DIR / "claude.yml").read_text())["jobs"]["claude"]["steps"]
-    script = steps[_step_index(steps, id="fork")]["run"].replace('sleep "$delay"', ":")
-    with tempfile.TemporaryDirectory() as tmp:
-        gh = os.path.join(tmp, "gh")
-        with open(gh, "w") as fh:
-            fh.write(f"#!/bin/sh\necho {gh_out}\nexit {gh_status}\n")
-        os.chmod(gh, 0o755)
-        out = os.path.join(tmp, "out")
-        env = {"PATH": f"{tmp}:{os.environ['PATH']}", "GITHUB_OUTPUT": out,
-               "IS_PR": is_pr, "PR": "1", "REPO": "o/r", "GH_TOKEN": "x"}
-        subprocess.run(["bash", "-e", "-c", script], env=env, check=True, capture_output=True)
-        return open(out).read()
+def _allowed_tools(step):
+    args = step["with"]["claude_args"]
+    return next(line for line in args.splitlines() if line.strip().startswith("--allowed-tools"))
 
 
-def test_chat_lane_fork_step_allows_only_same_repo_prs_and_issues():
-    """Only an issue or a PR that `gh` reports as not cross-repository gets
-    `allowed=true`; a fork, a lookup failure or odd output is refused."""
-    assert "allowed=true" in _run_fork_step("false", "", 1)
-    assert "allowed=true" in _run_fork_step("true", "false", 0)
-    for gh_out, status in (("true", 0), ("", 1), ("null", 0)):
-        assert "allowed=false" in _run_fork_step("true", gh_out, status)
+_PUSH_SPLITS = [
+    ("claude-update.yml", "claude-update", "push-fixes"),
+]
 
 
-def test_chat_lane_drops_known_escape_hatches():
-    """The chat agent runs in a job that can mint an OIDC token. Keep out the
-    rules that hand it an HTTP client or a way to run any program: curl and
-    wget; git with any subcommand (`-c`, `--upload-pack`, `rebase --exec`);
-    and the utilities that run commands (`command`, `find -exec`, awk's
-    `system()`, sed's `e`, `rg --pre`, `sort --compress-program`). This is a
-    floor, not a sandbox."""
-    steps = yaml.safe_load((_WF_DIR / "claude.yml").read_text())["jobs"]["claude"]["steps"]
-    args = next(s for s in steps if s.get("name") == "Run Claude Code")["with"]["claude_args"]
-    for tool in ("curl", "wget", "git", "command", "find", "awk", "sed", "rg", "sort", "tee",
-                 "bash", "sh", "python3"):
-        assert f"Bash({tool}:*)" not in args, f"claude.yml must not allow Bash({tool}:*)"
-    for prefix in ("Bash(git fetch", "Bash(git rebase", "Bash(git -c", "Bash(git config", "Bash(git push"):
-        assert prefix not in args, f"claude.yml must not allow {prefix} ...)"
+@pytest.mark.parametrize("wf,model_job,push_job", _PUSH_SPLITS, ids=lambda v: v)
+def test_the_model_runs_without_the_bot_token(wf, model_job, push_job):
+    """The model runs on the job's token, with read-only contents, and can't
+    push or call the API directly. The bot token is opened only in a job that
+    runs no model, and only after the model's commits pass the path check."""
+    text = (_WF_DIR / wf).read_text()
+    jobs = yaml.safe_load(text)["jobs"]
+    model, push = jobs[model_job], jobs[push_job]
+
+    assert model["permissions"]["contents"] == "read"
+    actions = [st for st in model["steps"] if _uses(st, "anthropics/claude-code-action@")]
+    assert actions
+    for st in actions:
+        assert st["with"]["github_token"] == "${{ github.token }}"
+        tools = _allowed_tools(st)
+        assert "Bash(gh api" not in tools and "Bash(git push" not in tools
+    last_model = max(i for i, st in enumerate(model["steps"]) if _uses(st, "anthropics/claude-code-action@"))
+    for st in model["steps"][:last_model]:
+        assert not _uses(st, "pulumi/esc-action@"), f"{wf}:{model_job} opens ESC before the model runs"
+    for st in model["steps"]:
+        assert "token" not in (st.get("with") or {}) or not _uses(st, "actions/checkout@"), \
+            f"{wf}:{model_job} checkout {st.get('name')!r} must use the job token"
+    assert "PULUMI_BOT_TOKEN" not in yaml.safe_dump(model)
+
+    needs = push["needs"]
+    assert model_job in ([needs] if isinstance(needs, str) else needs)
+    assert "needs.%s.outputs.has_bundle == 'true'" % model_job in push["if"]
+    assert not any(_uses(st, "anthropics/claude-code-action@") for st in push["steps"])
+    assert model["outputs"]["has_bundle"] == "${{ steps.package.outputs.has_bundle }}"
+    env = yaml.safe_load(text)["env"]
+    assert (env["ALLOW"], env["DENY"]) == ("^(content|data|static)/", "^static/programs/")
+    push_step = push["steps"][_step_index(push["steps"], id="push")]
+    assert "tools/scripts/push-model-commits.sh" in push_step["run"]
+    assert "PULUMI_BOT_TOKEN }}" in push_step["env"]["BOT_TOKEN"]
+    holders = [(name, st.get("id")) for name, job in jobs.items() for st in job.get("steps", [])
+               if "PULUMI_BOT_TOKEN" in yaml.safe_dump(st)]
+    assert holders == [(push_job, "push")], f"only the push step may read the bot token: {holders}"
+    assert text.count("PULUMI_BOT_TOKEN }}") == 1
+    checkouts = [st["with"] for st in push["steps"] if _uses(st, "actions/checkout@")]
+    assert all(w["persist-credentials"] is False for w in checkouts)
+    tools = [w for w in checkouts if w["path"] == "tools"]
+    assert len(tools) == 1 and tools[0]["ref"] == "${{ github.event.repository.default_branch }}", \
+        f"{wf}:{push_job} must take the push scripts from the default branch"
+
+
+def test_update_model_job_holds_no_oidc_and_publish_runs_no_model():
+    """The update lane's model job can't ask for an OIDC token, so it opens
+    neither ESC nor AWS. The publish job does that on its own runner, with
+    no model, scripts from the default branch, and the PR head as files in
+    `pr/`."""
+    wf = yaml.safe_load((_WF_DIR / "claude-update.yml").read_text())
+    jobs = wf["jobs"]
+    model, publish, push = jobs["claude-update"], jobs["publish"], jobs["push-fixes"]
+
+    assert "id-token" not in model["permissions"]
+    assert "environment" not in model
+    for st in model["steps"]:
+        for action in ("pulumi/esc-action@", "aws-actions/configure-aws-credentials@", "pulumi/actions@"):
+            assert not _uses(st, action), f"the model job must not run {action}"
+    assert "aws s3" not in yaml.safe_dump(model)
+
+    assert "claude-update" in publish["needs"]
+    assert publish["if"].lstrip().startswith("always()")
+    assert publish["permissions"]["id-token"] == "write"
+    assert publish["permissions"]["contents"] == "read"
+    assert not any(_uses(st, "anthropics/claude-code-action@") for st in publish["steps"])
+    assert "ANTHROPIC_API_KEY" not in yaml.safe_dump(publish)
+    assert "PULUMI_BOT_TOKEN" not in yaml.safe_dump(publish)
+
+    checkouts = [st["with"] for st in publish["steps"] if _uses(st, "actions/checkout@")]
+    assert all(w["persist-credentials"] is False for w in checkouts)
+    by_path = {w["path"]: w for w in checkouts}
+    assert set(by_path) == {"pr", ".review-tools"}
+    assert by_path[".review-tools"]["ref"] == "${{ github.event.repository.default_branch }}"
+    assert by_path["pr"]["ref"] == "${{ steps.pr.outputs.sha }}"
+    names = [st.get("name", "") for st in publish["steps"]]
+    drop = names.index("Drop links from the PR checkout")
+    assert drop == names.index("Checkout the PR head (files to read)") + 1
+    assert "-type l" in publish["steps"][drop]["run"]
+    assert "-delete" in publish["steps"][drop]["run"]
+    assert "continue-on-error" not in publish["steps"][drop]
+    assert publish["steps"][drop]["if"] == publish["steps"][drop - 1]["if"]
+
+    # Every script the publish job runs comes from .review-tools; none from
+    # the PR head's tree or the workspace root.
+    script = re.compile(r"(?:python3|bash)\s+(\S+\.(?:py|sh))")
+    for st in publish["steps"]:
+        for path in script.findall(st.get("run", "")):
+            assert path.startswith(('"$T"/', '"$S/', '"$GITHUB_WORKSPACE/.review-tools')) or path == '"$ACK"', \
+                f"publish step {st.get('name')!r} runs {path}"
+    assert any("apply-update.py" in st.get("run", "") for st in publish["steps"])
+
+    # Python keeps the current directory off its import path, so a
+    # `python3 -c` in a script run from `pr/` can't import from the PR.
+    assert wf["env"]["PYTHONSAFEPATH"] == "1"
+    resolve = publish["steps"][_step_index(publish["steps"], id="pr")]
+    assert "PYTHONSAFEPATH" in resolve["run"] and "sys.version_info < (3, 11)" in resolve["run"]
+
+    # The model job's outputs are untrusted: no script has one pasted in,
+    # and the PR number, head and card ids don't come from them at all.
+    for st in publish["steps"]:
+        assert "needs.claude-update.outputs." not in st.get("run", ""), \
+            f"publish step {st.get('name')!r} pastes a model-job output into its script"
+        # An action input may compare one to a literal, never take its value.
+        inputs = yaml.safe_dump(st.get("with") or {})
+        assert not re.search(r"needs\.claude-update\.outputs\.\w+\b(?! == ')", inputs), \
+            f"publish step {st.get('name')!r} passes a model-job output to an action"
+    for name in ("pr_number", "head_sha", "author_cid", "brief_cid", "surface", "is_pr"):
+        assert name not in model["outputs"]
+    assert "needs.claude-update" not in resolve["env"]["PR"]
+    assert "isCrossRepository" in resolve["run"] or "head.repo.full_name" in resolve["run"]
+    for gate_output in ("fire", "has_write_access", "same_repo"):
+        assert f"needs.gate.outputs.{gate_output} == 'true'" in publish["if"]
+
+    # The publish comes before the push, whose follow-up refresh would
+    # otherwise race this run's cards.
+    assert "publish" in push["needs"]
+
+
+def test_update_lane_review_events_only_relay():
+    """GitHub runs review events from the PR branch's copy of the workflow,
+    so the only job that takes them holds no credentials and hands the
+    request to a run on the default branch."""
+    text = (_WF_DIR / "claude-update.yml").read_text()
+    jobs = yaml.safe_load(text)["jobs"]
+    review_events = ("pull_request_review", "pull_request_review_comment")
+
+    for name, job in jobs.items():
+        takes_review_events = any(f"github.event_name == '{ev}'" in job.get("if", "") for ev in review_events)
+        assert takes_review_events == (name == "relay"), name
+    assert "github.event.review." not in text.split("\n  gate:\n", 1)[1]
+
+    relay = jobs["relay"]
+    assert relay["permissions"] == {"contents": "read", "actions": "write"}
+    assert "environment" not in relay and "needs" not in relay
+    assert "secrets." not in yaml.safe_dump(relay)
+    assert relay["if"].lstrip().startswith("github.event.pull_request.head.repo.full_name == github.repository")
+    for st in relay["steps"]:
+        if "uses" in st:
+            assert _uses(st, "actions/checkout@")
+            assert st["with"]["ref"] == "${{ github.event.repository.default_branch }}"
+            assert st["with"]["persist-credentials"] is False
+    (dispatch,) = [st for st in relay["steps"] if "gh workflow run" in st.get("run", "")]
+    assert dispatch["if"] == "steps.command-gate.outputs.fire == 'true'"
+    assert dispatch["env"]["REF"] == "${{ github.event.repository.default_branch }}"
+    assert '--ref "$REF"' in dispatch["run"]
+    assert "${{" not in dispatch["run"]
+
+    gate = jobs["gate"]
+    (request,) = [st for st in gate["steps"] if st.get("id") == "request"]
+    assert gate["steps"][0] is request
+    assert "continue-on-error" not in request
+    assert "${{" not in request["run"]
+    (access,) = [st for st in gate["steps"] if st.get("id") == "check-access"]
+    assert access["env"]["REQUEST_AUTHOR"] == "${{ steps.request.outputs.author }}"
+    assert '[ -z "$REQUEST_AUTHOR" ]' in access["run"]
+
+
+def test_update_lane_reads_only_declared_job_outputs():
+    """An undeclared `needs.<job>.outputs.<name>` is an empty string, which
+    turns the condition that reads it off without an error."""
+    text = (_WF_DIR / "claude-update.yml").read_text()
+    jobs = yaml.safe_load(text)["jobs"]
+    for job, name in set(re.findall(r"needs\.([\w-]+)\.outputs\.(\w+)", text)):
+        assert name in jobs[job].get("outputs", {}), f"{job} declares no output {name}"
+
+
+def test_update_lane_artifact_names_match():
+    """Every artifact one job of the update lane downloads is uploaded by
+    another under the same name. A mismatch only shows at run time."""
+    jobs = yaml.safe_load((_WF_DIR / "claude-update.yml").read_text())["jobs"]
+    steps = [st for job in jobs.values() for st in job.get("steps", [])]
+    uploaded = {st["with"]["name"] for st in steps if _uses(st, "actions/upload-artifact@")}
+    downloaded = {st["with"]["name"] for st in steps if _uses(st, "actions/download-artifact@")}
+    assert downloaded == {"update-review-commits", "update-review-adjudication"}
+    assert downloaded <= uploaded
+
+
+def test_chat_lane_runs_no_model():
+    """`@claude` gets one fixed reply and nothing else: no checkout, no
+    action, no secrets, no model, and nothing from the comment in the script."""
+    text = (_WF_DIR / "claude.yml").read_text()
+    data = yaml.safe_load(text)
+    assert data["permissions"] == {}
+    assert list(data["jobs"]) == ["claude"]
+    job = data["jobs"]["claude"]
+    assert job["permissions"] == {"issues": "write", "pull-requests": "write"}
+    assert "environment" not in job
+    assert not any("uses" in st for st in job["steps"])
+    code = "\n".join(ln for ln in text.splitlines() if not ln.lstrip().startswith("#"))
+    for needle in ("secrets.", "esc-action", "claude-code-action", "id-token"):
+        assert needle not in code, f"claude.yml must not contain {needle!r}"
+    for st in job["steps"]:
+        assert "github.event." not in st.get("run", "")
+    assert job["if"].count("user.type != 'Bot'") == 4
+
+
+def _chat_if_lines():
+    job = yaml.safe_load((_WF_DIR / "claude.yml").read_text())["jobs"]["claude"]
+    return job, [ln for ln in job["if"].splitlines() if "github.event_name ==" in ln]
+
+
+def test_chat_lane_skips_the_pulumi_bot_and_never_cancels_a_reply():
+    job, _ = _chat_if_lines()
+    assert "github.actor != 'pulumi-bot'" in job["if"]
+    assert job["concurrency"]["cancel-in-progress"] is False
+
+
+def test_chat_lane_review_events_stay_on_same_repo_prs():
+    _, lines = _chat_if_lines()
+    for event in ("pull_request_review_comment", "pull_request_review"):
+        (line,) = [ln for ln in lines if f"github.event_name == '{event}'" in ln]
+        assert "github.event.pull_request.head.repo.full_name == github.repository" in line
+
+
+def test_chat_lane_leaves_review_commands_to_their_own_lanes():
+    _, lines = _chat_if_lines()
+    assert len(lines) == 4
+    for line in lines:
+        assert "'@claude'" in line
+        for command in ("#update-review", "#new-review", "/update-review", "/new-review"):
+            assert f"'{command}')" in line and "!contains(github.event." in line
+            assert any(f"!contains({field}, '{command}')" in line
+                       for field in ("github.event.comment.body", "github.event.review.body", "github.event.issue.body")), \
+                f"{command} not excluded: {line.strip()[:70]}"
+
+
+def test_push_job_pushes_whatever_the_model_packaged_and_refreshes_once():
+    push = yaml.safe_load((_WF_DIR / "claude-update.yml").read_text())["jobs"]["push-fixes"]
+    assert "!cancelled()" in push["if"]
+    assert "needs.claude-update.outputs.has_bundle == 'true'" in push["if"]
+    (refresh,) = [st for st in push["steps"] if "gh workflow run claude-update.yml" in str(st.get("run", ""))]
+    assert refresh["if"] == "github.event.inputs.auto != 'true'"
+    assert "-f auto=true" in refresh["run"]
 
 
 def test_new_review_dispatcher_opens_no_secrets_and_refuses_forks():

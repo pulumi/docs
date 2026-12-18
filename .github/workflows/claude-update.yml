@@ -5,7 +5,7 @@ name: Pre-merge Review (update-review)
 # review body. Text around the command is the request (a fix to make, a
 # dispute, an accept) and reaches the model verbatim; the contract is
 # documented inline in the prompt. `@claude` plays no part in routing:
-# a bare `@claude` goes to claude.yml (off-the-shelf tag mode),
+# a bare `@claude` gets a one-time pointer reply from claude.yml and runs no model,
 # `/new-review` goes to claude-new.yml (regenerate), and the retired
 # `@claude … #update-review` shape gets a how-to reply from
 # review-command-redirect.yml and runs nothing.
@@ -18,9 +18,19 @@ name: Pre-merge Review (update-review)
 # then follows update.md Case 1 (fix-response) with a synthesized mention
 # body; there is no human mention author.
 #
-# Two jobs: `gate` decides whether the event is a real request (outside
-# the per-PR concurrency group, so a declined comment never takes a turn in
-# its queue), and `claude-update` does the work.
+# A command typed in a review body or an inline review comment arrives as a
+# `pull_request_review` or `pull_request_review_comment` event, and GitHub
+# runs those from the PR branch's copy of this file. `relay` is the only job
+# that runs on them: it holds no credentials and dispatches this workflow on
+# the default branch with `request` naming the review or comment. The
+# dispatched run reads the request's text and author from the API.
+#
+# `gate` decides whether the event is a real request (outside the per-PR
+# concurrency group, so a declined comment never takes a turn in its
+# queue). `claude-update` runs the model. `publish` and `push-fixes` run no
+# model: they take the model job's output as artifacts and check it.
+# `publish` opens ESC and AWS, `push-fixes` opens ESC for the bot token, and
+# `record-usage` opens ESC and AWS to store the usage rows.
 
 on:
   issue_comment:
@@ -50,8 +60,54 @@ on:
         required: false
         type: boolean
         default: false
+      request:
+        description: 'Set by the relay job: API path of the review or inline comment that carries the command (pulls/comments/<id> or pulls/<pr>/reviews/<id>)'
+        required: false
+        type: string
+        default: ''
 
 jobs:
+  relay:
+    if: |
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      ((github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '/update-review') && github.event.comment.user.login != 'claude[bot]') ||
+       (github.event_name == 'pull_request_review' && contains(github.event.review.body, '/update-review') && github.event.review.user.login != 'claude[bot]'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Checkout command gate (default branch, sparse)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 1
+          path: .command-gate
+          sparse-checkout: .claude/commands/docs-review/scripts/command-gate.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Command gate (a quoted command is not a request)
+        id: command-gate
+        env:
+          BODY: ${{ github.event.comment.body || github.event.review.body }}
+        run: |
+          python3 .command-gate/.claude/commands/docs-review/scripts/command-gate.py check \
+            --command update-review --exclude new-review \
+            --body-env BODY | tee -a "$GITHUB_OUTPUT"
+
+      - name: Dispatch the refresh on the default branch
+        if: steps.command-gate.outputs.fire == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REF: ${{ github.event.repository.default_branch }}
+          PR: ${{ github.event.pull_request.number }}
+          REQUEST: ${{ github.event_name == 'pull_request_review' && format('pulls/{0}/reviews/{1}', github.event.pull_request.number, github.event.review.id) || format('pulls/comments/{0}', github.event.comment.id) }}
+        run: |
+          gh workflow run claude-update.yml --repo "$REPO" --ref "$REF" \
+            -f pr_number="$PR" -f request="$REQUEST"
+
   # The command gate runs as its own job, OUTSIDE the per-PR concurrency
   # group. The job-level `if:` below is a substring match, which is all a
   # GitHub expression can do — it fires on a comment that merely *quotes*
@@ -80,8 +136,6 @@ jobs:
     if: |
       ((github.event_name == 'workflow_dispatch') ||
        (github.event_name == 'issue_comment' && contains(github.event.comment.body, '/update-review') && github.event.comment.user.login != 'claude[bot]') ||
-       (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '/update-review') && github.event.comment.user.login != 'claude[bot]') ||
-       (github.event_name == 'pull_request_review' && contains(github.event.review.body, '/update-review') && github.event.review.user.login != 'claude[bot]') ||
        (github.event_name == 'issues' && (contains(github.event.issue.body, '/update-review') || contains(github.event.issue.title, '/update-review')) && github.event.issue.user.login != 'claude[bot]'))
     runs-on: ubuntu-latest
     permissions:
@@ -96,9 +150,40 @@ jobs:
       has_write_access: ${{ steps.check-access.outputs.has_write_access }}
       author: ${{ steps.check-access.outputs.author }}
       same_repo: ${{ steps.fork.outputs.allowed }}
+      # Set only for a relayed request.
+      request_body: ${{ steps.request.outputs.body }}
+      request_pr_author: ${{ steps.request.outputs.pr_author }}
+      ack_target: ${{ steps.request.outputs.ack_target }}
     steps:
+      - name: Read the relayed request
+        id: request
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.request != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.inputs.pr_number }}
+          REQUEST: ${{ github.event.inputs.request }}
+        run: |
+          set -euo pipefail
+          [[ "$PR" =~ ^[0-9]+$ ]] || { echo "::error::pr_number is not a number"; exit 1; }
+          if [[ "$REQUEST" =~ ^pulls/comments/[0-9]+$ ]]; then
+            gh api "repos/$REPO/$REQUEST" > request.json
+            # An inline comment's path doesn't name its PR.
+            URL=$(jq -r .pull_request_url request.json)
+            [ "${URL##*/}" = "$PR" ] || { echo "::error::the comment is not on PR #$PR"; exit 1; }
+            echo "ack_target=$REQUEST" >> "$GITHUB_OUTPUT"
+          elif [[ "$REQUEST" =~ ^pulls/$PR/reviews/[0-9]+$ ]]; then
+            gh api "repos/$REPO/$REQUEST" > request.json
+          else
+            echo "::error::request is not a review or inline comment on PR #$PR"; exit 1
+          fi
+          echo "author=$(jq -r .user.login request.json)" >> "$GITHUB_OUTPUT"
+          echo "pr_author=$(gh api "repos/$REPO/pulls/$PR" --jq .user.login)" >> "$GITHUB_OUTPUT"
+          EOF_MARK="EOF_$(openssl rand -hex 16)"
+          { echo "body<<$EOF_MARK"; jq -r '.body // ""' request.json; echo "$EOF_MARK"; } >> "$GITHUB_OUTPUT"
+
       - name: Checkout command gate (default branch, sparse)
-        if: github.event_name != 'workflow_dispatch'
+        if: github.event_name != 'workflow_dispatch' || github.event.inputs.request != ''
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.repository.default_branch }}
@@ -110,10 +195,11 @@ jobs:
       - name: Command gate (a quoted command is not a request)
         id: command-gate
         env:
-          BODY: ${{ github.event.comment.body || github.event.review.body || github.event.issue.body }}
+          BODY: ${{ steps.request.outputs.body || github.event.comment.body || github.event.issue.body }}
           TITLE: ${{ github.event_name == 'issues' && github.event.issue.title || '' }}
+          RELAYED: ${{ github.event.inputs.request != '' }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "$RELAYED" != "true" ]; then
             echo "fire=true" >> "$GITHUB_OUTPUT"
             echo "reason=workflow_dispatch" >> "$GITHUB_OUTPUT"
             exit 0
@@ -124,12 +210,12 @@ jobs:
 
       - name: Quick-command shape
         id: shape
-        if: github.event_name != 'workflow_dispatch' && steps.command-gate.outputs.fire == 'true'
+        if: (github.event_name != 'workflow_dispatch' || github.event.inputs.request != '') && steps.command-gate.outputs.fire == 'true'
         continue-on-error: true
         env:
-          BODY: ${{ github.event.comment.body || github.event.review.body }}
-          AUTHOR: ${{ github.event.comment.user.login || github.event.review.user.login }}
-          PR_AUTHOR: ${{ github.event.pull_request.user.login || github.event.issue.user.login }}
+          BODY: ${{ steps.request.outputs.body || github.event.comment.body }}
+          AUTHOR: ${{ steps.request.outputs.author || github.event.comment.user.login }}
+          PR_AUTHOR: ${{ steps.request.outputs.pr_author || github.event.issue.user.login }}
         run: |
           GATE=.command-gate/.claude/commands/docs-review/scripts/command-gate.py
           if grep -q '"shape"' "$GATE"; then
@@ -142,12 +228,15 @@ jobs:
       - name: Check repository write access
         id: check-access
         if: steps.command-gate.outputs.fire == 'true'
+        env:
+          REQUEST_AUTHOR: ${{ steps.request.outputs.author }}
         run: |
-          # A dispatch needs no lookup: GitHub only lets people with write
-          # access dispatch a workflow, and the auto-refresh job in
-          # claude-code-review.yml dispatches only for PRs from a branch in
-          # this repo. AUTHOR is who the review credits for the run.
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          # A dispatch with no request needs no lookup: GitHub only lets
+          # people with write access dispatch a workflow, and the auto-refresh
+          # job in claude-code-review.yml dispatches only for PRs from a
+          # branch in this repo. AUTHOR is who the review credits for the run.
+          # A relayed request is checked like a comment, by who wrote it.
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -z "$REQUEST_AUTHOR" ]; then
             if [ "${{ github.event.inputs.auto }}" = "true" ]; then
               AUTHOR="auto-refresh"
             else
@@ -166,12 +255,10 @@ jobs:
           REPO_FULL="${{ github.repository }}"
 
           # The person who typed the command (for `issues`, who opened the issue).
-          if [ "${{ github.event_name }}" = "issue_comment" ]; then
+          if [ -n "$REQUEST_AUTHOR" ]; then
+            AUTHOR="$REQUEST_AUTHOR"
+          elif [ "${{ github.event_name }}" = "issue_comment" ]; then
             AUTHOR="${{ github.event.comment.user.login }}"
-          elif [ "${{ github.event_name }}" = "pull_request_review_comment" ]; then
-            AUTHOR="${{ github.event.comment.user.login }}"
-          elif [ "${{ github.event_name }}" = "pull_request_review" ]; then
-            AUTHOR="${{ github.event.review.user.login }}"
           elif [ "${{ github.event_name }}" = "issues" ]; then
             AUTHOR="${{ github.event.issue.user.login }}"
           else
@@ -266,13 +353,31 @@ jobs:
       cancel-in-progress: false
       queue: max
     runs-on: ubuntu-latest
-    environment: production
+    # contents is read-only: the model commits its fixes and the push-fixes
+    # job pushes them. No `id-token` and no `environment: production`: this
+    # job opens neither ESC nor AWS. The publish job does, from a clean
+    # runner.
     permissions:
-      contents: write
+      contents: read
       pull-requests: write
       issues: read
-      id-token: write
-      actions: write # read CI results on PRs; dispatch review-sentinel.yml after a publish, claude-code-review.yml for a fresh v3 review
+      actions: write # read CI results on PRs; dispatch claude-code-review.yml for a fresh v3 review
+    outputs:
+      has_bundle: ${{ steps.package.outputs.has_bundle }}
+      branch: ${{ steps.package.outputs.branch }}
+      base: ${{ steps.package.outputs.base }}
+      # For the publish job, which treats every one as untrusted and looks
+      # the PR number, head and card ids up again itself.
+      superseded: ${{ steps.head.outputs.superseded }}
+      retry_initial: ${{ steps.pr-context.outputs.retry_initial }}
+      retry_outcome: ${{ steps.retry-initial.outcome }}
+      quick_mode: ${{ steps.quick.outputs.mode }}
+      quick_reply: ${{ steps.quick.outputs.reply }}
+      signal: ${{ steps.progress.outputs.signal }}
+      comment_id: ${{ steps.progress.outputs.comment_id }}
+      adjudicated: ${{ steps.adjudicated.outputs.ready }}
+      claude_outcome: ${{ steps.claude.outcome }}
+      claude_v3_outcome: ${{ steps.claude-v3.outcome }}
     steps:
       # started_at for the usage row; first so checkout time counts.
       - name: Record job start
@@ -295,10 +400,6 @@ jobs:
             issue_comment)
               PR="${{ github.event.issue.number }}"
               IS_PR="${{ github.event.issue.pull_request != null }}"
-              ;;
-            pull_request_review_comment|pull_request_review)
-              PR="${{ github.event.pull_request.number }}"
-              IS_PR="true"
               ;;
             workflow_dispatch)
               PR="$INPUT_PR"
@@ -325,37 +426,25 @@ jobs:
             echo "PR #$PR head moved from ${{ github.event.inputs.head_sha }} to $SHA — superseded; no-op"
           fi
 
-      # ESC runs before checkout so the bot token can authenticate the
-      # checkout — pushes made by claude-code-action later in the workflow
-      # then go out as pulumi-bot rather than github-actions[bot],
-      # which is what lets downstream workflows (build-and-deploy,
-      # etc.) fire on those commits.
       # The setup steps below skip on superseded dispatched runs
       # (steps.head sets superseded=true when the PR head moved past the
       # dispatcher's pinned SHA) — the run is a no-op, so don't pay for
-      # secrets, checkout, or toolchain install. (A declined mention never
+      # checkout or toolchain install. (A declined mention never
       # reaches this job: the gate job above returns fire=false.) Every
       # later step gates on check-access outputs, which stay empty when it
       # skips.
-      - name: Fetch secrets from ESC
-        id: esc-secrets
-        if: steps.head.outputs.superseded != 'true'
-        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
-
       - name: Checkout repository
         if: |
           steps.head.outputs.superseded != 'true' &&
           needs.gate.outputs.quick != 'accept' && needs.gate.outputs.quick != 'approve'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          token: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
           ref: ${{ steps.head.outputs.sha }}
           fetch-depth: 1
 
       # A command the quick step answers by code (accept, approve) needs the
-      # review scripts and infrastructure/Pulumi.yaml (the bucket lookup),
-      # not the full worktree or the toolchain: ~21 s + ~7 s of a run that
-      # otherwise takes about a minute. If quick hands the request to the
+      # review scripts, not the full worktree or the toolchain: ~21 s + ~7 s
+      # of a run that otherwise takes about a minute. If quick hands the request to the
       # model after all, "Complete the checkout" below fills the rest in.
       - name: Checkout repository (quick command, sparse)
         if: |
@@ -363,12 +452,10 @@ jobs:
           (needs.gate.outputs.quick == 'accept' || needs.gate.outputs.quick == 'approve')
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          token: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
           ref: ${{ steps.head.outputs.sha }}
           fetch-depth: 1
           sparse-checkout: |
             .claude/commands/docs-review
-            infrastructure
             .github
 
       # Install mise-managed tools (Vale, Node, etc.) so the prose-lint
@@ -414,10 +501,6 @@ jobs:
               if [ "${{ github.event.issue.pull_request != null }}" = "true" ]; then
                 IS_PR="true"
               fi
-              ;;
-            pull_request_review_comment|pull_request_review)
-              PR_NUMBER="${{ github.event.pull_request.number }}"
-              IS_PR="true"
               ;;
             issues)
               PR_NUMBER="${{ github.event.issue.number }}"
@@ -485,9 +568,9 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       # The deterministic tooling runs from the DEFAULT branch, never the PR
-      # head this job checked out for the model (see the publish step's note
+      # head this job checked out for the model (see the publish job's note
       # on skew and trust). Checked out here, ahead of everything that reads
-      # it: the quick-command step below and the v3 publish chain.
+      # it: the quick-command step below and the check on the model's commits.
       - name: Checkout review tooling (default branch)
         if: |
           steps.check-access.outputs.has_write_access == 'true' &&
@@ -503,8 +586,8 @@ jobs:
             .github
 
       # v3 model inputs: the two live cards on disk. Fetched here (not in the
-      # publish step) so the model reads the same cards the mention was about;
-      # the publish step re-fetches the author card fresh right before
+      # publish job) so the model reads the same cards the mention was about;
+      # the publish job re-fetches the author card fresh right before
       # apply-update to merge whatever another run published while the model
       # worked (a full review auto-fired beside this update, #21871).
       - name: Fetch v3 review cards
@@ -524,7 +607,7 @@ jobs:
       #   - `/update-review accept F<n>[ F<n>…]` as the first line: each named
       #     open finding is recorded `accepted` by the commenter. This step
       #     writes the `.review-update.json` the v3 model would have, and the
-      #     ordinary publish chain below applies it (fresh card re-fetch,
+      #     publish job's ordinary chain applies it (fresh card re-fetch,
       #     apply-update, validation, the stale-publish guard, the Sentinel
       #     poke). IDs that don't apply get one short reply.
       #   - `/update-review approve` on its own: a one-line reply that this
@@ -537,13 +620,13 @@ jobs:
         if: |
           steps.check-access.outputs.has_write_access == 'true' &&
           steps.pr-context.outputs.is_pr == 'true' &&
-          github.event_name != 'workflow_dispatch'
+          (github.event_name != 'workflow_dispatch' || github.event.inputs.request != '')
         continue-on-error: true
         env:
-          BODY: ${{ github.event.comment.body || github.event.review.body }}
+          BODY: ${{ needs.gate.outputs.request_body || github.event.comment.body }}
           AUTHOR: ${{ steps.check-access.outputs.author }}
           # Accept is author-only; on an issue_comment the PR is the `issue`.
-          PR_AUTHOR: ${{ github.event.pull_request.user.login || github.event.issue.user.login }}
+          PR_AUTHOR: ${{ needs.gate.outputs.request_pr_author || github.event.issue.user.login }}
         run: |
           GATE=.review-tools/.claude/commands/docs-review/scripts/command-gate.py
           if ! grep -q '"quick"' "$GATE" 2>/dev/null; then
@@ -584,7 +667,7 @@ jobs:
       # leaves the PR's prior terminal label (outstanding-issues /
       # no-blockers) visible the entire 5-10 min the refresh takes — so the
       # author has no signal that a fresh review is in flight. The
-      # finalize step at end-of-job transitions it back to the appropriate
+      # publish job's finalize step transitions it back to the appropriate
       # terminal state.
       - name: Set review:in-progress label
         if: |
@@ -605,24 +688,26 @@ jobs:
       # scraping the event payload at runtime. Env vars carry the body
       # safely (no direct interpolation into shell -- bodies can contain
       # arbitrary text including shell metacharacters).
-      # workflow_dispatch has no triggering comment; the body is a fixed
-      # synthesized instruction scoping the run to update.md Case 1
-      # (fix-response) over the existing outstanding findings.
+      # A dispatch with no relayed request has no triggering comment; the
+      # body is a fixed synthesized instruction scoping the run to update.md
+      # Case 1 (fix-response) over the existing outstanding findings.
       - name: Save mention body
         id: mention
         if: steps.check-access.outputs.has_write_access == 'true'
         env:
           EVENT_NAME: ${{ github.event_name }}
           COMMENT_BODY: ${{ github.event.comment.body }}
-          REVIEW_BODY: ${{ github.event.review.body }}
           ISSUE_BODY: ${{ github.event.issue.body }}
+          REQUEST_BODY: ${{ needs.gate.outputs.request_body }}
+          RELAYED: ${{ github.event.inputs.request != '' }}
         run: |
+          if [ "$RELAYED" = "true" ]; then EVENT_NAME="relayed"; fi
           case "$EVENT_NAME" in
-            issue_comment|pull_request_review_comment)
-              BODY="$COMMENT_BODY"
+            relayed)
+              BODY="$REQUEST_BODY"
               ;;
-            pull_request_review)
-              BODY="$REVIEW_BODY"
+            issue_comment)
+              BODY="$COMMENT_BODY"
               ;;
             issues)
               BODY="$ISSUE_BODY"
@@ -695,13 +780,13 @@ jobs:
             || echo '[]' > .vale-findings.json
 
       # In-flight signal. A requested refresh gets a 👀 on the comment that
-      # asked for it (ack-request.sh --start; the finalize step swaps it for
+      # asked for it (ack-request.sh --start; the publish job's finalize step swaps it for
       # 🚀 or clears it) — a transient "Working on it" comment notified every
       # PR subscriber and was deleted minutes later. An auto-refresh posts
       # nothing: the auto-refresh gate already stamped the card's 🔄 banner.
       # Everything else (a review-body mention, a manual dispatch, a failed
       # reaction) falls back to the spinner comment.
-      # `signal` gates the finalize step, so it's written on every path.
+      # `signal` gates that finalize step, so it's written on every path.
       # Skipped on issue mentions.
       - name: Post progress signal
         if: |
@@ -711,7 +796,7 @@ jobs:
         id: progress
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ACK_TARGET: ${{ github.event_name == 'issue_comment' && format('issues/comments/{0}', github.event.comment.id) || github.event_name == 'pull_request_review_comment' && format('pulls/comments/{0}', github.event.comment.id) || '' }}
+          ACK_TARGET: ${{ github.event_name == 'issue_comment' && format('issues/comments/{0}', github.event.comment.id) || needs.gate.outputs.ack_target }}
         run: |
           PR="${{ steps.pr-context.outputs.pr_number }}"
           REPO="${{ github.repository }}"
@@ -750,7 +835,7 @@ jobs:
       # the auto-refresh path, which has no human to mention). A 👀 already
       # on the request stays there: the initial lane re-adds it (a no-op)
       # and owns clearing it. Everything after this step is gated off the
-      # retry path; the finalize step leaves the progress signal standing
+      # retry path; the publish job's finalize step leaves the progress signal standing
       # for the dispatched run to own.
       - name: Retry the initial review (no v3 review on this PR yet)
         id: retry-initial
@@ -781,8 +866,14 @@ jobs:
             -f force=true \
             -f dispatcher_comment_id="$COMMENT_ID" \
             -f mention_author="$MENTION_AUTHOR" \
-            -f ack_target="${{ github.event_name == 'issue_comment' && format('issues/comments/{0}', github.event.comment.id) || github.event_name == 'pull_request_review_comment' && format('pulls/comments/{0}', github.event.comment.id) || '' }}"
+            -f ack_target="${{ github.event_name == 'issue_comment' && format('issues/comments/{0}', github.event.comment.id) || needs.gate.outputs.ack_target }}"
           echo "dispatched claude-code-review.yml for PR #$PR at ${{ steps.head.outputs.sha }}"
+
+      # Files this job writes into the checkout. Kept out of `git add -A`, so
+      # a model's fix commit can't pick them up and fail the path check.
+      - name: Keep the job's own files out of the model's commits
+        if: steps.pr-context.outputs.is_pr == 'true'
+        run: printf '%s\n' '/.review-tools/' '/.review-card-*.md' '/.review-update.json' >> .git/info/exclude
 
       # ---- v2 lane (freehand self-publish; untouched behavior) ----
       # The v2 model posts through pinned-comment.sh, and its allowlist lets
@@ -828,8 +919,7 @@ jobs:
         uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
-          # Use bot token so pushes trigger downstream workflows (e.g., build-and-deploy)
-          github_token: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
+          github_token: ${{ github.token }}
           # The auto-refresh gate in claude-code-review.yml dispatches this
           # workflow with GITHUB_TOKEN, which makes the run's actor
           # github-actions[bot] (type=Bot) — rejected by
@@ -869,7 +959,7 @@ jobs:
 
             **Read the triggering request from `.claude-mention-body.txt` first.** It is the body of the comment, review, or issue that invoked you; the `/update-review` token is the command, and the text around it is the request.
 
-            **This repository is public, and so is everything you write here.** Follow `.claude/commands/docs-review/references/public-disclosure.md`: report a security weakness as a file, a category, and "needs a security review", never as a description of how it works; and never quote, paraphrase, or link anything from a private repository or an internal system. Your token can read repositories the public cannot, so this covers every comment, commit message, and review body you produce, whatever the request asks for.
+            **This repository is public, and so is everything you write here.** Follow `.claude/commands/docs-review/references/public-disclosure.md`: report a security weakness as a file, a category, and "needs a security review", never as a description of how it works; and never quote, paraphrase, or link anything from a private repository or an internal system. This covers every comment, commit message, and review body you produce, whatever the request asks for.
 
             The request may also contain:
             - Code changes to make ("fix the typo and then update")
@@ -881,7 +971,7 @@ jobs:
 
             1. Read `.claude-mention-body.txt`.
             2. Address any embedded asks first:
-               - **File edits** → Edit/Write, `gh pr checkout ${{ steps.pr-context.outputs.pr_number }}`, push.
+               - **File edits** → `gh pr checkout ${{ steps.pr-context.outputs.pr_number }}`, Edit/Write, `git add`, `git commit`. Don't push. You can't push from this job, and `gh api` isn't available. A later job checks your commits and pushes them to the PR branch as one new commit, so its SHA differs from yours: call a fix "fixed in this refresh", not by SHA. That job only pushes changes under `content/`, `data/` and `static/` (not `static/programs/`). If an ask needs a change anywhere else, don't make it; say that a person has to.
                - **Questions / disputes** → fold the response into the relevant finding when you re-render the review (don't post separate `gh pr comment`s — keeps everything in the pinned sequence).
             3. Refresh the pinned review against the resulting state:
                - If a pinned review **EXISTS**, follow `docs-review:references:update`. Pass the mention body as `MENTION_BODY` and `@${{ steps.check-access.outputs.author }}` as `MENTION_AUTHOR` (the skill's documented inputs at update.md:13–15).
@@ -927,22 +1017,20 @@ jobs:
           # The public Pulumi brand MCP server (voice/writing-style/terminology
           # source of truth) is wired via `claude_args --mcp-config`; its tools
           # are in --allowed-tools. No auth: the server is public.
-          # The Bash allowlist starts from claude.yml's: read-only shell tools,
+          # The Bash allowlist is read-only shell tools,
           # named git subcommands, and `gh` subcommands that only read (plus
-          # `gh pr checkout`). It drops the direct network and interpreter
+          # `gh pr checkout`). It leaves out the direct network and interpreter
           # tools (curl, wget, find, awk, sed, rg, sort, tee, `command`, bare
-          # `git:*`). git add, rm, commit and push are listed because this lane
+          # `git:*`). git add, rm and commit are listed because this lane
           # runs in agent mode, where claude-code-action adds no git tools of
-          # its own. The Edit tool is denied .git/ and the review scripts, but
-          # shell redirection isn't covered by that rule, so the step before
-          # also swaps in the default branch's pinned-comment.sh. This narrows
-          # the lane; it doesn't make the bot token unreachable (`gh api` is
-          # still open, as in claude.yml). Moving pushes into a deterministic
-          # job would.
+          # its own. There is no `git push` and no `gh api`: the push-fixes
+          # job pushes. The Edit tool is denied .git/ and the review scripts,
+          # but shell redirection isn't covered by that rule, so the step
+          # before also swaps in the default branch's pinned-comment.sh.
           claude_args: |
             --model claude-opus-5-5 --effort medium
             --mcp-config '{"mcpServers": {"pulumi-brand": {"type": "http", "url": "https://brand.pulumi.com/mcp"}}}'
-            --allowed-tools "Read,Write,Edit,Glob,Grep,Agent,WebFetch,WebSearch,mcp__pulumi-brand__get_guidelines,mcp__pulumi-brand__search_guidelines,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr checkout:*),Bash(gh pr list:*),Bash(gh pr checks:*),Bash(gh issue view:*),Bash(gh issue list:*),Bash(gh api:*),Bash(gh search:*),Bash(gh release view:*),Bash(gh release list:*),Bash(gh repo view:*),Bash(gh repo list:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git blame:*),Bash(git ls-files:*),Bash(git rev-parse:*),Bash(git rev-list:*),Bash(git branch:*),Bash(git checkout:*),Bash(git switch:*),Bash(git restore:*),Bash(git mv:*),Bash(git merge:*),Bash(git revert:*),Bash(git stash:*),Bash(git cherry-pick:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(git rm:*),Bash(bash .claude/commands/docs-review/scripts/pinned-comment.sh:*),Bash(bash ${{ github.workspace }}/.claude/commands/docs-review/scripts/pinned-comment.sh:*),Bash(cd:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(wc:*),Bash(file:*),Bash(stat:*),Bash(ls:*),Bash(grep:*),Bash(tr:*),Bash(cut:*),Bash(paste:*),Bash(uniq:*),Bash(diff:*),Bash(jq:*),Bash(echo:*),Bash(printf:*),Bash(date:*),Bash(true:*),Bash(false:*),Bash(test:*),Bash(which:*)"
+            --allowed-tools "Read,Write,Edit,Glob,Grep,Agent,WebFetch,WebSearch,mcp__pulumi-brand__get_guidelines,mcp__pulumi-brand__search_guidelines,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr checkout:*),Bash(gh pr list:*),Bash(gh pr checks:*),Bash(gh issue view:*),Bash(gh issue list:*),Bash(gh search:*),Bash(gh release view:*),Bash(gh release list:*),Bash(gh repo view:*),Bash(gh repo list:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git blame:*),Bash(git ls-files:*),Bash(git rev-parse:*),Bash(git rev-list:*),Bash(git branch:*),Bash(git checkout:*),Bash(git switch:*),Bash(git restore:*),Bash(git mv:*),Bash(git merge:*),Bash(git revert:*),Bash(git stash:*),Bash(git cherry-pick:*),Bash(git add:*),Bash(git commit:*),Bash(git rm:*),Bash(bash .claude/commands/docs-review/scripts/pinned-comment.sh:*),Bash(bash ${{ github.workspace }}/.claude/commands/docs-review/scripts/pinned-comment.sh:*),Bash(cd:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(wc:*),Bash(file:*),Bash(stat:*),Bash(ls:*),Bash(grep:*),Bash(tr:*),Bash(cut:*),Bash(paste:*),Bash(uniq:*),Bash(diff:*),Bash(jq:*),Bash(echo:*),Bash(printf:*),Bash(date:*),Bash(true:*),Bash(false:*),Bash(test:*),Bash(which:*)"
             --disallowed-tools "Edit(./.git/**),Edit(./.claude/commands/docs-review/scripts/**)"
 
       # ---- v3 lane (model adjudicates; deterministic code publishes) ----
@@ -951,7 +1039,7 @@ jobs:
       # only output is .review-update.json (closed action vocabulary over
       # finding ids — see references/update.md §The v3 surface). It cannot
       # publish: pinned-comment.sh is absent from its allowed tools. It CAN
-      # still push fix commits for embedded asks, same as v2.
+      # still commit fixes for embedded asks, same as v2.
       #
       # Model/effort matches the v2 lane (opus-5 / medium, from the
       # 2026-08-10 campaign). The freehand trail-dropping failure that
@@ -968,7 +1056,7 @@ jobs:
         uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
-          github_token: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
+          github_token: ${{ github.token }}
           allowed_bots: 'github-actions[bot],workprentice,workprentice[bot]'
           additional_permissions: |
             actions: read
@@ -981,10 +1069,10 @@ jobs:
             - `.claude-mention-body.txt` — the triggering `/update-review` comment from @${{ steps.check-access.outputs.author }} (the command token, then the request); read it FIRST
             - `.vale-findings.json` — current style findings (context only on this lane)
 
-            **This repository is public, and so is everything you write here.** Follow `.claude/commands/docs-review/references/public-disclosure.md`: report a security weakness as a file, a category, and "needs a security review", never as a description of how it works; and never quote, paraphrase, or link anything from a private repository or an internal system. Your token can read repositories the public cannot, and every string in `.review-update.json` is rendered into a public card, as is the message of any commit you push.
+            **This repository is public, and so is everything you write here.** Follow `.claude/commands/docs-review/references/public-disclosure.md`: report a security weakness as a file, a category, and "needs a security review", never as a description of how it works; and never quote, paraphrase, or link anything from a private repository or an internal system. Every string in `.review-update.json` is rendered into a public card.
 
-            Follow `.claude/commands/docs-review/references/update.md` §The v3 surface for the full contract. In short — inspect the mention and the PR's new diff (`gh pr diff ${{ steps.pr-context.outputs.pr_number }}`), address any embedded asks (file edits → `gh pr checkout`, edit, push), then adjudicate each open finding into actions:
-            - `resolve` (id, annotation like "fixed in <short-sha>") — the push genuinely fixed it; verify against the diff, never take the author's word alone.
+            Follow `.claude/commands/docs-review/references/update.md` §The v3 surface for the full contract. In short — inspect the mention and the PR's new diff (`gh pr diff ${{ steps.pr-context.outputs.pr_number }}`), address any embedded asks (file edits → `gh pr checkout`, edit, `git add`, `git commit`; don't push), then adjudicate each open finding into actions:
+            - `resolve` (id, annotation like "fixed in <short-sha>") — the push genuinely fixed it; verify against the diff, never take the author's word alone. For a fix you committed yourself in this run, the annotation is "fixed in this refresh".
             - `concede` (id, reason) — the author's answer settles it (or the finding was wrong); row → ✅ Resolved.
             - `hold` (id, reason with evidence) — the author answered and you still disagree; the row moves to the reviewer's ⚠️ list for a human to weigh and STOPS blocking the author.
             - `accept` (id, reason[, bulk: true]) — the mention ACCEPTS the finding as-is ("accepting as-is — <reason>", or "accepting all open items" → one entry per open 🚨/❓ id with `bulk: true`); no adjudication, the reason is the author's; the row moves to the reviewer's ⚠️ list with a ✋ marker.
@@ -993,18 +1081,81 @@ jobs:
             - `retext` (id, text[, detail: {why, fix[, keep]}]) — sharpen a finding that stays open on its own merits; the cell stays ONE line (claim quote + verdict), any new action goes in `detail.fix`.
             Findings you have nothing to say about get no entry — they carry forward unchanged. Include `history_summary` (one line, ≤120 chars). Read the author card's italic one-sentence summary under the header: if it names open items, counts, or anything "only you can confirm" that your actions change, include `summary` — a replacement sentence (≤300 chars) that describes the PR and what the review checked, with no open-item counts; omit `summary` when the existing sentence stays true. Then compare the brief's "What this PR changes" bullets with the PR's current diff: if a bullet describes something the PR no longer does, or the PR now makes a change that no bullet covers, include `changes` — the full replacement list, one line per change (≤240 chars each), with every bullet that is still true copied unchanged, including a ` _(not in the PR description)_` marker that still applies; omit `changes` when the bullets still describe the diff. The file's exact envelope — these four top-level keys plus `summary` and `changes` when you send them (omit a key you don't send; never write one empty), the list under `findings`, nothing else is accepted:
             {"schema": 1, "case": "fix-response|dispute|re-verify|mixed", "history_summary": "<one line>", "findings": [{"id": "F1", "action": "resolve", "annotation": "fixed in <sha7>"}, {"id": "F2", "action": "concede", "reason": "…"}]}
+            You can't push from this job, and `gh api` isn't available. A later job checks your commits and pushes them to the PR branch as one new commit, so its SHA differs from yours: call a fix "fixed in this refresh", not by SHA. That job only pushes changes under `content/`, `data/` and `static/` (not `static/programs/`). If an ask needs a change anywhere else, don't make it; say that a person has to.
             Write the file and stop. Dispute adjudication defaults: domain-knowledge dispute from a write-access author → concede; verifiable claim → verify before holding, and hold only with evidence. An item the mention ANSWERS (a ❓'s source named, a 🚨 disputed) must end as `concede` or `hold` — never `retext` with the reply folded in; the author card promised the author their answer unblocks them.
           # Same allowlist as the v2 step above, minus pinned-comment.sh and
           # the issue, release and repo commands, which this lane doesn't use.
           claude_args: |
             --model claude-opus-5-5 --effort medium
             --mcp-config '{"mcpServers": {"pulumi-brand": {"type": "http", "url": "https://brand.pulumi.com/mcp"}}}'
-            --allowed-tools "Read,Write,Edit,Glob,Grep,Agent,WebFetch,WebSearch,mcp__pulumi-brand__get_guidelines,mcp__pulumi-brand__search_guidelines,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr checkout:*),Bash(gh pr list:*),Bash(gh pr checks:*),Bash(gh api:*),Bash(gh search:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git blame:*),Bash(git ls-files:*),Bash(git rev-parse:*),Bash(git rev-list:*),Bash(git branch:*),Bash(git checkout:*),Bash(git switch:*),Bash(git restore:*),Bash(git mv:*),Bash(git merge:*),Bash(git revert:*),Bash(git stash:*),Bash(git cherry-pick:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(git rm:*),Bash(cd:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(wc:*),Bash(file:*),Bash(stat:*),Bash(ls:*),Bash(grep:*),Bash(tr:*),Bash(cut:*),Bash(paste:*),Bash(uniq:*),Bash(diff:*),Bash(jq:*),Bash(echo:*),Bash(printf:*),Bash(date:*),Bash(true:*),Bash(false:*),Bash(test:*),Bash(which:*)"
+            --allowed-tools "Read,Write,Edit,Glob,Grep,Agent,WebFetch,WebSearch,mcp__pulumi-brand__get_guidelines,mcp__pulumi-brand__search_guidelines,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr checkout:*),Bash(gh pr list:*),Bash(gh pr checks:*),Bash(gh search:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git blame:*),Bash(git ls-files:*),Bash(git rev-parse:*),Bash(git rev-list:*),Bash(git branch:*),Bash(git checkout:*),Bash(git switch:*),Bash(git restore:*),Bash(git mv:*),Bash(git merge:*),Bash(git revert:*),Bash(git stash:*),Bash(git cherry-pick:*),Bash(git add:*),Bash(git commit:*),Bash(git rm:*),Bash(cd:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(wc:*),Bash(file:*),Bash(stat:*),Bash(ls:*),Bash(grep:*),Bash(tr:*),Bash(cut:*),Bash(paste:*),Bash(uniq:*),Bash(diff:*),Bash(jq:*),Bash(echo:*),Bash(printf:*),Bash(date:*),Bash(true:*),Bash(false:*),Bash(test:*),Bash(which:*)"
             --disallowed-tools "Edit(./.git/**),Edit(./.claude/commands/docs-review/scripts/**)"
 
+      # The model's fix commits go to the push-fixes job as a bundle.
+      # Everything handed over is untrusted, and push-fixes re-checks it. The
+      # path check also runs here, so a v3 refresh whose fix can't be pushed
+      # stops before it publishes cards that call the finding fixed.
+      - name: Package the model's commits
+        id: package
+        if: |
+          (steps.claude.outcome == 'success' || steps.claude-v3.outcome == 'success') &&
+          steps.pr-context.outputs.is_pr == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ steps.pr-context.outputs.pr_number }}
+          START: ${{ steps.head.outputs.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          # `gh pr checkout` leaves a branch whose oldest reflog entry is the
+          # commit it started at. A model that committed without it is on a
+          # detached HEAD at the commit this job checked out.
+          BRANCH=$(git symbolic-ref -q --short HEAD || true)
+          if [ -n "$BRANCH" ]; then
+            BASE=$(git reflog show --format=%H "refs/heads/$BRANCH" | tail -n 1)
+          else
+            BASE=$START
+          fi
+          if [ -z "$BASE" ] || [ "$(git rev-list --count "$BASE..HEAD")" -eq 0 ]; then
+            echo "The model made no commits."
+            exit 0
+          fi
+          if [ -z "$BRANCH" ]; then
+            BRANCH=$(gh pr view "$PR" --repo "$REPO" --json headRefName --jq .headRefName)
+            git update-ref "refs/heads/$BRANCH" HEAD
+          fi
+          mkdir -p "$RUNNER_TEMP/handoff"
+          git bundle create "$RUNNER_TEMP/handoff/branch.bundle" "$BASE..refs/heads/$BRANCH"
+          RC=0
+          DRY_RUN=1 .review-tools/scripts/publish-agent-branch.sh \
+            "$RUNNER_TEMP/handoff/branch.bundle" "$BRANCH" "$BASE" "$ALLOW" unused "$DENY" > /dev/null || RC=$?
+          if [ "$RC" -ne 0 ]; then
+            if [ "$RC" -eq 4 ]; then
+              WHY="This lane only pushes changes under \`content/\`, \`data/\` and \`static/\` (not \`static/programs/\`), and the fix touched something else. Make that change yourself, then ask for the refresh again."
+            else
+              WHY="The check on its commits failed. Ask for the refresh again. [Run log]($RUN_URL)"
+            fi
+            gh api "repos/$REPO/issues/$PR/comments" -f body="The fix from this refresh wasn't pushed. $WHY" > /dev/null || true
+            echo "::error::the model's commits can't be pushed (publish-agent-branch.sh exit $RC)"
+            exit 1
+          fi
+          {
+            echo "branch=$BRANCH"
+            echo "base=$BASE"
+            echo "has_bundle=true"
+          } >> "$GITHUB_OUTPUT"
+      - name: Upload the model's commits
+        if: steps.package.outputs.has_bundle == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: update-review-commits
+          path: ${{ runner.temp }}/handoff/
+          retention-days: 14
+
       # A `.review-update.json` is ready to publish: the model wrote it, or
-      # the quick step did for an `/update-review accept F<n>`. Every v3
-      # publish step below gates on this one output.
+      # the quick step did for an `/update-review accept F<n>`. The publish
+      # job's v3 steps gate on this one output.
       - name: Adjudication ready
         id: adjudicated
         if: |
@@ -1012,174 +1163,30 @@ jobs:
           (steps.quick.outcome == 'success' && steps.quick.outputs.mode == 'accept')
         run: echo "ready=true" >> "$GITHUB_OUTPUT"
 
-      # Credentials for the v3 publish: obtained AFTER the model step, so the
-      # model never runs with AWS credentials in scope. continue-on-error —
-      # the publish degrades (no prior evidence, no S3 record, artifact only)
-      # rather than failing the refresh.
-      - name: Configure AWS credentials (v3 publish)
-        id: aws-creds
+      # What the publish job needs from this one, as an artifact. The files
+      # are untrusted there: this job's workspace is the one the model
+      # worked in.
+      - name: Stage the adjudication for the publish job
         if: steps.adjudicated.outputs.ready == 'true'
-        continue-on-error: true
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        run: |
+          mkdir -p "$RUNNER_TEMP/adjudication"
+          for f in .review-update.json .review-quick-reply.md .vale-findings.json; do
+            if [ -f "$f" ] && [ ! -L "$f" ]; then cp "$f" "$RUNNER_TEMP/adjudication/$f"; fi
+          done
+      - name: Upload the adjudication
+        if: steps.adjudicated.outputs.ready == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          role-to-assume: arn:aws:iam::388588623842:role/ContinuousDelivery
-          role-session-name: claude-update-v3
-          aws-region: us-west-2
-      - name: Install Pulumi CLI
-        if: steps.adjudicated.outputs.ready == 'true'
-        continue-on-error: true
-        uses: pulumi/actions@0ce33695f880624d4f27bd6db25e680c7df4d551 # v7.2.0
-      - name: Resolve evidence buckets
-        id: buckets
-        if: steps.adjudicated.outputs.ready == 'true'
-        continue-on-error: true
-        env:
-          PULUMI_ACCESS_TOKEN: ${{ steps.esc-secrets.outputs.PULUMI_ACCESS_TOKEN }}
-        run: |
-          # Same 3× retry as the initial lane's resolver: a transient flake
-          # here doesn't just drop the evidence page, it drops
-          # PR_REVIEW_EVIDENCE_URI and the refresh publishes degraded.
-          resolve() {
-            local out=""
-            for i in 1 2 3; do
-              out=$(pulumi -C infrastructure stack output "$1" \
-                --stack "${{ vars.PULUMI_STACK_NAME }}" 2>/dev/null || true)
-              [ -n "$out" ] && break
-              [ "$i" -lt 3 ] && sleep $((i * 5))
-            done
-            printf '%s' "$out"
-          }
-          LEDGER=$(resolve contentReviewLedgerBucketName)
-          PAGES=$(resolve reviewEvidenceBucketName)
-          BASE_URL=$(resolve reviewEvidenceBaseUrl)
-          [ -n "$LEDGER" ] && echo "evidence_uri=s3://$LEDGER/pr-review" >> "$GITHUB_OUTPUT"
-          [ -n "$PAGES" ] && echo "pages_bucket=$PAGES" >> "$GITHUB_OUTPUT"
-          [ -n "$BASE_URL" ] && echo "pages_base_url=$BASE_URL" >> "$GITHUB_OUTPUT"
-          [ -z "$LEDGER" ] && echo "::warning::evidence bucket unresolved; publishing degraded (artifact only)"
-          exit 0
+          name: update-review-adjudication
+          path: ${{ runner.temp }}/adjudication/
+          include-hidden-files: true
+          retention-days: 14
 
-      # The deterministic publish chain runs from the DEFAULT branch, never the
-      # PR head this job checked out for the model (the .review-tools
-      # checkout above). Two reasons. Skew: a PR
-      # that changes the card grammar itself (#21908, run 36193992403) ran
-      # its own half-finished validate-pinned.py against cards master's
-      # composer wrote, and failed 4 rules that master's copy passes.
-      # Trust: these scripts run with the bot token and, a step later, AWS
-      # credentials; the PR under review must not supply them. Same rule as
-      # review-sentinel.yml and the initial lane's publish job.
-      # One step, one ordering, one failure surface: prior evidence → fresh
-      # card re-fetch (merges whatever another run published during the
-      # model's run) → apply-update → validate v21 → record evidence + page → upsert
-      # brief → upsert author (the label-driving card publishes LAST, so a
-      # partial publish can never show a green label against a stale card).
-      - name: Publish v3 refresh
-        id: publish-v3
-        if: steps.adjudicated.outputs.ready == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR: ${{ steps.pr-context.outputs.pr_number }}
-          REPO: ${{ github.repository }}
-          HEAD_SHA: ${{ steps.head.outputs.sha }}
-          PR_REVIEW_EVIDENCE_URI: ${{ steps.buckets.outputs.evidence_uri }}
-          PAGES_BUCKET: ${{ steps.buckets.outputs.pages_bucket }}
-          PAGES_BASE_URL: ${{ steps.buckets.outputs.pages_base_url }}
-          ACTOR: ${{ steps.check-access.outputs.author }}
-          IS_AUTO: ${{ github.event.inputs.auto || 'false' }}
-        run: |
-          set -euo pipefail
-          test -s .review-update.json || { echo "model wrote no .review-update.json"; exit 1; }
-          # An accept's actor is the commenter (check-access's author), the
-          # same as a model-adjudicated one.
-
-          # The model may have pushed fix commits for embedded asks, so the
-          # SHA resolved at job start can be stale. Stamp the card with the
-          # LIVE head — otherwise the Sentinel's gate 1 reds on a review that
-          # is in fact current, and the stale-label cycle re-fires.
-          PR_META=$(gh pr view "$PR" --repo "$REPO" \
-            --json headRefOid,headRefName,headRepository,headRepositoryOwner || echo '{}')
-          LIVE_SHA=$(echo "$PR_META" | jq -r '.headRefOid // empty')
-          [ -n "$LIVE_SHA" ] && HEAD_SHA="$LIVE_SHA"
-          HEAD_BRANCH=$(echo "$PR_META" | jq -r '.headRefName // empty')
-          HEAD_REPO=$(echo "$PR_META" | jq -r 'if (.headRepositoryOwner.login? // "") != "" and (.headRepository.name? // "") != "" then .headRepositoryOwner.login + "/" + .headRepository.name else "" end')
-
-          # Prior evidence (trail/log live only in S3, not on the cards).
-          PRIOR_ARGS=()
-          if [ -n "${PR_REVIEW_EVIDENCE_URI:-}" ] \
-             && aws s3 cp "$PR_REVIEW_EVIDENCE_URI/$PR/latest.json" .prior-evidence.json 2>/dev/null; then
-            PRIOR_ARGS=(--prior-evidence .prior-evidence.json)
-          else
-            echo "::warning::prior evidence unavailable; refresh publishes degraded"
-          fi
-
-          # Where this refresh's evidence lives: the S3 page when the bucket
-          # is configured, else this run (its artifact) — same fallback the
-          # initial lane uses, so the 📎 link never points at a stale run.
-          if [ -n "${PAGES_BASE_URL:-}" ]; then
-            EVIDENCE_URL="$PAGES_BASE_URL/$PR/latest.html"
-          else
-            EVIDENCE_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-          fi
-
-          # Fresh card fetch — the race window with other review runs closes here.
-          gh api "repos/$REPO/issues/comments/${{ steps.pr-context.outputs.author_cid }}" \
-            --jq .body > .review-card-author.md
-          gh api "repos/$REPO/issues/comments/${{ steps.pr-context.outputs.brief_cid }}" \
-            --jq .body > .review-card-brief.md
-
-          AUTO_FLAG=()
-          [ "$IS_AUTO" = "true" ] && AUTO_FLAG=(--auto)
-          # The PR's live file list, so the brief stops describing files a
-          # rework moved out (#21801). Empty on a failed read → no pruning.
-          gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" \
-            --jq '.[] | .filename, (.previous_filename // empty)' \
-            > .pr-files.txt 2>/dev/null || : > .pr-files.txt
-          python3 .review-tools/.claude/commands/docs-review/scripts/apply-update.py \
-            --author-card .review-card-author.md \
-            --brief-card .review-card-brief.md \
-            --update .review-update.json \
-            "${PRIOR_ARGS[@]}" "${AUTO_FLAG[@]}" \
-            --head-sha "$HEAD_SHA" --actor "$ACTOR" \
-            --repo "$REPO" --pr "$PR" --run-id "${{ github.run_id }}" \
-            --author-out .review-card-author.out.md \
-            --brief-out .review-card-brief.out.md \
-            --evidence-out .review-evidence.json \
-            --head-repo "$HEAD_REPO" --head-branch "$HEAD_BRANCH" \
-            --evidence-url "$EVIDENCE_URL" --pr-files .pr-files.txt
-
-          python3 .review-tools/.claude/commands/docs-review/scripts/validate-pinned.py check \
-            --body-file .review-card-author.out.md \
-            --brief-file .review-card-brief.out.md \
-            --pr "$PR" --repo "$REPO"
-
-          python3 .review-tools/scripts/review-v3/record-evidence.py \
-            --evidence .review-evidence.json --pr "$PR" --head-sha "$HEAD_SHA"
-
-          if [ -n "${PAGES_BUCKET:-}" ]; then
-            python3 .review-tools/scripts/review-v3/render-evidence-html.py \
-              --evidence .review-evidence.json --output .review-evidence.html
-            # The page is public and never passes through pinned-comment.sh,
-            # which guards the cards.
-            python3 .review-tools/.claude/commands/docs-review/scripts/disclosure-guard.py --in-place .review-evidence.html
-            aws s3 cp .review-evidence.html "s3://$PAGES_BUCKET/$PR/$HEAD_SHA.html" \
-              --content-type text/html --no-progress
-            aws s3 cp .review-evidence.html "s3://$PAGES_BUCKET/$PR/latest.html" \
-              --content-type text/html --no-progress
-            if [ -n "${PAGES_BASE_URL:-}" ]; then
-              sed -i "s|%%EVIDENCE_URL%%|$PAGES_BASE_URL/$PR/latest.html|g" \
-                .review-card-author.out.md .review-card-brief.out.md
-            fi
-          fi
-
-          bash .review-tools/.claude/commands/docs-review/scripts/pinned-comment.sh upsert \
-            --pr "$PR" --repo "$REPO" --role brief --body-file .review-card-brief.out.md
-          bash .review-tools/.claude/commands/docs-review/scripts/pinned-comment.sh upsert \
-            --pr "$PR" --repo "$REPO" --role author --body-file .review-card-author.out.md
-
-      # The quick step's reply: the approve explainer, or the IDs an accept
-      # couldn't apply. After the publish so an accept's reply lands after
-      # its card; always() so a failed publish doesn't swallow it.
+      # The approve explainer, or an accept that named nothing open: a reply
+      # and no publish, so it's posted here. An accept's reply about the IDs
+      # it couldn't apply is posted by the publish job, after the card.
       - name: Post quick-command reply
-        if: always() && steps.quick.outputs.reply == 'true'
+        if: always() && steps.quick.outputs.reply == 'true' && steps.quick.outputs.mode == 'reply'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -1187,62 +1194,6 @@ jobs:
           test -s .review-quick-reply.md || exit 0
           gh api "repos/${{ github.repository }}/issues/${{ steps.pr-context.outputs.pr_number }}/comments" \
             -F body=@.review-quick-reply.md >/dev/null
-
-      # One-click fixes for what blocks merge (reader feedback, 2026-09-25:
-      # authors wanted applyable suggestions inline for the findings they
-      # must act on, and the optional nags off the Files view). Derived
-      # deterministically from the card's 🚨 Do-this blocks — only a quoted
-      # line with exactly one single-line fenced replacement qualifies — and
-      # validated against the checked-out file and the PR diff. Own marker,
-      # so it never touches the style set; a fix that landed loses its
-      # comment without a new review event. Best-effort: never fails the run.
-      - name: Post one-click fixes for blocking findings (v3)
-        if: steps.publish-v3.outcome == 'success'
-        continue-on-error: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          python3 .review-tools/.claude/commands/docs-review/scripts/post-style-suggestions.py \
-            --pr "${{ steps.pr-context.outputs.pr_number }}" \
-            --repo "${{ github.repository }}" \
-            --fixes-from-author-card .review-card-author.out.md
-
-      - name: Upload evidence artifact (v3)
-        if: steps.adjudicated.outputs.ready == 'true' && always()
-        continue-on-error: true
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: review-evidence-pr${{ steps.pr-context.outputs.pr_number }}-run${{ github.run_id }}
-          path: |
-            .review-evidence.json
-            .review-update.json
-            .pr-review-evidence/
-          include-hidden-files: true
-          retention-days: 30
-          if-no-files-found: ignore
-
-      # A refresh changes the Sentinel's answers; poke it rather than waiting
-      # for the next natural event. The workflow_run trigger can't do this on
-      # its own: a comment-triggered run carries no `pull_requests[]`, so the
-      # Sentinel resolves no PR from it (first fork smoke, 2026-09-01). Fails
-      # loudly-but-non-fatally: `continue-on-error` keeps the job green, but
-      # a 403 (missing `actions: write`) must show as a red step, not be
-      # swallowed — this exact poke sat silently 403ing behind `|| true`.
-      # Either publish path moves the review head, and the Sentinel reads
-      # that head: re-evaluate after the v3 publish AND after a v2 (legacy)
-      # self-publish, or a grandfathered PR keeps a stale G1 verdict until
-      # some unrelated event fires (#21536 wore Friday's red for a weekend).
-      - name: Re-evaluate Sentinel
-        if: |
-          (steps.publish-v3.outcome == 'success' ||
-           (steps.claude.outcome == 'success' && steps.pr-context.outputs.is_pr == 'true')) &&
-          (vars.REVIEW_V3_SENTINEL == 'report' || vars.REVIEW_V3_SENTINEL == '1')
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh workflow run review-sentinel.yml --repo "${{ github.repository }}" \
-            -f pr_number="${{ steps.pr-context.outputs.pr_number }}"
 
       # Re-post the one-click style suggestions and reconcile the pinned
       # comment against what actually landed. Delete-and-repost, exactly like
@@ -1417,178 +1368,6 @@ jobs:
           fi
           exit 0
 
-      # Runs on success or failure so the progress signal (👀 on the
-      # request, or the fallback spinner comment) always reaches a terminal
-      # state, and the review-state label with it — so it runs whenever the
-      # progress step did, including an auto-refresh that posted nothing.
-      #
-      # Outcome handling:
-      # - success: clear the 👀 / delete the spinner, and put a 🚀 on the
-      #   comment that asked for the refresh (ack-request.sh). The card is
-      #   the record of what changed; a `🤖 Review updated on @<author>'s
-      #   request.` comment per refresh only buried it in timeline noise
-      #   (six on pulumi/docs#21871). A submitted review body can't take a
-      #   reaction, and a checkout without ack-request.sh (see the note
-      #   below on which `.claude/` this step sees) has no helper — both
-      #   fall back to the old comment. An auto-refresh has no requester, so success is
-      #   silent: the cleared 🔄 banner and the card's new stamp say it.
-      # - failure: clear the signal and post `🤖 @<author> — review
-      #   errored. …` so the requester is notified that their request
-      #   failed.
-      # - cancelled / skipped: clear the signal (newer run owns the
-      #   surface). No replacement.
-      #
-      # On success the review-state label transitions based on the
-      # refreshed body's 🚨 Outstanding count: ≥1 → review:outstanding-issues,
-      # else → review:no-blockers. On failure, set review:error if no review
-      # was published; otherwise the existing terminal label is preserved.
-      #
-      # Which `.claude/` runs here: claude-code-action treats an
-      # issue_comment-triggered PR head as untrusted and restores `.claude/`
-      # (and CLAUDE.md, .mcp.json, …) from the DEFAULT branch before the model
-      # step, so every script this job calls afterwards — apply-update,
-      # validate-pinned, ack-request.sh — is the default branch's copy, not
-      # the PR's. Consequence: a PR that changes the card format cannot
-      # self-refresh through this lane before it merges (the default branch's
-      # validator rejects the new-format card it published; pulumi/docs#21908
-      # hit exactly this). Use `/new-review` there: the initial lane
-      # (workflow_run) keeps the PR's own scripts.
-      - name: Finalize progress signal
-        if: always() && steps.progress.outputs.signal != ''
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PROGRESS_FAILURE_JQ: '.[] | select(.user.login == "github-actions[bot]") | select(.body | startswith("<!-- CLAUDE_PROGRESS -->")) | select(.body | test("errored|timed out|Couldn.t start|superseded")) | .id'
-          # The API path of the comment that asked for this run, for the
-          # 👀 → 🚀 swap. Empty for events that can't take one.
-          ACK_TARGET: ${{ github.event_name == 'issue_comment' && format('issues/comments/{0}', github.event.comment.id) || github.event_name == 'pull_request_review_comment' && format('pulls/comments/{0}', github.event.comment.id) || '' }}
-        run: |
-          PR="${{ steps.pr-context.outputs.pr_number }}"
-          REPO="${{ github.repository }}"
-          COMMENT_ID="${{ steps.progress.outputs.comment_id }}"
-          OUTCOME="${{ steps.claude.outcome }}"
-          AUTHOR="${{ steps.check-access.outputs.author }}"
-          ACK=.claude/commands/docs-review/scripts/ack-request.sh
-          # Take down the in-flight signal: the spinner comment if this run
-          # fell back to one, and our 👀 on the request either way (a no-op
-          # when there is none).
-          clear_progress() {
-            if [ -n "$COMMENT_ID" ]; then
-              gh api -X DELETE "repos/$REPO/issues/comments/$COMMENT_ID" >/dev/null 2>&1 || true
-            fi
-            if [ -f "$ACK" ]; then
-              bash "$ACK" --clear --pr "$PR" --repo "$REPO" --target "$ACK_TARGET"
-            fi
-          }
-          # Retry path: the initial lane was dispatched and owns the progress
-          # comment (it deletes it as dispatcher_comment_id) and the labels.
-          # Only a failed dispatch is ours to report.
-          if [ "${{ steps.pr-context.outputs.retry_initial }}" = "true" ]; then
-            if [ "${{ steps.retry-initial.outcome }}" = "success" ]; then
-              echo "retry dispatched; the initial lane owns the progress signal"
-              exit 0
-            fi
-            clear_progress
-            if [ "$AUTHOR" = "auto-refresh" ]; then
-              BODY=$(printf '<!-- CLAUDE_PROGRESS -->\n%s' "🤖 Couldn't start a fresh review (dispatch failed). Comment \`/new-review\` to retry.")
-            else
-              BODY=$(printf '<!-- CLAUDE_PROGRESS -->\n%s' "🤖 @${AUTHOR} — couldn't start a fresh review (dispatch failed). Comment \`/new-review\` to retry.")
-            fi
-            gh api "repos/$REPO/issues/$PR/comments" -f body="$BODY" >/dev/null || true
-            exit 0
-          fi
-          # On the v3 surface the model step is claude-v3 and success further
-          # requires the deterministic publish chain: an adjudication that
-          # never published is a failure, and a partial publish (brief
-          # updated, author not) must land on review:error, not silence.
-          if [ "${{ steps.pr-context.outputs.surface }}" = "v3" ]; then
-            # An `/update-review accept F<n>` published with no model step;
-            # its success is the publish's.
-            if [ "${{ steps.adjudicated.outputs.ready }}" = "true" ] \
-               && [ "${{ steps.publish-v3.outcome }}" = "success" ]; then
-              OUTCOME="success"
-            elif [ "${{ steps.claude-v3.outcome }}" = "cancelled" ]; then
-              OUTCOME="cancelled"
-            else
-              OUTCOME="failure"
-            fi
-          fi
-          # Auto-gated runs have no human requester: "auto-refresh" is not a
-          # GitHub user, so never render it as an @-mention (it would ping an
-          # unrelated account of that name). Plain wording instead.
-          if [ "$OUTCOME" = "success" ]; then
-            if [ -n "$COMMENT_ID" ]; then
-              gh api -X DELETE "repos/$REPO/issues/comments/$COMMENT_ID" >/dev/null 2>&1 || true
-            fi
-            # A fresh review answers every earlier run's failure notice
-            # (#21787 kept three "Review errored" comments under a good card).
-            gh api --paginate "repos/$REPO/issues/$PR/comments" \
-              --jq "$PROGRESS_FAILURE_JQ" 2>/dev/null \
-              | while read -r cid; do
-                  [ -n "$cid" ] && gh api -X DELETE "repos/$REPO/issues/comments/$cid" >/dev/null 2>&1 || true
-                done
-            if [ "$AUTHOR" != "auto-refresh" ]; then
-              MSG="🤖 Review updated on @${AUTHOR}'s request."
-              if [ -f "$ACK" ]; then
-                bash "$ACK" --pr "$PR" --repo "$REPO" --target "$ACK_TARGET" --message "$MSG"
-              else
-                BODY=$(printf '<!-- CLAUDE_PROGRESS -->\n%s' "$MSG")
-                gh api "repos/$REPO/issues/$PR/comments" -f body="$BODY" >/dev/null || true
-              fi
-            fi
-          elif [ "$OUTCOME" = "cancelled" ] || [ "$OUTCOME" = "skipped" ]; then
-            clear_progress
-          else
-            clear_progress
-            if [ "$AUTHOR" = "auto-refresh" ]; then
-              BODY=$(printf '<!-- CLAUDE_PROGRESS -->\n%s' "🤖 Automatic review refresh errored; the review is still marked stale. Comment \`/update-review\` to refresh it.")
-            else
-              BODY=$(printf '<!-- CLAUDE_PROGRESS -->\n%s' "🤖 @${AUTHOR} — review errored. Comment \`/update-review\` again to retry.")
-            fi
-            gh api "repos/$REPO/issues/$PR/comments" -f body="$BODY" >/dev/null || true
-          fi
-          if [ "$OUTCOME" = "success" ]; then
-            set +e
-            python3 .claude/commands/docs-review/scripts/validate-pinned.py \
-              count-buckets --pr "$PR" --repo "$REPO" > /tmp/bucket-counts.txt
-            rc=$?
-            if [ $rc -eq 0 ]; then
-              OUTSTANDING=$(grep '^outstanding=' /tmp/bucket-counts.txt | cut -d= -f2)
-              if [ -n "$OUTSTANDING" ] && [ "$OUTSTANDING" -gt 0 ]; then
-                LABEL="review:outstanding-issues"
-              else
-                LABEL="review:no-blockers"
-              fi
-              .claude/commands/docs-review/scripts/set-review-label.sh \
-                --pr "$PR" --repo "$REPO" --label "$LABEL" || \
-                echo "::warning::set-review-label failed (label=$LABEL); leaving labels untouched"
-            else
-              echo "::warning::count-buckets failed (rc=$rc); leaving label untouched"
-            fi
-          elif [ "$OUTCOME" != "cancelled" ] && [ "$OUTCOME" != "skipped" ]; then
-            if [ "${{ steps.pr-context.outputs.surface }}" = "v3" ]; then
-              # A failed v3 publish may have left the two cards inconsistent
-              # (brief updated, author not) — review:error unconditionally so
-              # nothing reads the half-published state as current.
-              .claude/commands/docs-review/scripts/set-review-label.sh \
-                --pr "$PR" --repo "$REPO" --label review:error || true
-              # A 🔄 banner stamped by the auto-refresh gate is now a broken
-              # promise — clear it so the card doesn't claim a refresh that
-              # died. (A successful publish clears it by rewriting the card.)
-              bash .claude/commands/docs-review/scripts/pinned-comment.sh banner \
-                --pr "$PR" --repo "$REPO" --clear || true
-            else
-              # Workflow errored. Only set review:error if no pinned review
-              # exists yet — otherwise the previous run's terminal label is
-              # still meaningful and shouldn't be overwritten by this failure.
-              PUBLISHED=$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
-                --jq '[.[] | select(.body | test("<!-- CLAUDE_REVIEW"))] | length' 2>/dev/null || echo "0")
-              if [ "${PUBLISHED:-0}" -eq 0 ]; then
-                .claude/commands/docs-review/scripts/set-review-label.sh \
-                  --pr "$PR" --repo "$REPO" --label review:error || true
-              fi
-            fi
-          fi
-
       # ---- usage telemetry --------------------------------------------------
       # The Opus step's usage (one row per model in its execution log), for
       # the record-usage job below. Until this, the update lane's spend was
@@ -1648,6 +1427,730 @@ jobs:
           if-no-files-found: ignore
       # ---- end usage telemetry ----------------------------------------------
 
+  # Publishes what the model job produced, and runs no model: the v3 cards
+  # and evidence (ESC for the Pulumi token, then AWS), the Sentinel poke,
+  # and the progress signal and label. It starts from a clean runner, so the
+  # credentials it opens never share a workspace with the model. What it
+  # takes from the model job is untrusted, its job outputs included, because
+  # that job runs scripts from the PR head before the model starts:
+  # `.review-update.json` goes through apply-update.py's closed vocabulary
+  # before anything is rendered, outputs reach a script only through `env:`
+  # and a format check, and the PR number, head and card ids are looked up
+  # again here. The PR head is checked out as files to read, never as code
+  # to run. Every script comes from the default branch.
+  publish:
+    name: Publish the refresh (no model)
+    needs: [gate, claude-update]
+    # always(): the progress signal and the label reach a terminal state
+    # after a failed or cancelled model job too. The gate's three answers
+    # are checked again because always() drops the implicit one. Nothing to
+    # do for an event that isn't on a PR, a superseded dispatch, or a quick
+    # reply, which the model job posted itself.
+    if: |
+      always() &&
+      needs.gate.outputs.fire == 'true' &&
+      needs.gate.outputs.has_write_access == 'true' &&
+      needs.gate.outputs.same_repo == 'true' &&
+      needs.claude-update.result != 'skipped' &&
+      (github.event_name != 'issues') &&
+      (github.event_name != 'issue_comment' || github.event.issue.pull_request != null) &&
+      needs.claude-update.outputs.superseded != 'true' &&
+      needs.claude-update.outputs.quick_mode != 'reply'
+    # Publishes for one PR go one at a time, in the order their model jobs
+    # finished. Each re-fetches the live cards before it applies its update.
+    # A second request's model can read the cards before the first one's
+    # publish lands; apply-update.py drops its stale resolve and concede
+    # entries.
+    concurrency:
+      group: claude-update-publish-${{ github.event.inputs.pr_number || github.event.pull_request.number || github.event.issue.number }}
+      cancel-in-progress: false
+      queue: max
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # `environment: production` for PULUMI_STACK_NAME (environment-scoped)
+    # and the OIDC role trust.
+    environment: production
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: read
+      id-token: write # ESC and AWS, for the v3 publish
+      actions: write # dispatch review-sentinel.yml after a publish
+    steps:
+      # The PR number comes from the event and its head from the API, not
+      # from the model job. The fork check repeats the gate's. Python older
+      # than 3.11 ignores PYTHONSAFEPATH (set for the whole workflow), which
+      # is what keeps `python3 -c` in a script from importing out of `pr/`.
+      - name: Resolve the PR
+        id: pr
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.inputs.pr_number || github.event.pull_request.number || github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          [[ "$PR" =~ ^[0-9]+$ ]] || { echo "::error::no PR number in the event"; exit 1; }
+          META=$(gh api "repos/$REPO/pulls/$PR" --jq '.head.sha + " " + (.head.repo.full_name // "")')
+          SHA=${META%% *}
+          HEAD_REPO=${META#* }
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::couldn't read the PR head"; exit 1; }
+          [ "$HEAD_REPO" = "$REPO" ] || { echo "::error::PR #$PR comes from a fork"; exit 1; }
+          python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' \
+            || { echo "::error::python3 is older than 3.11"; exit 1; }
+          [ "${PYTHONSAFEPATH:-}" = "1" ] || { echo "::error::PYTHONSAFEPATH is not set"; exit 1; }
+          echo "number=$PR" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+
+      # The PR head as data: validate-pinned.py and the one-click fixes read
+      # its files. Nothing in `pr/` is executed. An accept needs none of the
+      # tree, so it takes a sparse one, as the model job does.
+      - name: Checkout the PR head (files to read)
+        if: needs.claude-update.outputs.adjudicated == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.pr.outputs.sha }}
+          fetch-depth: 1
+          path: pr
+          persist-credentials: false
+          sparse-checkout: ${{ needs.claude-update.outputs.quick_mode == 'accept' && '.github' || '' }}
+      # The checkout is read as plain files, so it holds none that point
+      # anywhere else.
+      - name: Drop links from the PR checkout
+        if: needs.claude-update.outputs.adjudicated == 'true'
+        run: |
+          find pr -type l -not -path 'pr/.git/*' -delete
+          if [ -n "$(find pr -type l -not -path 'pr/.git/*' -print -quit)" ]; then
+            echo "::error::links remain in the PR checkout"; exit 1
+          fi
+
+      # Sparse and blobless, like the initial lane's publish job: the review
+      # scripts (they load their siblings and ../footer-*.md) and
+      # infrastructure/ for the bucket lookup.
+      - name: Checkout review tooling (default branch)
+        id: tools
+        if: always()
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 1
+          filter: blob:none
+          path: .review-tools
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/review-v3
+            .claude/commands/docs-review
+            infrastructure
+
+      # Which surface the PR is on and where its two cards are, looked up
+      # with the default branch's script.
+      - name: Find the review cards
+        id: cards
+        if: always() && steps.tools.outcome == 'success' && steps.pr.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ steps.pr.outputs.number }}
+          ADJUDICATED: ${{ needs.claude-update.outputs.adjudicated }}
+        run: |
+          P="$GITHUB_WORKSPACE/.review-tools/.claude/commands/docs-review/scripts/pinned-comment.sh"
+          for try in 1 2 3; do
+            A=$(bash "$P" find --pr "$PR" --repo "$REPO" --role author || true)
+            B=$(bash "$P" find --pr "$PR" --repo "$REPO" --role brief || true)
+            if [[ "$A" =~ ^[0-9]+$ ]] && [[ "$B" =~ ^[0-9]+$ ]]; then break; fi
+            [ "$ADJUDICATED" = "true" ] || break
+            sleep 5
+          done
+          if [[ "$A" =~ ^[0-9]+$ ]] && [[ "$B" =~ ^[0-9]+$ ]]; then
+            {
+              echo "surface=v3"
+              echo "author_cid=$A"
+              echo "brief_cid=$B"
+            } >> "$GITHUB_OUTPUT"
+          else
+            echo "surface=v2" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download the adjudication
+        if: needs.claude-update.outputs.adjudicated == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: update-review-adjudication
+          path: ${{ runner.temp }}/adjudication
+
+      # Only named files cross into the workspace, and only as regular files
+      # of a sane size that parse as the JSON they should be. apply-update.py
+      # checks what `.review-update.json` says. `.vale-findings.json` is
+      # optional: validate-pinned.py's style-blocker rule reads it and skips
+      # without it, so a bad copy is dropped, not fatal.
+      - name: Take the adjudication file
+        if: needs.claude-update.outputs.adjudicated == 'true'
+        run: |
+          set -euo pipefail
+          F="$RUNNER_TEMP/adjudication/.review-update.json"
+          if [ ! -f "$F" ] || [ -L "$F" ]; then
+            echo "::error::the adjudication artifact has no .review-update.json"
+            exit 1
+          fi
+          if [ "$(wc -c < "$F")" -gt 1048576 ]; then
+            echo "::error::.review-update.json is over 1 MB"
+            exit 1
+          fi
+          jq -e 'type == "object"' "$F" > /dev/null
+          # The publish steps read and write these names in `pr/`. Clear
+          # any the PR's own tree carries, so nothing is read from the PR
+          # by mistake or written through a link it placed there.
+          rm -rf -- pr/.review-* pr/.pr-files.txt pr/.prior-evidence.json \
+            pr/.pr-review-evidence pr/.vale-findings.json pr/.fetched-urls.json \
+            pr/.editorial-balance.json pr/.candidate-claims.json pr/.verified-claims.json
+          cp "$F" pr/.review-update.json
+          V="$RUNNER_TEMP/adjudication/.vale-findings.json"
+          if [ -f "$V" ] && [ ! -L "$V" ] && [ "$(wc -c < "$V")" -le 5242880 ] \
+             && jq -e 'type == "array"' "$V" > /dev/null 2>&1; then
+            cp "$V" pr/.vale-findings.json
+          fi
+
+      # Credentials for the v3 publish (ESC for the Pulumi token, then AWS).
+      # continue-on-error:
+      # the publish degrades (no prior evidence, no S3 record, artifact only)
+      # rather than failing the refresh.
+      - name: Fetch secrets from ESC
+        id: esc-secrets
+        if: needs.claude-update.outputs.adjudicated == 'true'
+        continue-on-error: true
+        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
+      - name: Configure AWS credentials (v3 publish)
+        id: aws-creds
+        if: needs.claude-update.outputs.adjudicated == 'true'
+        continue-on-error: true
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: arn:aws:iam::388588623842:role/ContinuousDelivery
+          role-session-name: claude-update-v3
+          aws-region: us-west-2
+      - name: Install Pulumi CLI
+        if: needs.claude-update.outputs.adjudicated == 'true'
+        continue-on-error: true
+        uses: pulumi/actions@0ce33695f880624d4f27bd6db25e680c7df4d551 # v7.2.0
+      - name: Resolve evidence buckets
+        id: buckets
+        if: needs.claude-update.outputs.adjudicated == 'true'
+        continue-on-error: true
+        env:
+          PULUMI_ACCESS_TOKEN: ${{ steps.esc-secrets.outputs.PULUMI_ACCESS_TOKEN }}
+        run: |
+          # Same 3× retry as the initial lane's resolver: a transient flake
+          # here doesn't just drop the evidence page, it drops
+          # PR_REVIEW_EVIDENCE_URI and the refresh publishes degraded.
+          resolve() {
+            local out=""
+            for i in 1 2 3; do
+              out=$(pulumi -C "$GITHUB_WORKSPACE/.review-tools/infrastructure" stack output "$1" \
+                --stack "${{ vars.PULUMI_STACK_NAME }}" 2>/dev/null || true)
+              [ -n "$out" ] && break
+              [ "$i" -lt 3 ] && sleep $((i * 5))
+            done
+            printf '%s' "$out"
+          }
+          LEDGER=$(resolve contentReviewLedgerBucketName)
+          PAGES=$(resolve reviewEvidenceBucketName)
+          BASE_URL=$(resolve reviewEvidenceBaseUrl)
+          [ -n "$LEDGER" ] && echo "evidence_uri=s3://$LEDGER/pr-review" >> "$GITHUB_OUTPUT"
+          [ -n "$PAGES" ] && echo "pages_bucket=$PAGES" >> "$GITHUB_OUTPUT"
+          [ -n "$BASE_URL" ] && echo "pages_base_url=$BASE_URL" >> "$GITHUB_OUTPUT"
+          [ -z "$LEDGER" ] && echo "::warning::evidence bucket unresolved; publishing degraded (artifact only)"
+          exit 0
+
+      # The deterministic publish chain runs from the DEFAULT branch (the
+      # .review-tools checkout above), never from the PR head, which this job
+      # holds only as files to read. Two reasons. Skew: a PR
+      # that changes the card grammar itself (#21908, run 36193992403) ran
+      # its own half-finished validate-pinned.py against cards master's
+      # composer wrote, and failed 4 rules that master's copy passes.
+      # Trust: these scripts run with AWS credentials in scope; the PR under
+      # review must not supply them. Same rule as
+      # review-sentinel.yml and the initial lane's publish job.
+      # One step, one ordering, one failure surface: prior evidence → fresh
+      # card re-fetch (merges whatever another run published during the
+      # model's run) → apply-update → validate v21 → record evidence + page → upsert
+      # brief → upsert author (the label-driving card publishes LAST, so a
+      # partial publish can never show a green label against a stale card).
+      - name: Publish v3 refresh
+        id: publish-v3
+        working-directory: pr
+        if: needs.claude-update.outputs.adjudicated == 'true' && steps.cards.outputs.surface == 'v3'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ steps.pr.outputs.number }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ steps.pr.outputs.sha }}
+          AUTHOR_CID: ${{ steps.cards.outputs.author_cid }}
+          BRIEF_CID: ${{ steps.cards.outputs.brief_cid }}
+          T: ${{ github.workspace }}/.review-tools
+          PR_REVIEW_EVIDENCE_URI: ${{ steps.buckets.outputs.evidence_uri }}
+          PAGES_BUCKET: ${{ steps.buckets.outputs.pages_bucket }}
+          PAGES_BASE_URL: ${{ steps.buckets.outputs.pages_base_url }}
+          # The commenter, for an accept and for a model-adjudicated refresh.
+          ACTOR: ${{ needs.gate.outputs.author }}
+          IS_AUTO: ${{ github.event.inputs.auto || 'false' }}
+        run: |
+          set -euo pipefail
+          test -s .review-update.json || { echo "no .review-update.json to publish"; exit 1; }
+          # The branch may have moved since the model job resolved its SHA.
+          # Stamp the card with the LIVE head — otherwise the Sentinel's gate 1 reds on a review that
+          # is in fact current, and the stale-label cycle re-fires.
+          PR_META=$(gh pr view "$PR" --repo "$REPO" \
+            --json headRefOid,headRefName,headRepository,headRepositoryOwner || echo '{}')
+          LIVE_SHA=$(echo "$PR_META" | jq -r '.headRefOid // empty')
+          [ -n "$LIVE_SHA" ] && HEAD_SHA="$LIVE_SHA"
+          HEAD_BRANCH=$(echo "$PR_META" | jq -r '.headRefName // empty')
+          HEAD_REPO=$(echo "$PR_META" | jq -r 'if (.headRepositoryOwner.login? // "") != "" and (.headRepository.name? // "") != "" then .headRepositoryOwner.login + "/" + .headRepository.name else "" end')
+
+          # Prior evidence (trail/log live only in S3, not on the cards).
+          PRIOR_ARGS=()
+          if [ -n "${PR_REVIEW_EVIDENCE_URI:-}" ] \
+             && aws s3 cp "$PR_REVIEW_EVIDENCE_URI/$PR/latest.json" .prior-evidence.json 2>/dev/null; then
+            PRIOR_ARGS=(--prior-evidence .prior-evidence.json)
+          else
+            echo "::warning::prior evidence unavailable; refresh publishes degraded"
+          fi
+
+          # Where this refresh's evidence lives: the S3 page when the bucket
+          # is configured, else this run (its artifact) — same fallback the
+          # initial lane uses, so the 📎 link never points at a stale run.
+          if [ -n "${PAGES_BASE_URL:-}" ]; then
+            EVIDENCE_URL="$PAGES_BASE_URL/$PR/latest.html"
+          else
+            EVIDENCE_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          fi
+
+          # Fresh card fetch — the race window with other review runs closes here.
+          gh api "repos/$REPO/issues/comments/$AUTHOR_CID" \
+            --jq .body > .review-card-author.md
+          gh api "repos/$REPO/issues/comments/$BRIEF_CID" \
+            --jq .body > .review-card-brief.md
+
+          AUTO_FLAG=()
+          [ "$IS_AUTO" = "true" ] && AUTO_FLAG=(--auto)
+          # The PR's live file list, so the brief stops describing files a
+          # rework moved out (#21801). Empty on a failed read → no pruning.
+          gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" \
+            --jq '.[] | .filename, (.previous_filename // empty)' \
+            > .pr-files.txt 2>/dev/null || : > .pr-files.txt
+          python3 "$T"/.claude/commands/docs-review/scripts/apply-update.py \
+            --author-card .review-card-author.md \
+            --brief-card .review-card-brief.md \
+            --update .review-update.json \
+            "${PRIOR_ARGS[@]}" "${AUTO_FLAG[@]}" \
+            --head-sha "$HEAD_SHA" --actor "$ACTOR" \
+            --repo "$REPO" --pr "$PR" --run-id "${{ github.run_id }}" \
+            --author-out .review-card-author.out.md \
+            --brief-out .review-card-brief.out.md \
+            --evidence-out .review-evidence.json \
+            --head-repo "$HEAD_REPO" --head-branch "$HEAD_BRANCH" \
+            --evidence-url "$EVIDENCE_URL" --pr-files .pr-files.txt
+
+          python3 "$T"/.claude/commands/docs-review/scripts/validate-pinned.py check \
+            --body-file .review-card-author.out.md \
+            --brief-file .review-card-brief.out.md \
+            --pr "$PR" --repo "$REPO"
+
+          python3 "$T"/scripts/review-v3/record-evidence.py \
+            --evidence .review-evidence.json --pr "$PR" --head-sha "$HEAD_SHA"
+
+          if [ -n "${PAGES_BUCKET:-}" ]; then
+            python3 "$T"/scripts/review-v3/render-evidence-html.py \
+              --evidence .review-evidence.json --output .review-evidence.html
+            # The page is public and never passes through pinned-comment.sh,
+            # which guards the cards.
+            python3 "$T"/.claude/commands/docs-review/scripts/disclosure-guard.py --in-place .review-evidence.html
+            aws s3 cp .review-evidence.html "s3://$PAGES_BUCKET/$PR/$HEAD_SHA.html" \
+              --content-type text/html --no-progress
+            aws s3 cp .review-evidence.html "s3://$PAGES_BUCKET/$PR/latest.html" \
+              --content-type text/html --no-progress
+            if [ -n "${PAGES_BASE_URL:-}" ]; then
+              sed -i "s|%%EVIDENCE_URL%%|$PAGES_BASE_URL/$PR/latest.html|g" \
+                .review-card-author.out.md .review-card-brief.out.md
+            fi
+          fi
+
+          bash "$T"/.claude/commands/docs-review/scripts/pinned-comment.sh upsert \
+            --pr "$PR" --repo "$REPO" --role brief --body-file .review-card-brief.out.md
+          bash "$T"/.claude/commands/docs-review/scripts/pinned-comment.sh upsert \
+            --pr "$PR" --repo "$REPO" --role author --body-file .review-card-author.out.md
+
+      # The quick step's reply about the IDs an accept couldn't apply. After
+      # the publish so it lands after the card; always() so a failed publish
+      # doesn't swallow it. Only an accept reaches here with a reply, and no
+      # model runs on that path, but the file still crosses from the model
+      # job, so it goes through the disclosure guard like any public text.
+      - name: Post quick-command reply
+        if: always() && needs.claude-update.outputs.quick_reply == 'true' && needs.claude-update.outputs.quick_mode == 'accept'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ steps.pr.outputs.number }}
+        run: |
+          F="$RUNNER_TEMP/adjudication/.review-quick-reply.md"
+          { [ -f "$F" ] && [ ! -L "$F" ] && [ -s "$F" ]; } || exit 0
+          [ "$(wc -c < "$F")" -le 65536 ] || exit 0
+          python3 "$GITHUB_WORKSPACE/.review-tools/.claude/commands/docs-review/scripts/disclosure-guard.py" --in-place "$F"
+          gh api "repos/$REPO/issues/$PR/comments" -F body=@"$F" >/dev/null
+
+      # One-click fixes for what blocks merge (reader feedback, 2026-09-25:
+      # authors wanted applyable suggestions inline for the findings they
+      # must act on, and the optional nags off the Files view). Derived
+      # deterministically from the card's 🚨 Do-this blocks — only a quoted
+      # line with exactly one single-line fenced replacement qualifies — and
+      # validated against the PR head's file and the PR diff. Own marker,
+      # so it never touches the style set; a fix that landed loses its
+      # comment without a new review event. Best-effort: never fails the run.
+      - name: Post one-click fixes for blocking findings (v3)
+        if: steps.publish-v3.outcome == 'success'
+        continue-on-error: true
+        working-directory: pr
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ steps.pr.outputs.number }}
+        run: |
+          python3 "$GITHUB_WORKSPACE/.review-tools"/.claude/commands/docs-review/scripts/post-style-suggestions.py \
+            --pr "$PR" \
+            --repo "$REPO" \
+            --fixes-from-author-card .review-card-author.out.md
+
+      - name: Upload evidence artifact (v3)
+        if: needs.claude-update.outputs.adjudicated == 'true' && always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: review-evidence-pr${{ steps.pr.outputs.number }}-run${{ github.run_id }}
+          path: |
+            pr/.review-evidence.json
+            pr/.review-update.json
+            pr/.pr-review-evidence/
+          include-hidden-files: true
+          retention-days: 30
+          if-no-files-found: ignore
+
+      # A refresh changes the Sentinel's answers; poke it rather than waiting
+      # for the next natural event. The workflow_run trigger can't do this on
+      # its own: a comment-triggered run carries no `pull_requests[]`, so the
+      # Sentinel resolves no PR from it (first fork smoke, 2026-09-01). Fails
+      # loudly-but-non-fatally: `continue-on-error` keeps the job green, but
+      # a 403 (missing `actions: write`) must show as a red step, not be
+      # swallowed — this exact poke sat silently 403ing behind `|| true`.
+      # Either publish path moves the review head, and the Sentinel reads
+      # that head: re-evaluate after the v3 publish AND after a v2 (legacy)
+      # self-publish, or a grandfathered PR keeps a stale G1 verdict until
+      # some unrelated event fires (#21536 wore Friday's red for a weekend).
+      - name: Re-evaluate Sentinel
+        if: |
+          (steps.publish-v3.outcome == 'success' ||
+           needs.claude-update.outputs.claude_outcome == 'success') &&
+          (vars.REVIEW_V3_SENTINEL == 'report' || vars.REVIEW_V3_SENTINEL == '1')
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ steps.pr.outputs.number }}
+        run: |
+          gh workflow run review-sentinel.yml --repo "$REPO" -f pr_number="$PR"
+
+      # Runs on success or failure so the progress signal (👀 on the
+      # request, or the fallback spinner comment) always reaches a terminal
+      # state, and the review-state label with it — so it runs whenever the
+      # progress step did, including an auto-refresh that posted nothing.
+      #
+      # Outcome handling:
+      # - success: clear the 👀 / delete the spinner, and put a 🚀 on the
+      #   comment that asked for the refresh (ack-request.sh). The card is
+      #   the record of what changed; a `🤖 Review updated on @<author>'s
+      #   request.` comment per refresh only buried it in timeline noise
+      #   (six on pulumi/docs#21871). A submitted review body can't take a
+      #   reaction, so it falls back to the old comment. An auto-refresh has no requester, so success is
+      #   silent: the cleared 🔄 banner and the card's new stamp say it.
+      # - failure: clear the signal and post `🤖 @<author> — review
+      #   errored. …` so the requester is notified that their request
+      #   failed.
+      # - cancelled / skipped: clear the signal (newer run owns the
+      #   surface). No replacement.
+      #
+      # On success the review-state label transitions based on the
+      # refreshed body's 🚨 Outstanding count: ≥1 → review:outstanding-issues,
+      # else → review:no-blockers. On failure, set review:error if no review
+      # was published; otherwise the existing terminal label is preserved.
+      #
+      # Which scripts run here: the default branch's (.review-tools), like
+      # the rest of this job. Consequence: a PR that changes the card format cannot
+      # self-refresh through this lane before it merges (the default branch's
+      # validator rejects the new-format card it published; pulumi/docs#21908
+      # hit exactly this). Use `/new-review` there: the initial lane
+      # (workflow_run) keeps the PR's own scripts.
+      - name: Finalize progress signal
+        if: |
+          always() && steps.tools.outcome == 'success' &&
+          (needs.claude-update.outputs.signal != '' || needs.claude-update.result == 'cancelled')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.inputs.pr_number || github.event.pull_request.number || github.event.issue.number }}
+          AUTHOR: ${{ needs.gate.outputs.author }}
+          MODEL_JOB: ${{ needs.claude-update.result }}
+          PUBLISH_OUTCOME: ${{ steps.publish-v3.outcome }}
+          SURFACE: ${{ steps.cards.outputs.surface }}
+          # From the model job: checked below before use.
+          COMMENT_ID: ${{ needs.claude-update.outputs.comment_id }}
+          OUTCOME: ${{ needs.claude-update.outputs.claude_outcome }}
+          V3_OUTCOME: ${{ needs.claude-update.outputs.claude_v3_outcome }}
+          RETRY_INITIAL: ${{ needs.claude-update.outputs.retry_initial }}
+          RETRY_OUTCOME: ${{ needs.claude-update.outputs.retry_outcome }}
+          ADJUDICATED: ${{ needs.claude-update.outputs.adjudicated }}
+          PROGRESS_FAILURE_JQ: '.[] | select(.user.login == "github-actions[bot]") | select(.body | startswith("<!-- CLAUDE_PROGRESS -->")) | select(.body | test("errored|timed out|Couldn.t start|superseded")) | .id'
+          # The API path of the comment that asked for this run, for the
+          # 👀 → 🚀 swap. Empty for events that can't take one.
+          ACK_TARGET: ${{ github.event_name == 'issue_comment' && format('issues/comments/{0}', github.event.comment.id) || needs.gate.outputs.ack_target }}
+        run: |
+          [[ "$PR" =~ ^[0-9]+$ ]] || { echo "::error::no PR number in the event"; exit 1; }
+          [[ "$COMMENT_ID" =~ ^[0-9]+$ ]] || COMMENT_ID=""
+          outcome() {
+            case "$1" in success|failure|cancelled|skipped) printf '%s' "$1" ;; esac
+          }
+          OUTCOME=$(outcome "$OUTCOME")
+          V3_OUTCOME=$(outcome "$V3_OUTCOME")
+          RETRY_OUTCOME=$(outcome "$RETRY_OUTCOME")
+          # The spinner is this workflow's own comment on this PR, or it
+          # isn't touched.
+          if [ -n "$COMMENT_ID" ]; then
+            OWN=$(gh api "repos/$REPO/issues/comments/$COMMENT_ID" \
+              --jq '(.user.login == "github-actions[bot]") and (.body | startswith("<!-- CLAUDE_PROGRESS -->")) and (.issue_url | endswith("/issues/'"$PR"'"))' 2>/dev/null || echo false)
+            [ "$OWN" = "true" ] || COMMENT_ID=""
+          fi
+          # A cancelled model job may not have reported its step outcomes.
+          if [ -z "$OUTCOME" ] && [ "$MODEL_JOB" = "cancelled" ]; then
+            OUTCOME="cancelled"
+          fi
+          S="$GITHUB_WORKSPACE/.review-tools/.claude/commands/docs-review/scripts"
+          ACK="$S/ack-request.sh"
+          # Take down the in-flight signal: the spinner comment if this run
+          # fell back to one, and our 👀 on the request either way (a no-op
+          # when there is none).
+          clear_progress() {
+            if [ -n "$COMMENT_ID" ]; then
+              gh api -X DELETE "repos/$REPO/issues/comments/$COMMENT_ID" >/dev/null 2>&1 || true
+            fi
+            if [ -f "$ACK" ]; then
+              bash "$ACK" --clear --pr "$PR" --repo "$REPO" --target "$ACK_TARGET"
+            fi
+          }
+          # Retry path: the initial lane was dispatched and owns the progress
+          # comment (it deletes it as dispatcher_comment_id) and the labels.
+          # Only a failed dispatch is ours to report.
+          if [ "$RETRY_INITIAL" = "true" ]; then
+            if [ "$RETRY_OUTCOME" = "success" ]; then
+              echo "retry dispatched; the initial lane owns the progress signal"
+              exit 0
+            fi
+            clear_progress
+            if [ "$AUTHOR" = "auto-refresh" ]; then
+              BODY=$(printf '<!-- CLAUDE_PROGRESS -->\n%s' "🤖 Couldn't start a fresh review (dispatch failed). Comment \`/new-review\` to retry.")
+            else
+              BODY=$(printf '<!-- CLAUDE_PROGRESS -->\n%s' "🤖 @${AUTHOR} — couldn't start a fresh review (dispatch failed). Comment \`/new-review\` to retry.")
+            fi
+            gh api "repos/$REPO/issues/$PR/comments" -f body="$BODY" >/dev/null || true
+            exit 0
+          fi
+          # On the v3 surface the model step is claude-v3 and success further
+          # requires the deterministic publish chain: an adjudication that
+          # never published is a failure, and a partial publish (brief
+          # updated, author not) must land on review:error, not silence.
+          # An adjudication only exists on v3, so one that didn't publish is
+          # a failure even when this job couldn't find the cards.
+          if [ "$ADJUDICATED" = "true" ]; then SURFACE="v3"; fi
+          if [ "$SURFACE" = "v3" ]; then
+            # An `/update-review accept F<n>` published with no model step;
+            # its success is the publish's.
+            if [ "$ADJUDICATED" = "true" ] && [ "$PUBLISH_OUTCOME" = "success" ]; then
+              OUTCOME="success"
+            elif [ "$V3_OUTCOME" = "cancelled" ] || [ "$MODEL_JOB" = "cancelled" ]; then
+              OUTCOME="cancelled"
+            else
+              OUTCOME="failure"
+            fi
+          fi
+          # Auto-gated runs have no human requester: "auto-refresh" is not a
+          # GitHub user, so never render it as an @-mention (it would ping an
+          # unrelated account of that name). Plain wording instead.
+          if [ "$OUTCOME" = "success" ]; then
+            if [ -n "$COMMENT_ID" ]; then
+              gh api -X DELETE "repos/$REPO/issues/comments/$COMMENT_ID" >/dev/null 2>&1 || true
+            fi
+            # A fresh review answers every earlier run's failure notice
+            # (#21787 kept three "Review errored" comments under a good card).
+            gh api --paginate "repos/$REPO/issues/$PR/comments" \
+              --jq "$PROGRESS_FAILURE_JQ" 2>/dev/null \
+              | while read -r cid; do
+                  [ -n "$cid" ] && gh api -X DELETE "repos/$REPO/issues/comments/$cid" >/dev/null 2>&1 || true
+                done
+            if [ "$AUTHOR" != "auto-refresh" ]; then
+              MSG="🤖 Review updated on @${AUTHOR}'s request."
+              if [ -f "$ACK" ]; then
+                bash "$ACK" --pr "$PR" --repo "$REPO" --target "$ACK_TARGET" --message "$MSG"
+              else
+                BODY=$(printf '<!-- CLAUDE_PROGRESS -->\n%s' "$MSG")
+                gh api "repos/$REPO/issues/$PR/comments" -f body="$BODY" >/dev/null || true
+              fi
+            fi
+          elif [ "$OUTCOME" = "cancelled" ] || [ "$OUTCOME" = "skipped" ]; then
+            clear_progress
+          else
+            clear_progress
+            if [ "$AUTHOR" = "auto-refresh" ]; then
+              BODY=$(printf '<!-- CLAUDE_PROGRESS -->\n%s' "🤖 Automatic review refresh errored; the review is still marked stale. Comment \`/update-review\` to refresh it.")
+            else
+              BODY=$(printf '<!-- CLAUDE_PROGRESS -->\n%s' "🤖 @${AUTHOR} — review errored. Comment \`/update-review\` again to retry.")
+            fi
+            gh api "repos/$REPO/issues/$PR/comments" -f body="$BODY" >/dev/null || true
+          fi
+          if [ "$OUTCOME" = "success" ]; then
+            set +e
+            python3 "$S/validate-pinned.py" \
+              count-buckets --pr "$PR" --repo "$REPO" > /tmp/bucket-counts.txt
+            rc=$?
+            if [ $rc -eq 0 ]; then
+              OUTSTANDING=$(grep '^outstanding=' /tmp/bucket-counts.txt | cut -d= -f2)
+              if [ -n "$OUTSTANDING" ] && [ "$OUTSTANDING" -gt 0 ]; then
+                LABEL="review:outstanding-issues"
+              else
+                LABEL="review:no-blockers"
+              fi
+              "$S/set-review-label.sh" \
+                --pr "$PR" --repo "$REPO" --label "$LABEL" || \
+                echo "::warning::set-review-label failed (label=$LABEL); leaving labels untouched"
+            else
+              echo "::warning::count-buckets failed (rc=$rc); leaving label untouched"
+            fi
+          elif [ "$OUTCOME" != "cancelled" ] && [ "$OUTCOME" != "skipped" ]; then
+            if [ "$SURFACE" = "v3" ]; then
+              # A failed v3 publish may have left the two cards inconsistent
+              # (brief updated, author not) — review:error unconditionally so
+              # nothing reads the half-published state as current.
+              "$S/set-review-label.sh" \
+                --pr "$PR" --repo "$REPO" --label review:error || true
+              # A 🔄 banner stamped by the auto-refresh gate is now a broken
+              # promise — clear it so the card doesn't claim a refresh that
+              # died. (A successful publish clears it by rewriting the card.)
+              bash "$S/pinned-comment.sh" banner \
+                --pr "$PR" --repo "$REPO" --clear || true
+            else
+              # Workflow errored. Only set review:error if no pinned review
+              # exists yet — otherwise the previous run's terminal label is
+              # still meaningful and shouldn't be overwritten by this failure.
+              PUBLISHED=$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
+                --jq '[.[] | select(.body | test("<!-- CLAUDE_REVIEW"))] | length' 2>/dev/null || echo "0")
+              if [ "${PUBLISHED:-0}" -eq 0 ]; then
+                "$S/set-review-label.sh" \
+                  --pr "$PR" --repo "$REPO" --label review:error || true
+              fi
+            fi
+          fi
+
+  # The only job in this workflow that reads PULUMI_BOT_TOKEN, and it runs no
+  # model. Pushing as pulumi-bot is what lets downstream workflows
+  # (build-and-deploy, etc.) fire on the commit.
+  push-fixes:
+    name: Push the model's fixes (no model)
+    # After publish, so the follow-up refresh it dispatches can't start
+    # while this run's cards are still going out.
+    needs: [claude-update, publish]
+    # !cancelled(): the commits were checked and packaged, so push them even
+    # if a later step of that job, or the publish, failed. Cancelling the run
+    # still stops it.
+    if: ${{ !cancelled() && needs.claude-update.outputs.has_bundle == 'true' }}
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write # ESC OIDC auth, for the bot token
+      actions: write # dispatch the follow-up refresh
+    steps:
+      - name: Fetch secrets from ESC
+        id: esc-secrets
+        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
+      # The push scripts come from the default branch, never from the PR.
+      - name: Checkout the push scripts (default branch)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          path: tools
+          sparse-checkout: scripts
+          persist-credentials: false
+      - name: Checkout the commit the model started from
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.claude-update.outputs.base }}
+          path: repo
+          persist-credentials: false
+      - name: Download the model's commits
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: update-review-commits
+          path: handoff
+      - name: Check and push
+        id: push
+        working-directory: repo
+        env:
+          BOT_TOKEN: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.inputs.pr_number || github.event.pull_request.number || github.event.issue.number }}
+          BRANCH: ${{ needs.claude-update.outputs.branch }}
+          BASE: ${{ needs.claude-update.outputs.base }}
+          REASON_FILE: ${{ runner.temp }}/push-reason
+        run: |
+          set -euo pipefail
+          AUTH=$(printf 'x-access-token:%s' "$BOT_TOKEN" | base64 -w0)
+          echo "::add-mask::$AUTH"
+          NEW=$(GIT_CONFIG_COUNT=1 \
+            GIT_CONFIG_KEY_0="http.https://github.com/.extraheader" \
+            GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $AUTH" \
+            COMMIT_MESSAGE=$'Apply fixes from the review refresh on #'"$PR"$'\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>' \
+            "$GITHUB_WORKSPACE/tools/scripts/push-model-commits.sh" \
+              "$GITHUB_WORKSPACE/handoff/branch.bundle" "$REPO" "$PR" "$BRANCH" "$BASE" "$ALLOW" "$DENY")
+          echo "sha=$NEW" >> "$GITHUB_OUTPUT"
+      # The publish job published against the head before the fix.
+      # This one re-reads the PR at the pushed commit, so the review is
+      # current at head. The run it dispatches is `auto`, and an `auto` run
+      # doesn't dispatch another, so two refreshes can't keep each other going.
+      - name: Refresh the review at the pushed commit
+        if: github.event.inputs.auto != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.inputs.pr_number || github.event.pull_request.number || github.event.issue.number }}
+          SHA: ${{ steps.push.outputs.sha }}
+        run: |
+          gh workflow run claude-update.yml --repo "$REPO" \
+            -f pr_number="$PR" -f head_sha="$SHA" -f auto=true
+      # Fixed wording only: nothing the model wrote goes into the comment.
+      - name: Say why nothing was pushed
+        if: failure() && steps.push.outcome != 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.inputs.pr_number || github.event.pull_request.number || github.event.issue.number }}
+          REASON_FILE: ${{ runner.temp }}/push-reason
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          REASON=$(cat "$REASON_FILE" 2>/dev/null || true)
+          if [ "$REASON" = "moved" ]; then
+            WHY="the branch got new commits while the refresh ran"
+          else
+            WHY="the push job failed"
+          fi
+          gh api "repos/$REPO/issues/$PR/comments" -f body="The fix from this refresh wasn't pushed: $WHY. The refreshed review may call a finding fixed that isn't. Ask for the refresh again. [Run log]($RUN_URL)" > /dev/null
+
   # Copies the update lane's usage rows to the ledger bucket's `usage/`
   # prefix. always(): a failed or superseded refresh was still billed.
   # See record-docs-agent-usage.yml.
@@ -1661,6 +2164,12 @@ jobs:
       id-token: write
 
 env:
+  # Python doesn't put the current directory on its import path, so a
+  # `python3 -c` inside a review script can't import a file from a checkout
+  # of the PR head.
+  PYTHONSAFEPATH: '1'
+  ALLOW: '^(content|data|static)/'
+  DENY: '^static/programs/'
   ESC_ACTION_OIDC_AUTH: true
   ESC_ACTION_OIDC_ORGANIZATION: pulumi
   ESC_ACTION_OIDC_REQUESTED_TOKEN_TYPE: urn:pulumi:token-type:access_token:organization

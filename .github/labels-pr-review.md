@@ -1,6 +1,6 @@
 # PR Review Pipeline Labels
 
-This document lists the labels that the PR review pipeline (`claude-triage.yml`, `claude-code-review.yml`, `claude.yml`) reads or writes. Cam runs the create commands manually the first time after merge.
+This document lists the labels that the PR review pipeline (`claude-triage.yml`, `claude-code-review.yml`, `claude-update.yml`) reads or writes. Cam runs the create commands manually the first time after merge.
 
 > Use `gh label create` for the initial setup. Already-present labels can be updated with `gh label edit`. The `--force` flag on `gh label create` will create-or-update in one shot if you don't care about preserving manual color/description edits.
 

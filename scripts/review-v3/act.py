@@ -918,7 +918,7 @@ def request_changes_body(pr: dict, note: str = "") -> str:
     lines.extend(ask_lines(pr))
     atype = (pr.get("author") or {}).get("type")
     if atype == "external":
-        lines = ["Thanks for this. A few things before it can merge:", ""] + lines + ["", "Mention @claude if you need help."]
+        lines = ["Thanks for this. A few things before it can merge:", ""] + lines + ["", "Use your own coding agent if you need help."]
     elif atype == "bot":
         lines.append("")
         lines.append("Answer each with `/update-review F<n>: <reason>`, or push the fix.")

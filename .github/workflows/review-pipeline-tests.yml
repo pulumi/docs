@@ -30,6 +30,7 @@ on:
       - '.github/workflows/claude-update.yml'
       - '.github/workflows/claude-triage.yml'
       - '.github/workflows/pr-closed.yml'
+      - '.github/workflows/record-review-outcome.yml'
       # test_routing.py checks every workflow that applies `automation/merge`
       # against the generated-update lanes, so a new or renamed generator runs it.
       - '.github/workflows/*.yml'

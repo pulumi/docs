@@ -1,0 +1,108 @@
+name: Record review outcome
+
+# Started by pr-closed.yml when a PR closes. It runs from the default branch
+# because it opens the production environment.
+on:
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: 'The closed PR whose review outcome to record'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: record-review-outcome-${{ github.event.inputs.pr_number }}
+
+env:
+  ESC_ACTION_OIDC_AUTH: true
+  ESC_ACTION_OIDC_ORGANIZATION: pulumi
+  ESC_ACTION_OIDC_REQUESTED_TOKEN_TYPE: urn:pulumi:token-type:access_token:organization
+  ESC_ACTION_ENVIRONMENT: github-secrets/pulumi-docs
+  ESC_ACTION_EXPORT_ENVIRONMENT_VARIABLES: false
+
+jobs:
+  # What happened to the review's findings (fixed, conceded, ignored,
+  # disputed), recorded once the pinned cards are frozen. Lands beside the
+  # review's evidence objects in the content-review ledger bucket so the
+  # warehouse can join outcomes to verdicts and cost.
+  # Scripts come from the default branch, never the PR head. Telemetry only:
+  # a failure here never fails the close (record-outcome.py exits 0).
+  record-review-outcome:
+    name: Record review outcome
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+      id-token: write
+    steps:
+      - name: Check the PR number
+        env:
+          PR: ${{ github.event.inputs.pr_number }}
+        run: |
+          [[ "$PR" =~ ^[0-9]+$ ]] || { echo "::error::pr_number is not a number"; exit 1; }
+
+      - name: Checkout review scripts (default branch)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            scripts/review-telemetry
+            scripts/review-v3
+            .claude/commands/docs-review
+            infrastructure
+
+      - name: Fetch ESC secrets
+        id: esc-secrets
+        continue-on-error: true
+        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
+
+      - name: Configure AWS Credentials
+        continue-on-error: true
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: arn:aws:iam::388588623842:role/ContinuousDelivery
+          role-session-name: review-outcome
+          aws-region: us-west-2
+
+      - uses: pulumi/actions@0ce33695f880624d4f27bd6db25e680c7df4d551 # v7.2.0
+        continue-on-error: true
+
+      - name: Record outcome
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PULUMI_ACCESS_TOKEN: ${{ steps.esc-secrets.outputs.PULUMI_ACCESS_TOKEN }}
+          PR: ${{ github.event.inputs.pr_number }}
+        run: |
+          [ -f scripts/review-telemetry/record-outcome.py ] \
+            || { echo "outcome recorder not on the default branch yet; skipping"; exit 0; }
+          LEDGER=""
+          for i in 1 2 3; do
+            LEDGER=$(pulumi -C infrastructure stack output contentReviewLedgerBucketName \
+              --stack "${{ vars.PULUMI_STACK_NAME }}" 2>/dev/null || true)
+            [ -n "$LEDGER" ] && break
+            [ "$i" -lt 3 ] && sleep $((i * 5))
+          done
+          if [ -n "$LEDGER" ]; then
+            export PR_REVIEW_OUTCOMES_URI="s3://$LEDGER/pr-review/outcomes"
+          fi
+          python3 scripts/review-telemetry/record-outcome.py --pr "$PR" --repo "${{ github.repository }}"
+
+      - name: Upload outcome record
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: review-outcome-pr${{ github.event.inputs.pr_number }}
+          path: .pr-review-outcomes/
+          include-hidden-files: true
+          overwrite: true
+          retention-days: 30
+          if-no-files-found: ignore

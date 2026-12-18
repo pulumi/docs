@@ -928,7 +928,7 @@ def pending_judgment(queue: dict, pr: dict) -> str:
         # The judge step skips blocked rows, and a judgment wouldn't answer
         # these anyway: they wait on the author, or on whoever stands in for
         # one on a PR a workflow opened.
-        who = ("No author will answer them here: fix the branch, ask @claude on the PR, or close it out."
+        who = ("No author will answer them here: fix the branch, use your own coding agent, or close it out."
                if not (pr.get("author") or {}).get("can_revise", True) else "They are the author&#x27;s to answer: a fix, or "
                "<code>/update-review &lt;why&gt;</code>.")
         return "".join(rows) + f'<p class="jfoot">{len(items)} open finding{plural} holding this row. {who}</p>'

@@ -96,7 +96,7 @@ _No triaged findings._
 ---
 
 - **Refresh this review** — comment `/update-review`. …
-- **Ask for anything else** — comment `@claude` …
+- **Ask for anything else** — use your own coding agent for questions and one-off fixes.
 
 > [!IMPORTANT]
 > Please don't hide, resolve, or delete this comment! It breaks things!

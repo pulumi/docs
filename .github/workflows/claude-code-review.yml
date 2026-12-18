@@ -499,10 +499,9 @@ jobs:
     # edit), so it doesn't need a PULUMI_BOT_TOKEN-authenticated
     # checkout. The pinned-review upsert downstream runs against
     # GITHUB_TOKEN, same as every other gh API call in this job.
-    # claude.yml / claude-update.yml still use
-    # ESC because their claude-code-action invocations push fix commits
-    # that need to be authored as pulumi-bot so downstream workflows
-    # (build-and-deploy, etc.) re-fire.
+    # claude-update.yml's push-fixes job still uses ESC because it pushes
+    # fix commits that need to be authored as pulumi-bot so downstream
+    # workflows (build-and-deploy, etc.) re-fire.
     # No `id-token: write`. The model step passes GITHUB_TOKEN as
     # `github_token`, so claude-code-action never asks for an OIDC token to
     # mint its own app token. A job that can request an OIDC token can also
@@ -1558,7 +1557,7 @@ jobs:
           # `mcp_config` input. Its tools are added to --allowed-tools. The
           # config merges with the action's built-in GitHub MCP server. No auth.
           # Initial review uses Opus; re-entrant updates (via /update-review)
-          # use Sonnet — see .github/workflows/claude.yml.
+          # use Sonnet — see .github/workflows/claude-update.yml.
           # The CI prompt lives at .claude/commands/docs-review/ci.md and is
           # diff-only by hard rule. Output goes through pinned-comment.sh so
           # the review survives across re-runs as a single logical comment.

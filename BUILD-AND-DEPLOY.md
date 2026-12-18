@@ -1232,6 +1232,8 @@ Slack is alerted if a successful PR build and deploy runs longer than 15 minutes
 
 Runs `make ci_pull_request_closed`, which deletes every bucket matching `*-pr-{PR_NUMBER}-*` and posts a comment that the previews were removed.
 
+A second job starts `record-review-outcome.yml` on the default branch, which records what happened to the review's findings. That job holds no credentials.
+
 #### scheduled-test.yml
 
 **Purpose:** Test the example programs in `static/programs/`.
@@ -1290,16 +1292,16 @@ flowchart TD
 |----------|---------|---------|
 | `claude-triage.yml` | PR opened (non-draft) or ready for review | Applies `domain:*` and skip labels (`review:trivial`, `review:frontmatter-only`), runs a Haiku and Vale prose check, and requests the review team that `.github/review-routing.yml` routes the PR to. With `REVIEW_V3_ROUTING=1` it also runs a label-only pass on every push. Skips Renovate and Dependabot PRs, and pulumi-bot PRs except on `content-review/*`, `fix/broken-links-*` and `vale/brand-sync-*` branches. |
 | `claude-code-review.yml` | `workflow_run` after triage; PR `synchronize`; `workflow_dispatch` | The full review. On a push, `mark-stale` flips the label to `review:stale`, and `auto-refresh` dispatches `claude-update.yml` when `auto-refresh-gate.py` proves the push only touched lines carrying blocking findings. |
-| `claude-update.yml` | `/update-review` comment; auto-refresh dispatch | Refreshes the pinned review in place. A cheap `gate` job rejects quoted or self-authored commands before the worker's concurrency group, so a declined comment can't cancel a live refresh. |
+| `claude-update.yml` | `/update-review` comment; auto-refresh dispatch | Refreshes the pinned review in place. A command in a review body or inline review comment runs from the PR branch's copy of the workflow, so the `relay` job, which holds no credentials, dispatches the refresh on the default branch. A cheap `gate` job rejects quoted or self-authored commands before the worker's concurrency group, so a declined comment can't cancel a live refresh. The model job runs on the job's token with no `id-token`, and commits locally. Two no-model jobs follow it: `publish` opens ESC and AWS and publishes the cards and evidence, and `push-fixes` opens ESC for the bot token and pushes the fix as pulumi-bot, limited to `content/`, `data/` and `static/` (not `static/programs/`). |
 | `claude-new.yml` | `/new-review` comment | Deletes the pinned review and re-dispatches `claude-code-review.yml` with `force=true`. For corrupted or deleted reviews. |
-| `claude.yml` | `@claude` in an issue or PR | Ad-hoc help from `claude-code-action` in tag mode. Stands down when the same comment runs `/update-review` or `/new-review`. |
+| `claude.yml` | `@claude` in an issue or PR | Runs no model. Posts one fixed reply per issue or PR saying to use your own coding agent for changes and the review commands for the review. |
 | `review-command-redirect.yml` | A comment in the retired `@claude … #update-review` / `#new-review` shape | Replies with the same request rewritten as a slash command. Runs nothing else. |
 | `review-label-reconcile.yml` | Every 2 hours at :23 | Repairs `review:*` labels when a push fired no events (pushes with `GITHUB_TOKEN` or by the Copilot agent) and clears `review:in-progress` left by a run that died. |
 | `review-sla-sweep.yml` | Every 2 hours at :53, when `REVIEW_V3_SLA=1` | Reviewer-wait SLA escalations and author-staleness warnings and closes, per the `sla:` and `author_staleness:` blocks in `review-routing.yml`. |
 | `stale-pr-sweep.yml` | Daily at 14:41, when `STALE_PR_SWEEP=1` | Closes any open PR, drafts included, after 30 days without activity (90 with the `review:long-running` label), with a heads-up comment a week before, per the `stale_prs:` block in `review-routing.yml`. Runs as pulumi-bot so its closes fire `pr-closed.yml`. |
 | `weekly-digest.yml` | Mondays 14:00 UTC | Posts two Slack messages to `#docs-ops`: the PR review queue and the issue backlog. |
 
-The workflows that run review commands or answer `@claude` all check that the commenter has write access. The [review commands](CONTRIBUTING.md#review-commands) are slash commands at the start of a line, judged by `command-gate.py`; `@claude` is only the general assistant. The `review:*` labels follow this state machine:
+The workflows that run review commands all check that the commenter has write access. The [review commands](CONTRIBUTING.md#review-commands) are slash commands at the start of a line, judged by `command-gate.py`; `@claude` runs no agent. The `review:*` labels follow this state machine:
 
 ```mermaid
 stateDiagram-v2
@@ -1536,7 +1538,8 @@ Every workflow in `.github/workflows/`, grouped by family.
 | `bucket-cleanup.yml` | Ship | Daily | Delete old production buckets |
 | `bucket-cleanup-testing.yml` | Ship | Daily, manual | Delete old testing and preview buckets |
 | `pull-request.yml` | PR checks | Pull request | Lint, test, preview build and deploy |
-| `pr-closed.yml` | PR checks | PR closed | Delete preview buckets |
+| `pr-closed.yml` | PR checks | PR closed | Delete preview buckets, start `record-review-outcome.yml` |
+| `record-review-outcome.yml` | AI review | Started by `pr-closed.yml` | Record what happened to a closed PR's review findings |
 | `scheduled-test.yml` | PR checks | Pull request, daily, manual | Example program tests |
 | `review-pipeline-tests.yml` | PR checks | Pull request (paths) | Review pipeline test suites |
 | `support-form-tests.yml` | PR checks | Pull request (paths) | Support form, pricing API, and infra tests |
@@ -1548,7 +1551,7 @@ Every workflow in `.github/workflows/`, grouped by family.
 | `claude-code-review.yml` | AI review | After triage, PR push, manual | Full pre-merge review |
 | `claude-update.yml` | AI review | `/update-review`, auto-refresh | Refresh the pinned review |
 | `claude-new.yml` | AI review | `/new-review` | Regenerate the pinned review |
-| `claude.yml` | AI review | `@claude` | Ad-hoc help |
+| `claude.yml` | AI review | `@claude` | One-time reply pointing to your own coding agent and the review commands |
 | `review-command-redirect.yml` | AI review | Comment in a retired `@claude #…-review` shape | Reply with the slash-command form |
 | `review-sentinel.yml` | AI review | `pull_request_target`, reviews, after review lanes, manual | Merge gate check |
 | `review-label-reconcile.yml` | AI review | Every 2 h, manual | Repair `review:*` labels |
