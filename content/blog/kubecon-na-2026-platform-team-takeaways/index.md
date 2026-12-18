@@ -17,7 +17,9 @@ category: community
 faq_schema: true
 social:
     twitter: |
-        KubeCon NA 2026 treated AI agents as a production workload class. Our recap for platform teams: agent sandboxes, agent identity, policy outside the prompt, and who pays for the GPUs.
+        KubeCon NA 2026 treated AI agents as a production workload class.
+
+        Our recap for platform teams: agent sandboxes, agent identity, policy outside the prompt, and who pays for the GPUs.
     linkedin: |
         KubeCon + CloudNativeCon NA 2026 in Salt Lake City had a clear subject for platform teams: AI agents as a workload class that needs its own runtime, its own identity, and policy that lives outside the prompt.
 
