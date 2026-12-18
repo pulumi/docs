@@ -47,6 +47,14 @@ You can [grant Everyone access](#team-entity-access-grants) like any other team,
 
 Membership of Everyone follows the organization, so you can't add or remove members. You also can't rename it, change its description, assign it roles or create team access tokens for it.
 
+In every edition, Everyone can't be the identity that [Deployments](/docs/deployments/concepts/settings/pulumi-cloud-role/), secret rotations, or [Delivery pipelines](/docs/delivery/concepts/identity/#running-as-a-team) run as. Select another team or a service principal instead.
+
+## Editions without custom teams {#editions-without-custom-teams}
+
+Any team other than Everyone is a custom team. In an edition without teams, you can only use the Everyone team, to share entities with everyone in the organization.
+
+When an organization moves to an edition without teams, its custom teams become read-only, except that you can remove their access or delete them. A Delivery [approval gate](/docs/delivery/concepts/stages-and-gates/#approval-gates) that names a custom team waits until the edition includes teams again.
+
 ## Team Access Types
 
 Members of a team can be granted `Team admin` or `Team member` permissions. Team admins can add members to a
