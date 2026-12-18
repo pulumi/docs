@@ -1,0 +1,7 @@
+name: selfhosted-90-pulumi-service
+runtime:
+  name: python
+  options:
+    toolchain: pip
+    virtualenv: venv
+description: Pulumi Cloud API and console services for self-hosted Amazon EKS.

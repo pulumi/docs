@@ -1,0 +1,3 @@
+name: selfhosted-90-pulumi-service
+runtime: java
+description: Pulumi Cloud API and console services for self-hosted Amazon EKS.
