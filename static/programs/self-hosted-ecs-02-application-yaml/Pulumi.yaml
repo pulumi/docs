@@ -1,0 +1,518 @@
+name: selfhosted-ecs-02-application
+runtime: yaml
+description: Pulumi Cloud API and console on Amazon ECS Fargate.
+config:
+  vpcId:
+    type: string
+  publicSubnetIds:
+    type: array
+    items:
+      type: string
+  privateSubnetIds:
+    type: array
+    items:
+      type: string
+  acmCertificateArn:
+    type: string
+  hostedZoneId:
+    type: string
+  apiDomain:
+    type: string
+  consoleDomain:
+    type: string
+  imageTag:
+    type: string
+  licenseKey:
+    type: string
+    secret: true
+  apiDesiredCount:
+    type: integer
+    default: 2
+  consoleDesiredCount:
+    type: integer
+    default: 2
+  samlSsoEnabled:
+    type: string
+    default: "false"
+variables:
+  database:
+    fn::invoke:
+      function: pulumi:pulumi:StackReference
+      arguments:
+        name: ${pulumi.organization}/selfhosted-ecs-01-database/${pulumi.stack}
+  dbEndpoint: ${database.outputs["dbEndpoint"]}
+  dbUsername: ${database.outputs["dbUsername"]}
+  region:
+    fn::invoke:
+      function: aws:getRegion
+      return: region
+  assumeEcsTasks:
+    fn::toJSON:
+      Version: "2012-10-17"
+      Statement:
+        - Effect: Allow
+          Principal:
+            Service: ecs-tasks.amazonaws.com
+          Action: sts:AssumeRole
+resources:
+  checkpointsBucket:
+    type: aws:s3:Bucket
+    options:
+      protect: true
+  policyPacksBucket:
+    type: aws:s3:Bucket
+    options:
+      protect: true
+  metadataBucket:
+    type: aws:s3:Bucket
+    options:
+      protect: true
+  kmsKey:
+    type: aws:kms:Key
+    properties:
+      description: Encrypts secrets stored by self-hosted Pulumi Cloud
+      enableKeyRotation: true
+    options:
+      protect: true
+  samlKey:
+    type: tls:PrivateKey
+    properties:
+      algorithm: RSA
+      rsaBits: 4096
+  samlCert:
+    type: tls:SelfSignedCert
+    properties:
+      allowedUses:
+        - cert_signing
+      privateKeyPem: ${samlKey.privateKeyPem}
+      subject:
+        commonName: ${apiDomain}
+      validityPeriodHours: 8760
+  oidcV1KeyId:
+    type: random:RandomId
+    properties:
+      byteLength: 32
+    options:
+      protect: true
+  oidcV1Key:
+    type: tls:PrivateKey
+    properties:
+      algorithm: RSA
+      rsaBits: 4096
+    options:
+      protect: true
+  oidcV2KeyId:
+    type: random:RandomId
+    properties:
+      byteLength: 32
+    options:
+      protect: true
+  oidcV2Key:
+    type: tls:PrivateKey
+    properties:
+      algorithm: RSA
+      rsaBits: 4096
+    options:
+      protect: true
+  appSecret:
+    type: aws:secretsmanager:Secret
+    properties:
+      description: Secrets for self-hosted Pulumi Cloud
+  appSecretVersion:
+    type: aws:secretsmanager:SecretVersion
+    properties:
+      secretId: ${appSecret.id}
+      secretString:
+        fn::secret:
+          fn::toJSON:
+            licenseKey: ${licenseKey}
+            dbPassword: ${database.outputs["dbPassword"]}
+            samlPublicKey: ${samlCert.certPem}
+            samlPrivateKey: ${samlKey.privateKeyPem}
+            oidcKeys:
+              fn::toJSON:
+                - kid: ${oidcV1KeyId.hex}
+                  privateKeyPem: ${oidcV1Key.privateKeyPem}
+            oidcKeysV2:
+              fn::toJSON:
+                - kid: ${oidcV2KeyId.hex}
+                  privateKeyPem: ${oidcV2Key.privateKeyPem}
+  logGroup:
+    type: aws:cloudwatch:LogGroup
+    properties:
+      retentionInDays: 30
+  executionRole:
+    type: aws:iam:Role
+    properties:
+      assumeRolePolicy: ${assumeEcsTasks}
+  executionRoleAttachment:
+    type: aws:iam:RolePolicyAttachment
+    properties:
+      role: ${executionRole.name}
+      policyArn: arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+  executionRoleSecrets:
+    type: aws:iam:RolePolicy
+    properties:
+      role: ${executionRole.name}
+      policy:
+        fn::toJSON:
+          Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action: secretsmanager:GetSecretValue
+              Resource: ${appSecret.arn}
+  apiTaskRole:
+    type: aws:iam:Role
+    properties:
+      assumeRolePolicy: ${assumeEcsTasks}
+  apiTaskPolicy:
+    type: aws:iam:RolePolicy
+    properties:
+      role: ${apiTaskRole.name}
+      policy:
+        fn::toJSON:
+          Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action:
+                - s3:ListBucket
+                - s3:GetObject
+                - s3:PutObject
+                - s3:DeleteObject
+              Resource:
+                - ${checkpointsBucket.arn}
+                - ${checkpointsBucket.arn}/*
+                - ${policyPacksBucket.arn}
+                - ${policyPacksBucket.arn}/*
+                - ${metadataBucket.arn}
+                - ${metadataBucket.arn}/*
+            - Effect: Allow
+              Action:
+                - kms:Encrypt
+                - kms:Decrypt
+                - kms:GenerateDataKey
+                - kms:GenerateDataKeyWithoutPlaintext
+              Resource: ${kmsKey.arn}
+  albSecurityGroup:
+    type: aws:ec2:SecurityGroup
+    properties:
+      vpcId: ${vpcId}
+      ingress:
+        - protocol: tcp
+          fromPort: 443
+          toPort: 443
+          cidrBlocks: ["0.0.0.0/0"]
+        - protocol: tcp
+          fromPort: 80
+          toPort: 80
+          cidrBlocks: ["0.0.0.0/0"]
+      egress:
+        - protocol: "-1"
+          fromPort: 0
+          toPort: 0
+          cidrBlocks: ["0.0.0.0/0"]
+  apiSecurityGroup:
+    type: aws:ec2:SecurityGroup
+    properties:
+      vpcId: ${vpcId}
+      ingress:
+        - protocol: tcp
+          fromPort: 8080
+          toPort: 8080
+          securityGroups:
+            - ${albSecurityGroup.id}
+      egress:
+        - protocol: "-1"
+          fromPort: 0
+          toPort: 0
+          cidrBlocks: ["0.0.0.0/0"]
+  consoleSecurityGroup:
+    type: aws:ec2:SecurityGroup
+    properties:
+      vpcId: ${vpcId}
+      ingress:
+        - protocol: tcp
+          fromPort: 3000
+          toPort: 3000
+          securityGroups:
+            - ${albSecurityGroup.id}
+      egress:
+        - protocol: "-1"
+          fromPort: 0
+          toPort: 0
+          cidrBlocks: ["0.0.0.0/0"]
+  apiToDatabase:
+    type: aws:ec2:SecurityGroupRule
+    properties:
+      type: ingress
+      securityGroupId: ${database.outputs["dbSecurityGroupId"]}
+      sourceSecurityGroupId: ${apiSecurityGroup.id}
+      protocol: tcp
+      fromPort: 3306
+      toPort: 3306
+  loadBalancer:
+    type: aws:lb:LoadBalancer
+    properties:
+      loadBalancerType: application
+      subnets: ${publicSubnetIds}
+      securityGroups:
+        - ${albSecurityGroup.id}
+  apiTargetGroup:
+    type: aws:lb:TargetGroup
+    properties:
+      vpcId: ${vpcId}
+      port: 8080
+      protocol: HTTP
+      targetType: ip
+      healthCheck:
+        path: /api/status
+        matcher: "200"
+  consoleTargetGroup:
+    type: aws:lb:TargetGroup
+    properties:
+      vpcId: ${vpcId}
+      port: 3000
+      protocol: HTTP
+      targetType: ip
+      healthCheck:
+        path: /
+        matcher: "200"
+  httpsListener:
+    type: aws:lb:Listener
+    properties:
+      loadBalancerArn: ${loadBalancer.arn}
+      port: 443
+      protocol: HTTPS
+      sslPolicy: ELBSecurityPolicy-TLS13-1-2-2021-06
+      certificateArn: ${acmCertificateArn}
+      defaultActions:
+        - type: fixed-response
+          fixedResponse:
+            contentType: text/plain
+            statusCode: "404"
+  httpListener:
+    type: aws:lb:Listener
+    properties:
+      loadBalancerArn: ${loadBalancer.arn}
+      port: 80
+      protocol: HTTP
+      defaultActions:
+        - type: redirect
+          redirect:
+            protocol: HTTPS
+            port: "443"
+            statusCode: HTTP_301
+  apiRule:
+    type: aws:lb:ListenerRule
+    properties:
+      listenerArn: ${httpsListener.arn}
+      priority: 10
+      conditions:
+        - hostHeader:
+            values:
+              - ${apiDomain}
+      actions:
+        - type: forward
+          targetGroupArn: ${apiTargetGroup.arn}
+  consoleRule:
+    type: aws:lb:ListenerRule
+    properties:
+      listenerArn: ${httpsListener.arn}
+      priority: 20
+      conditions:
+        - hostHeader:
+            values:
+              - ${consoleDomain}
+      actions:
+        - type: forward
+          targetGroupArn: ${consoleTargetGroup.arn}
+  cluster:
+    type: aws:ecs:Cluster
+    properties:
+      settings:
+        - name: containerInsights
+          value: enabled
+  apiTask:
+    type: aws:ecs:TaskDefinition
+    properties:
+      family: pulumi-api
+      requiresCompatibilities:
+        - FARGATE
+      networkMode: awsvpc
+      cpu: "2048"
+      memory: "4096"
+      executionRoleArn: ${executionRole.arn}
+      taskRoleArn: ${apiTaskRole.arn}
+      containerDefinitions:
+        fn::toJSON:
+          - name: pulumi-migration
+            image: pulumi/migrations:${imageTag}
+            essential: false
+            environment:
+              - name: PULUMI_DATABASE_ENDPOINT
+                value: ${dbEndpoint}:3306
+              - name: PULUMI_DATABASE_PING_ENDPOINT
+                value: ${dbEndpoint}
+              - name: MYSQL_ROOT_USERNAME
+                value: ${dbUsername}
+              - name: RUN_MIGRATIONS_EXTERNALLY
+                value: "true"
+            secrets:
+              - name: MYSQL_ROOT_PASSWORD
+                valueFrom: "${appSecret.arn}:dbPassword::"
+            logConfiguration:
+              logDriver: awslogs
+              options:
+                awslogs-group: ${logGroup.name}
+                awslogs-region: ${region}
+                awslogs-stream-prefix: migration
+          - name: pulumi-api
+            image: pulumi/service:${imageTag}
+            essential: true
+            dependsOn:
+              - containerName: pulumi-migration
+                condition: SUCCESS
+            portMappings:
+              - containerPort: 8080
+                protocol: tcp
+            environment:
+              - name: PULUMI_ENTERPRISE
+                value: "true"
+              - name: PULUMI_API_DOMAIN
+                value: ${apiDomain}
+              - name: PULUMI_CONSOLE_DOMAIN
+                value: ${consoleDomain}
+              - name: PULUMI_DATABASE_ENDPOINT
+                value: ${dbEndpoint}:3306
+              - name: PULUMI_DATABASE_USER_NAME
+                value: ${dbUsername}
+              - name: PULUMI_DATABASE_NAME
+                value: pulumi
+              - name: PULUMI_KMS_KEY
+                value: ${kmsKey.arn}
+              - name: AWS_REGION
+                value: ${region}
+              - name: PULUMI_CHECKPOINT_BLOB_STORAGE_ENDPOINT
+                value: s3://${checkpointsBucket.bucket}
+              - name: PULUMI_POLICY_PACK_BLOB_STORAGE_ENDPOINT
+                value: s3://${policyPacksBucket.bucket}
+              - name: PULUMI_SERVICE_METADATA_BLOB_STORAGE_ENDPOINT
+                value: s3://${metadataBucket.bucket}
+            secrets:
+              - name: PULUMI_LICENSE_KEY
+                valueFrom: "${appSecret.arn}:licenseKey::"
+              - name: PULUMI_DATABASE_USER_PASSWORD
+                valueFrom: "${appSecret.arn}:dbPassword::"
+              - name: SAML_CERTIFICATE_PUBLIC_KEY
+                valueFrom: "${appSecret.arn}:samlPublicKey::"
+              - name: SAML_CERTIFICATE_PRIVATE_KEY
+                valueFrom: "${appSecret.arn}:samlPrivateKey::"
+              - name: OIDC_KEYS
+                valueFrom: "${appSecret.arn}:oidcKeys::"
+              - name: OIDC_KEYS_V2
+                valueFrom: "${appSecret.arn}:oidcKeysV2::"
+            logConfiguration:
+              logDriver: awslogs
+              options:
+                awslogs-group: ${logGroup.name}
+                awslogs-region: ${region}
+                awslogs-stream-prefix: api
+  consoleTask:
+    type: aws:ecs:TaskDefinition
+    properties:
+      family: pulumi-console
+      requiresCompatibilities:
+        - FARGATE
+      networkMode: awsvpc
+      cpu: "1024"
+      memory: "2048"
+      executionRoleArn: ${executionRole.arn}
+      containerDefinitions:
+        fn::toJSON:
+          - name: pulumi-console
+            image: pulumi/console:${imageTag}
+            essential: true
+            portMappings:
+              - containerPort: 3000
+                protocol: tcp
+            environment:
+              - name: PULUMI_CONSOLE_DOMAIN
+                value: ${consoleDomain}
+              - name: PULUMI_HOMEPAGE_DOMAIN
+                value: ${consoleDomain}
+              - name: PULUMI_API
+                value: https://${apiDomain}
+              - name: SAML_SSO_ENABLED
+                value: ${samlSsoEnabled}
+            logConfiguration:
+              logDriver: awslogs
+              options:
+                awslogs-group: ${logGroup.name}
+                awslogs-region: ${region}
+                awslogs-stream-prefix: console
+  apiService:
+    type: aws:ecs:Service
+    properties:
+      name: pulumi-api
+      cluster: ${cluster.arn}
+      taskDefinition: ${apiTask.arn}
+      desiredCount: ${apiDesiredCount}
+      launchType: FARGATE
+      healthCheckGracePeriodSeconds: 300
+      networkConfiguration:
+        subnets: ${privateSubnetIds}
+        securityGroups:
+          - ${apiSecurityGroup.id}
+        assignPublicIp: false
+      loadBalancers:
+        - targetGroupArn: ${apiTargetGroup.arn}
+          containerName: pulumi-api
+          containerPort: 8080
+    options:
+      dependsOn:
+        - ${apiRule}
+  consoleService:
+    type: aws:ecs:Service
+    properties:
+      name: pulumi-console
+      cluster: ${cluster.arn}
+      taskDefinition: ${consoleTask.arn}
+      desiredCount: ${consoleDesiredCount}
+      launchType: FARGATE
+      healthCheckGracePeriodSeconds: 300
+      networkConfiguration:
+        subnets: ${privateSubnetIds}
+        securityGroups:
+          - ${consoleSecurityGroup.id}
+        assignPublicIp: false
+      loadBalancers:
+        - targetGroupArn: ${consoleTargetGroup.arn}
+          containerName: pulumi-console
+          containerPort: 3000
+    options:
+      dependsOn:
+        - ${consoleRule}
+  apiRecord:
+    type: aws:route53:Record
+    properties:
+      zoneId: ${hostedZoneId}
+      name: ${apiDomain}
+      type: A
+      aliases:
+        - name: ${loadBalancer.dnsName}
+          zoneId: ${loadBalancer.zoneId}
+          evaluateTargetHealth: true
+  consoleRecord:
+    type: aws:route53:Record
+    properties:
+      zoneId: ${hostedZoneId}
+      name: ${consoleDomain}
+      type: A
+      aliases:
+        - name: ${loadBalancer.dnsName}
+          zoneId: ${loadBalancer.zoneId}
+          evaluateTargetHealth: true
+outputs:
+  serviceUrl: https://${apiDomain}
+  consoleUrl: https://${consoleDomain}
+  loadBalancerDnsName: ${loadBalancer.dnsName}

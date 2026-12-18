@@ -1,0 +1,7 @@
+name: selfhosted-ecs-02-application
+runtime:
+  name: python
+  options:
+    toolchain: pip
+    virtualenv: venv
+description: Pulumi Cloud API and console on Amazon ECS Fargate.
