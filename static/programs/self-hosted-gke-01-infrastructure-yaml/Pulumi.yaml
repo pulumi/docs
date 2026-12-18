@@ -1,0 +1,113 @@
+name: selfhosted-gke-01-infrastructure
+runtime: yaml
+description: Storage, service account, and Cloud SQL for self-hosted Pulumi Cloud on GKE.
+config:
+  networkId:
+    type: string
+  dbInstanceType:
+    type: string
+    default: db-custom-2-7680
+  dbUser:
+    type: string
+    default: pulumiadmin
+resources:
+  checkpointBucket:
+    type: gcp:storage:Bucket
+    properties:
+      location: US
+      uniformBucketLevelAccess: true
+    options:
+      protect: true
+  policyBucket:
+    type: gcp:storage:Bucket
+    properties:
+      location: US
+      uniformBucketLevelAccess: true
+    options:
+      protect: true
+  escBucket:
+    type: gcp:storage:Bucket
+    properties:
+      location: US
+      uniformBucketLevelAccess: true
+    options:
+      protect: true
+  serviceAccount:
+    type: gcp:serviceaccount:Account
+    properties:
+      accountId: pulumi-selfhosted-api
+      displayName: Self-hosted Pulumi Cloud API
+    options:
+      protect: true
+  checkpointBucketAccess:
+    type: gcp:storage:BucketIAMMember
+    properties:
+      bucket: ${checkpointBucket.name}
+      role: roles/storage.objectAdmin
+      member: serviceAccount:${serviceAccount.email}
+  policyBucketAccess:
+    type: gcp:storage:BucketIAMMember
+    properties:
+      bucket: ${policyBucket.name}
+      role: roles/storage.objectAdmin
+      member: serviceAccount:${serviceAccount.email}
+  escBucketAccess:
+    type: gcp:storage:BucketIAMMember
+    properties:
+      bucket: ${escBucket.name}
+      role: roles/storage.objectAdmin
+      member: serviceAccount:${serviceAccount.email}
+  hmacKey:
+    type: gcp:storage:HmacKey
+    properties:
+      serviceAccountEmail: ${serviceAccount.email}
+  dbInstance:
+    type: gcp:sql:DatabaseInstance
+    properties:
+      databaseVersion: MYSQL_8_0
+      deletionProtection: true
+      settings:
+        tier: ${dbInstanceType}
+        availabilityType: REGIONAL
+        ipConfiguration:
+          ipv4Enabled: false
+          privateNetwork: ${networkId}
+          sslMode: ALLOW_UNENCRYPTED_AND_ENCRYPTED
+        backupConfiguration:
+          enabled: true
+          binaryLogEnabled: true
+          startTime: "03:00"
+    options:
+      protect: true
+  dbPassword:
+    type: random:RandomPassword
+    properties:
+      length: 20
+      special: false
+  dbUserResource:
+    type: gcp:sql:User
+    properties:
+      instance: ${dbInstance.name}
+      name: ${dbUser}
+      host: "%"
+      password: ${dbPassword.result}
+    options:
+      protect: true
+  database:
+    type: gcp:sql:Database
+    properties:
+      instance: ${dbInstance.name}
+      name: pulumi
+    options:
+      protect: true
+outputs:
+  checkpointBucketName: ${checkpointBucket.name}
+  policyBucketName: ${policyBucket.name}
+  escBucketName: ${escBucket.name}
+  storageAccessKeyId: ${hmacKey.accessId}
+  storageSecretAccessKey:
+    fn::secret: ${hmacKey.secret}
+  dbHost: ${dbInstance.privateIpAddress}
+  dbLogin: ${dbUserResource.name}
+  dbPassword:
+    fn::secret: ${dbPassword.result}

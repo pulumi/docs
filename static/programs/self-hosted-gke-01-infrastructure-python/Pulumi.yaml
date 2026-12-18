@@ -1,0 +1,7 @@
+name: selfhosted-gke-01-infrastructure
+runtime:
+  name: python
+  options:
+    toolchain: pip
+    virtualenv: venv
+description: Storage, service account, and Cloud SQL for self-hosted Pulumi Cloud on GKE.

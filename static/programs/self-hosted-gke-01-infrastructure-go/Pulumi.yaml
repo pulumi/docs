@@ -1,0 +1,3 @@
+name: selfhosted-gke-01-infrastructure
+runtime: go
+description: Storage, service account, and Cloud SQL for self-hosted Pulumi Cloud on GKE.
