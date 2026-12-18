@@ -343,6 +343,44 @@ def test_chat_lane_runs_no_model():
     assert job["if"].count("user.type != 'Bot'") == 4
 
 
+def _chat_if_lines():
+    job = yaml.safe_load((_WF_DIR / "claude.yml").read_text())["jobs"]["claude"]
+    return job, [ln for ln in job["if"].splitlines() if "github.event_name ==" in ln]
+
+
+def test_chat_lane_skips_the_pulumi_bot_and_never_cancels_a_reply():
+    job, _ = _chat_if_lines()
+    assert "github.actor != 'pulumi-bot'" in job["if"]
+    assert job["concurrency"]["cancel-in-progress"] is False
+
+
+def test_chat_lane_review_events_stay_on_same_repo_prs():
+    _, lines = _chat_if_lines()
+    for event in ("pull_request_review_comment", "pull_request_review"):
+        (line,) = [ln for ln in lines if f"github.event_name == '{event}'" in ln]
+        assert "github.event.pull_request.head.repo.full_name == github.repository" in line
+
+
+def test_chat_lane_leaves_review_commands_to_their_own_lanes():
+    _, lines = _chat_if_lines()
+    assert len(lines) == 4
+    for line in lines:
+        assert "'@claude'" in line
+        for command in ("#update-review", "#new-review", "/update-review", "/new-review"):
+            assert f"'{command}')" in line and "!contains(github.event." in line
+            assert any(f"!contains({field}, '{command}')" in line
+                       for field in ("github.event.comment.body", "github.event.review.body", "github.event.issue.body")), \
+                f"{command} not excluded: {line.strip()[:70]}"
+
+
+def test_push_job_pushes_whatever_the_model_packaged_and_refreshes_once():
+    push = yaml.safe_load((_WF_DIR / "claude-update.yml").read_text())["jobs"]["push-fixes"]
+    assert "!cancelled()" in push["if"]
+    assert "needs.claude-update.outputs.has_bundle == 'true'" in push["if"]
+    (refresh,) = [st for st in push["steps"] if "gh workflow run claude-update.yml" in str(st.get("run", ""))]
+    assert refresh["if"] == "github.event_name != 'workflow_dispatch'"
+
+
 def test_new_review_dispatcher_opens_no_secrets_and_refuses_forks():
     """claude-new.yml only clears the card and dispatches the review, so it
     needs no ESC and no OIDC token. It refuses fork heads before it clears

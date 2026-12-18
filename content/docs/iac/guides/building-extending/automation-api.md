@@ -34,7 +34,7 @@ Before you begin, make sure you have:
 
 Because Automation API runs the Pulumi CLI for you, the CLI must be available at runtime. Rather than requiring everyone who runs your program to install it themselves, you can have the program download and manage its own copy. The TypeScript, Python, Go, and .NET SDKs expose an install method that downloads a specific CLI version---by default, the version matching the SDK---into `~/.pulumi/versions/<version>`. You then pass the resulting command object to the workspace that runs your stack.
 
-{{< chooser language "typescript,python,go,csharp,java" >}}
+{{< chooser language "typescript,python,go,csharp" >}}
 
 {{% choosable language "typescript" %}}
 
@@ -118,13 +118,11 @@ var stack = await LocalWorkspace.CreateOrSelectStackAsync(stackArgs);
 
 {{% /choosable %}}
 
-{{% choosable language "java" %}}
-
-The Java SDK doesn't support installing the Pulumi CLI programmatically. Install the [Pulumi CLI](/docs/install/) manually and make sure it's available on your `PATH`.
-
-{{% /choosable %}}
-
 {{< /chooser >}}
+
+{{% in-language "java" %}}
+The Java SDK can't install the CLI for you. Install the [Pulumi CLI](/docs/install/) yourself, and make sure it's on your `PATH`.
+{{% /in-language %}}
 
 ## Define your Pulumi program
 

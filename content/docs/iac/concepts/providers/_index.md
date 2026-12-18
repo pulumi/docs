@@ -476,7 +476,7 @@ resources:
 {{% /choosable %}}
 {{% choosable language hcl %}}
 
-An explicit provider in Pulumi HCL is an aliased `provider` block, selected on a resource with the `provider` meta-argument.
+An explicit provider in HCL is an aliased `provider` block, selected on a resource with the `provider` meta-argument.
 
 ```hcl
 variable "load_balancer_arn" {
@@ -674,7 +674,7 @@ resources:
 {{% /choosable %}}
 {{% choosable language hcl %}}
 
-A Pulumi HCL module becomes a component resource, and the `providers` meta-argument passes provider configurations down to everything it declares.
+An HCL module becomes a component resource, and the `providers` meta-argument passes provider configurations down to everything it declares.
 
 `my-resource/main.tf` declares the children:
 

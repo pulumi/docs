@@ -32,13 +32,26 @@ jobs:
     #      shapes; review-command-redirect.yml answers those -- and no
     #      `/update-review` or `/new-review`, which have their own lanes.
     #   3. A person wrote it. Bots (review cards, other agents) get no reply.
+    #      A comment with either command anywhere in it, not only at the
+    #      start of a line, gets no reply from this job, so a command comment
+    #      is never answered twice.
+    #   4. Reviews and inline review comments: same-repo PRs only. On a fork PR
+    #      those events get a read-only token, so the reply couldn't post. A
+    #      plain comment on a fork PR still gets the reply.
+    # pulumi-bot is a user account, so the Bot checks don't catch it.
     if: |
-      ((github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude') && !contains(github.event.comment.body, '#update-review') && !contains(github.event.comment.body, '#new-review') && !contains(github.event.comment.body, '/update-review') && !contains(github.event.comment.body, '/new-review') && github.event.comment.user.type != 'Bot') ||
-       (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude') && !contains(github.event.comment.body, '#update-review') && !contains(github.event.comment.body, '#new-review') && !contains(github.event.comment.body, '/update-review') && !contains(github.event.comment.body, '/new-review') && github.event.comment.user.type != 'Bot') ||
-       (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude') && !contains(github.event.review.body, '#update-review') && !contains(github.event.review.body, '#new-review') && !contains(github.event.review.body, '/update-review') && !contains(github.event.review.body, '/new-review') && github.event.review.user.type != 'Bot') ||
-       (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')) && !contains(github.event.issue.body, '#update-review') && !contains(github.event.issue.title, '#update-review') && !contains(github.event.issue.body, '#new-review') && !contains(github.event.issue.body, '/update-review') && !contains(github.event.issue.body, '/new-review') && !contains(github.event.issue.title, '#new-review') && !contains(github.event.issue.title, '/update-review') && !contains(github.event.issue.title, '/new-review') && github.event.issue.user.type != 'Bot'))
+      github.actor != 'pulumi-bot' && (
+        ((github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude') && !contains(github.event.comment.body, '#update-review') && !contains(github.event.comment.body, '#new-review') && !contains(github.event.comment.body, '/update-review') && !contains(github.event.comment.body, '/new-review') && github.event.comment.user.type != 'Bot') ||
+         (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude') && !contains(github.event.comment.body, '#update-review') && !contains(github.event.comment.body, '#new-review') && !contains(github.event.comment.body, '/update-review') && !contains(github.event.comment.body, '/new-review') && github.event.comment.user.type != 'Bot' && github.event.pull_request.head.repo.full_name == github.repository) ||
+         (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude') && !contains(github.event.review.body, '#update-review') && !contains(github.event.review.body, '#new-review') && !contains(github.event.review.body, '/update-review') && !contains(github.event.review.body, '/new-review') && github.event.review.user.type != 'Bot' && github.event.pull_request.head.repo.full_name == github.repository) ||
+         (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')) && !contains(github.event.issue.body, '#update-review') && !contains(github.event.issue.title, '#update-review') && !contains(github.event.issue.body, '#new-review') && !contains(github.event.issue.body, '/update-review') && !contains(github.event.issue.body, '/new-review') && !contains(github.event.issue.title, '#new-review') && !contains(github.event.issue.title, '/update-review') && !contains(github.event.issue.title, '/new-review') && github.event.issue.user.type != 'Bot'))
+      )
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # One run at a time per issue or PR, so two mentions at once get one reply.
+    concurrency:
+      group: claude-pointer-${{ github.event.issue.number || github.event.pull_request.number }}
+      cancel-in-progress: false
     permissions:
       issues: write
       pull-requests: write
@@ -55,7 +68,7 @@ jobs:
           set -euo pipefail
           MARKER='<!-- claude-chat-retired -->'
           SEEN=$(gh api "repos/$REPO/issues/$NUMBER/comments?per_page=100" --paginate \
-            --jq '.[] | select(.body | contains("<!-- claude-chat-retired -->")) | .id' | head -n 1)
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- claude-chat-retired -->"))) | .id')
           if [ -n "$SEEN" ]; then
             echo "Already replied on #$NUMBER."
             exit 0
@@ -71,7 +84,7 @@ jobs:
 
           - Push a fix, or start a comment line with \`/update-review\` and your reasoning, to answer a finding and refresh the review.
           - Start a comment line with \`/new-review\` to run the review again from scratch.
-          - For a second review from Eon, mention the \`pulumi-eon\` reviewer followed by \`/review\`.
+          - For a second review from Eon, write a comment that mentions \`@pulumi-eon\`, then \`/review\`.
 
           [\`CONTRIBUTING.md\`](https://github.com/$REPO/blob/master/CONTRIBUTING.md#review-commands) has the full list of review commands."
           fi

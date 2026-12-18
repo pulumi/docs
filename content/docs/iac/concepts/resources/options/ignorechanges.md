@@ -169,7 +169,7 @@ Python and HCL have their own behavior:
 - **HCL**: Each entry is a bare attribute path that uses the provider's `snake_case` names and constant indexes, such as `scaling_config[0].desired_size`. Wildcard (`[*]`) paths and the `*` path are not supported. To ignore every property, use `ignore_changes = all`.
 
 {{% notes type="warning" %}}
-Pulumi does not check that a path names a property that exists. A path with a spelling or casing error has no effect, and Pulumi shows no warning. To confirm that a path works, change the property in your program and run `pulumi preview --diff`. The property must not appear in the diff. Pulumi HCL is the exception: it stops with an error when an entry names an attribute that does not exist.
+Pulumi does not check that a path names a property that exists. A path with a spelling or casing error has no effect, and Pulumi shows no warning. To confirm that a path works, change the property in your program and run `pulumi preview --diff`. The property must not appear in the diff. HCL is the exception: it stops with an error when an entry names an attribute that does not exist.
 {{% /notes %}}
 
 ## Example: Preserve externally managed weights

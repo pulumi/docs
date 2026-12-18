@@ -82,7 +82,7 @@ The most common way to run Pulumi in CI/CD follows a [trunk-based development mo
 - `deploy-staging` runs `pulumi up` against the staging stack when changes land on `main`.
 - `deploy-production` runs `pulumi up` against the production stack when a `release-*` tag is pushed.
 
-GitLab [`rules`](https://docs.gitlab.com/ci/yaml/#rules) decide which jobs run for a given pipeline. The examples assume a Pulumi program in an `infra/` directory and stacks named `acme/website/staging` and `acme/website/production`. A hidden `.pulumi` job, reused through [`extends`](https://docs.gitlab.com/ci/yaml/#extends), holds the steps the three jobs share. Only the image and the dependency-install command differ between languages: TypeScript, Python, and Go install dependencies in `before_script`; C# and Java let the language runtime restore them during the Pulumi run; Pulumi HCL uses the CLI-only `pulumi/pulumi-base` image and installs nothing:
+GitLab [`rules`](https://docs.gitlab.com/ci/yaml/#rules) decide which jobs run for a given pipeline. The examples assume a Pulumi program in an `infra/` directory and stacks named `acme/website/staging` and `acme/website/production`. A hidden `.pulumi` job, reused through [`extends`](https://docs.gitlab.com/ci/yaml/#extends), holds the steps the three jobs share. Only the image and the dependency-install command differ between languages: TypeScript, Python, and Go install dependencies in `before_script`; C# and Java let the language runtime restore them during the Pulumi run; HCL uses the CLI-only `pulumi/pulumi-base` image and installs nothing:
 
 {{< chooser language "typescript,python,go,csharp,java,hcl" >}}
 
@@ -369,7 +369,7 @@ deploy-production:
 
 {{% choosable language hcl %}}
 
-Pulumi HCL needs no language runtime, so the CLI-only `pulumi/pulumi-base` image is enough and there are no dependencies to install. Commit the `sdks/` descriptors `pulumi install` writes alongside your `.tf` files; the runner resolves providers from them and downloads the plugins on demand.
+HCL needs no language runtime, so the CLI-only `pulumi/pulumi-base` image is enough and there are no dependencies to install. Commit the `sdks/` descriptors `pulumi install` writes alongside your `.tf` files; the runner resolves providers from them and downloads the plugins on demand.
 
 ```yaml
 # .gitlab-ci.yml

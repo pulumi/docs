@@ -910,7 +910,7 @@ my-platform/
 
 {{% choosable language hcl %}}
 
-A Pulumi HCL project is a directory of `.tf` files, and every `.tf` file in that directory is loaded into a single
+An HCL project is a directory of `.tf` files, and every `.tf` file in that directory is loaded into a single
 root module. The files are merged rather than imported, so splitting the program across them is purely organizational:
 no file has to compose the others, and any file can reference the resources, locals, and variables any other file
 declares.

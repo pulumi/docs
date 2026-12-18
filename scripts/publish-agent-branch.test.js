@@ -119,7 +119,7 @@ test("refuses a denied path under an allowed directory", () => {
     const env = setup();
     commitOnBranch(env.agent, "fix/x", { "static/programs/x/index.ts": "x\n" });
     const r = publish(env, bundle(env, "fix/x"), "fix/x");
-    assert.notEqual(r.status, 0);
+    assert.equal(r.status, 4);
     assert.match(r.stderr, /denied paths:\nstatic\/programs\/x\/index\.ts/);
     assertNotPushed(env);
 });
@@ -130,7 +130,7 @@ test("refuses a rename out of a protected path", () => {
     git(env.agent, "mv", ".github/workflows/ci.yml", "content/ci.yml");
     git(env.agent, "commit", "-q", "-m", "move");
     const r = publish(env, bundle(env, "fix/x"), "fix/x");
-    assert.notEqual(r.status, 0);
+    assert.equal(r.status, 4);
     assert.match(r.stderr, /\.github\/workflows\/ci\.yml/);
     assertNotPushed(env);
 });
@@ -141,7 +141,7 @@ test("refuses a submodule even under an allowed path", () => {
     git(env.agent, "update-index", "--add", "--cacheinfo", `160000,${env.base},content/sub`);
     git(env.agent, "commit", "-q", "-m", "gitlink");
     const r = publish(env, bundle(env, "fix/x"), "fix/x");
-    assert.notEqual(r.status, 0);
+    assert.equal(r.status, 4);
     assert.match(r.stderr, /symlink or submodule/);
     assertNotPushed(env);
 });
@@ -150,7 +150,7 @@ test("refuses a path outside the allowlist", () => {
     const env = setup();
     commitOnBranch(env.agent, "fix/x", { "content/a.md": "b\n", ".github/workflows/x.yml": "on: push\n" });
     const r = publish(env, bundle(env, "fix/x"), "fix/x");
-    assert.notEqual(r.status, 0);
+    assert.equal(r.status, 4);
     assert.match(r.stderr, /\.github\/workflows\/x\.yml/);
     assertNotPushed(env);
 });
@@ -170,7 +170,7 @@ test("refuses a symlink even under an allowed path", () => {
     git(env.agent, "add", "-A");
     git(env.agent, "commit", "-q", "-m", "link");
     const r = publish(env, bundle(env, "fix/x"), "fix/x");
-    assert.notEqual(r.status, 0);
+    assert.equal(r.status, 4);
     assert.match(r.stderr, /symlink or submodule/);
     assertNotPushed(env);
 });
@@ -235,7 +235,7 @@ test("refuses a path with invalid UTF-8 outside the allowlist in a UTF-8 locale"
     const env = setup();
     commitRawPath(env.agent, "fix/x", ".github/workflows", Buffer.from([0x78, 0xff, 0x2e, 0x79, 0x6d, 0x6c]));
     const r = publish(env, bundle(env, "fix/x"), "fix/x", env.base, ALLOW, DENY, { LC_ALL: "C.UTF-8", LANG: "C.UTF-8" });
-    assert.notEqual(r.status, 0);
+    assert.equal(r.status, 4);
     assert.match(r.stderr, /outside the allowlist/);
     assertNotPushed(env);
 });
@@ -244,7 +244,7 @@ test("refuses a path with invalid UTF-8 under a denied directory in a UTF-8 loca
     const env = setup();
     commitRawPath(env.agent, "fix/x", "static/programs/x", Buffer.from([0x69, 0xff, 0x2e, 0x74, 0x73]));
     const r = publish(env, bundle(env, "fix/x"), "fix/x", env.base, ALLOW, DENY, { LC_ALL: "C.UTF-8", LANG: "C.UTF-8" });
-    assert.notEqual(r.status, 0);
+    assert.equal(r.status, 4);
     assert.match(r.stderr, /denied paths/);
     assertNotPushed(env);
 });

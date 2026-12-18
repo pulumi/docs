@@ -522,6 +522,15 @@ def test_rank_main_is_never_fatal():
     assert rc == 0 and out.strip() == "{}"
 
 
+def test_dependency_bot_prs_count_as_bots():
+    raw = [{"number": n, "title": t, "author": {"login": login}, "createdAt": None,
+            "updatedAt": None, "labels": [], "isDraft": False, "headRefOid": "x"}
+           for n, t, login in ((1, "renovate", "pulumi-renovate[bot]"),
+                               (2, "dependabot", "dependabot[bot]"),
+                               (3, "person", "someone"))]
+    assert [p["is_bot"] for p in digest.shape_prs(raw)] == [True, True, False]
+
+
 def run_standalone() -> int:
     import inspect  # noqa: PLC0415
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)
@@ -540,3 +549,4 @@ def run_standalone() -> int:
 
 if __name__ == "__main__":
     sys.exit(run_standalone())
+

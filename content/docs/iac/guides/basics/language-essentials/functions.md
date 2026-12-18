@@ -45,7 +45,7 @@ directory or source block, just a callable name in the same file.
 A function takes parameters, does something with them, and optionally returns
 a value.
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{< chooser language "typescript,python,go,csharp,java" >}}
 
 {{% choosable language typescript %}}
 
@@ -99,23 +99,12 @@ var name = taggedName("app", "production");
 ```
 
 {{% /choosable %}}
-{{% choosable language yaml %}}
-
-Pulumi YAML has no way to define your own function. Its built-in functions,
-such as `fn::join` and `fn::toJSON`, cover common value transformations, but
-you can't add to that set from within a YAML program.
-
-{{% /choosable %}}
-{{% choosable language hcl %}}
-
-HCL doesn't support user-defined functions either; it ships a fixed
-set of built-in functions instead. A module is the closest equivalent to
-reuse, shown above, but it reuses a group of resources, not a single
-computed value.
-
-{{% /choosable %}}
 
 {{< /chooser >}}
+
+{{% in-language "yaml,hcl" %}}
+YAML and HCL don't let you define your own functions. Each has a fixed set of built-in functions instead, such as `fn::join` and `fn::toJSON` in YAML. In HCL, a module is the closest thing to reuse, as shown in [Where you have seen this before](#where-you-have-seen-this-before), but it reuses a group of resources, not a single computed value.
+{{% /in-language %}}
 
 ## In a Pulumi program
 

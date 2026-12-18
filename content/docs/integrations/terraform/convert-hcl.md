@@ -1222,7 +1222,7 @@ For anything beyond a handful of resources, import in bulk from the Terraform st
 $ pulumi import --from hcl terraform.tfstate
 ```
 
-This reads a Terraform or OpenTofu state file and imports every managed resource in its root module in one pass. Resources nested inside modules are skipped with a warning, so import those individually with the per-resource form above. The state file itself is only read — Pulumi does not adopt or reuse it, and later updates use Pulumi's own state.
+This reads a Terraform or OpenTofu state file and imports every managed resource it describes in one pass, including resources inside the modules your program declares. Resources in a module your program doesn't declare are skipped with a warning, so import those individually with the per-resource form above. The state file itself is only read — Pulumi does not adopt or reuse it, and later updates use Pulumi's own state.
 
 Don't skip this step when you're converting production infrastructure: a preview that reports no changes is your confirmation that the Pulumi program matches the resources Terraform is already managing.
 

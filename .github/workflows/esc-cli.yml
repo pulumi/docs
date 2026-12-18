@@ -12,7 +12,9 @@
 #
 # Triggered by a repository_dispatch (type: esc-cli) from pulumi/esc on each release.
 
-permissions: write-all # Equivalent to default permissions + id-token: write
+permissions:
+  contents: read
+  id-token: write
 env:
   ESC_ACTION_OIDC_AUTH: true
   ESC_ACTION_OIDC_ORGANIZATION: pulumi
@@ -37,20 +39,30 @@ on:
 jobs:
   update-version:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
     steps:
+      - name: set the esc version
+        env:
+          RAW_VERSION: ${{ github.event.inputs.version || github.event.client_payload.ref }}
+        run: |
+          semver='^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$'
+          if [[ ! "$RAW_VERSION" =~ $semver ]]; then
+            echo "::error::The version must be a semantic version, such as 3.150.0 or v0.13.1."
+            exit 1
+          fi
+          echo "ESC_VERSION=$RAW_VERSION" >> "$GITHUB_ENV"
       - name: Fetch secrets from ESC
         id: esc-secrets
         uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
       - name: checkout docs repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: set the esc version
-        run: |
-          echo "ESC_VERSION=${{ github.event.inputs.version || github.event.client_payload.ref }}" >> $GITHUB_ENV
       - name: Update latest version
         # The value must be a bare version with the leading "v" stripped and no trailing
         # whitespace/newline, so consumers' `fetch(...).text().trim()` yields a clean version.
         run: |
-          VERSION_TAG=${{ env.ESC_VERSION }}
+          VERSION_TAG=${ESC_VERSION}
           printf '%s' "${VERSION_TAG#v}" > ./static/esc/latest-version
       - name: commit changes
         id: commit
@@ -63,7 +75,7 @@ jobs:
             echo "No changes to commit"
             echo "has_changes=false" >> $GITHUB_OUTPUT
           else
-            git commit -m "Update Pulumi ESC latest-version pointer to ${{ env.ESC_VERSION }}"
+            git commit -m "Update Pulumi ESC latest-version pointer to ${ESC_VERSION}"
             git push origin esc/${{ github.run_id }}-${{ github.run_number }}
             echo "has_changes=true" >> $GITHUB_OUTPUT
           fi
@@ -98,7 +110,7 @@ jobs:
         id: esc-secrets
         uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
       - name: Slack Notification
-        uses: docker://sholung/action-slack-notify@sha256:9a2504d760da48e43e20b584245f362d19ae41158373e1e26e96e244ba99ee3b # v2.3.0
+        uses: docker://sholung/action-slack-notify:v2.3.0@sha256:9a2504d760da48e43e20b584245f362d19ae41158373e1e26e96e244ba99ee3b
         env:
           SLACK_CHANNEL: docs-ops
           SLACK_COLOR: "#F54242"

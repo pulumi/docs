@@ -28,6 +28,7 @@ jobs:
       github.repository == 'pulumi/docs'
       && github.event.issue.user.login != 'pulumi-bot'
       && github.event.issue.user.login != 'dependabot[bot]'
+      && github.event.issue.user.login != 'pulumi-renovate[bot]'
 
     concurrency:
       group: auto-label-issue-${{ github.event.issue.number }}

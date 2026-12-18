@@ -32,8 +32,8 @@ approver's org membership from `author_association`, which hides private
 members, and an approval already says the same thing.
 
 One config-driven shortcut sits around the gates
-(`.github/review-routing.yml`): `not_governed` lanes (Dependabot, the
-generated-docs regens) conclude success with no gates evaluated. Those are
+(`.github/review-routing.yml`): `not_governed` lanes (the dependency bots,
+the generated-docs regens) conclude success with no gates evaluated. Those are
 safe to exempt only because something else already posts a real approval and
 arms auto-merge for them — see that file's NOT GOVERNED section.
 
@@ -746,7 +746,7 @@ FRONTMATTER_ONLY_LABEL = "review:frontmatter-only"
 # claude-code-review.yml's bot-author skip, verbatim: these authors' PRs get
 # no review unless the head branch starts with one of these prefixes.
 # `test_bot_skip_mirrors_the_review_lane` pins both to the workflow text.
-REVIEW_LANE_SKIPPED_BOTS = ("pulumi-bot", "dependabot[bot]")
+REVIEW_LANE_SKIPPED_BOTS = ("pulumi-bot", "dependabot[bot]", "pulumi-renovate[bot]")
 REVIEW_LANE_REVIEWED_BOT_BRANCHES = ("content-review/", "fix/broken-links-", "vale/brand-sync-")
 # Named, not inlined, so `test_label_event_filter_covers_every_label_the_
 # evaluator_reads` can derive the workflow's trigger list from the evaluator
@@ -1360,7 +1360,7 @@ def evaluate(gh: Gh, config: routing.Config, *, report_only: bool = False) -> Ve
             head_sha=head_sha,
         )
 
-    # Automation lanes the Sentinel does not govern (Dependabot, the
+    # Automation lanes the Sentinel does not govern (the dependency bots, the
     # generated-docs regens): success with the reason on record, no gates
     # evaluated. Logged like a waive so the digest can count them.
     ng_reason = routing.not_governed_reason(config, author, labels)
@@ -1368,8 +1368,8 @@ def evaluate(gh: Gh, config: routing.Config, *, report_only: bool = False) -> Ve
         verdict = Verdict(
             conclusion="success", title="Not governed",
             summary=(f"**Not governed** — {ng_reason} (`.github/review-routing.yml` "
-                     "`not_governed`). This automation lane merges on its own checks; "
-                     "the Sentinel evaluates no gates for it."),
+                     "`not_governed`). The Sentinel evaluates no gates for this lane; "
+                     "branch protection's checks and approval still apply."),
             head_sha=head_sha, governed=False,
         )
         if report_only:
