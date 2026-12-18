@@ -1,0 +1,105 @@
+name: selfhosted-10-cluster-services
+runtime: yaml
+description: Cluster services (CoreDNS and the AWS Load Balancer Controller) for self-hosted Pulumi Cloud on Amazon EKS.
+config:
+  baseName:
+    type: string
+variables:
+  network:
+    fn::invoke:
+      function: pulumi:pulumi:StackReference
+      arguments:
+        name: ${pulumi.organization}/selfhosted-02-networking/${pulumi.stack}
+  cluster:
+    fn::invoke:
+      function: pulumi:pulumi:StackReference
+      arguments:
+        name: ${pulumi.organization}/selfhosted-05-ekscluster/${pulumi.stack}
+resources:
+  provider:
+    type: pulumi:providers:kubernetes
+    properties:
+      kubeconfig: ${cluster.outputs["kubeconfig"]}
+      deleteUnreachable: true
+  coreDns:
+    type: aws:eks:Addon
+    properties:
+      addonName: coredns
+      clusterName: ${cluster.outputs["clusterName"]}
+      addonVersion: v1.11.4-eksbuild.2
+  albSecurityGroup:
+    type: aws:ec2:SecurityGroup
+    properties:
+      vpcId: ${network.outputs["vpcId"]}
+      revokeRulesOnDelete: true
+      tags:
+        Name: ${baseName}-albSecurityGroup
+  nodeAlbIngressRule:
+    type: aws:ec2:SecurityGroupRule
+    properties:
+      description: Allow ALBs to communicate with workers
+      type: ingress
+      fromPort: 0
+      toPort: 65535
+      protocol: tcp
+      securityGroupId: ${cluster.outputs["nodeSecurityGroupId"]}
+      sourceSecurityGroupId: ${albSecurityGroup.id}
+  albInternetEgressRule:
+    type: aws:ec2:SecurityGroupRule
+    properties:
+      description: Allow external internet access
+      type: egress
+      fromPort: 0
+      toPort: 0
+      protocol: "-1"
+      cidrBlocks:
+        - 0.0.0.0/0
+      securityGroupId: ${albSecurityGroup.id}
+  albInternetHttpIngressRule:
+    type: aws:ec2:SecurityGroupRule
+    properties:
+      description: Allow internet clients to reach the ALBs on port 80
+      type: ingress
+      fromPort: 80
+      toPort: 80
+      protocol: tcp
+      cidrBlocks:
+        - 0.0.0.0/0
+      securityGroupId: ${albSecurityGroup.id}
+  albInternetHttpsIngressRule:
+    type: aws:ec2:SecurityGroupRule
+    properties:
+      description: Allow internet clients to reach the ALBs on port 443
+      type: ingress
+      fromPort: 443
+      toPort: 443
+      protocol: tcp
+      cidrBlocks:
+        - 0.0.0.0/0
+      securityGroupId: ${albSecurityGroup.id}
+  albServiceAccount:
+    type: kubernetes:core/v1:ServiceAccount
+    properties:
+      metadata:
+        name: aws-load-balancer-controller
+        namespace: kube-system
+    options:
+      provider: ${provider}
+  albhelm:
+    type: kubernetes:helm.sh/v3:Release
+    properties:
+      chart: aws-load-balancer-controller
+      version: 1.10.1
+      namespace: kube-system
+      repositoryOpts:
+        repo: https://aws.github.io/eks-charts
+      values:
+        clusterName: ${cluster.outputs["clusterName"]}
+        vpcId: ${network.outputs["vpcId"]}
+        serviceAccount:
+          create: false
+          name: ${albServiceAccount.metadata.name}
+    options:
+      provider: ${provider}
+outputs:
+  albSecurityGroupId: ${albSecurityGroup.id}

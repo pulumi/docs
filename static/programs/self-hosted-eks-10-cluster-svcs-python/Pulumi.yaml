@@ -1,0 +1,7 @@
+name: selfhosted-10-cluster-services
+runtime:
+  name: python
+  options:
+    toolchain: pip
+    virtualenv: venv
+description: Cluster services (CoreDNS and the AWS Load Balancer Controller) for self-hosted Pulumi Cloud on Amazon EKS.
