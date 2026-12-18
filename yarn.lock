@@ -588,10 +588,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@isaacs/nonrecursive-glob-match@npm:^1.1.0":
-  version: 1.1.0
-  resolution: "@isaacs/nonrecursive-glob-match@npm:1.1.0"
-  checksum: 10c0/89f8535f3d8147649360de992f58fba2b0e97b687e18cdc16c5b34a6c52afff4f474d05c5a0b6411708614f368cf19c41b037d3a1c6c6821e02aee967d888e98
+"@isaacs/nonrecursive-glob-match@npm:^1.1.7":
+  version: 1.1.7
+  resolution: "@isaacs/nonrecursive-glob-match@npm:1.1.7"
+  checksum: 10c0/433aa5fb005a6791b8698a25b5ce530b9b665ba08fa086610b9053c917a80489c540d8223dc0a053c9a7bdd2246a0016651aff7fbc58c1a03e41c74509e7ceda
   languageName: node
   linkType: hard
 
@@ -3283,11 +3283,11 @@ __metadata:
     concurrently: "npm:^10.1.0"
     cssnano: "npm:^7.1.9"
     cypress: "npm:^15.21.2"
-    glob: "npm:^15.0.2"
+    glob: "npm:^15.0.8"
     gray-matter: "npm:^4.0.3"
     http-server: "npm:^14.1.1"
     husky: "npm:^9.1.7"
-    js-yaml: "npm:^5.5.1"
+    js-yaml: "npm:^5.6.0"
     jsdom: "npm:^25.0.1"
     lighthouse: "npm:^12.6.0"
     lint-staged: "npm:^16.4.0"
@@ -4033,13 +4033,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"glob@npm:^15.0.2":
-  version: 15.0.2
-  resolution: "glob@npm:15.0.2"
+"glob@npm:^15.0.8":
+  version: 15.0.8
+  resolution: "glob@npm:15.0.8"
   dependencies:
-    minimatch: "npm:^11.0.10"
-    path-scurry: "npm:^4.1.0"
-  checksum: 10c0/905b576172ba59957b7a00d26c5611db41d24cb319a7e7e617f52cb21cf3570abaae8ec6c81259a454da6c3c5cad6705c580ccaf7cff30e80ee01fe19cbc286f
+    minimatch: "npm:^11.0.16"
+    path-scurry: "npm:^4.1.2"
+  checksum: 10c0/18d684984993b86d15595f62cd34734d144fe0a7e0b1671f7c54dc5a9a7213486d2610da65d8ff6c844329b3b0e47fbae9c42a7767de26ddac1b6865c863fb8f
   languageName: node
   linkType: hard
 
@@ -4724,14 +4724,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"js-yaml@npm:^5.5.1":
-  version: 5.5.1
-  resolution: "js-yaml@npm:5.5.1"
+"js-yaml@npm:^5.6.0":
+  version: 5.6.0
+  resolution: "js-yaml@npm:5.6.0"
   dependencies:
     argparse: "npm:^3.0.3"
   bin:
     js-yaml: bin/js-yaml.mjs
-  checksum: 10c0/bfbb271056717cbdea2a49a2be9ea3bb427cc92c75848bf7982d64c59982f9355c8dae4b40b32ef475c6ae6f35d7e5383719ac8075d39e48d99e97c2ebc72a84
+  checksum: 10c0/ce17a1209c69bdba8725dda4e9a2067eba89461dda23ed24cdfec7dab968b39e5fe1610c5d3cf2ab28588a2c93744ca270bbeb6f50dc618f076e5bd10c94e7fd
   languageName: node
   linkType: hard
 
@@ -5589,13 +5589,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"minimatch@npm:^11.0.10":
-  version: 11.0.12
-  resolution: "minimatch@npm:11.0.12"
+"minimatch@npm:^11.0.16":
+  version: 11.0.16
+  resolution: "minimatch@npm:11.0.16"
   dependencies:
-    "@isaacs/nonrecursive-glob-match": "npm:^1.1.0"
+    "@isaacs/nonrecursive-glob-match": "npm:^1.1.7"
     brace-expansion: "npm:^5.0.12"
-  checksum: 10c0/b223b4a53e35af58dff361c277abcdda8ad78333c30fb15944337322d8eb383075b90047bdbac42932212a79eec4fc4d214b2f639012e50741c8a5ae4b7a1a39
+  checksum: 10c0/ad05c44c5a26d17336b72fbae1940cff10c0523856d8c10028a3eac068d2e62182aeb1a4898aa786d5c22fcd3e71e6dc983ea60b4fd3a5caf63c9809dec988e7
   languageName: node
   linkType: hard
 
@@ -6037,10 +6037,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"path-scurry@npm:^4.1.0":
-  version: 4.1.0
-  resolution: "path-scurry@npm:4.1.0"
-  checksum: 10c0/005c184e0271763b85d2a2a8bcc0b87a2881d3af56401484f960681b517e8f76f7d7a6b683ff6922d756a232ac48b11fb8f075080e97ef62708f3fd36349f204
+"path-scurry@npm:^4.1.2":
+  version: 4.1.2
+  resolution: "path-scurry@npm:4.1.2"
+  checksum: 10c0/0e053df25b514681262beed81c065c38b58ba01fac80372eab9d239752bd3b0f1103b1b3cd5bbe1ed62e6c3eaac1202e5bee48dc31504f052a0b5fe75a8d8b47
   languageName: node
   linkType: hard
 
@@ -7582,9 +7582,9 @@ __metadata:
   linkType: hard
 
 "tar@npm:^8.0.2":
-  version: 8.1.7
-  resolution: "tar@npm:8.1.7"
-  checksum: 10c0/58a86ff76dc84a473b10fda1b42e1c52cf7813e48740ae864fe0468946f02cdab782a6cd1915d421b3a1ab23b3248bf62915ebcf22a843d50c17a8c4f117aa66
+  version: 8.1.9
+  resolution: "tar@npm:8.1.9"
+  checksum: 10c0/93e9b51c1bf6ad6ab62b230a5684b173b018f5f89f17d2bc9859871145b0e1e2bc41a326be3e71777e91de490fe95507e70876cd18bfa983e622852312e193f3
   languageName: node
   linkType: hard
 
