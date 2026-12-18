@@ -1,0 +1,107 @@
+name: selfhosted-25-insights
+runtime: yaml
+description: OpenSearch cluster for Pulumi Cloud search on self-hosted Amazon EKS.
+config:
+  baseName:
+    type: string
+  opensearchPassword:
+    type: string
+    secret: true
+variables:
+  iam:
+    fn::invoke:
+      function: pulumi:pulumi:StackReference
+      arguments:
+        name: ${pulumi.organization}/selfhosted-01-iam/${pulumi.stack}
+  cluster:
+    fn::invoke:
+      function: pulumi:pulumi:StackReference
+      arguments:
+        name: ${pulumi.organization}/selfhosted-05-ekscluster/${pulumi.stack}
+resources:
+  provider:
+    type: pulumi:providers:kubernetes
+    properties:
+      kubeconfig: ${cluster.outputs["kubeconfig"]}
+  namespace:
+    type: kubernetes:core/v1:Namespace
+    properties:
+      metadata:
+        name: pulumi-service
+    options:
+      provider: ${provider}
+  opensearch:
+    type: kubernetes:helm.sh/v3:Release
+    properties:
+      chart: opensearch
+      version: 3.7.0
+      namespace: ${namespace.metadata.name}
+      repositoryOpts:
+        repo: https://opensearch-project.github.io/helm-charts/
+      values:
+        imageTag: 3.7.0
+        image:
+          tag: 3.7.0
+        roles:
+          - master
+          - ingest
+          - data
+          - remote_cluster_client
+        replicas: 3
+        opensearchJavaOpts: -Xmx1024M -Xms1024M
+        persistence:
+          enabled: false
+        resources:
+          requests:
+            memory: 2Gi
+            cpu: 1000m
+          limits:
+            memory: 2Gi
+            cpu: 1000m
+        sysctlInit:
+          enabled: true
+        extraEnvs:
+          - name: OPENSEARCH_INITIAL_ADMIN_PASSWORD
+            value: ${opensearchPassword}
+        rbac:
+          serviceAccountName: ${iam.outputs["eksServiceRoleName"]}
+          automountServiceAccountToken: true
+        serviceAccountName: ${iam.outputs["eksServiceRoleName"]}
+    options:
+      provider: ${provider}
+  opensearchDashboards:
+    type: kubernetes:helm.sh/v3:Release
+    properties:
+      chart: opensearch-dashboards
+      version: 3.7.0
+      namespace: ${namespace.metadata.name}
+      repositoryOpts:
+        repo: https://opensearch-project.github.io/helm-charts/
+      values:
+        imageTag: 3.7.0
+        image:
+          tag: 3.7.0
+        replicas: 1
+        resources:
+          requests:
+            memory: 1Gi
+            cpu: 500m
+          limits:
+            memory: 1Gi
+            cpu: 500m
+        service:
+          type: NodePort
+        extraEnvs:
+          - name: OPENSEARCH_INITIAL_ADMIN_PASSWORD
+            value: ${opensearchPassword}
+        rbac:
+          serviceAccountName: ${iam.outputs["eksServiceRoleName"]}
+          automountServiceAccountToken: true
+        serviceAccountName: ${iam.outputs["eksServiceRoleName"]}
+    options:
+      provider: ${provider}
+outputs:
+  openSearchEndpoint: https://opensearch-cluster-master:9200
+  openSearchUser: admin
+  openSearchPassword: ${opensearchPassword}
+  openSearchNamespaceName: ${namespace.metadata.name}

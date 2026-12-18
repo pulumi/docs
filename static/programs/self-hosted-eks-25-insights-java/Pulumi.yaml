@@ -1,0 +1,3 @@
+name: selfhosted-25-insights
+runtime: java
+description: OpenSearch cluster for Pulumi Cloud search on self-hosted Amazon EKS.

@@ -1,0 +1,7 @@
+name: selfhosted-25-insights
+runtime:
+  name: python
+  options:
+    toolchain: pip
+    virtualenv: venv
+description: OpenSearch cluster for Pulumi Cloud search on self-hosted Amazon EKS.
