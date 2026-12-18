@@ -138,42 +138,42 @@
           "scopes": [
             {
               "defaultPermissionSet": "Stack Write",
-              "description": "Continue a manual gate, and approve or reject approvals that name no approvers.",
+              "description": "Continue the manual condition of a Delivery gate, and approve or reject Delivery approvals that name no approvers.",
               "name": "pipeline:approve"
             },
             {
               "defaultPermissionSet": "Stack Write",
-              "description": "Cancel a pipeline run.",
+              "description": "Cancel a run of a Delivery pipeline.",
               "name": "pipeline:cancel"
             },
             {
               "defaultPermissionSet": "Stack Write",
-              "description": "Start a pipeline run.",
+              "description": "Start a run of a Delivery pipeline.",
               "name": "pipeline:dispatch"
             },
             {
               "defaultPermissionSet": "Stack Write",
-              "description": "Deploy a ready release to a pipeline stage without waiting for its gate.",
+              "description": "Deploy a ready release to a Delivery pipeline stage without waiting for its gate.",
               "name": "pipeline:force_promote"
             },
             {
               "defaultPermissionSet": "Stack Write",
-              "description": "Pause and resume a pipeline stage.",
+              "description": "Pause and resume a Delivery pipeline stage.",
               "name": "pipeline:pause"
             },
             {
               "defaultPermissionSet": "Stack Write",
-              "description": "Deploy the current release of a pipeline stage again.",
+              "description": "Deploy the current release of a Delivery pipeline stage again.",
               "name": "pipeline:redeploy"
             },
             {
               "defaultPermissionSet": "Stack Write",
-              "description": "Retry a failed pipeline run.",
+              "description": "Retry a failed run of a Delivery pipeline.",
               "name": "pipeline:retry"
             },
             {
               "defaultPermissionSet": "Stack Write",
-              "description": "Roll a pipeline stage back to an earlier release.",
+              "description": "Roll a Delivery pipeline stage back to an earlier release.",
               "name": "pipeline:rollback"
             }
           ]
@@ -368,7 +368,7 @@
             },
             {
               "defaultPermissionSet": "Environment Write",
-              "description": "Retracts a specific version of the given environment.",
+              "description": "Retract a specific version of an environment.",
               "name": "environment_version:retract"
             },
             {
@@ -868,7 +868,7 @@
             },
             {
               "defaultRoles": [],
-              "description": "Transfer organization stacks.",
+              "description": "Transfer any of the organization's stacks to another organization. `stack:transfer` grants this for individual stacks.",
               "name": "organization:transfer_stacks"
             },
             {
