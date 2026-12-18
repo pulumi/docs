@@ -99,7 +99,7 @@ resources:
 
 {{% choosable language hcl %}}
 
-In Pulumi HCL, a resource's Pulumi name is its HCL label, so renaming the label is what changes the URN. Name the old label in an alias entry:
+In HCL, a resource's Pulumi name is its HCL label, so renaming the label is what changes the URN. Name the old label in an alias entry:
 
 ```hcl
 resource "aws_db_instance" "primary_db" {
@@ -215,7 +215,7 @@ resources:
 
 {{% choosable language hcl %}}
 
-Pulumi HCL has no separate component type: a `module` *is* a component resource, and a resource's parent is the module it's declared in. Re-parenting means moving the declaration into the new module and naming its old address in a `moved` block:
+HCL has no separate component type: a `module` *is* a component resource, and a resource's parent is the module it's declared in. Re-parenting means moving the declaration into the new module and naming its old address in a `moved` block:
 
 ```hcl
 module "new_parent" {

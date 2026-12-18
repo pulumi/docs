@@ -370,18 +370,26 @@ overrides:
 # real, and exempting them here just stops the Sentinel from also demanding
 # a review nobody was ever going to run on generated output.
 #
-# Two shapes: `authors` matches on the PR author alone (Dependabot, whose
-# own lane in `label-dependabot.yml` does the same job);
+# Two shapes: `authors` matches on the PR author alone (the dependency
+# bots: Renovate, configured in `renovate.json5`, and Dependabot, which no
+# longer opens PRs but stays listed in case its security updates are turned
+# back on);
 # `author_label_pairs` needs both the author and a label. The label half is
 # load-bearing — pulumi-bot's generated-docs regens all carry
 # `automation/merge`, while its content-review, glow-up, and broken-link PRs
 # do not, and those ARE governed, routed, and need a human.
 #
-# **Do not add a bot here to make its PRs quieter.** The test for this list
-# is "does something already post a real approval and merge it?" If the
-# answer is no, adding it here produces a PR the Sentinel calls fine that
-# nobody can merge — which is the failure this file spent a release
-# learning about.
+# **Do not add a bot here to make its PRs quieter.** The test for
+# `author_label_pairs` is "does something already post a real approval and
+# merge it?" If the answer is no, adding it here produces a PR the Sentinel
+# calls fine that nobody can merge — which is the failure this file spent a
+# release learning about. `authors` is the one exception, and it is only for
+# the dependency bots: the review lane has nothing to say about a lockfile
+# or pin bump, so gating them on a review would leave them stuck.
+# `pulumi-renovate-approve` approves the Renovate PRs that automerge, and a
+# maintainer approves and merges the rest by hand, finding them by the
+# `dependencies` label (see "Dependency management" in BUILD-AND-DEPLOY.md).
+# Put no other author there.
 #
 schema: 1
 
@@ -398,6 +406,7 @@ bots: # machine accounts that open PRs here
   - eon-pulumi-agent[bot]
   - eon-pulumi[bot]
   - dependabot[bot]
+  - pulumi-renovate[bot]
 
 matrix: # subject x change type -> role (never 'none'; see above)
   docs: { mechanical: docs-guild, substantive: docs-guild }
@@ -461,6 +470,6 @@ stale_prs:
 waive: { label: "review:waived", log_prefix: "pr-review/waives/" }
 
 not_governed:
-  authors: ["dependabot[bot]"]
+  authors: ["dependabot[bot]", "pulumi-renovate[bot]"]
   author_label_pairs:
     - { author: pulumi-bot, label: automation/merge }

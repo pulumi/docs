@@ -31,7 +31,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 REPO = "pulumi/docs"
-BOT_LOGINS = {"pulumi-bot", "dependabot[bot]"}
+BOT_LOGINS = {"pulumi-bot", "dependabot[bot]", "pulumi-renovate[bot]"}
 WINDOW_DAYS = 7
 NOW = datetime.now(timezone.utc)
 OUTCOME_SCRAPER = (

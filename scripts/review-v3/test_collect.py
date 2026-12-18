@@ -200,6 +200,7 @@ def test_etiquette_trust_matrix():
     assert collect.etiquette_trust("internal", "cam", None) == "high"
     assert collect.etiquette_trust("bot", "workprentice[bot]", None) == "high"
     assert collect.etiquette_trust("bot", "dependabot[bot]", None) == "high"
+    assert collect.etiquette_trust("bot", "pulumi-renovate[bot]", None) == "high"
     assert collect.etiquette_trust("bot", "randobot[bot]", None) == "low"
     assert collect.etiquette_trust("external", "veteran", _MemberGh(False)) == "standard"
     assert collect.etiquette_trust("external", "newbie", _MemberGh(False)) == "low"

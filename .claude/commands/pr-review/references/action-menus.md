@@ -20,7 +20,7 @@ Every row on the board carries an action bar; every button only adds an `act.py`
 
 Approving a judged row posts the approval and the merge, nothing else: the judgments are the approver's notes on the board, and they never answer a finding on the author card. A `deferred` judgment is what the send-back (or close) button is for.
 
-Whether approving merges is on the button, never implied: bot PRs (dependabot, pulumi-bot, WorkPrentice) default to approve-and-merge, a person's PR defaults to approval alone because merging is the author's call. The second button is the other choice, and picking it puts the first one out. `act.py` reads the `:merge` / `:no-merge` suffix per PR, so a batch of both stays one command.
+Whether approving merges is on the button, never implied: bot PRs (Renovate, pulumi-bot, WorkPrentice) default to approve-and-merge, a person's PR defaults to approval alone because merging is the author's call. The second button is the other choice, and picking it puts the first one out. `act.py` reads the `:merge` / `:no-merge` suffix per PR, so a batch of both stays one command.
 
 A blocked row is never stampable, with or without `--force`. An in-progress review and someone else's changes-requested review have no mechanical unblock; the row names the blocker and waits. Red checks offer `--rerun-checks N`, which re-runs the failed jobs of the head's workflow runs as the head is — for a flake, not for a diff that is actually red; a red commit status has no run to re-run, and the step says so. Your **own** changes-requested review is not a blocker at all: the row becomes `sent-back:<date>` and parks under "Waiting on the author" until a commit lands. An errored review's unblock is `--rerun N` (`/new-review`), and a row where no review ran at all (`review:trivial`, a draft, a bot skip) offers the same command as a side action, "run a full review".
 
@@ -51,7 +51,7 @@ In board mode the page composes the command itself, so there is no per-row walk.
 
 The old rule was "no changes on bot PRs". It applies only where a push would be thrown away:
 
-- **Dependabot** — never push. The PR is regenerated on the next run; edits break the update.
+- **Renovate** (and any leftover Dependabot PR) — never push. The PR is regenerated on the next run; edits break the update.
 - **Generated-docs regens** (`pulumi-bot` with the `automation/merge` label) — never push. Regenerated from source; fix the generator.
 - **`workprentice[bot]`** and **`content-review/*`** branches (pulumi-bot's content-review and glow-up PRs) — pushes are allowed: `--fix`, `--unblock`, and a hand fix all land as ordinary commits or **merge commits**. Never rebase, never force-push: the pipelines and other checkouts track these branches.
 
@@ -70,7 +70,7 @@ A PR a workflow opened (`author:generated` — pulumi-bot's content-review and g
 
 It is a `handoffs` entry on the row, not an action: `{"id": "handfix", "label": "fix it yourself", "run": "/address-review N", "why": …}`, with no `cmd`. The board renders it as an amber dashed toggle that composes onto a **second line** above the `--act` command — one `/address-review N` per lit row, since each is a separate interactive session — and `--terminal` prints it as `[fix it yourself]  $ /address-review N  (an interactive run, not part of --act)`. It never reaches `act.py`, never counts toward the progress line, and never turns the page into something that writes.
 
-`analyze.py` adds it when all three hold: the author cannot revise (`can_revise` is false), the row has at least one open 🚨 or ⚠️, and `act.push_allowed` permits the branch. That last one is why a dependabot PR, a generated-docs regen and a fork head get nothing: the fix would be rebuilt over or could not be pushed at all.
+`analyze.py` adds it when all three hold: the author cannot revise (`can_revise` is false), the row has at least one open 🚨 or ⚠️, and `act.push_allowed` permits the branch. That last one is why a Renovate PR, a generated-docs regen and a fork head get nothing: the fix would be rebuilt over or could not be pushed at all.
 
 ## Voice
 

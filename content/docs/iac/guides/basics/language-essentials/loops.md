@@ -44,7 +44,7 @@ Each language has an idiomatic way to iterate a list: `for...of` in
 TypeScript, a `for` loop in Python, `for ... range` in Go, `foreach` in C#,
 and an enhanced `for` loop in Java.
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{< chooser language "typescript,python,go,csharp,java,hcl" >}}
 
 {{% choosable language typescript %}}
 
@@ -134,12 +134,6 @@ var upper = zones.stream().map(String::toUpperCase).collect(Collectors.toList())
 ```
 
 {{% /choosable %}}
-{{% choosable language yaml %}}
-
-Pulumi YAML has no looping construct of any kind, functional or otherwise.
-Every resource in the file has to be written out explicitly.
-
-{{% /choosable %}}
 {{% choosable language hcl %}}
 
 ```hcl
@@ -158,6 +152,10 @@ resource "aws_subnet" "app" {
 {{% /choosable %}}
 
 {{< /chooser >}}
+
+{{% in-language "yaml" %}}
+YAML has no looping construct, so every resource in the file is written out explicitly. [In a Pulumi program](#in-a-pulumi-program) shows what that looks like.
+{{% /in-language %}}
 
 ## In a Pulumi program
 

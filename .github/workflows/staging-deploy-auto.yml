@@ -15,6 +15,10 @@ name: Staging deploy (auto, infra PRs)
 #   `staging_evidence_required`; this workflow runs it and obeys it. A
 #   `paths:` filter duplicating the infra globs would drift from
 #   review-routing.yml the first time either side changed.
+# - NOT FOR RENOVATE. The staging deploy builds the PR head with the testing
+#   account's credentials, and a dependency bump must not get them on its
+#   own. The Sentinel doesn't govern Renovate PRs, so there's no gate to feed;
+#   a reviewer who wants a staging run posts `/deploy-staging`.
 # - SAME-REPO ONLY. Deploying fork code to the shared staging stack stays a
 #   deliberate tools-team action. A fork
 #   PR's token is read-only anyway, so this is belt and braces.
@@ -89,6 +93,7 @@ jobs:
       (vars.REVIEW_V3_SENTINEL == 'report' || vars.REVIEW_V3_SENTINEL == '1')
       && github.event.pull_request.draft == false
       && github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.pull_request.user.login != 'pulumi-renovate[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:

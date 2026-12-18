@@ -713,7 +713,7 @@ def resolve_lanes(
 def not_governed_reason(config: Config, author: str, labels: set[str] | frozenset[str]) -> str | None:
     """Why the Sentinel does not govern this PR, or None if it does.
 
-    `not_governed.authors` matches on the PR author alone (Dependabot);
+    `not_governed.authors` matches on the PR author alone (the dependency bots);
     `author_label_pairs` needs both the author and the label (pulumi-bot's
     generated-docs regens carry `automation/merge`; its content-review PRs
     don't, and those ARE governed).
@@ -790,6 +790,8 @@ def self_test() -> int:
               not_governed_reason(real, "pulumi-bot", {"automation/merge"}) is not None)
         check("real config does not govern Dependabot",
               not_governed_reason(real, "dependabot[bot]", set()) is not None)
+        check("real config does not govern Renovate",
+              not_governed_reason(real, "pulumi-renovate[bot]", set()) is not None)
         check("real config routes every subject to a team (no 'none' cells)",
               all(cell[ct] != "none" for cell in real.matrix.values() for ct in CHANGE_TYPES))
         check("real config lists every PR-opening bot",

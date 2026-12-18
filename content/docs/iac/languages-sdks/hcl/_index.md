@@ -117,7 +117,7 @@ To run an existing Terraform project on Pulumi, work in the folder that holds it
     $ pulumi import --from hcl terraform.tfstate
     ```
 
-    This imports every managed resource in the root module. Resources inside modules are skipped with a warning; [import those individually](/docs/iac/guides/migration/import/) before you deploy.
+    This imports every managed resource in the state file, including resources inside the modules your program declares. Resources in a module your program doesn't declare are skipped with a warning; [import those individually](/docs/iac/guides/migration/import/) before you deploy.
 
 1. Run `pulumi preview` to check what Pulumi would change, then `pulumi up`.
 
