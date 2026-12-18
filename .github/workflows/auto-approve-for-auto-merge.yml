@@ -107,7 +107,8 @@ jobs:
         if: needs.verify.outputs.approve == 'true'
         run: |
           current_head() { gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '.head.sha'; }
-          if [ "$(current_head)" != "$HEAD_SHA" ]; then
+          head="$(current_head)"
+          if [ "$head" != "$HEAD_SHA" ]; then
             echo "The PR moved to another commit after it was checked; that push's run handles it."
             exit 0
           fi
@@ -121,7 +122,8 @@ jobs:
           review="$(gh api --method POST "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" \
             -f event=APPROVE -f commit_id="$HEAD_SHA" --jq '.id')"
           # A push can land between the check above and the approval.
-          if [ "$(current_head)" != "$HEAD_SHA" ]; then
+          head="$(current_head)"
+          if [ "$head" != "$HEAD_SHA" ]; then
             gh api --method PUT "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews/$review/dismissals" \
               -f message="The pull request changed while it was being approved." -f event=DISMISS --silent
             echo "::warning::The PR moved to another commit while it was being approved, so the approval was dismissed."

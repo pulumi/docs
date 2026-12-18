@@ -178,11 +178,13 @@ class StubGh:
     def get_label_events(self):
         return self.label_events
 
-    def list_branch_activity(self, branch):
-        return self.activity
-
     def list_generator_runs(self, workflow_file, run_id, branch):
+        self.generator_run_queries = getattr(self, "generator_run_queries", []) + [(workflow_file, run_id, branch)]
         return self.generator_runs
+
+    def list_branch_activity(self, branch):
+        self.activity_queries = getattr(self, "activity_queries", []) + [branch]
+        return self.activity
 
     def get_workflow_runs(self, workflow_file, head_sha):
         if self.workflow_runs_error:
@@ -1802,6 +1804,21 @@ def test_generated_update_is_not_governed():
     v = sentinel.evaluate(regen_gh(), CONFIG)
     assert v.conclusion == "success" and v.title == "Not governed" and v.governed is False
     assert "rbac-scopes/<run>" in v.summary and "generated_updates" in v.summary
+
+
+def test_generated_update_check_asks_for_the_run_and_branch_the_pr_names():
+    gh = regen_gh()
+    lane, holds = sentinel.generated_update_check(gh, CONFIG, gh.pr)
+    assert lane["workflow"] == "update-rbac-scopes.yml" and holds == []
+    assert gh.generator_run_queries == [("update-rbac-scopes.yml", REGEN_RUN["id"], "master")]
+    assert gh.activity_queries == [REGEN_BRANCH]
+
+
+def test_generated_update_with_an_incomplete_file_list_is_governed():
+    gh = regen_gh()
+    gh.pr["changed_files"] = 2
+    lane, holds = sentinel.generated_update_check(gh, CONFIG, gh.pr)
+    assert lane is not None and holds
 
 
 def test_bot_author_and_label_alone_are_governed():

@@ -1091,7 +1091,8 @@ def analyze_pr(pr: dict, ctx: dict) -> None:
         lane = routing.generated_update_lane(
             ctx["config"], author.get("login") or "", labels, (pr.get("head") or {}).get("ref") or "")
         ng = lane is not None and not routing.generated_update_file_holds(
-            lane, [{"filename": f.get("path")} for f in pr.get("files") or []], None)
+            lane, [{"filename": f.get("path"), "previous_filename": f.get("previous_filename")}
+                   for f in pr.get("files") or []], None)
     if ng:
         reasons.append("not-governed")
 
