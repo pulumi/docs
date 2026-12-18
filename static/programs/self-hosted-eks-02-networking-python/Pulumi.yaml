@@ -1,0 +1,7 @@
+name: selfhosted-02-networking
+runtime:
+  name: python
+  options:
+    toolchain: pip
+    virtualenv: venv
+description: Registers an existing VPC and subnets for self-hosted Pulumi Cloud on Amazon EKS.

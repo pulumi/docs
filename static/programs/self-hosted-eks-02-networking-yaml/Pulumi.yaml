@@ -1,0 +1,21 @@
+name: selfhosted-02-networking
+runtime: yaml
+description: Registers an existing VPC and subnets for self-hosted Pulumi Cloud on Amazon EKS.
+config:
+  eksClusterName:
+    type: string
+  vpcId:
+    type: string
+  publicSubnetIds:
+    type: array
+    items:
+      type: string
+  privateSubnetIds:
+    type: array
+    items:
+      type: string
+outputs:
+  clusterName: ${eksClusterName}
+  vpcId: ${vpcId}
+  publicSubnetIds: ${publicSubnetIds}
+  privateSubnetIds: ${privateSubnetIds}
