@@ -1,0 +1,7 @@
+name: selfhosted-01-iam
+runtime:
+  name: python
+  options:
+    toolchain: pip
+    virtualenv: venv
+description: IAM roles and policies for self-hosted Pulumi Cloud on Amazon EKS.

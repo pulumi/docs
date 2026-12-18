@@ -1,0 +1,103 @@
+name: selfhosted-01-iam
+runtime: yaml
+description: IAM roles and policies for self-hosted Pulumi Cloud on Amazon EKS.
+config:
+  baseName:
+    type: string
+resources:
+  eksServiceRole:
+    type: aws:iam:Role
+    properties:
+      description: Allows EKS to manage clusters on your behalf.
+      assumeRolePolicy:
+        fn::toJSON:
+          Version: "2012-10-17"
+          Statement:
+            - Action: sts:AssumeRole
+              Effect: Allow
+              Principal:
+                Service: eks.amazonaws.com
+  eksClusterPolicy:
+    type: aws:iam:RolePolicyAttachment
+    properties:
+      role: ${eksServiceRole.name}
+      policyArn: arn:aws:iam::aws:policy/AmazonEKSClusterPolicy
+  eksInstanceRole:
+    type: aws:iam:Role
+    properties:
+      assumeRolePolicy:
+        fn::toJSON:
+          Version: "2012-10-17"
+          Statement:
+            - Action: sts:AssumeRole
+              Effect: Allow
+              Principal:
+                Service: ec2.amazonaws.com
+  instanceEcrPolicy:
+    type: aws:iam:RolePolicyAttachment
+    properties:
+      role: ${eksInstanceRole.name}
+      policyArn: arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly
+  instanceWorkerNodePolicy:
+    type: aws:iam:RolePolicyAttachment
+    properties:
+      role: ${eksInstanceRole.name}
+      policyArn: arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy
+  instanceCniPolicy:
+    type: aws:iam:RolePolicyAttachment
+    properties:
+      role: ${eksInstanceRole.name}
+      policyArn: arn:aws:iam::aws:policy/AmazonEKS_CNI_Policy
+  instanceS3Policy:
+    type: aws:iam:RolePolicyAttachment
+    properties:
+      role: ${eksInstanceRole.name}
+      policyArn: arn:aws:iam::aws:policy/AmazonS3FullAccess
+  albControllerPolicy:
+    type: aws:iam:Policy
+    properties:
+      policy:
+        fn::readFile: ./alb-controller-policy.json
+  albControllerPolicyAttachment:
+    type: aws:iam:RolePolicyAttachment
+    properties:
+      role: ${eksInstanceRole.name}
+      policyArn: ${albControllerPolicy.arn}
+  opensearchPolicy:
+    type: aws:iam:Policy
+    properties:
+      policy:
+        fn::toJSON:
+          Version: "2012-10-17"
+          Statement:
+            - Action:
+                - es:*
+              Effect: Allow
+              Resource: "*"
+  opensearchPolicyAttachment:
+    type: aws:iam:RolePolicyAttachment
+    properties:
+      role: ${eksInstanceRole.name}
+      policyArn: ${opensearchPolicy.arn}
+  databaseMonitoringRole:
+    type: aws:iam:Role
+    properties:
+      assumeRolePolicy:
+        fn::toJSON:
+          Version: "2012-10-17"
+          Statement:
+            - Action: sts:AssumeRole
+              Effect: Allow
+              Principal:
+                Service: monitoring.rds.amazonaws.com
+  databaseMonitoringPolicy:
+    type: aws:iam:RolePolicyAttachment
+    properties:
+      role: ${databaseMonitoringRole.name}
+      policyArn: arn:aws:iam::aws:policy/service-role/AmazonRDSEnhancedMonitoringRole
+outputs:
+  eksServiceRoleName: ${eksServiceRole.name}
+  eksServiceRoleArn: ${eksServiceRole.arn}
+  eksInstanceRoleName: ${eksInstanceRole.name}
+  eksInstanceRoleArn: ${eksInstanceRole.arn}
+  databaseMonitoringRoleArn: ${databaseMonitoringRole.arn}

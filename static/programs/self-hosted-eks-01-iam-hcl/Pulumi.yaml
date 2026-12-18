@@ -1,0 +1,3 @@
+name: selfhosted-01-iam
+runtime: hcl
+description: IAM roles and policies for self-hosted Pulumi Cloud on Amazon EKS.

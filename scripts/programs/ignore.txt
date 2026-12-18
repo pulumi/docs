@@ -35,3 +35,7 @@ aws-static-website-with-runtime-logic-.*
 # Terraform reference project: intentionally not a Pulumi program (used as
 # an external tfstate source by other examples).
 tf-state-ref-terraform
+
+# Self-hosted Pulumi Cloud installer ports: best-effort ports of
+# pulumi/pulumi-self-hosted-installers pending review and real-cloud testing.
+self-hosted-.*
