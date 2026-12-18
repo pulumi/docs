@@ -130,7 +130,7 @@ Review the **Provisioning logs** to ensure there were no errors while provisioni
 
 ## Remove Team Members That Entra ID Did Not Add
 
-When Entra ID links a group to a team that already existed, the team keeps its earlier members. Entra ID only removes members it added, so it leaves them in place, and the Pulumi Cloud console does not edit the members of a SCIM-managed team. To remove one of these members, make Entra ID add the user and then remove them:
+When Entra ID links a group to a team that already existed, the team keeps its earlier members. Entra ID removes only the members it added, so the earlier members stay, and the Pulumi Cloud console does not edit the members of a SCIM-managed team. To remove one of these members, make Entra ID add the user and then remove them:
 
 1. In Entra ID, add the user to the group that is assigned to your Pulumi enterprise application.
 1. Wait for the next provisioning cycle. In the **Provisioning logs**, confirm that Entra ID updated the group. The team in Pulumi Cloud does not change, because the user was already a member.
