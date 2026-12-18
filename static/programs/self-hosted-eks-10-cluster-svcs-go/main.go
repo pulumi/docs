@@ -53,7 +53,7 @@ func main() {
 			RevokeRulesOnDelete: pulumi.Bool(true),
 			Tags: clusterName.ApplyT(func(name string) map[string]string {
 				return map[string]string{
-					"Name": baseName + "-albSecurityGroup",
+					"Name":                          baseName + "-albSecurityGroup",
 					"kubernetes.io/cluster/" + name: "owned",
 				}
 			}).(pulumi.StringMapOutput),
