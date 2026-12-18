@@ -1,4 +1,6 @@
-permissions: write-all # Equivalent to default permissions + id-token: write
+permissions:
+  contents: read
+  id-token: write
 env:
   ESC_ACTION_OIDC_AUTH: true
   ESC_ACTION_OIDC_ORGANIZATION: pulumi
@@ -26,14 +28,21 @@ jobs:
     needs: build-customer-managed-workflow-agent-cli-docs
     if: needs.build-customer-managed-workflow-agent-cli-docs.outputs.has_changes == 'true'
     steps:
+      - name: set the customer-managed-workflow-agent version
+        env:
+          RAW_VERSION: ${{ github.event.inputs.version || github.event.client_payload.ref }}
+        run: |
+          semver='^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$'
+          if [[ ! "$RAW_VERSION" =~ $semver ]]; then
+            echo "::error::The version must be a semantic version, such as 3.150.0 or v0.13.1."
+            exit 1
+          fi
+          echo "CMWA_VERSION=$RAW_VERSION" >> "$GITHUB_ENV"
       - name: Fetch secrets from ESC
         id: esc-secrets
         uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
       - name: checkout docs repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: set the customer-managed-workflow-agent version
-        run: |
-          echo "CMWA_VERSION=${{ github.event.inputs.version || github.event.client_payload.ref }}" >> $GITHUB_ENV
       - name: pull-request
         id: create-pr
         uses: repo-sync/pull-request@7e79a9f5dc3ad0ce53138f01df2fad14a04831c5 # v2.12.1
@@ -51,22 +60,32 @@ jobs:
           GITHUB_TOKEN: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
   build-customer-managed-workflow-agent-cli-docs:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
     outputs:
       has_changes: ${{ steps.commit.outputs.has_changes }}
     steps:
+      - name: set the customer-managed-workflow-agent version
+        env:
+          RAW_VERSION: ${{ github.event.inputs.version || github.event.client_payload.ref }}
+        run: |
+          semver='^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$'
+          if [[ ! "$RAW_VERSION" =~ $semver ]]; then
+            echo "::error::The version must be a semantic version, such as 3.150.0 or v0.13.1."
+            exit 1
+          fi
+          echo "CMWA_VERSION=$RAW_VERSION" >> "$GITHUB_ENV"
       - name: Fetch secrets from ESC
         id: esc-secrets
         uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
-      - name: set the customer-managed-workflow-agent version
-        run: |
-          echo "CMWA_VERSION=${{ github.event.inputs.version || github.event.client_payload.ref }}" >> $GITHUB_ENV
       - name: checkout docs repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: docs
       - name: Update latest version
         run: |
-          VERSION_TAG=${{ env.CMWA_VERSION }}
+          VERSION_TAG=${CMWA_VERSION}
           echo -n "${VERSION_TAG#v}" > ./static/customer-managed-workflow-agent/latest-version
         working-directory: docs
       - name: git status
@@ -84,7 +103,7 @@ jobs:
             echo "No changes to commit"
             echo "has_changes=false" >> $GITHUB_OUTPUT
           else
-            git commit -m "Regenerating docs for customer-managed-workflow-agent@${{ env.CMWA_VERSION }}"
+            git commit -m "Regenerating docs for customer-managed-workflow-agent@${CMWA_VERSION}"
             git push origin customer-managed-workflow-agent/${{ github.run_id }}-${{ github.run_number }}
             echo "has_changes=true" >> $GITHUB_OUTPUT
           fi

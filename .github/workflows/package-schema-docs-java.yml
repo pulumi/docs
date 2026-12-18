@@ -55,6 +55,16 @@ jobs:
     outputs:
       has_changes: ${{ steps.commit.outputs.has_changes }}
     steps:
+      - name: Set the pulumi-java version
+        env:
+          RAW_VERSION: ${{ github.event.inputs.version || github.event.client_payload.ref }}
+        run: |
+          semver='^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$'
+          if [[ ! "$RAW_VERSION" =~ $semver ]]; then
+            echo "::error::The version must be a semantic version, such as 3.150.0 or v0.13.1."
+            exit 1
+          fi
+          echo "SOURCE_VERSION=${RAW_VERSION#v}" >> "$GITHUB_ENV"
       - name: Fetch secrets from ESC
         id: esc-secrets
         uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
@@ -62,10 +72,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
-      - name: Set the pulumi-java version
-        env:
-          RAW_VERSION: ${{ github.event.inputs.version || github.event.client_payload.ref }}
-        run: echo "SOURCE_VERSION=${RAW_VERSION#v}" >> $GITHUB_ENV
       - name: Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -97,15 +103,21 @@ jobs:
     needs: generate
     if: needs.generate.outputs.has_changes == 'true'
     steps:
+      - name: Set the pulumi-java version
+        env:
+          RAW_VERSION: ${{ github.event.inputs.version || github.event.client_payload.ref }}
+        run: |
+          semver='^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$'
+          if [[ ! "$RAW_VERSION" =~ $semver ]]; then
+            echo "::error::The version must be a semantic version, such as 3.150.0 or v0.13.1."
+            exit 1
+          fi
+          echo "SOURCE_VERSION=${RAW_VERSION#v}" >> "$GITHUB_ENV"
       - name: Fetch secrets from ESC
         id: esc-secrets
         uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
       - name: Check out the repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Set the pulumi-java version
-        env:
-          RAW_VERSION: ${{ github.event.inputs.version || github.event.client_payload.ref }}
-        run: echo "SOURCE_VERSION=${RAW_VERSION#v}" >> $GITHUB_ENV
       - name: Open pull request
         id: create-pr
         uses: repo-sync/pull-request@7e79a9f5dc3ad0ce53138f01df2fad14a04831c5 # v2.12.1

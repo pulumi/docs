@@ -1,4 +1,6 @@
-permissions: write-all # Equivalent to default permissions + id-token: write
+permissions:
+  contents: read
+  id-token: write
 env:
   ESC_ACTION_OIDC_AUTH: true
   ESC_ACTION_OIDC_ORGANIZATION: pulumi
@@ -38,16 +40,21 @@ jobs:
     needs: build-pulumi-sdk-java-docs
     if: needs.build-pulumi-sdk-java-docs.outputs.has_changes == 'true' && github.event.inputs.publish_only != 'true'
     steps:
+      - name: set the java sdk version
+        env:
+          RAW_VERSION: ${{ github.event.inputs.version || github.event.client_payload.ref }}
+        run: |
+          semver='^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$'
+          if [[ ! "$RAW_VERSION" =~ $semver ]]; then
+            echo "::error::The version must be a semantic version, such as 3.150.0 or v0.13.1."
+            exit 1
+          fi
+          echo "JAVA_SDK_VERSION=${RAW_VERSION#v}" >> "$GITHUB_ENV"
       - name: Fetch secrets from ESC
         id: esc-secrets
         uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
       - name: checkout docs repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: set the java sdk version
-        env:
-          RAW_VERSION: ${{ github.event.inputs.version || github.event.client_payload.ref }}
-        run: |
-          echo "JAVA_SDK_VERSION=${RAW_VERSION#v}" >> $GITHUB_ENV
       - name: pull-request
         id: create-pr
         uses: repo-sync/pull-request@7e79a9f5dc3ad0ce53138f01df2fad14a04831c5 # v2.12.1
@@ -68,17 +75,25 @@ jobs:
           GITHUB_TOKEN: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
   build-pulumi-sdk-java-docs:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
     outputs:
       has_changes: ${{ steps.commit.outputs.has_changes }}
     steps:
-      - name: Fetch secrets from ESC
-        id: esc-secrets
-        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
       - name: set the java sdk version
         env:
           RAW_VERSION: ${{ github.event.inputs.version || github.event.client_payload.ref }}
         run: |
-          echo "JAVA_SDK_VERSION=${RAW_VERSION#v}" >> $GITHUB_ENV
+          semver='^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$'
+          if [[ ! "$RAW_VERSION" =~ $semver ]]; then
+            echo "::error::The version must be a semantic version, such as 3.150.0 or v0.13.1."
+            exit 1
+          fi
+          echo "JAVA_SDK_VERSION=${RAW_VERSION#v}" >> "$GITHUB_ENV"
+      - name: Fetch secrets from ESC
+        id: esc-secrets
+        uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
       - name: checkout docs repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -138,7 +153,7 @@ jobs:
             echo "No changes to commit"
             echo "has_changes=false" >> $GITHUB_OUTPUT
           else
-            git commit -m "Regenerating Pulumi SDK Java docs for pulumi-java@${{ env.JAVA_SDK_VERSION }}"
+            git commit -m "Regenerating Pulumi SDK Java docs for pulumi-java@${JAVA_SDK_VERSION}"
             if [ "${{ github.event.inputs.publish_only }}" != "true" ]; then
               git push origin pulumi-sdk-java-docs/${{ github.run_id }}-${{ github.run_number }}
             fi
@@ -203,7 +218,7 @@ jobs:
           EXTRA=()
           [ "${{ github.event.inputs.publish_only }}" = "true" ] && EXTRA+=(--no-mark-latest)
           ./scripts/versioned-docs/publish-version.sh --tool java \
-            --version "v${{ env.JAVA_SDK_VERSION }}" \
+            --version "v${JAVA_SDK_VERSION}" \
             --src static-prebuilt/docs/reference/pkg/java \
             --live-root /docs/reference/pkg/java/ \
             --bucket "${{ steps.vdocs.outputs.bucket }}" --label "Java SDK" \

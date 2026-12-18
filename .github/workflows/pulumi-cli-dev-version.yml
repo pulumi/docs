@@ -1,4 +1,6 @@
-permissions: write-all # Same as the default permissions + id-token: write
+permissions:
+  contents: read
+  id-token: write
 
 env:
   ESC_ACTION_OIDC_AUTH: true
@@ -34,6 +36,16 @@ jobs:
     needs: update-latest-dev-version
     if: needs.update-latest-dev-version.outputs.has_changes == 'true'
     steps:
+      - name: set the dev version
+        env:
+          RAW_VERSION: ${{ github.event.inputs.dev_version || github.event.client_payload.dev_version }}
+        run: |
+          semver='^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$'
+          if [[ ! "$RAW_VERSION" =~ $semver ]]; then
+            echo "::error::The dev version must be a semantic version, such as 3.240.0-alpha.xa906d66."
+            exit 1
+          fi
+          echo "DEV_VERSION=$RAW_VERSION" >> "$GITHUB_ENV"
       - name: Fetch secrets from ESC
         id: esc-secrets
         uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
@@ -45,7 +57,7 @@ jobs:
         with:
           source_branch: "pulumi/${{ github.run_id }}-${{ github.run_number }}"
           destination_branch: "master"
-          pr_title: "Regen dev version pulumi@${{ github.event.inputs.dev_version || github.event.client_payload.dev_version }}"
+          pr_title: "Regen dev version pulumi@${{ env.DEV_VERSION }}"
           pr_body: "Automated PR"
           pr_label: "automation/pulumi-cli-docs,automation/merge"
           github_token: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
@@ -66,7 +78,6 @@ jobs:
         if: steps.create-pr.outputs.pr_created == 'true' && github.event.inputs.skip_auto_merge != 'true'
         env:
           GITHUB_TOKEN: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
-          DEV_VERSION: ${{ github.event.inputs.dev_version || github.event.client_payload.dev_version }}
           NEW_PR: ${{ steps.create-pr.outputs.pr_number }}
         run: |
           prs=$(gh pr list --repo "$GITHUB_REPOSITORY" \
@@ -82,9 +93,22 @@ jobs:
           done
   update-latest-dev-version:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
     outputs:
       has_changes: ${{ steps.commit.outputs.has_changes }}
     steps:
+      - name: set the dev version
+        env:
+          RAW_VERSION: ${{ github.event.inputs.dev_version || github.event.client_payload.dev_version }}
+        run: |
+          semver='^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$'
+          if [[ ! "$RAW_VERSION" =~ $semver ]]; then
+            echo "::error::The dev version must be a semantic version, such as 3.240.0-alpha.xa906d66."
+            exit 1
+          fi
+          echo "DEV_VERSION=$RAW_VERSION" >> "$GITHUB_ENV"
       - name: Fetch secrets from ESC
         id: esc-secrets
         uses: pulumi/esc-action@b061167a29bad21ea5ff1fca900addb89227c49b # v3.2.2
@@ -92,7 +116,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Update latest version
         run: |
-          echo -n "${{ github.event.inputs.dev_version || github.event.client_payload.dev_version }}" > ./static/latest-dev-version
+          echo -n "$DEV_VERSION" > ./static/latest-dev-version
       - name: git status
         run: git status && git diff
       - name: commit changes
@@ -106,7 +130,7 @@ jobs:
             echo "No changes to commit"
             echo "has_changes=false" >> $GITHUB_OUTPUT
           else
-            git commit -m "Updating latest pulumi dev version@${{ github.event.inputs.dev_version || github.event.client_payload.dev_version }}"
+            git commit -m "Updating latest pulumi dev version@$DEV_VERSION"
             git push origin pulumi/${{ github.run_id }}-${{ github.run_number }}
             echo "has_changes=true" >> $GITHUB_OUTPUT
           fi
