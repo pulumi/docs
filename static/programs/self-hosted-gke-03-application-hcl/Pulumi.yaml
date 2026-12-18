@@ -1,0 +1,3 @@
+name: selfhosted-gke-03-application
+runtime: hcl
+description: Pulumi Cloud API and console on GKE.
