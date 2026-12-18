@@ -1,0 +1,7 @@
+name: selfhosted-30-esc
+runtime:
+  name: python
+  options:
+    toolchain: pip
+    virtualenv: venv
+description: S3 bucket for Pulumi ESC storage for self-hosted Pulumi Cloud on Amazon EKS.

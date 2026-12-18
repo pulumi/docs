@@ -1,0 +1,7 @@
+name: selfhosted-15-state-policies-mgmt
+runtime:
+  name: python
+  options:
+    toolchain: pip
+    virtualenv: venv
+description: S3 buckets for checkpoints, policy packs, and engine events for self-hosted Pulumi Cloud on Amazon EKS.

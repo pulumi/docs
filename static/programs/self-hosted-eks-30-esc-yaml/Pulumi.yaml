@@ -1,0 +1,10 @@
+name: selfhosted-30-esc
+runtime: yaml
+description: S3 bucket for Pulumi ESC storage for self-hosted Pulumi Cloud on Amazon EKS.
+resources:
+  escBucket:
+    type: aws:s3:Bucket
+    options:
+      protect: true
+outputs:
+  escBucketName: ${escBucket.bucket}

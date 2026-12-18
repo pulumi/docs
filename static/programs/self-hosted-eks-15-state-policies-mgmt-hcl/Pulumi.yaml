@@ -1,0 +1,3 @@
+name: selfhosted-15-state-policies-mgmt
+runtime: hcl
+description: S3 buckets for checkpoints, policy packs, and engine events for self-hosted Pulumi Cloud on Amazon EKS.

@@ -1,0 +1,20 @@
+name: selfhosted-15-state-policies-mgmt
+runtime: yaml
+description: S3 buckets for checkpoints, policy packs, and engine events for self-hosted Pulumi Cloud on Amazon EKS.
+resources:
+  checkpointsBucket:
+    type: aws:s3:Bucket
+    options:
+      protect: true
+  policypacksBucket:
+    type: aws:s3:Bucket
+    options:
+      protect: true
+  eventsBucket:
+    type: aws:s3:Bucket
+    options:
+      protect: true
+outputs:
+  checkpointsS3BucketName: ${checkpointsBucket.bucket}
+  policyPacksS3BucketName: ${policypacksBucket.bucket}
+  eventsS3BucketName: ${eventsBucket.bucket}
