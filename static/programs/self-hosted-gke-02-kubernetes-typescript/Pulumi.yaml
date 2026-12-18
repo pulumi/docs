@@ -1,0 +1,3 @@
+name: selfhosted-gke-02-kubernetes
+runtime: nodejs
+description: GKE Autopilot cluster and ingress for self-hosted Pulumi Cloud.

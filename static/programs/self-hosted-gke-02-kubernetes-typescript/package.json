@@ -1,0 +1,13 @@
+{
+    "name": "self-hosted-gke-02-kubernetes-typescript",
+    "main": "index.ts",
+    "devDependencies": {
+        "@types/node": "^22.0.0",
+        "typescript": "^5.0.0"
+    },
+    "dependencies": {
+        "@pulumi/pulumi": "^3.0.0",
+        "@pulumi/gcp": "^9.0.0",
+        "@pulumi/kubernetes": "^4.0.0"
+    }
+}
