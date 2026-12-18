@@ -1,3 +1,653 @@
 name: selfhosted-90-pulumi-service
 runtime: yaml
 description: Pulumi Cloud API and console services for self-hosted Amazon EKS.
+config:
+  hostedZoneDomainName:
+    type: string
+  hostedZoneDomainSubdomain:
+    type: string
+  imageTag:
+    type: string
+  awsKMSKeyArn:
+    type: string
+  licenseKey:
+    type: string
+    secret: true
+  agGridLicenseKey:
+    type: string
+    secret: true
+    default: ""
+  apiReplicas:
+    type: integer
+    default: 2
+  consoleReplicas:
+    type: integer
+    default: 2
+  smtpServer:
+    type: string
+    default: ""
+  smtpUsername:
+    type: string
+    default: ""
+  smtpPassword:
+    type: string
+    secret: true
+    default: ""
+  smtpGenericSender:
+    type: string
+    default: ""
+  recaptchaSiteKey:
+    type: string
+    default: ""
+  recaptchaSecretKey:
+    type: string
+    secret: true
+    default: ""
+  samlSsoEnabled:
+    type: string
+    default: "false"
+  consoleHideEmailSignup:
+    type: string
+    default: "false"
+  consoleHideEmailLogin:
+    type: string
+    default: "false"
+  github_oauth_endpoint:
+    type: string
+    default: ""
+  github_oauth_id:
+    type: string
+    default: ""
+  github_oauth_secret:
+    type: string
+    secret: true
+    default: ""
+  engineEventsSchemaV2:
+    type: string
+    default: "true"
+  engineEventsLegacyWrite:
+    type: string
+    default: "false"
+variables:
+  cluster:
+    fn::invoke:
+      function: pulumi:pulumi:StackReference
+      arguments:
+        name: ${pulumi.organization}/selfhosted-05-ekscluster/${pulumi.stack}
+  clusterSvcs:
+    fn::invoke:
+      function: pulumi:pulumi:StackReference
+      arguments:
+        name: ${pulumi.organization}/selfhosted-10-cluster-services/${pulumi.stack}
+  storage:
+    fn::invoke:
+      function: pulumi:pulumi:StackReference
+      arguments:
+        name: ${pulumi.organization}/selfhosted-15-state-policies-mgmt/${pulumi.stack}
+  database:
+    fn::invoke:
+      function: pulumi:pulumi:StackReference
+      arguments:
+        name: ${pulumi.organization}/selfhosted-20-database/${pulumi.stack}
+  insights:
+    fn::invoke:
+      function: pulumi:pulumi:StackReference
+      arguments:
+        name: ${pulumi.organization}/selfhosted-25-insights/${pulumi.stack}
+  esc:
+    fn::invoke:
+      function: pulumi:pulumi:StackReference
+      arguments:
+        name: ${pulumi.organization}/selfhosted-30-esc/${pulumi.stack}
+  apiEndpoint: api.${hostedZoneDomainSubdomain}.${hostedZoneDomainName}
+  consoleEndpoint: app.${hostedZoneDomainSubdomain}.${hostedZoneDomainName}
+  region:
+    fn::invoke:
+      function: aws:getRegion
+      return: region
+  zone:
+    fn::invoke:
+      function: aws:route53:getZone
+      arguments:
+        name: ${hostedZoneDomainName}
+        privateZone: false
+resources:
+  provider:
+    type: pulumi:providers:kubernetes
+    properties:
+      kubeconfig: ${cluster.outputs["kubeconfig"]}
+      deleteUnreachable: true
+  licenseSecret:
+    type: kubernetes:core/v1:Secret
+    properties:
+      metadata:
+        namespace: pulumi-service
+      stringData:
+        key: ${licenseKey}
+    options:
+      provider: ${provider}
+  agGridSecret:
+    type: kubernetes:core/v1:Secret
+    properties:
+      metadata:
+        namespace: pulumi-service
+      stringData:
+        key: ${agGridLicenseKey}
+    options:
+      provider: ${provider}
+  dbSecret:
+    type: kubernetes:core/v1:Secret
+    properties:
+      metadata:
+        namespace: pulumi-service
+      stringData:
+        host: ${database.outputs["dbConn"]["host"]}
+        endpoint: ${database.outputs["dbConn"]["host"]}:${database.outputs["dbConn"]["port"]}
+        username: ${database.outputs["dbConn"]["username"]}
+        password: ${database.outputs["dbConn"]["password"]}
+    options:
+      provider: ${provider}
+  smtpSecret:
+    type: kubernetes:core/v1:Secret
+    properties:
+      metadata:
+        namespace: pulumi-service
+      stringData:
+        server: ${smtpServer}
+        username: ${smtpUsername}
+        password: ${smtpPassword}
+        fromaddress: ${smtpGenericSender}
+    options:
+      provider: ${provider}
+  recaptchaSecret:
+    type: kubernetes:core/v1:Secret
+    properties:
+      metadata:
+        namespace: pulumi-service
+      stringData:
+        secretKey: ${recaptchaSecretKey}
+        siteKey: ${recaptchaSiteKey}
+    options:
+      provider: ${provider}
+  openSearchSecret:
+    type: kubernetes:core/v1:Secret
+    properties:
+      metadata:
+        namespace: pulumi-service
+      stringData:
+        username: ${insights.outputs["openSearchUser"]}
+        password: ${insights.outputs["openSearchPassword"]}
+        endpoint: ${insights.outputs["openSearchEndpoint"]}
+    options:
+      provider: ${provider}
+  githubSecret:
+    type: kubernetes:core/v1:Secret
+    properties:
+      metadata:
+        namespace: pulumi-service
+      stringData:
+        oauthEndpoint: ${github_oauth_endpoint}
+        oauthId: ${github_oauth_id}
+        oauthSecret: ${github_oauth_secret}
+    options:
+      provider: ${provider}
+  samlKey:
+    type: tls:PrivateKey
+    properties:
+      algorithm: RSA
+      rsaBits: 4096
+  samlCert:
+    type: tls:SelfSignedCert
+    properties:
+      allowedUses:
+        - cert_signing
+      privateKeyPem: ${samlKey.privateKeyPem}
+      subject:
+        commonName: ${apiEndpoint}
+      validityPeriodHours: 8760
+  samlSecret:
+    type: kubernetes:core/v1:Secret
+    properties:
+      metadata:
+        namespace: pulumi-service
+      stringData:
+        pubkey: ${samlCert.certPem}
+        privatekey: ${samlKey.privateKeyPem}
+    options:
+      provider: ${provider}
+  oidcV1KeyId:
+    type: random:RandomId
+    properties:
+      byteLength: 32
+    options:
+      protect: true
+  oidcV1Key:
+    type: tls:PrivateKey
+    properties:
+      algorithm: RSA
+      rsaBits: 4096
+    options:
+      protect: true
+  oidcV2KeyId:
+    type: random:RandomId
+    properties:
+      byteLength: 32
+    options:
+      protect: true
+  oidcV2Key:
+    type: tls:PrivateKey
+    properties:
+      algorithm: RSA
+      rsaBits: 4096
+    options:
+      protect: true
+  oidcSecret:
+    type: kubernetes:core/v1:Secret
+    properties:
+      metadata:
+        namespace: pulumi-service
+      stringData:
+        v1:
+          fn::secret:
+            fn::toJSON:
+              - kid: ${oidcV1KeyId.hex}
+                privateKeyPem: ${oidcV1Key.privateKeyPem}
+        v2:
+          fn::secret:
+            fn::toJSON:
+              - kid: ${oidcV2KeyId.hex}
+                privateKeyPem: ${oidcV2Key.privateKeyPem}
+    options:
+      provider: ${provider}
+  apiDeployment:
+    type: kubernetes:apps/v1:Deployment
+    properties:
+      metadata:
+        namespace: pulumi-service
+        name: pulumi-api-deployment
+      spec:
+        selector:
+          matchLabels:
+            app: pulumi-api
+        replicas: ${apiReplicas}
+        template:
+          metadata:
+            labels:
+              app: pulumi-api
+          spec:
+            initContainers:
+              - name: pulumi-migration
+                image: pulumi/migrations:${imageTag}
+                resources:
+                  requests:
+                    cpu: 128m
+                    memory: 128Mi
+                env:
+                  - name: PULUMI_DATABASE_ENDPOINT
+                    valueFrom:
+                      secretKeyRef:
+                        name: ${dbSecret.metadata.name}
+                        key: endpoint
+                  - name: MYSQL_ROOT_USERNAME
+                    valueFrom:
+                      secretKeyRef:
+                        name: ${dbSecret.metadata.name}
+                        key: username
+                  - name: MYSQL_ROOT_PASSWORD
+                    valueFrom:
+                      secretKeyRef:
+                        name: ${dbSecret.metadata.name}
+                        key: password
+                  - name: PULUMI_DATABASE_PING_ENDPOINT
+                    valueFrom:
+                      secretKeyRef:
+                        name: ${dbSecret.metadata.name}
+                        key: host
+                  - name: RUN_MIGRATIONS_EXTERNALLY
+                    value: "true"
+            containers:
+              - name: pulumi-api
+                image: pulumi/service:${imageTag}
+                resources:
+                  requests:
+                    cpu: 2048m
+                    memory: 1024Mi
+                ports:
+                  - containerPort: 8080
+                    name: http
+                env:
+                  - name: PULUMI_KMS_KEY
+                    value: ${awsKMSKeyArn}
+                  - name: PULUMI_LICENSE_KEY
+                    valueFrom:
+                      secretKeyRef:
+                        name: ${licenseSecret.metadata.name}
+                        key: key
+                  - name: PULUMI_DATABASE_ENDPOINT
+                    valueFrom:
+                      secretKeyRef:
+                        name: ${dbSecret.metadata.name}
+                        key: endpoint
+                  - name: PULUMI_DATABASE_USER_NAME
+                    valueFrom:
+                      secretKeyRef:
+                        name: ${dbSecret.metadata.name}
+                        key: username
+                  - name: PULUMI_DATABASE_USER_PASSWORD
+                    valueFrom:
+                      secretKeyRef:
+                        name: ${dbSecret.metadata.name}
+                        key: password
+                  - name: SAML_CERTIFICATE_PUBLIC_KEY
+                    valueFrom:
+                      secretKeyRef:
+                        name: ${samlSecret.metadata.name}
+                        key: pubkey
+                  - name: SAML_CERTIFICATE_PRIVATE_KEY
+                    valueFrom:
+                      secretKeyRef:
+                        name: ${samlSecret.metadata.name}
+                        key: privatekey
+                  - name: OIDC_KEYS
+                    valueFrom:
+                      secretKeyRef:
+                        name: ${oidcSecret.metadata.name}
+                        key: v1
+                  - name: OIDC_KEYS_V2
+                    valueFrom:
+                      secretKeyRef:
+                        name: ${oidcSecret.metadata.name}
+                        key: v2
+                  - name: SMTP_SERVER
+                    valueFrom:
+                      secretKeyRef:
+                        name: ${smtpSecret.metadata.name}
+                        key: server
+                  - name: SMTP_USERNAME
+                    valueFrom:
+                      secretKeyRef:
+                        name: ${smtpSecret.metadata.name}
+                        key: username
+                  - name: SMTP_PASSWORD
+                    valueFrom:
+                      secretKeyRef:
+                        name: ${smtpSecret.metadata.name}
+                        key: password
+                  - name: SMTP_GENERIC_SENDER
+                    valueFrom:
+                      secretKeyRef:
+                        name: ${smtpSecret.metadata.name}
+                        key: fromaddress
+                  - name: RECAPTCHA_SECRET_KEY
+                    valueFrom:
+                      secretKeyRef:
+                        name: ${recaptchaSecret.metadata.name}
+                        key: secretKey
+                  - name: PULUMI_SEARCH_PASSWORD
+                    valueFrom:
+                      secretKeyRef:
+                        name: ${openSearchSecret.metadata.name}
+                        key: password
+                  - name: PULUMI_SEARCH_USER
+                    valueFrom:
+                      secretKeyRef:
+                        name: ${openSearchSecret.metadata.name}
+                        key: username
+                  - name: PULUMI_SEARCH_DOMAIN
+                    valueFrom:
+                      secretKeyRef:
+                        name: ${openSearchSecret.metadata.name}
+                        key: endpoint
+                  - name: PULUMI_ENTERPRISE
+                    value: "true"
+                  - name: PULUMI_API_DOMAIN
+                    value: ${apiEndpoint}
+                  - name: PULUMI_CONSOLE_DOMAIN
+                    value: ${consoleEndpoint}
+                  - name: PULUMI_DATABASE_NAME
+                    value: pulumi
+                  - name: AWS_REGION
+                    value: ${region}
+                  - name: PULUMI_POLICY_PACK_BLOB_STORAGE_ENDPOINT
+                    value: s3://${storage.outputs["policyPacksS3BucketName"]}
+                  - name: PULUMI_CHECKPOINT_BLOB_STORAGE_ENDPOINT
+                    value: s3://${storage.outputs["checkpointsS3BucketName"]}
+                  - name: PULUMI_ENGINE_EVENTS_BLOB_STORAGE_ENDPOINT
+                    value: s3://${storage.outputs["eventsS3BucketName"]}
+                  - name: PULUMI_SERVICE_METADATA_BLOB_STORAGE_ENDPOINT
+                    value: s3://${esc.outputs["escBucketName"]}
+                  - name: PULUMI_ENGINE_EVENTS_SCHEMA_V2
+                    value: ${engineEventsSchemaV2}
+                  - name: PULUMI_ENGINE_EVENTS_LEGACY_WRITE
+                    value: ${engineEventsLegacyWrite}
+    options:
+      provider: ${provider}
+  apiService:
+    type: kubernetes:core/v1:Service
+    properties:
+      metadata:
+        namespace: pulumi-service
+        name: pulumi-api-service
+      spec:
+        ports:
+          - port: 80
+            targetPort: 8080
+            name: api
+        selector:
+          app: pulumi-api
+    options:
+      provider: ${provider}
+  consoleDeployment:
+    type: kubernetes:apps/v1:Deployment
+    properties:
+      metadata:
+        namespace: pulumi-service
+        name: pulumi-console-deployment
+      spec:
+        selector:
+          matchLabels:
+            app: pulumi-console
+        replicas: ${consoleReplicas}
+        template:
+          metadata:
+            labels:
+              app: pulumi-console
+          spec:
+            containers:
+              - name: pulumi-console
+                image: pulumi/console:${imageTag}
+                resources:
+                  requests:
+                    cpu: 512m
+                    memory: 512Mi
+                ports:
+                  - containerPort: 3000
+                    name: http
+                env:
+                  - name: PULUMI_CONSOLE_DOMAIN
+                    value: ${consoleEndpoint}
+                  - name: PULUMI_HOMEPAGE_DOMAIN
+                    value: ${consoleEndpoint}
+                  - name: SAML_SSO_ENABLED
+                    value: ${samlSsoEnabled}
+                  - name: PULUMI_API
+                    value: https://${apiEndpoint}
+                  - name: PULUMI_API_INTERNAL_ENDPOINT
+                    value: http://${apiService.metadata.name}.pulumi-service:80
+                  - name: PULUMI_HIDE_EMAIL_LOGIN
+                    value: ${consoleHideEmailLogin}
+                  - name: PULUMI_HIDE_EMAIL_SIGNUP
+                    value: ${consoleHideEmailSignup}
+                  - name: RECAPTCHA_SITE_KEY
+                    valueFrom:
+                      secretKeyRef:
+                        name: ${recaptchaSecret.metadata.name}
+                        key: siteKey
+                  - name: AG_GRID_LICENSE_KEY
+                    valueFrom:
+                      secretKeyRef:
+                        name: ${agGridSecret.metadata.name}
+                        key: key
+                  - name: GITHUB_OAUTH_ENDPOINT
+                    valueFrom:
+                      secretKeyRef:
+                        name: ${githubSecret.metadata.name}
+                        key: oauthEndpoint
+                  - name: GITHUB_OAUTH_ID
+                    valueFrom:
+                      secretKeyRef:
+                        name: ${githubSecret.metadata.name}
+                        key: oauthId
+                  - name: GITHUB_OAUTH_SECRET
+                    valueFrom:
+                      secretKeyRef:
+                        name: ${githubSecret.metadata.name}
+                        key: oauthSecret
+    options:
+      provider: ${provider}
+  consoleService:
+    type: kubernetes:core/v1:Service
+    properties:
+      metadata:
+        namespace: pulumi-service
+        name: pulumi-console-service
+      spec:
+        ports:
+          - port: 80
+            targetPort: 3000
+            name: console
+        selector:
+          app: pulumi-console
+    options:
+      provider: ${provider}
+  apiPdb:
+    type: kubernetes:policy/v1:PodDisruptionBudget
+    properties:
+      metadata:
+        namespace: pulumi-service
+        labels:
+          app: pulumi-api
+      spec:
+        minAvailable: 66%
+        selector:
+          matchLabels:
+            app: pulumi-api
+    options:
+      provider: ${provider}
+  consolePdb:
+    type: kubernetes:policy/v1:PodDisruptionBudget
+    properties:
+      metadata:
+        namespace: pulumi-service
+        labels:
+          app: pulumi-console
+      spec:
+        minAvailable: 66%
+        selector:
+          matchLabels:
+            app: pulumi-console
+    options:
+      provider: ${provider}
+  certificate:
+    type: aws:acm:Certificate
+    properties:
+      domainName: "*.${hostedZoneDomainSubdomain}.${hostedZoneDomainName}"
+      subjectAlternativeNames:
+        - ${hostedZoneDomainSubdomain}.${hostedZoneDomainName}
+      validationMethod: DNS
+      keyAlgorithm: EC_secp384r1
+  certValidationRecord:
+    type: aws:route53:Record
+    properties:
+      name: ${certificate.domainValidationOptions[0].resourceRecordName}
+      records:
+        - ${certificate.domainValidationOptions[0].resourceRecordValue}
+      type: ${certificate.domainValidationOptions[0].resourceRecordType}
+      ttl: 60
+      zoneId: ${zone.zoneId}
+  certValidation:
+    type: aws:acm:CertificateValidation
+    properties:
+      certificateArn: ${certificate.arn}
+      validationRecordFqdns:
+        - ${certValidationRecord.fqdn}
+  apiIngress:
+    type: kubernetes:networking.k8s.io/v1:Ingress
+    properties:
+      metadata:
+        namespace: pulumi-service
+        labels:
+          app: pulumi
+        annotations:
+          kubernetes.io/ingress.class: alb
+          alb.ingress.kubernetes.io/target-type: ip
+          alb.ingress.kubernetes.io/scheme: internet-facing
+          alb.ingress.kubernetes.io/certificate-arn: ${certValidation.certificateArn}
+          alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
+          alb.ingress.kubernetes.io/ssl-policy: ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09
+          alb.ingress.kubernetes.io/security-groups: ${clusterSvcs.outputs["albSecurityGroupId"]}
+          alb.ingress.kubernetes.io/healthcheck-path: /api/status
+      spec:
+        rules:
+          - host: ${apiEndpoint}
+            http:
+              paths:
+                - path: /
+                  pathType: Prefix
+                  backend:
+                    service:
+                      name: ${apiService.metadata.name}
+                      port:
+                        name: api
+    options:
+      provider: ${provider}
+  consoleIngress:
+    type: kubernetes:networking.k8s.io/v1:Ingress
+    properties:
+      metadata:
+        namespace: pulumi-service
+        labels:
+          app: pulumi
+        annotations:
+          kubernetes.io/ingress.class: alb
+          alb.ingress.kubernetes.io/target-type: ip
+          alb.ingress.kubernetes.io/scheme: internet-facing
+          alb.ingress.kubernetes.io/certificate-arn: ${certValidation.certificateArn}
+          alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
+          alb.ingress.kubernetes.io/ssl-policy: ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09
+          alb.ingress.kubernetes.io/security-groups: ${clusterSvcs.outputs["albSecurityGroupId"]}
+      spec:
+        rules:
+          - host: ${consoleEndpoint}
+            http:
+              paths:
+                - path: /
+                  pathType: Prefix
+                  backend:
+                    service:
+                      name: ${consoleService.metadata.name}
+                      port:
+                        name: console
+    options:
+      provider: ${provider}
+  serviceEndDnsRecord:
+    type: aws:route53:Record
+    properties:
+      zoneId: ${zone.zoneId}
+      name: ${apiEndpoint}
+      type: CNAME
+      ttl: 300
+      records:
+        - ${apiIngress.status.loadBalancer.ingress[0].hostname}
+  consoleEndDnsRecord:
+    type: aws:route53:Record
+    properties:
+      zoneId: ${zone.zoneId}
+      name: ${consoleEndpoint}
+      type: CNAME
+      ttl: 300
+      records:
+        - ${consoleIngress.status.loadBalancer.ingress[0].hostname}
+outputs:
+  serviceUrl: https://${apiEndpoint}
+  consoleUrl: https://${consoleEndpoint}
