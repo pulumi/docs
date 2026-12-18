@@ -1,8 +1,8 @@
 ---
-title_tag: EKS-Hosted Install | Self-Hosting Pulumi
-meta_desc: Installer and installation instructions for deploying the self-hosted Pulumi Cloud in EKS.
+title_tag: Deploy self-hosted Pulumi Cloud on Amazon EKS
+meta_desc: Step-by-step instructions, with Pulumi programs in every supported language, for deploying self-hosted Pulumi Cloud on Amazon EKS.
 title: EKS
-h1: Pulumi Cloud self-hosted EKS install
+h1: Deploy self-hosted Pulumi Cloud on Amazon EKS
 menu:
   administration:
         name: EKS
@@ -16,72 +16,286 @@ aliases:
 pulumi_cloud_feature: self-hosting
 ---
 
-The [EKS-hosted installer](https://github.com/pulumi/pulumi-self-hosted-installers/tree/master/eks-hosted) deploys the self-hosted Pulumi Cloud in Amazon Elastic Kubernetes Service (EKS).
+This guide deploys self-hosted Pulumi Cloud on Amazon Elastic Kubernetes Service (EKS) inside a VPC you already run. You deploy it with Pulumi itself: the installation is a set of Pulumi projects, one per stage, and each stage reads the outputs of the stages before it through [stack references](/docs/iac/concepts/stacks/#stackreferences).
+
+The programs on this page are based on the [EKS installer](https://github.com/pulumi/pulumi-self-hosted-installers/tree/master/eks-hosted) in the `pulumi-self-hosted-installers` repository, and are available in every Pulumi language.
+
+## Architecture
+
+![Architecture of self-hosted Pulumi Cloud on Amazon EKS](/images/docs/administration/self-hosting/eks-architecture.svg)
+
+The installation creates the following:
+
+* **Amazon EKS**: a cluster with two managed node groups. The standard group runs cluster services and OpenSearch, and a tainted group runs only the Pulumi Cloud API and console.
+* **Application Load Balancer (ALB)**: the AWS Load Balancer Controller provisions one internet-facing ALB per ingress, terminating TLS.
+* **AWS Certificate Manager (ACM)**: a wildcard certificate for the Pulumi Cloud domain, validated through Route 53.
+* **Amazon Route 53**: `api` and `app` records pointing at the load balancers.
+* **Amazon Aurora MySQL**: the Pulumi Cloud database.
+* **Amazon S3**: buckets for checkpoints, policy packs, engine events, and Pulumi ESC.
+* **OpenSearch**: search for Pulumi Cloud resources, running in the cluster.
 
 ## Prerequisites
 
-You must provide and manage the following:
+Before you start, you need:
 
-* An Amazon Route 53 hosted zone.
+* An AWS account, and credentials with permission to create IAM, EKS, EC2, RDS, S3, ACM, and Route 53 resources.
+* An existing VPC with at least two public subnets and two private subnets in different Availability Zones. The private subnets need outbound internet access, for example through a NAT gateway, so nodes can pull container images.
+* A public Route 53 hosted zone for the domain Pulumi Cloud will use.
+* A Pulumi Cloud self-hosted license key. [Contact Pulumi](/contact/?form=sales) if you don't have one.
+* Either an AWS KMS key for Pulumi Cloud to encrypt secrets with, or a 32-byte encryption key you generate yourself.
+* The [Pulumi CLI](/docs/install/), `kubectl`, and the toolchain for the language you choose.
 
-## EKS-hosted deployment
+### Choose a backend for the installer
 
-The EKS-hosted installation of Pulumi deploys the following services:
+The installer's own stacks can't live in the Pulumi Cloud you're about to deploy. Store them in a [DIY backend](/docs/iac/operations/stack-management/using-a-diy-backend/) instead, such as an S3 bucket:
 
-* EKS - Managed Amazon Elastic Kubernetes Service cluster.
-* RDS Aurora - Managed MySQL database for persistent state, with automated replication and snapshotting.
-* S3 - Object storage for checkpoints and policy packs.
-* CloudWatch Logs - Centralized logging for all cluster pods.
-* Route 53 - Managed DNS records.
-* ALB - Managed application load balancing and TLS termination.
-* ACM - Managed public TLS certificates.
+```bash
+pulumi login s3://<your-state-bucket>
+```
 
-### Pulumi deploying Pulumi
+Every stage uses the same stack name. This guide uses `prod`. With a DIY backend, stack references use the `organization` placeholder, so the programs reference each other as `organization/selfhosted-<stage>/prod`.
 
-This installer uses Pulumi to deploy Pulumi Cloud. You use the Pulumi CLI with a DIY backend (for example, S3) to deploy all services listed above. The installation package is a set of Pulumi projects, and you deploy each one by running `pulumi up` from its folder.
+## Deploy each stage
 
-Before you start, set up the following:
+Deploy the stages in order. For each one, create a project directory, copy in the program for your language, then run the commands shown. Each program's `Pulumi.yaml` sets its project name, which the later stages rely on.
 
-* [Download and install the Pulumi CLI](/docs/install/) on your workstation.
-* [Log in to an S3-compatible backend](/docs/iac/operations/stack-management/using-a-diy-backend/#aws-s3).
+Set these values once for the shell session:
 
-### Deployment steps
+```bash
+export AWS_REGION=us-west-2
+export BASE_NAME=pulumiselfhost
+```
 
-See the [README](https://github.com/pulumi/pulumi-self-hosted-installers/tree/master/eks-hosted/README.md) file provided with the installer package for detailed deployment steps.
+`baseName` prefixes resource names. Keep it short and lowercase: S3 bucket names derive from it.
 
-## EKS-hosted system management and maintenance
+### Stage 1: IAM
 
-### Pulumi Cloud updates
+This stage creates the IAM roles that the EKS control plane, the worker nodes, and the database monitor use, and the policies that the AWS Load Balancer Controller and OpenSearch need.
 
-When deploying the service, it is recommended to pin the Pulumi Cloud image tag to a specific version. See the installer's [README](https://github.com/pulumi/pulumi-self-hosted-installers/tree/master/eks-hosted/README.md) file to set the `imageTag` configuration property for the installer to use.
+{{< example-program path="self-hosted-eks-01-iam" languages="typescript,python,go,csharp,java,yaml,hcl" >}}
 
-When you're ready to update the Pulumi Cloud containers to a different version, run the following from the installer's `90-pulumi-service` project folder:
+```bash
+pulumi stack init prod
+pulumi config set aws:region $AWS_REGION
+pulumi config set baseName $BASE_NAME
+pulumi up
+```
 
-1. `pulumi login` to the DIY backend you chose when installing the self-hosted service.
-1. `pulumi config set imageTag {image tag}` to set the version you want to use.
-1. `pulumi up` to deploy the updates.
+### Stage 2: Networking
 
-### Database maintenance
+This stage doesn't create any network resources. It records your existing VPC and subnets as stack outputs, so the later stages can read them.
 
-The installer configures the RDS backend database for replication and automated backups, so the customer doesn't need to perform additional database maintenance.
+{{< example-program path="self-hosted-eks-02-networking" languages="typescript,python,go,csharp,java,yaml,hcl" >}}
 
-### Blob storage maintenance
+```bash
+pulumi stack init prod
+pulumi config set aws:region $AWS_REGION
+pulumi config set eksClusterName ${BASE_NAME}-eks
+pulumi config set vpcId vpc-0123456789abcdef0
+pulumi config set --path 'publicSubnetIds[0]' subnet-0aaaaaaaaaaaaaaa1
+pulumi config set --path 'publicSubnetIds[1]' subnet-0aaaaaaaaaaaaaaa2
+pulumi config set --path 'privateSubnetIds[0]' subnet-0bbbbbbbbbbbbbbb1
+pulumi config set --path 'privateSubnetIds[1]' subnet-0bbbbbbbbbbbbbbb2
+pulumi up
+```
 
-The service automatically creates backups of checkpoint files. However, the customer may want to enable AWS Backup to periodically backup the S3 buckets created by the installer.
-The buckets will have names of the form:
+Tag the subnets so the AWS Load Balancer Controller can find them: `kubernetes.io/role/elb=1` on the public subnets and `kubernetes.io/role/internal-elb=1` on the private subnets.
 
-* `{baseName}-checkpoints-XXX`
-* `{baseName}-policypacks-XXX`
-* `{baseName}-events-XXX`
+### Stage 3: EKS cluster
 
-### Updating the EKS cluster Kubernetes version
+This stage creates the EKS cluster and its two managed node groups, with nodes in the private subnets. The nodes require IMDSv2.
 
-The Kubernetes version of the EKS cluster is set by the `clusterVersion` configuration property of the installer's `05-eks-cluster` project. To update the cluster to a new version, run the following from the `05-eks-cluster` project folder:
+{{< example-program path="self-hosted-eks-05-eks-cluster" languages="typescript,python,go,csharp,java,yaml,hcl" >}}
 
-1. `pulumi login` to the DIY backend you chose when installing the self-hosted service.
-1. `pulumi config set clusterVersion {version}` to set the Kubernetes version you want to use.
-1. `pulumi up` to update the cluster.
+```bash
+pulumi stack init prod
+pulumi config set aws:region $AWS_REGION
+pulumi config set baseName $BASE_NAME
+pulumi up
+```
+
+| Setting | Default | Description |
+|---|---|---|
+| `clusterVersion` | `1.34` | Kubernetes version of the cluster. |
+| `standardNodeGroupInstanceType` | `t3.xlarge` | Instance type of the standard node group. |
+| `standardNodeGroupDesiredCapacity`, `standardNodeGroupMinSize`, `standardNodeGroupMaxSize` | `2`, `2`, `5` | Size of the standard node group. |
+| `pulumiNodeGroupInstanceType` | `t3.xlarge` | Instance type of the Pulumi Cloud node group. |
+| `pulumiNodeGroupDesiredCapacity`, `pulumiNodeGroupMinSize`, `pulumiNodeGroupMaxSize` | `3`, `3`, `5` | Size of the Pulumi Cloud node group. |
+| `httpTokens` | `required` | Instance metadata token setting. `required` enforces IMDSv2. |
+| `httpPutResponseHopLimit` | `2` | Instance metadata hop limit. |
+
+Once the stage completes, save the kubeconfig so you can inspect the cluster:
+
+```bash
+pulumi stack output kubeconfig --show-secrets > kubeconfig.json
+export KUBECONFIG=$PWD/kubeconfig.json
+kubectl get nodes
+```
+
+### Stage 4: Cluster services
+
+This stage installs the CoreDNS add-on and the AWS Load Balancer Controller, and creates the security group the load balancers use.
+
+{{< example-program path="self-hosted-eks-10-cluster-svcs" languages="typescript,python,go,csharp,java,yaml,hcl" >}}
+
+```bash
+pulumi stack init prod
+pulumi config set aws:region $AWS_REGION
+pulumi config set baseName $BASE_NAME
+pulumi up
+```
+
+### Stage 5: State and policy storage
+
+This stage creates the S3 buckets for stack checkpoints, policy packs, and engine events. The buckets are protected, so `pulumi destroy` won't delete them.
+
+{{< example-program path="self-hosted-eks-15-state-policies-mgmt" languages="typescript,python,go,csharp,java,yaml,hcl" >}}
+
+```bash
+pulumi stack init prod
+pulumi config set aws:region $AWS_REGION
+pulumi config set baseName $BASE_NAME
+pulumi up
+```
+
+### Stage 6: Database
+
+This stage creates an Aurora MySQL cluster in the private subnets, with a writer and read replicas, encrypted storage, and enhanced monitoring. The cluster is protected, and deleting it takes a final snapshot.
+
+{{< example-program path="self-hosted-eks-20-database" languages="typescript,python,go,csharp,java,yaml,hcl" >}}
+
+```bash
+pulumi stack init prod
+pulumi config set aws:region $AWS_REGION
+pulumi up
+```
+
+| Setting | Default | Description |
+|---|---|---|
+| `dbInstanceType` | `db.r5.large` | Instance class of each database instance. |
+| `dbReplicas` | `2` | Number of database instances. The YAML program always creates two. |
+
+### Stage 7: Search
+
+This stage creates the `pulumi-service` namespace and installs OpenSearch and OpenSearch Dashboards into it with Helm.
+
+{{< example-program path="self-hosted-eks-25-insights" languages="typescript,python,go,csharp,java,yaml,hcl" >}}
+
+```bash
+pulumi stack init prod
+pulumi config set aws:region $AWS_REGION
+pulumi config set baseName $BASE_NAME
+pulumi config set --secret opensearchPassword '<a strong password>'
+pulumi up
+```
+
+### Stage 8: Pulumi ESC storage
+
+This stage creates the S3 bucket that [Pulumi ESC](/docs/esc/) uses.
+
+{{< example-program path="self-hosted-eks-30-esc" languages="typescript,python,go,csharp,java,yaml,hcl" >}}
+
+```bash
+pulumi stack init prod
+pulumi config set aws:region $AWS_REGION
+pulumi config set baseName $BASE_NAME
+pulumi up
+```
+
+### Stage 9: Pulumi Cloud
+
+This stage deploys the Pulumi Cloud API and console. It stores the license, database connection, and other settings as Kubernetes secrets, generates the SAML and OIDC signing keys, requests the ACM certificate, and creates the ingresses and DNS records.
+
+{{< example-program path="self-hosted-eks-90-pulumi-service" languages="typescript,python,go,csharp,java,yaml,hcl" >}}
+
+```bash
+pulumi stack init prod
+pulumi config set aws:region $AWS_REGION
+pulumi config set hostedZoneDomainName example.com
+pulumi config set hostedZoneDomainSubdomain pulumi
+pulumi config set imageTag <version>
+pulumi config set --secret licenseKey '<your license key>'
+pulumi config set awsKMSKeyArn arn:aws:kms:us-west-2:123456789012:key/<key-id>
+pulumi up
+```
+
+To use your own encryption key instead of AWS KMS, set `encryptionKey` in place of `awsKMSKeyArn`. The YAML program supports only AWS KMS.
+
+```bash
+pulumi config set --secret encryptionKey "$(openssl rand -hex 16)"
+```
+
+Pin `imageTag` to a released version of the `pulumi/service` and `pulumi/console` images rather than `latest`, so upgrades happen only when you choose.
+
+| Setting | Required | Description |
+|---|---|---|
+| `hostedZoneDomainName` | Yes | Name of the Route 53 hosted zone, such as `example.com`. |
+| `hostedZoneDomainSubdomain` | Yes | Subdomain for Pulumi Cloud. The API is served at `api.<subdomain>.<domain>` and the console at `app.<subdomain>.<domain>`. |
+| `imageTag` | Yes | Version of the Pulumi Cloud container images. |
+| `licenseKey` | Yes | Your self-hosted license key. Set it as a secret. |
+| `awsKMSKeyArn` or `encryptionKey` | Yes, one of them | Key Pulumi Cloud encrypts secrets with. |
+| `apiReplicas`, `consoleReplicas` | No | Replica counts. Both default to `2`. |
+| `smtpServer`, `smtpUsername`, `smtpPassword`, `smtpGenericSender` | No | SMTP server for email invitations and notifications. |
+| `recaptchaSiteKey`, `recaptchaSecretKey` | No | reCAPTCHA keys for the sign-up and password reset pages. |
+| `samlSsoEnabled` | No | Set to `true` to enable SAML SSO. |
+| `consoleHideEmailLogin`, `consoleHideEmailSignup` | No | Set to `true` to hide email sign-in or sign-up, for example once SSO is configured. |
+| `github_oauth_endpoint`, `github_oauth_id`, `github_oauth_secret` | No | GitHub OAuth app for GitHub sign-in. |
+| `agGridLicenseKey` | No | AG Grid license key for the console's data grids. |
+
+## Verify the installation
+
+When stage 9 completes, it prints the service and console URLs:
+
+```bash
+pulumi stack output consoleUrl
+```
+
+The certificate and DNS records can take a few minutes to propagate. Then:
+
+1. Check that the API responds: `curl https://api.<subdomain>.<domain>/api/status`.
+1. Open the console URL and create the first user account.
+1. Point the Pulumi CLI at your installation: `pulumi login https://api.<subdomain>.<domain>`.
+
+To configure SSO, see [SAML SSO for self-hosted Pulumi Cloud](/docs/administration/self-hosting/saml-sso/). To run Pulumi Deployments, set up [customer-managed deployment runners](/docs/administration/guides/customer-managed-runners/).
+
+## Manage the installation
+
+Run these updates from the project directory of the stage you're changing, logged in to the same DIY backend you installed with.
+
+### Upgrade Pulumi Cloud
+
+From the stage 9 directory:
+
+```bash
+pulumi config set imageTag <new-version>
+pulumi up
+```
+
+The API pod's init container applies any database migrations before the new version starts.
+
+### Upgrade Kubernetes
+
+From the stage 3 directory:
+
+```bash
+pulumi config set clusterVersion <version>
+pulumi up
+```
 
 {{% notes type="info" %}}
-AWS requires moving one Kubernetes release at a time. For example, to move from 1.19 to 1.21, perform the steps twice: once to move to 1.20, and then, after that update completes, again to move to 1.21.
+EKS upgrades one Kubernetes minor version at a time. To move from 1.32 to 1.34, upgrade to 1.33, wait for it to complete, and then upgrade to 1.34.
 {{% /notes %}}
+
+### Back up data
+
+Aurora takes automated backups. The service also keeps previous versions of stack checkpoints. To back up the S3 buckets too, add them to an AWS Backup plan. The bucket names are outputs of stages 5 and 8:
+
+```bash
+pulumi stack output checkpointsS3BucketName
+```
+
+## Troubleshooting
+
+* **The ingress has no address.** Check the AWS Load Balancer Controller logs with `kubectl logs -n kube-system deployment/aws-load-balancer-controller`. A missing subnet tag is the most common cause.
+* **The API pod stays in `Init`.** The migration container can't reach the database. Check that the node security group can reach the Aurora cluster on port 3306.
+* **The certificate stays pending.** Check that the hosted zone is public and that the domain's name servers point at it.
