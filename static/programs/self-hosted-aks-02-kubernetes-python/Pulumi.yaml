@@ -1,0 +1,7 @@
+name: selfhosted-aks-02-kubernetes
+runtime:
+  name: python
+  options:
+    toolchain: pip
+    virtualenv: venv
+description: AKS cluster, ingress controller, and cert-manager for self-hosted Pulumi Cloud.

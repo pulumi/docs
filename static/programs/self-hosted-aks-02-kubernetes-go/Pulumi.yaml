@@ -1,0 +1,3 @@
+name: selfhosted-aks-02-kubernetes
+runtime: go
+description: AKS cluster, ingress controller, and cert-manager for self-hosted Pulumi Cloud.

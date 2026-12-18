@@ -1,0 +1,197 @@
+name: selfhosted-aks-02-kubernetes
+runtime: yaml
+description: AKS cluster, ingress controller, and cert-manager for self-hosted Pulumi Cloud.
+config:
+  baseName:
+    type: string
+  azureDnsZoneName:
+    type: string
+  azureDnsZoneResourceGroupName:
+    type: string
+  kubernetesVersion:
+    type: string
+    default: "1.32"
+  nodeCount:
+    type: integer
+    default: 2
+  nodeVmSize:
+    type: string
+    default: Standard_DS3_v2
+  subdomain:
+    type: string
+    default: pulumi
+variables:
+  infra:
+    fn::invoke:
+      function: pulumi:pulumi:StackReference
+      arguments:
+        name: ${pulumi.organization}/selfhosted-aks-01-infrastructure/${pulumi.stack}
+  credentials:
+    fn::invoke:
+      function: azure-native:containerservice:listManagedClusterAdminCredentials
+      arguments:
+        resourceGroupName: ${infra.outputs["resourceGroupName"]}
+        resourceName: ${cluster.name}
+  kubeconfig:
+    fn::secret:
+      fn::fromBase64: ${credentials.kubeconfigs[0].value}
+  dnsZone:
+    fn::invoke:
+      function: azure-native:dns:getZone
+      arguments:
+        zoneName: ${azureDnsZoneName}
+        resourceGroupName: ${azureDnsZoneResourceGroupName}
+resources:
+  sshKey:
+    type: tls:PrivateKey
+    properties:
+      algorithm: RSA
+      rsaBits: 4096
+  cluster:
+    type: azure-native:containerservice:ManagedCluster
+    properties:
+      resourceGroupName: ${infra.outputs["resourceGroupName"]}
+      dnsPrefix: ${baseName}
+      kubernetesVersion: ${kubernetesVersion}
+      nodeResourceGroup: ${baseName}-aks-nodes-rg
+      enableRBAC: true
+      servicePrincipalProfile:
+        clientId: ${infra.outputs["adApplicationId"]}
+        secret: ${infra.outputs["adApplicationSecret"]}
+      aadProfile:
+        managed: true
+        adminGroupObjectIDs:
+          - ${infra.outputs["adGroupId"]}
+      agentPoolProfiles:
+        - name: agentpool
+          mode: System
+          count: ${nodeCount}
+          vmSize: ${nodeVmSize}
+          osType: Linux
+          osDiskSizeGB: 30
+          type: VirtualMachineScaleSets
+          vnetSubnetID: ${infra.outputs["aksSubnet"]}
+      linuxProfile:
+        adminUsername: adminpulumi
+        ssh:
+          publicKeys:
+            - keyData: ${sshKey.publicKeyOpenssh}
+      networkProfile:
+        networkPlugin: azure
+      oidcIssuerProfile:
+        enabled: true
+      securityProfile:
+        workloadIdentity:
+          enabled: true
+    options:
+      protect: true
+  publicIp:
+    type: azure-native:network:PublicIPAddress
+    properties:
+      resourceGroupName: ${cluster.nodeResourceGroup}
+      publicIPAllocationMethod: Static
+      sku:
+        name: Standard
+  provider:
+    type: pulumi:providers:kubernetes
+    properties:
+      kubeconfig: ${kubeconfig}
+      deleteUnreachable: true
+  ingressNamespace:
+    type: kubernetes:core/v1:Namespace
+    properties:
+      metadata:
+        name: ingress-nginx
+    options:
+      provider: ${provider}
+  ingressNginx:
+    type: kubernetes:helm.sh/v3:Release
+    properties:
+      chart: ingress-nginx
+      version: 4.6.1
+      repositoryOpts:
+        repo: https://kubernetes.github.io/ingress-nginx
+      namespace: ${ingressNamespace.metadata.name}
+      values:
+        controller:
+          replicaCount: 2
+          nodeSelector:
+            kubernetes.io/os: linux
+          service:
+            externalTrafficPolicy: Local
+            loadBalancerIP: ${publicIp.ipAddress}
+    options:
+      provider: ${provider}
+  certManagerNamespace:
+    type: kubernetes:core/v1:Namespace
+    properties:
+      metadata:
+        name: cert-manager
+    options:
+      provider: ${provider}
+  certManager:
+    type: kubernetes:helm.sh/v3:Release
+    properties:
+      name: cert-manager
+      chart: cert-manager
+      version: 1.12.1
+      repositoryOpts:
+        repo: https://charts.jetstack.io
+      namespace: ${certManagerNamespace.metadata.name}
+      values:
+        installCRDs: true
+        podLabels:
+          azure.workload.identity/use: "true"
+        serviceAccount:
+          labels:
+            azure.workload.identity/use: "true"
+    options:
+      provider: ${provider}
+  identity:
+    type: azure-native:managedidentity:UserAssignedIdentity
+    properties:
+      resourceGroupName: ${infra.outputs["resourceGroupName"]}
+  dnsZoneContributor:
+    type: azure-native:authorization:RoleAssignment
+    properties:
+      roleDefinitionId: /providers/Microsoft.Authorization/roleDefinitions/befefa01-2a29-4197-83a8-272ff33ce314
+      scope: ${dnsZone.id}
+      principalId: ${identity.principalId}
+      principalType: ServicePrincipal
+  federatedCredential:
+    type: azure-native:managedidentity:FederatedIdentityCredential
+    properties:
+      resourceGroupName: ${infra.outputs["resourceGroupName"]}
+      resourceName: ${identity.name}
+      issuer: ${cluster.oidcIssuerProfile.issuerURL}
+      subject: system:serviceaccount:cert-manager:cert-manager
+      audiences:
+        - api://AzureADTokenExchange
+  apiRecord:
+    type: azure-native:dns:RecordSet
+    properties:
+      resourceGroupName: ${azureDnsZoneResourceGroupName}
+      zoneName: ${azureDnsZoneName}
+      relativeRecordSetName: api.${subdomain}
+      recordType: A
+      ttl: 300
+      aRecords:
+        - ipv4Address: ${publicIp.ipAddress}
+  appRecord:
+    type: azure-native:dns:RecordSet
+    properties:
+      resourceGroupName: ${azureDnsZoneResourceGroupName}
+      zoneName: ${azureDnsZoneName}
+      relativeRecordSetName: app.${subdomain}
+      recordType: A
+      ttl: 300
+      aRecords:
+        - ipv4Address: ${publicIp.ipAddress}
+outputs:
+  kubeconfig: ${kubeconfig}
+  ingressIp: ${publicIp.ipAddress}
+  managedClientId: ${identity.clientId}
+  azureDnsZone: ${azureDnsZoneName}
+  azureDnsZoneResourceGroup: ${azureDnsZoneResourceGroupName}
+  apiDomain: api.${subdomain}.${azureDnsZoneName}
+  consoleDomain: app.${subdomain}.${azureDnsZoneName}
