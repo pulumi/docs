@@ -18,6 +18,13 @@ name: Pre-merge Review (update-review)
 # then follows update.md Case 1 (fix-response) with a synthesized mention
 # body; there is no human mention author.
 #
+# A command typed in a review body or an inline review comment arrives as a
+# `pull_request_review` or `pull_request_review_comment` event, and GitHub
+# runs those from the PR branch's copy of this file. `relay` is the only job
+# that runs on them: it holds no credentials and dispatches this workflow on
+# the default branch with `request` naming the review or comment. The
+# dispatched run reads the request's text and author from the API.
+#
 # `gate` decides whether the event is a real request (outside the per-PR
 # concurrency group, so a declined comment never takes a turn in its
 # queue). `claude-update` runs the model. `publish` and `push-fixes` run no
@@ -53,8 +60,54 @@ on:
         required: false
         type: boolean
         default: false
+      request:
+        description: 'Set by the relay job: API path of the review or inline comment that carries the command (pulls/comments/<id> or pulls/<pr>/reviews/<id>)'
+        required: false
+        type: string
+        default: ''
 
 jobs:
+  relay:
+    if: |
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      ((github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '/update-review') && github.event.comment.user.login != 'claude[bot]') ||
+       (github.event_name == 'pull_request_review' && contains(github.event.review.body, '/update-review') && github.event.review.user.login != 'claude[bot]'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Checkout command gate (default branch, sparse)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 1
+          path: .command-gate
+          sparse-checkout: .claude/commands/docs-review/scripts/command-gate.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Command gate (a quoted command is not a request)
+        id: command-gate
+        env:
+          BODY: ${{ github.event.comment.body || github.event.review.body }}
+        run: |
+          python3 .command-gate/.claude/commands/docs-review/scripts/command-gate.py check \
+            --command update-review --exclude new-review \
+            --body-env BODY | tee -a "$GITHUB_OUTPUT"
+
+      - name: Dispatch the refresh on the default branch
+        if: steps.command-gate.outputs.fire == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REF: ${{ github.event.repository.default_branch }}
+          PR: ${{ github.event.pull_request.number }}
+          REQUEST: ${{ github.event_name == 'pull_request_review' && format('pulls/{0}/reviews/{1}', github.event.pull_request.number, github.event.review.id) || format('pulls/comments/{0}', github.event.comment.id) }}
+        run: |
+          gh workflow run claude-update.yml --repo "$REPO" --ref "$REF" \
+            -f pr_number="$PR" -f request="$REQUEST"
+
   # The command gate runs as its own job, OUTSIDE the per-PR concurrency
   # group. The job-level `if:` below is a substring match, which is all a
   # GitHub expression can do — it fires on a comment that merely *quotes*
@@ -83,8 +136,6 @@ jobs:
     if: |
       ((github.event_name == 'workflow_dispatch') ||
        (github.event_name == 'issue_comment' && contains(github.event.comment.body, '/update-review') && github.event.comment.user.login != 'claude[bot]') ||
-       (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '/update-review') && github.event.comment.user.login != 'claude[bot]') ||
-       (github.event_name == 'pull_request_review' && contains(github.event.review.body, '/update-review') && github.event.review.user.login != 'claude[bot]') ||
        (github.event_name == 'issues' && (contains(github.event.issue.body, '/update-review') || contains(github.event.issue.title, '/update-review')) && github.event.issue.user.login != 'claude[bot]'))
     runs-on: ubuntu-latest
     permissions:
@@ -99,9 +150,40 @@ jobs:
       has_write_access: ${{ steps.check-access.outputs.has_write_access }}
       author: ${{ steps.check-access.outputs.author }}
       same_repo: ${{ steps.fork.outputs.allowed }}
+      # Set only for a relayed request.
+      request_body: ${{ steps.request.outputs.body }}
+      request_pr_author: ${{ steps.request.outputs.pr_author }}
+      ack_target: ${{ steps.request.outputs.ack_target }}
     steps:
+      - name: Read the relayed request
+        id: request
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.request != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.inputs.pr_number }}
+          REQUEST: ${{ github.event.inputs.request }}
+        run: |
+          set -euo pipefail
+          [[ "$PR" =~ ^[0-9]+$ ]] || { echo "::error::pr_number is not a number"; exit 1; }
+          if [[ "$REQUEST" =~ ^pulls/comments/[0-9]+$ ]]; then
+            gh api "repos/$REPO/$REQUEST" > request.json
+            # An inline comment's path doesn't name its PR.
+            URL=$(jq -r .pull_request_url request.json)
+            [ "${URL##*/}" = "$PR" ] || { echo "::error::the comment is not on PR #$PR"; exit 1; }
+            echo "ack_target=$REQUEST" >> "$GITHUB_OUTPUT"
+          elif [[ "$REQUEST" =~ ^pulls/$PR/reviews/[0-9]+$ ]]; then
+            gh api "repos/$REPO/$REQUEST" > request.json
+          else
+            echo "::error::request is not a review or inline comment on PR #$PR"; exit 1
+          fi
+          echo "author=$(jq -r .user.login request.json)" >> "$GITHUB_OUTPUT"
+          echo "pr_author=$(gh api "repos/$REPO/pulls/$PR" --jq .user.login)" >> "$GITHUB_OUTPUT"
+          EOF_MARK="EOF_$(openssl rand -hex 16)"
+          { echo "body<<$EOF_MARK"; jq -r '.body // ""' request.json; echo "$EOF_MARK"; } >> "$GITHUB_OUTPUT"
+
       - name: Checkout command gate (default branch, sparse)
-        if: github.event_name != 'workflow_dispatch'
+        if: github.event_name != 'workflow_dispatch' || github.event.inputs.request != ''
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.repository.default_branch }}
@@ -113,10 +195,11 @@ jobs:
       - name: Command gate (a quoted command is not a request)
         id: command-gate
         env:
-          BODY: ${{ github.event.comment.body || github.event.review.body || github.event.issue.body }}
+          BODY: ${{ steps.request.outputs.body || github.event.comment.body || github.event.issue.body }}
           TITLE: ${{ github.event_name == 'issues' && github.event.issue.title || '' }}
+          RELAYED: ${{ github.event.inputs.request != '' }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "$RELAYED" != "true" ]; then
             echo "fire=true" >> "$GITHUB_OUTPUT"
             echo "reason=workflow_dispatch" >> "$GITHUB_OUTPUT"
             exit 0
@@ -127,12 +210,12 @@ jobs:
 
       - name: Quick-command shape
         id: shape
-        if: github.event_name != 'workflow_dispatch' && steps.command-gate.outputs.fire == 'true'
+        if: (github.event_name != 'workflow_dispatch' || github.event.inputs.request != '') && steps.command-gate.outputs.fire == 'true'
         continue-on-error: true
         env:
-          BODY: ${{ github.event.comment.body || github.event.review.body }}
-          AUTHOR: ${{ github.event.comment.user.login || github.event.review.user.login }}
-          PR_AUTHOR: ${{ github.event.pull_request.user.login || github.event.issue.user.login }}
+          BODY: ${{ steps.request.outputs.body || github.event.comment.body }}
+          AUTHOR: ${{ steps.request.outputs.author || github.event.comment.user.login }}
+          PR_AUTHOR: ${{ steps.request.outputs.pr_author || github.event.issue.user.login }}
         run: |
           GATE=.command-gate/.claude/commands/docs-review/scripts/command-gate.py
           if grep -q '"shape"' "$GATE"; then
@@ -145,12 +228,15 @@ jobs:
       - name: Check repository write access
         id: check-access
         if: steps.command-gate.outputs.fire == 'true'
+        env:
+          REQUEST_AUTHOR: ${{ steps.request.outputs.author }}
         run: |
-          # A dispatch needs no lookup: GitHub only lets people with write
-          # access dispatch a workflow, and the auto-refresh job in
-          # claude-code-review.yml dispatches only for PRs from a branch in
-          # this repo. AUTHOR is who the review credits for the run.
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          # A dispatch with no request needs no lookup: GitHub only lets
+          # people with write access dispatch a workflow, and the auto-refresh
+          # job in claude-code-review.yml dispatches only for PRs from a
+          # branch in this repo. AUTHOR is who the review credits for the run.
+          # A relayed request is checked like a comment, by who wrote it.
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -z "$REQUEST_AUTHOR" ]; then
             if [ "${{ github.event.inputs.auto }}" = "true" ]; then
               AUTHOR="auto-refresh"
             else
@@ -169,12 +255,10 @@ jobs:
           REPO_FULL="${{ github.repository }}"
 
           # The person who typed the command (for `issues`, who opened the issue).
-          if [ "${{ github.event_name }}" = "issue_comment" ]; then
+          if [ -n "$REQUEST_AUTHOR" ]; then
+            AUTHOR="$REQUEST_AUTHOR"
+          elif [ "${{ github.event_name }}" = "issue_comment" ]; then
             AUTHOR="${{ github.event.comment.user.login }}"
-          elif [ "${{ github.event_name }}" = "pull_request_review_comment" ]; then
-            AUTHOR="${{ github.event.comment.user.login }}"
-          elif [ "${{ github.event_name }}" = "pull_request_review" ]; then
-            AUTHOR="${{ github.event.review.user.login }}"
           elif [ "${{ github.event_name }}" = "issues" ]; then
             AUTHOR="${{ github.event.issue.user.login }}"
           else
@@ -317,10 +401,6 @@ jobs:
               PR="${{ github.event.issue.number }}"
               IS_PR="${{ github.event.issue.pull_request != null }}"
               ;;
-            pull_request_review_comment|pull_request_review)
-              PR="${{ github.event.pull_request.number }}"
-              IS_PR="true"
-              ;;
             workflow_dispatch)
               PR="$INPUT_PR"
               IS_PR="true"
@@ -421,10 +501,6 @@ jobs:
               if [ "${{ github.event.issue.pull_request != null }}" = "true" ]; then
                 IS_PR="true"
               fi
-              ;;
-            pull_request_review_comment|pull_request_review)
-              PR_NUMBER="${{ github.event.pull_request.number }}"
-              IS_PR="true"
               ;;
             issues)
               PR_NUMBER="${{ github.event.issue.number }}"
@@ -544,13 +620,13 @@ jobs:
         if: |
           steps.check-access.outputs.has_write_access == 'true' &&
           steps.pr-context.outputs.is_pr == 'true' &&
-          github.event_name != 'workflow_dispatch'
+          (github.event_name != 'workflow_dispatch' || github.event.inputs.request != '')
         continue-on-error: true
         env:
-          BODY: ${{ github.event.comment.body || github.event.review.body }}
+          BODY: ${{ needs.gate.outputs.request_body || github.event.comment.body }}
           AUTHOR: ${{ steps.check-access.outputs.author }}
           # Accept is author-only; on an issue_comment the PR is the `issue`.
-          PR_AUTHOR: ${{ github.event.pull_request.user.login || github.event.issue.user.login }}
+          PR_AUTHOR: ${{ needs.gate.outputs.request_pr_author || github.event.issue.user.login }}
         run: |
           GATE=.review-tools/.claude/commands/docs-review/scripts/command-gate.py
           if ! grep -q '"quick"' "$GATE" 2>/dev/null; then
@@ -612,24 +688,26 @@ jobs:
       # scraping the event payload at runtime. Env vars carry the body
       # safely (no direct interpolation into shell -- bodies can contain
       # arbitrary text including shell metacharacters).
-      # workflow_dispatch has no triggering comment; the body is a fixed
-      # synthesized instruction scoping the run to update.md Case 1
-      # (fix-response) over the existing outstanding findings.
+      # A dispatch with no relayed request has no triggering comment; the
+      # body is a fixed synthesized instruction scoping the run to update.md
+      # Case 1 (fix-response) over the existing outstanding findings.
       - name: Save mention body
         id: mention
         if: steps.check-access.outputs.has_write_access == 'true'
         env:
           EVENT_NAME: ${{ github.event_name }}
           COMMENT_BODY: ${{ github.event.comment.body }}
-          REVIEW_BODY: ${{ github.event.review.body }}
           ISSUE_BODY: ${{ github.event.issue.body }}
+          REQUEST_BODY: ${{ needs.gate.outputs.request_body }}
+          RELAYED: ${{ github.event.inputs.request != '' }}
         run: |
+          if [ "$RELAYED" = "true" ]; then EVENT_NAME="relayed"; fi
           case "$EVENT_NAME" in
-            issue_comment|pull_request_review_comment)
-              BODY="$COMMENT_BODY"
+            relayed)
+              BODY="$REQUEST_BODY"
               ;;
-            pull_request_review)
-              BODY="$REVIEW_BODY"
+            issue_comment)
+              BODY="$COMMENT_BODY"
               ;;
             issues)
               BODY="$ISSUE_BODY"
@@ -718,7 +796,7 @@ jobs:
         id: progress
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ACK_TARGET: ${{ github.event_name == 'issue_comment' && format('issues/comments/{0}', github.event.comment.id) || github.event_name == 'pull_request_review_comment' && format('pulls/comments/{0}', github.event.comment.id) || '' }}
+          ACK_TARGET: ${{ github.event_name == 'issue_comment' && format('issues/comments/{0}', github.event.comment.id) || needs.gate.outputs.ack_target }}
         run: |
           PR="${{ steps.pr-context.outputs.pr_number }}"
           REPO="${{ github.repository }}"
@@ -788,7 +866,7 @@ jobs:
             -f force=true \
             -f dispatcher_comment_id="$COMMENT_ID" \
             -f mention_author="$MENTION_AUTHOR" \
-            -f ack_target="${{ github.event_name == 'issue_comment' && format('issues/comments/{0}', github.event.comment.id) || github.event_name == 'pull_request_review_comment' && format('pulls/comments/{0}', github.event.comment.id) || '' }}"
+            -f ack_target="${{ github.event_name == 'issue_comment' && format('issues/comments/{0}', github.event.comment.id) || needs.gate.outputs.ack_target }}"
           echo "dispatched claude-code-review.yml for PR #$PR at ${{ steps.head.outputs.sha }}"
 
       # Files this job writes into the checkout. Kept out of `git add -A`, so
@@ -1831,7 +1909,7 @@ jobs:
           PROGRESS_FAILURE_JQ: '.[] | select(.user.login == "github-actions[bot]") | select(.body | startswith("<!-- CLAUDE_PROGRESS -->")) | select(.body | test("errored|timed out|Couldn.t start|superseded")) | .id'
           # The API path of the comment that asked for this run, for the
           # 👀 → 🚀 swap. Empty for events that can't take one.
-          ACK_TARGET: ${{ github.event_name == 'issue_comment' && format('issues/comments/{0}', github.event.comment.id) || github.event_name == 'pull_request_review_comment' && format('pulls/comments/{0}', github.event.comment.id) || '' }}
+          ACK_TARGET: ${{ github.event_name == 'issue_comment' && format('issues/comments/{0}', github.event.comment.id) || needs.gate.outputs.ack_target }}
         run: |
           [[ "$PR" =~ ^[0-9]+$ ]] || { echo "::error::no PR number in the event"; exit 1; }
           [[ "$COMMENT_ID" =~ ^[0-9]+$ ]] || COMMENT_ID=""
@@ -2043,10 +2121,10 @@ jobs:
           echo "sha=$NEW" >> "$GITHUB_OUTPUT"
       # The publish job published against the head before the fix.
       # This one re-reads the PR at the pushed commit, so the review is
-      # current at head. A dispatched run doesn't dispatch another, so two
-      # refreshes can't keep each other going.
+      # current at head. The run it dispatches is `auto`, and an `auto` run
+      # doesn't dispatch another, so two refreshes can't keep each other going.
       - name: Refresh the review at the pushed commit
-        if: github.event_name != 'workflow_dispatch'
+        if: github.event.inputs.auto != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}

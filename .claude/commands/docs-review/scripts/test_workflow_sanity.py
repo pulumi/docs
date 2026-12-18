@@ -315,6 +315,45 @@ def test_update_model_job_holds_no_oidc_and_publish_runs_no_model():
     assert "publish" in push["needs"]
 
 
+def test_update_lane_review_events_only_relay():
+    """GitHub runs review events from the PR branch's copy of the workflow,
+    so the only job that takes them holds no credentials and hands the
+    request to a run on the default branch."""
+    text = (_WF_DIR / "claude-update.yml").read_text()
+    jobs = yaml.safe_load(text)["jobs"]
+    review_events = ("pull_request_review", "pull_request_review_comment")
+
+    for name, job in jobs.items():
+        takes_review_events = any(f"github.event_name == '{ev}'" in job.get("if", "") for ev in review_events)
+        assert takes_review_events == (name == "relay"), name
+    assert "github.event.review." not in text.split("\n  gate:\n", 1)[1]
+
+    relay = jobs["relay"]
+    assert relay["permissions"] == {"contents": "read", "actions": "write"}
+    assert "environment" not in relay and "needs" not in relay
+    assert "secrets." not in yaml.safe_dump(relay)
+    assert relay["if"].lstrip().startswith("github.event.pull_request.head.repo.full_name == github.repository")
+    for st in relay["steps"]:
+        if "uses" in st:
+            assert _uses(st, "actions/checkout@")
+            assert st["with"]["ref"] == "${{ github.event.repository.default_branch }}"
+            assert st["with"]["persist-credentials"] is False
+    (dispatch,) = [st for st in relay["steps"] if "gh workflow run" in st.get("run", "")]
+    assert dispatch["if"] == "steps.command-gate.outputs.fire == 'true'"
+    assert dispatch["env"]["REF"] == "${{ github.event.repository.default_branch }}"
+    assert '--ref "$REF"' in dispatch["run"]
+    assert "${{" not in dispatch["run"]
+
+    gate = jobs["gate"]
+    (request,) = [st for st in gate["steps"] if st.get("id") == "request"]
+    assert gate["steps"][0] is request
+    assert "continue-on-error" not in request
+    assert "${{" not in request["run"]
+    (access,) = [st for st in gate["steps"] if st.get("id") == "check-access"]
+    assert access["env"]["REQUEST_AUTHOR"] == "${{ steps.request.outputs.author }}"
+    assert '[ -z "$REQUEST_AUTHOR" ]' in access["run"]
+
+
 def test_update_lane_reads_only_declared_job_outputs():
     """An undeclared `needs.<job>.outputs.<name>` is an empty string, which
     turns the condition that reads it off without an error."""
@@ -389,7 +428,8 @@ def test_push_job_pushes_whatever_the_model_packaged_and_refreshes_once():
     assert "!cancelled()" in push["if"]
     assert "needs.claude-update.outputs.has_bundle == 'true'" in push["if"]
     (refresh,) = [st for st in push["steps"] if "gh workflow run claude-update.yml" in str(st.get("run", ""))]
-    assert refresh["if"] == "github.event_name != 'workflow_dispatch'"
+    assert refresh["if"] == "github.event.inputs.auto != 'true'"
+    assert "-f auto=true" in refresh["run"]
 
 
 def test_new_review_dispatcher_opens_no_secrets_and_refuses_forks():
