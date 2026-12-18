@@ -91,8 +91,19 @@ def test_collected_bundle_is_not_itself_collected_on_a_rerun():
 
 
 def test_pr_close_records_review_outcomes_from_the_default_branch():
-    job = _load("pr-closed.yml")["jobs"]["record-review-outcome"]
+    recorder = _load("record-review-outcome.yml")
+    assert list(recorder[True]) == ["workflow_dispatch"]
+    job = recorder["jobs"]["record-review-outcome"]
     steps = [s for s in job["steps"] if isinstance(s, dict)]
     assert any("record-outcome.py" in str(s.get("run", "")) for s in steps)
     checkout = next(s for s in steps if str(s.get("uses", "")).startswith("actions/checkout@"))
     assert "default_branch" in str(checkout["with"]["ref"])
+
+    starter = _load("pr-closed.yml")["jobs"]["record-review-outcome"]
+    assert starter["permissions"] == {"actions": "write"}
+    assert "environment" not in starter
+    assert not any("uses" in s for s in starter["steps"])
+    (start,) = starter["steps"]
+    assert "gh workflow run record-review-outcome.yml" in start["run"]
+    assert '--ref "$REF"' in start["run"]
+    assert "default_branch" in start["env"]["REF"]

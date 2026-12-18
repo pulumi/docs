@@ -13,7 +13,7 @@ loads:
 | Prefix | Writer | When | Shape |
 |---|---|---|---|
 | `usage/<YYYY-MM-DD>/<run_id>-<attempt>-<job>.ndjson` | `record-usage.py`, copied by `record-docs-agent-usage.yml` | end of every job that calls Claude, failed and cancelled runs included | NDJSON, one row per model call (`grain: step`) and per verified claim (`grain: claim`) |
-| `pr-review/outcomes/<pr>.json` | `record-outcome.py`, from `pr-closed.yml` | a reviewed PR closes | one JSON record: `scrape-review-outcomes.py --pr` plus an envelope |
+| `pr-review/outcomes/<pr>.json` | `record-outcome.py`, from `record-review-outcome.yml` | a reviewed PR closes | one JSON record: `scrape-review-outcomes.py --pr` plus an envelope |
 
 ## Usage rows
 
@@ -64,8 +64,8 @@ Rules for consumers:
    collects those artifacts and copies them to `usage/` with the production
    role. The review's call also collects the triage run that triggered it, so
    the triage Haiku call needs no credentials of its own.
-3. `pr-closed.yml`'s `record-review-outcome` job runs `record-outcome.py` when a
-   same-repo PR closes.
+3. `record-review-outcome.yml` runs `record-outcome.py` on the default branch.
+   `pr-closed.yml` starts it when a same-repo PR closes.
 
 Everything degrades the same way the evidence record does: no bucket ⇒ the
 artifact is the record and a `::warning::` says so. Nothing here fails a run.

@@ -1232,6 +1232,8 @@ Slack is alerted if a successful PR build and deploy runs longer than 15 minutes
 
 Runs `make ci_pull_request_closed`, which deletes every bucket matching `*-pr-{PR_NUMBER}-*` and posts a comment that the previews were removed.
 
+A second job starts `record-review-outcome.yml` on the default branch, which records what happened to the review's findings. That job holds no credentials.
+
 #### scheduled-test.yml
 
 **Purpose:** Test the example programs in `static/programs/`.
@@ -1536,7 +1538,8 @@ Every workflow in `.github/workflows/`, grouped by family.
 | `bucket-cleanup.yml` | Ship | Daily | Delete old production buckets |
 | `bucket-cleanup-testing.yml` | Ship | Daily, manual | Delete old testing and preview buckets |
 | `pull-request.yml` | PR checks | Pull request | Lint, test, preview build and deploy |
-| `pr-closed.yml` | PR checks | PR closed | Delete preview buckets |
+| `pr-closed.yml` | PR checks | PR closed | Delete preview buckets, start `record-review-outcome.yml` |
+| `record-review-outcome.yml` | AI review | Started by `pr-closed.yml` | Record what happened to a closed PR's review findings |
 | `scheduled-test.yml` | PR checks | Pull request, daily, manual | Example program tests |
 | `review-pipeline-tests.yml` | PR checks | Pull request (paths) | Review pipeline test suites |
 | `support-form-tests.yml` | PR checks | Pull request (paths) | Support form, pricing API, and infra tests |
