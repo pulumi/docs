@@ -21,8 +21,9 @@ name: Pre-merge Review (update-review)
 # `gate` decides whether the event is a real request (outside the per-PR
 # concurrency group, so a declined comment never takes a turn in its
 # queue). `claude-update` runs the model. `publish` and `push-fixes` run no
-# model: they take the model job's output as artifacts, check it, and are
-# the only jobs that open ESC, AWS and the bot token.
+# model: they take the model job's output as artifacts and check it.
+# `publish` opens ESC and AWS, `push-fixes` opens ESC for the bot token, and
+# `record-usage` opens ESC and AWS to store the usage rows.
 
 on:
   issue_comment:
@@ -362,9 +363,8 @@ jobs:
           fetch-depth: 1
 
       # A command the quick step answers by code (accept, approve) needs the
-      # review scripts and infrastructure/Pulumi.yaml (the bucket lookup),
-      # not the full worktree or the toolchain: ~21 s + ~7 s of a run that
-      # otherwise takes about a minute. If quick hands the request to the
+      # review scripts, not the full worktree or the toolchain: ~21 s + ~7 s
+      # of a run that otherwise takes about a minute. If quick hands the request to the
       # model after all, "Complete the checkout" below fills the rest in.
       - name: Checkout repository (quick command, sparse)
         if: |
@@ -376,7 +376,6 @@ jobs:
           fetch-depth: 1
           sparse-checkout: |
             .claude/commands/docs-review
-            infrastructure
             .github
 
       # Install mise-managed tools (Vale, Node, etc.) so the prose-lint
@@ -1612,14 +1611,12 @@ jobs:
           PR_REVIEW_EVIDENCE_URI: ${{ steps.buckets.outputs.evidence_uri }}
           PAGES_BUCKET: ${{ steps.buckets.outputs.pages_bucket }}
           PAGES_BASE_URL: ${{ steps.buckets.outputs.pages_base_url }}
+          # The commenter, for an accept and for a model-adjudicated refresh.
           ACTOR: ${{ needs.gate.outputs.author }}
           IS_AUTO: ${{ github.event.inputs.auto || 'false' }}
         run: |
           set -euo pipefail
           test -s .review-update.json || { echo "no .review-update.json to publish"; exit 1; }
-          # An accept's actor is the commenter (the gate's author), the
-          # same as a model-adjudicated one.
-
           # The branch may have moved since the model job resolved its SHA.
           # Stamp the card with the LIVE head — otherwise the Sentinel's gate 1 reds on a review that
           # is in fact current, and the stale-label cycle re-fires.

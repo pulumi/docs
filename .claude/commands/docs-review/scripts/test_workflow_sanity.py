@@ -315,10 +315,18 @@ def test_update_model_job_holds_no_oidc_and_publish_runs_no_model():
     assert "publish" in push["needs"]
 
 
+def test_update_lane_reads_only_declared_job_outputs():
+    """An undeclared `needs.<job>.outputs.<name>` is an empty string, which
+    turns the condition that reads it off without an error."""
+    text = (_WF_DIR / "claude-update.yml").read_text()
+    jobs = yaml.safe_load(text)["jobs"]
+    for job, name in set(re.findall(r"needs\.([\w-]+)\.outputs\.(\w+)", text)):
+        assert name in jobs[job].get("outputs", {}), f"{job} declares no output {name}"
+
+
 def test_update_lane_artifact_names_match():
     """Every artifact one job of the update lane downloads is uploaded by
-    another under the same name. A mismatch only shows at run time, and the
-    workflow runs only from the default branch."""
+    another under the same name. A mismatch only shows at run time."""
     jobs = yaml.safe_load((_WF_DIR / "claude-update.yml").read_text())["jobs"]
     steps = [st for job in jobs.values() for st in job.get("steps", [])]
     uploaded = {st["with"]["name"] for st in steps if _uses(st, "actions/upload-artifact@")}
