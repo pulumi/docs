@@ -1943,11 +1943,13 @@ def test_approver_workflow_runs_base_code_only_and_splits_the_write_token():
     assert jobs["approve"]["needs"] == "verify"
     # A failed check dismisses; it never approves.
     assert "needs.verify.result == 'failure'" in jobs["approve"]["if"]
+    assert "needs.verify.result == 'cancelled'" in jobs["approve"]["if"]
     # Without always(), a failed `verify` skips this job before the rest is read.
     assert jobs["approve"]["if"].startswith("always() && (")
     approve_step, dismiss_step = jobs["approve"]["steps"]
     assert approve_step["if"] == "needs.verify.outputs.approve == 'true'"
-    assert dismiss_step["if"] == "needs.verify.outputs.dismiss == 'true' || needs.verify.result == 'failure'"
+    assert dismiss_step["if"] == ("needs.verify.outputs.dismiss == 'true' || needs.verify.result == 'failure'"
+                                  " || needs.verify.result == 'cancelled'")
     gu = routing.load_config(str(routing.DEFAULT_CONFIG_PATH)).not_governed["generated_updates"]
     assert f"github.event.pull_request.user.login == '{gu['author']}'" in jobs["verify"]["if"]
     assert f"github.event.label.name == '{gu['label']}'" in jobs["verify"]["if"]

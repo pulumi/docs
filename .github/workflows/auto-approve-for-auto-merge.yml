@@ -84,10 +84,10 @@ jobs:
   # repository: the decision arrives as two job outputs.
   approve:
     needs: verify
-    # A check that failed can't say the PR still qualifies, so that case
+    # A check that failed or was cancelled can't say the PR still qualifies, so that case
     # dismisses too; re-running the workflow approves again.
     if: >-
-      always() && (needs.verify.result == 'failure' ||
+      always() && (needs.verify.result == 'failure' || needs.verify.result == 'cancelled' ||
       needs.verify.outputs.approve == 'true' || needs.verify.outputs.dismiss == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -130,7 +130,7 @@ jobs:
           fi
 
       - name: Dismiss an approval the pull request no longer qualifies for
-        if: needs.verify.outputs.dismiss == 'true' || needs.verify.result == 'failure'
+        if: needs.verify.outputs.dismiss == 'true' || needs.verify.result == 'failure' || needs.verify.result == 'cancelled'
         run: |
           gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" \
             --jq '.[] | select(.state == "APPROVED" and .user.login == "github-actions[bot]") | .id' \
