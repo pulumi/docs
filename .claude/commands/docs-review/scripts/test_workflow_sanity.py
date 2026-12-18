@@ -275,6 +275,9 @@ def test_update_model_job_holds_no_oidc_and_publish_runs_no_model():
     drop = names.index("Drop links from the PR checkout")
     assert drop == names.index("Checkout the PR head (files to read)") + 1
     assert "-type l" in publish["steps"][drop]["run"]
+    assert "-delete" in publish["steps"][drop]["run"]
+    assert "continue-on-error" not in publish["steps"][drop]
+    assert publish["steps"][drop]["if"] == publish["steps"][drop - 1]["if"]
 
     # Every script the publish job runs comes from .review-tools; none from
     # the PR head's tree or the workspace root.
