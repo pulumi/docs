@@ -1,5 +1,8 @@
 name: Pre-merge Review (update-review)
 
+# command-gate.py's `pending` tells a relayed request's run from an auto-refresh by this title.
+run-name: "${{ github.event.inputs.request != '' && format('Relayed /update-review on #{0}', github.event.inputs.pr_number) || '' }}"
+
 # Re-entrant pinned-review refresh, run by the `/update-review` slash
 # command at the start of a line in a PR comment, inline review comment, or
 # review body. Text around the command is the request (a fix to make, a
@@ -117,8 +120,9 @@ jobs:
   # of real refreshes (#21585). Here a declined comment ends in this cheap
   # job and never touches the worker.
   # The script comes from the default branch, never the PR head, and reads
-  # the body from an env var, never argv. Dispatched runs skip it — there
-  # is no comment to judge — and fire unconditionally.
+  # the body from an env var, never argv. A dispatch with no `request` skips it
+  # and fires: there is no comment to judge. A relayed request is judged
+  # like a comment.
   gate:
     # Trigger requires:
     #   1. `/update-review` somewhere in the body (the command gate below

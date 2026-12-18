@@ -353,6 +353,32 @@ def test_update_lane_review_events_only_relay():
     assert access["env"]["REQUEST_AUTHOR"] == "${{ steps.request.outputs.author }}"
     assert '[ -z "$REQUEST_AUTHOR" ]' in access["run"]
 
+    assert '"$PR" =~ ^[0-9]+$' in request["run"]
+    assert '"$REQUEST" =~ ^pulls/comments/[0-9]+$' in request["run"]
+    assert '"$REQUEST" =~ ^pulls/$PR/reviews/[0-9]+$' in request["run"]
+    assert '[ "${URL##*/}" = "$PR" ]' in request["run"]
+    by_id = {st["id"]: st for st in gate["steps"] if "id" in st}
+    assert by_id["command-gate"]["env"]["BODY"].startswith("${{ steps.request.outputs.body || ")
+    assert '[ "$RELAYED" != "true" ]' in by_id["command-gate"]["run"]
+    for key, output in (("BODY", "body"), ("AUTHOR", "author"), ("PR_AUTHOR", "pr_author")):
+        assert by_id["shape"]["env"][key].startswith("${{ steps.request.outputs.%s || " % output)
+    assert gate["outputs"]["request_body"] == "${{ steps.request.outputs.body }}"
+    assert gate["outputs"]["request_pr_author"] == "${{ steps.request.outputs.pr_author }}"
+    assert gate["outputs"]["ack_target"] == "${{ steps.request.outputs.ack_target }}"
+
+    worker = {st["id"]: st for st in jobs["claude-update"]["steps"] if "id" in st}
+    assert worker["quick"]["env"]["BODY"].startswith("${{ needs.gate.outputs.request_body || ")
+    assert worker["quick"]["env"]["PR_AUTHOR"].startswith("${{ needs.gate.outputs.request_pr_author || ")
+    assert worker["mention"]["env"]["REQUEST_BODY"] == "${{ needs.gate.outputs.request_body }}"
+    assert 'BODY="$REQUEST_BODY"' in worker["mention"]["run"]
+
+    # command-gate.py's `pending` knows a relayed run by this title.
+    gate_src = (_WF_DIR.parent.parent / ".claude/commands/docs-review/scripts/command-gate.py").read_text()
+    assert 'RELAYED_TITLE = "Relayed /update-review "' in gate_src
+    assert "format('Relayed /update-review on #{0}'" in yaml.safe_load(text)["run-name"]
+    review_wf = (_WF_DIR / "claude-code-review.yml").read_text()
+    assert "--json event,status,createdAt,displayTitle" in review_wf
+
 
 def test_update_lane_reads_only_declared_job_outputs():
     """An undeclared `needs.<job>.outputs.<name>` is an empty string, which

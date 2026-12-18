@@ -497,6 +497,8 @@ def _parse_ts(value: str | None) -> datetime | None:
 
 
 EXPLICIT_EVENTS = {"issue_comment", "pull_request_review_comment", "pull_request_review"}
+# claude-update.yml's `run-name` for a request its relay job dispatched.
+RELAYED_TITLE = "Relayed /update-review "
 IN_FLIGHT = {"queued", "in_progress", "waiting", "requested", "pending"}
 # The same exclusion the workflows' own `if:` applies — exact logins, never
 # a prefix or a `[bot]` heuristic. `claude[bot]` is the review itself (its
@@ -537,7 +539,9 @@ def pending_explicit(
     if newest is None:
         return False, f"no live /{command} request since {since.isoformat()}"
     for run in runs:
-        if run.get("event") not in EXPLICIT_EVENTS:
+        title = run.get("displayTitle") or run.get("display_title") or ""
+        relayed = run.get("event") == "workflow_dispatch" and title.startswith(RELAYED_TITLE)
+        if run.get("event") not in EXPLICIT_EVENTS and not relayed:
             continue
         if (run.get("status") or "") not in IN_FLIGHT:
             continue
@@ -795,6 +799,13 @@ def _self_test() -> int:
     check("request older than window does not yield", not pending_explicit([old], [inflight], U, since, N)[0])
     check("finished run does not yield", not pending_explicit([live], [finished], U, since, N)[0])
     check("auto dispatch run is not explicit", not pending_explicit([live], [auto], U, since, N)[0])
+    check("auto dispatch run with a title is not explicit",
+          not pending_explicit([live], [dict(auto, displayTitle="Pre-merge Review (update-review)")], U, since, N)[0])
+    check("relayed dispatch run is explicit",
+          pending_explicit([live], [dict(auto, displayTitle="Relayed /update-review on #123")], U, since, N)[0])
+    check("finished relayed run does not yield",
+          not pending_explicit([live], [dict(finished, event="workflow_dispatch",
+                                             displayTitle="Relayed /update-review on #123")], U, since, N)[0])
     check("run older than the request does not count", not pending_explicit([live], [earlier_run], U, since, N)[0])
     check("review with submitted_at counts",
           pending_explicit([{"user": {"login": "bob"}, "body": "/update-review F1",

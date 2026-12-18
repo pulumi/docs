@@ -94,6 +94,8 @@ def test_pr_close_records_review_outcomes_from_the_default_branch():
     recorder = _load("record-review-outcome.yml")
     assert list(recorder[True]) == ["workflow_dispatch"]
     job = recorder["jobs"]["record-review-outcome"]
+    assert job["environment"] == "production"
+    assert '"$PR" =~ ^[0-9]+$' in job["steps"][0]["run"]
     steps = [s for s in job["steps"] if isinstance(s, dict)]
     assert any("record-outcome.py" in str(s.get("run", "")) for s in steps)
     checkout = next(s for s in steps if str(s.get("uses", "")).startswith("actions/checkout@"))
@@ -107,3 +109,4 @@ def test_pr_close_records_review_outcomes_from_the_default_branch():
     assert "gh workflow run record-review-outcome.yml" in start["run"]
     assert '--ref "$REF"' in start["run"]
     assert "default_branch" in start["env"]["REF"]
+    assert "::warning::" in start["run"]
