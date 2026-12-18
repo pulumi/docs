@@ -25,7 +25,7 @@ This page mostly covers the actions your Deployment is allowed to perform _withi
 
 Who a deployment runs as depends on the stack's [**Run as**](/docs/deployments/concepts/settings/pulumi-cloud-role/) setting and on your organization's [permission mode](/docs/administration/concepts/rbac/permission-modes/):
 
-- **A service principal or a team is selected.** Every deployment runs as that [service principal](/docs/administration/concepts/rbac/service-principals/), or as the team's service principal, with exactly its permissions. It doesn't matter who or what starts the deployment.
+- **A service principal or a team is selected.** Every deployment runs as that [service principal](/docs/administration/concepts/rbac/service-principals/) or team, with exactly its permissions. It doesn't matter who or what starts the deployment.
 - **Nothing is selected, in a permissive organization.** The permissions depend on how the deployment starts:
     - If the deployment is created via the **REST API** or by using the **Actions buttons** in the Pulumi Cloud console, it is granted the permissions of the user that has executed the action.
     - If a deployment is created because of a **`git push`**, a **pull request**, or a **schedule**, it runs as the organization's background runner, limited to the stack's deployment role if one is set, and otherwise to the organization's default role.

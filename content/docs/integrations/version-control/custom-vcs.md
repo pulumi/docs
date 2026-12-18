@@ -42,6 +42,7 @@ To set up a Custom VCS integration, you must be an org admin in Pulumi Cloud.
 By default, Custom VCS integrations are created with a VCS type of `git`. To configure a Mercurial integration, create the integration via the [Pulumi Cloud REST API](/docs/reference/cloud-rest-api/) with `vcsType` set to `hg`.
 
 After saving, Pulumi displays a **webhook URL** and **webhook secret**.
+Pulumi Cloud stores the webhook secret encrypted, protected by your organization's [customer managed key](/docs/administration/concepts/customer-managed-keys/#what-customer-managed-keys-protect) if it has one.
 
 {{% notes type="warning" %}}
 Copy the webhook secret immediately. It is only displayed once. If you lose it, you can regenerate it from the integration detail page, but you will need to update your VCS server's webhook configuration with the new secret.
