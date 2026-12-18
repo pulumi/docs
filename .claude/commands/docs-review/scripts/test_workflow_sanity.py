@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import collections
 import pathlib
+import re
 
 import pytest
 import yaml
@@ -219,7 +220,8 @@ def test_the_model_runs_without_the_bot_token(wf, model_job, push_job):
             f"{wf}:{model_job} checkout {st.get('name')!r} must use the job token"
     assert "PULUMI_BOT_TOKEN" not in yaml.safe_dump(model)
 
-    assert push["needs"] == model_job
+    needs = push["needs"]
+    assert model_job in ([needs] if isinstance(needs, str) else needs)
     assert "needs.%s.outputs.has_bundle == 'true'" % model_job in push["if"]
     assert not any(_uses(st, "anthropics/claude-code-action@") for st in push["steps"])
     assert model["outputs"]["has_bundle"] == "${{ steps.package.outputs.has_bundle }}"
@@ -237,6 +239,100 @@ def test_the_model_runs_without_the_bot_token(wf, model_job, push_job):
     tools = [w for w in checkouts if w["path"] == "tools"]
     assert len(tools) == 1 and tools[0]["ref"] == "${{ github.event.repository.default_branch }}", \
         f"{wf}:{push_job} must take the push scripts from the default branch"
+
+
+def test_update_model_job_holds_no_oidc_and_publish_runs_no_model():
+    """The update lane's model job can't ask for an OIDC token, so it opens
+    neither ESC nor AWS. The publish job does that on its own runner, with
+    no model, scripts from the default branch, and the PR head as files in
+    `pr/`."""
+    wf = yaml.safe_load((_WF_DIR / "claude-update.yml").read_text())
+    jobs = wf["jobs"]
+    model, publish, push = jobs["claude-update"], jobs["publish"], jobs["push-fixes"]
+
+    assert "id-token" not in model["permissions"]
+    assert "environment" not in model
+    for st in model["steps"]:
+        for action in ("pulumi/esc-action@", "aws-actions/configure-aws-credentials@", "pulumi/actions@"):
+            assert not _uses(st, action), f"the model job must not run {action}"
+    assert "aws s3" not in yaml.safe_dump(model)
+
+    assert "claude-update" in publish["needs"]
+    assert publish["if"].lstrip().startswith("always()")
+    assert publish["permissions"]["id-token"] == "write"
+    assert publish["permissions"]["contents"] == "read"
+    assert not any(_uses(st, "anthropics/claude-code-action@") for st in publish["steps"])
+    assert "ANTHROPIC_API_KEY" not in yaml.safe_dump(publish)
+    assert "PULUMI_BOT_TOKEN" not in yaml.safe_dump(publish)
+
+    checkouts = [st["with"] for st in publish["steps"] if _uses(st, "actions/checkout@")]
+    assert all(w["persist-credentials"] is False for w in checkouts)
+    by_path = {w["path"]: w for w in checkouts}
+    assert set(by_path) == {"pr", ".review-tools"}
+    assert by_path[".review-tools"]["ref"] == "${{ github.event.repository.default_branch }}"
+    assert by_path["pr"]["ref"] == "${{ steps.pr.outputs.sha }}"
+    names = [st.get("name", "") for st in publish["steps"]]
+    drop = names.index("Drop links from the PR checkout")
+    assert drop == names.index("Checkout the PR head (files to read)") + 1
+    assert "-type l" in publish["steps"][drop]["run"]
+    assert "-delete" in publish["steps"][drop]["run"]
+    assert "continue-on-error" not in publish["steps"][drop]
+    assert publish["steps"][drop]["if"] == publish["steps"][drop - 1]["if"]
+
+    # Every script the publish job runs comes from .review-tools; none from
+    # the PR head's tree or the workspace root.
+    script = re.compile(r"(?:python3|bash)\s+(\S+\.(?:py|sh))")
+    for st in publish["steps"]:
+        for path in script.findall(st.get("run", "")):
+            assert path.startswith(('"$T"/', '"$S/', '"$GITHUB_WORKSPACE/.review-tools')) or path == '"$ACK"', \
+                f"publish step {st.get('name')!r} runs {path}"
+    assert any("apply-update.py" in st.get("run", "") for st in publish["steps"])
+
+    # Python keeps the current directory off its import path, so a
+    # `python3 -c` in a script run from `pr/` can't import from the PR.
+    assert wf["env"]["PYTHONSAFEPATH"] == "1"
+    resolve = publish["steps"][_step_index(publish["steps"], id="pr")]
+    assert "PYTHONSAFEPATH" in resolve["run"] and "sys.version_info < (3, 11)" in resolve["run"]
+
+    # The model job's outputs are untrusted: no script has one pasted in,
+    # and the PR number, head and card ids don't come from them at all.
+    for st in publish["steps"]:
+        assert "needs.claude-update.outputs." not in st.get("run", ""), \
+            f"publish step {st.get('name')!r} pastes a model-job output into its script"
+        # An action input may compare one to a literal, never take its value.
+        inputs = yaml.safe_dump(st.get("with") or {})
+        assert not re.search(r"needs\.claude-update\.outputs\.\w+\b(?! == ')", inputs), \
+            f"publish step {st.get('name')!r} passes a model-job output to an action"
+    for name in ("pr_number", "head_sha", "author_cid", "brief_cid", "surface", "is_pr"):
+        assert name not in model["outputs"]
+    assert "needs.claude-update" not in resolve["env"]["PR"]
+    assert "isCrossRepository" in resolve["run"] or "head.repo.full_name" in resolve["run"]
+    for gate_output in ("fire", "has_write_access", "same_repo"):
+        assert f"needs.gate.outputs.{gate_output} == 'true'" in publish["if"]
+
+    # The publish comes before the push, whose follow-up refresh would
+    # otherwise race this run's cards.
+    assert "publish" in push["needs"]
+
+
+def test_update_lane_reads_only_declared_job_outputs():
+    """An undeclared `needs.<job>.outputs.<name>` is an empty string, which
+    turns the condition that reads it off without an error."""
+    text = (_WF_DIR / "claude-update.yml").read_text()
+    jobs = yaml.safe_load(text)["jobs"]
+    for job, name in set(re.findall(r"needs\.([\w-]+)\.outputs\.(\w+)", text)):
+        assert name in jobs[job].get("outputs", {}), f"{job} declares no output {name}"
+
+
+def test_update_lane_artifact_names_match():
+    """Every artifact one job of the update lane downloads is uploaded by
+    another under the same name. A mismatch only shows at run time."""
+    jobs = yaml.safe_load((_WF_DIR / "claude-update.yml").read_text())["jobs"]
+    steps = [st for job in jobs.values() for st in job.get("steps", [])]
+    uploaded = {st["with"]["name"] for st in steps if _uses(st, "actions/upload-artifact@")}
+    downloaded = {st["with"]["name"] for st in steps if _uses(st, "actions/download-artifact@")}
+    assert downloaded == {"update-review-commits", "update-review-adjudication"}
+    assert downloaded <= uploaded
 
 
 def test_chat_lane_runs_no_model():
