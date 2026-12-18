@@ -303,6 +303,7 @@ function getDefaultExcludedKeywords() {
         "https://github.com/pulumi/ci-workflow-templates", // blog/{infrastructure-ci-cd-with-github-actions-and-pulumi,pulumiup-ci-cd-assistant-all-plans}: repo is private + archived, so its issue-template link 404s for readers. Blog prose is historical; tracked in #20911.
         "https://github.com/pulumi/pulumi-azure-native/actions/workflows/nightly-sdk-generation.yml", // blog/pulumiup-native-providers: 404, workflow was removed from the repo; no equivalent replacement.
         "https://www.deloitte.com/us/en/insights/industry/technology/technology-media-and-telecom-predictions/2026/compute-power-ai.html", // blog/kubecon-eu-2026-recap: 404, report page removed; no equivalent replacement found and no Wayback snapshot available. Blog prose is historical.
+        "https://docs.aws.amazon.com/proton/", // blog/aws-proton-pulumi: AWS Proton user guide removed (HTTP 404) after the service was discontinued; no equivalent replacement. Blog prose is historical.
         "https://www.linkedin.com/",
         "https://linkedin.com/",
         "https://marketplace.visualstudio.com/items?itemName=pulumi.build-and-release-task",
