@@ -1,0 +1,137 @@
+name: selfhosted-05-ekscluster
+runtime: yaml
+description: Amazon EKS cluster and node groups for self-hosted Pulumi Cloud.
+config:
+  baseName:
+    type: string
+  clusterVersion:
+    type: string
+    default: "1.34"
+  standardNodeGroupInstanceType:
+    type: string
+    default: t3.xlarge
+  standardNodeGroupDesiredCapacity:
+    type: integer
+    default: 2
+  standardNodeGroupMinSize:
+    type: integer
+    default: 2
+  standardNodeGroupMaxSize:
+    type: integer
+    default: 5
+  pulumiNodeGroupInstanceType:
+    type: string
+    default: t3.xlarge
+  pulumiNodeGroupDesiredCapacity:
+    type: integer
+    default: 3
+  pulumiNodeGroupMinSize:
+    type: integer
+    default: 3
+  pulumiNodeGroupMaxSize:
+    type: integer
+    default: 5
+  httpTokens:
+    type: string
+    default: required
+  httpPutResponseHopLimit:
+    type: integer
+    default: 2
+variables:
+  iam:
+    fn::invoke:
+      function: pulumi:pulumi:StackReference
+      arguments:
+        name: ${pulumi.organization}/selfhosted-01-iam/${pulumi.stack}
+  network:
+    fn::invoke:
+      function: pulumi:pulumi:StackReference
+      arguments:
+        name: ${pulumi.organization}/selfhosted-02-networking/${pulumi.stack}
+  tags:
+    Project: pulumi-k8s-aws-cluster
+    Owner: pulumi
+resources:
+  eksServiceRole:
+    type: aws:iam:Role
+    get:
+      id: ${iam.outputs["eksServiceRoleName"]}
+  eksInstanceRole:
+    type: aws:iam:Role
+    get:
+      id: ${iam.outputs["eksInstanceRoleName"]}
+  cluster:
+    type: eks:Cluster
+    properties:
+      name: ${network.outputs["clusterName"]}
+      authenticationMode: API
+      serviceRole: ${eksServiceRole}
+      instanceRole: ${eksInstanceRole}
+      vpcId: ${network.outputs["vpcId"]}
+      publicSubnetIds: ${network.outputs["publicSubnetIds"]}
+      privateSubnetIds: ${network.outputs["privateSubnetIds"]}
+      nodeAssociatePublicIpAddress: false
+      skipDefaultNodeGroup: true
+      version: ${clusterVersion}
+      createOidcProvider: false
+      enabledClusterLogTypes:
+        - api
+        - audit
+        - authenticator
+        - controllerManager
+        - scheduler
+      tags: ${tags}
+    options:
+      protect: true
+  launchTemplate:
+    type: aws:ec2:LaunchTemplate
+    properties:
+      vpcSecurityGroupIds:
+        - ${cluster.nodeSecurityGroupId}
+      metadataOptions:
+        httpTokens: ${httpTokens}
+        httpPutResponseHopLimit: ${httpPutResponseHopLimit}
+  standardNodeGroup:
+    type: eks:ManagedNodeGroup
+    properties:
+      cluster: ${cluster}
+      instanceTypes:
+        - ${standardNodeGroupInstanceType}
+      launchTemplate:
+        id: ${launchTemplate.id}
+        version:
+          fn::toString: ${launchTemplate.latestVersion}
+      nodeRoleArn: ${eksInstanceRole.arn}
+      subnetIds: ${network.outputs["privateSubnetIds"]}
+      scalingConfig:
+        desiredSize: ${standardNodeGroupDesiredCapacity}
+        minSize: ${standardNodeGroupMinSize}
+        maxSize: ${standardNodeGroupMaxSize}
+      tags: ${tags}
+  pulumiNodeGroup:
+    type: eks:ManagedNodeGroup
+    properties:
+      cluster: ${cluster}
+      instanceTypes:
+        - ${pulumiNodeGroupInstanceType}
+      launchTemplate:
+        id: ${launchTemplate.id}
+        version:
+          fn::toString: ${launchTemplate.latestVersion}
+      nodeRoleArn: ${eksInstanceRole.arn}
+      subnetIds: ${network.outputs["privateSubnetIds"]}
+      scalingConfig:
+        desiredSize: ${pulumiNodeGroupDesiredCapacity}
+        minSize: ${pulumiNodeGroupMinSize}
+        maxSize: ${pulumiNodeGroupMaxSize}
+      taints:
+        - key: self-hosted-pulumi
+          value: "true"
+          effect: NO_SCHEDULE
+      tags: ${tags}
+outputs:
+  kubeconfig:
+    fn::secret: ${cluster.kubeconfigJson}
+  clusterName: ${cluster.eksCluster.name}
+  nodeSecurityGroupId: ${cluster.nodeSecurityGroupId}
+  nodeGroupInstanceType: ${pulumiNodeGroupInstanceType}

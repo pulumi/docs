@@ -1,0 +1,3 @@
+name: selfhosted-05-ekscluster
+runtime: dotnet
+description: Amazon EKS cluster and node groups for self-hosted Pulumi Cloud.

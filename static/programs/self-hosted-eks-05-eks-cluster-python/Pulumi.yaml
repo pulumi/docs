@@ -1,0 +1,7 @@
+name: selfhosted-05-ekscluster
+runtime:
+  name: python
+  options:
+    toolchain: pip
+    virtualenv: venv
+description: Amazon EKS cluster and node groups for self-hosted Pulumi Cloud.
