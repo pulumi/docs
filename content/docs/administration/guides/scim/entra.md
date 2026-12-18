@@ -128,7 +128,7 @@ Before you assign a group, check whether your Pulumi organization already has a 
 
 Review the **Provisioning logs** to ensure there were no errors while provisioning the users. It may take a few minutes for logs to appear. If there were validation errors, you can correct them and try again, or contact Pulumi for support.
 
-## Remove Team Members That Entra ID Did Not Add
+## Remove team members that Entra ID did not add
 
 When Entra ID links a group to a team that already existed, the team keeps its earlier members. Entra ID removes only the members it added, so the earlier members stay, and the Pulumi Cloud console does not edit the members of a SCIM-managed team. To remove one of these members, make Entra ID add the user and then remove them:
 
