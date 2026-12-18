@@ -24,7 +24,7 @@ Pulumi Delivery enforces these limits on each pipeline and run:
 | Config per `Stacks` entry | 100 keys and 64 KiB |
 | [Passes](/docs/delivery/concepts/#runs) in a run | 5,000, then the run fails. |
 | Time limit of a pass | 1 hour |
-| Time limit of a stack update or job | 2 hours by default. Set `timeout` on a `Stacks` entry or `Job` to change it, from 5 minutes to 24 hours. |
+| Time limit of a stack update or job | 2 hours by default. Set `timeout` on a `Stacks` entry, `Job`, or `TerraformWorkspace` to change it, from 5 minutes to 24 hours. |
 | Job outputs | 1 MiB |
 | HTTP gate interval | 10 seconds to 1 hour. The default is 30 seconds. |
 | HTTP gate `requestTimeout` | 1 to 20 seconds, and at most the interval. The default is 10 seconds. |

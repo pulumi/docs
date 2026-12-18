@@ -11,7 +11,7 @@ menu:
 aliases: []
 ---
 
-Stacks and jobs do the work inside a stage. A `Stacks` resource updates existing stacks, and a `Job` runs a command, such as a shell script.
+Stacks and jobs do the work inside a stage. A `Stacks` resource updates existing stacks, and a `Job` runs a command, such as a shell script. A stage can also run Terraform on a Pulumi Cloud Terraform workspace with a [`TerraformWorkspace`](/docs/delivery/concepts/terraform-workspaces/).
 
 Both belong to a `stage`. A `Job`, and each entry in a `Stacks` resource, also specifies a `source` repository and a `directory` in that repository. Pulumi Delivery checks out the commit the run pinned for that source before it updates a stack or runs a job.
 
@@ -137,7 +137,7 @@ resource "delivery_stacks" "services" {
 
 {{< /chooser >}}
 
-Delivery doesn't create target stacks. Create each one before the first run, or the run fails. A target must be an ordinary stack in the pipeline's organization.
+Delivery doesn't create target stacks. Create each one before the first run, or the run fails. A target must be an ordinary stack in the pipeline's organization. To target a Terraform workspace, use a [`TerraformWorkspace`](/docs/delivery/concepts/terraform-workspaces/) instead of a `Stacks` entry.
 
 Each entry can set `config`, a map of plain-string values. Before the update, Delivery sets these keys on the target stack, overriding the same keys in the stack's config file for that update only. Nothing is committed to your repository. `config` can't hold secrets, so set secrets and cloud credentials in the target stack's config file instead, for example by importing a [Pulumi ESC (Environments, Secrets, and Configuration) environment](/docs/esc/), or pass them in `environment`. See [Cloud credentials](/docs/delivery/guides/cloud-credentials/).
 
@@ -716,5 +716,6 @@ The provider and the service enforce these rules:
 ## Next steps
 
 - Give each stage [cloud credentials](/docs/delivery/guides/cloud-credentials/).
+- Promote a Terraform configuration through the same stages with a [`TerraformWorkspace`](/docs/delivery/concepts/terraform-workspaces/).
 - See common setups in [Pipeline patterns](/docs/delivery/guides/pipeline-patterns/).
 - Run a custom agent in a stage with an [`Agent`](/docs/delivery/concepts/agents/).
