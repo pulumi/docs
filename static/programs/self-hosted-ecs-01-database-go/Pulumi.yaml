@@ -1,0 +1,3 @@
+name: selfhosted-ecs-01-database
+runtime: go
+description: Aurora MySQL database for self-hosted Pulumi Cloud on ECS.

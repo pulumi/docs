@@ -1,0 +1,75 @@
+name: selfhosted-ecs-01-database
+runtime: yaml
+description: Aurora MySQL database for self-hosted Pulumi Cloud on ECS.
+config:
+  vpcId:
+    type: string
+  dbSubnetIds:
+    type: array
+    items:
+      type: string
+  dbInstanceType:
+    type: string
+    default: db.r6g.large
+resources:
+  securityGroup:
+    type: aws:ec2:SecurityGroup
+    properties:
+      vpcId: ${vpcId}
+      description: Self-hosted Pulumi Cloud database
+  subnetGroup:
+    type: aws:rds:SubnetGroup
+    properties:
+      subnetIds: ${dbSubnetIds}
+  password:
+    type: random:RandomPassword
+    properties:
+      length: 16
+      overrideSpecial: _
+      special: true
+  finalSnapshotId:
+    type: random:RandomId
+    properties:
+      prefix: snapshot-
+      byteLength: 6
+  cluster:
+    type: aws:rds:Cluster
+    properties:
+      engine: aurora-mysql
+      engineVersion: 8.0.mysql_aurora.3.12.0
+      databaseName: pulumi
+      masterUsername: pulumi
+      masterPassword: ${password.result}
+      dbSubnetGroupName: ${subnetGroup.name}
+      vpcSecurityGroupIds:
+        - ${securityGroup.id}
+      storageEncrypted: true
+      backupRetentionPeriod: 7
+      copyTagsToSnapshot: true
+      finalSnapshotIdentifier: ${finalSnapshotId.hex}
+    options:
+      protect: true
+  instance0:
+    type: aws:rds:ClusterInstance
+    properties:
+      clusterIdentifier: ${cluster.id}
+      engine: aurora-mysql
+      engineVersion: 8.0.mysql_aurora.3.12.0
+      instanceClass: ${dbInstanceType}
+    options:
+      protect: true
+  instance1:
+    type: aws:rds:ClusterInstance
+    properties:
+      clusterIdentifier: ${cluster.id}
+      engine: aurora-mysql
+      engineVersion: 8.0.mysql_aurora.3.12.0
+      instanceClass: ${dbInstanceType}
+    options:
+      protect: true
+outputs:
+  dbEndpoint: ${cluster.endpoint}
+  dbUsername: ${cluster.masterUsername}
+  dbPassword:
+    fn::secret: ${password.result}
+  dbSecurityGroupId: ${securityGroup.id}
