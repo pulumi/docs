@@ -5,7 +5,7 @@ name: Pre-merge Review (update-review)
 # review body. Text around the command is the request (a fix to make, a
 # dispute, an accept) and reaches the model verbatim; the contract is
 # documented inline in the prompt. `@claude` plays no part in routing:
-# a bare `@claude` goes to claude.yml (off-the-shelf tag mode),
+# a bare `@claude` gets a one-time pointer reply from claude.yml and runs no model,
 # `/new-review` goes to claude-new.yml (regenerate), and the retired
 # `@claude … #update-review` shape gets a how-to reply from
 # review-command-redirect.yml and runs nothing.
@@ -927,9 +927,9 @@ jobs:
           # The public Pulumi brand MCP server (voice/writing-style/terminology
           # source of truth) is wired via `claude_args --mcp-config`; its tools
           # are in --allowed-tools. No auth: the server is public.
-          # The Bash allowlist starts from claude.yml's: read-only shell tools,
+          # The Bash allowlist is read-only shell tools,
           # named git subcommands, and `gh` subcommands that only read (plus
-          # `gh pr checkout`). It drops the direct network and interpreter
+          # `gh pr checkout`). It leaves out the direct network and interpreter
           # tools (curl, wget, find, awk, sed, rg, sort, tee, `command`, bare
           # `git:*`). git add, rm and commit are listed because this lane
           # runs in agent mode, where claude-code-action adds no git tools of
