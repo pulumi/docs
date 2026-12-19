@@ -20,7 +20,7 @@ Terraform support in Delivery is available in version 0.5.0 or later of the Deli
 Pulumi Delivery updates a Terraform workspace that already exists. It doesn't create one. For each workspace a pipeline targets:
 
 1. Store the state of the workspace in Pulumi Cloud. See [Terraform state backend](/docs/integrations/terraform/state-backend/).
-1. Create the workspace before the first run, for example with `terraform workspace new dev` in a configuration whose `cloud` block points at Pulumi Cloud. The workspace must be in the pipeline's organization.
+1. Create the workspace before the first run. Set `name` in the `workspaces` block of your `cloud` block to `<project>_<stack>`, such as `shop-infra_dev`, then run `terraform init`. The workspace must be in the pipeline's organization.
 1. Make sure the workspace uses remote execution, which means its `terraform:execution-mode` [stack tag](/docs/iac/concepts/stacks/#stack-tags) is `remote`. Workspaces created through the Terraform or OpenTofu CLI use remote execution by default. See [Control execution mode](/docs/integrations/terraform/remote-execution/#control-execution-mode).
 1. Give the workspace cloud credentials using [Pulumi ESC (Environments, Secrets, and Configuration)](/docs/esc/), as described in [Credentials and secrets](#credentials-and-secrets).
 
