@@ -372,7 +372,7 @@ resource "delivery_terraform_workspace" "prod_infra" {
 
 ### The workspace name
 
-`workspace` is the name of the workspace as the Terraform CLI writes it in a `cloud` block: `<project>_<stack>`, without the organization. For example, `shop-infra_dev` is the `dev` stack of the `shop-infra` project in Pulumi Cloud. A value that isn't in that form, for example `acme/shop-infra_dev`, is rejected when the pipeline program runs.
+`workspace` is the name of the workspace as the Terraform CLI writes it in a `cloud` block: `<project>_<stack>`, without the organization. For example, `shop-infra_dev` is the `dev` stack of the `shop-infra` project in Pulumi Cloud. A value that isn't in that form, for example `shop-infra/dev`, is rejected when the pipeline program runs.
 
 ### Source and working directory
 
