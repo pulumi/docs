@@ -231,11 +231,14 @@ HCL also supports Terraform's standard top-level `import` blocks as an alternati
 
 {{< /chooser >}}
 
-If the resource's arguments differ from the imported state, the import will succeed, and the resource will then be modified to reflect the inputs in your Pulumi program.
+If the resource's arguments differ from the imported state, what happens depends on the difference:
 
-Because of auto-naming, it is common to see this update during import when you import a resource's name property. Unless you explicitly specify a name, Pulumi will auto-generate one, which is guaranteed not to match, because it will have a random hex suffix. To fix this problem, explicitly specify the resource's name or disable auto-naming [as described here](/docs/iac/concepts/resources/names/#autonaming-configuration). Note that, in the example for the EC2 security group, the name was specified by passing `web-sg-62a569b` as the resource's name property.
+- If the provider can apply the difference in place, such as a change to tags, the import succeeds and Pulumi then updates the resource to match your program.
+- If the difference would replace the resource, such as a different name, the import fails. `pulumi preview` shows a warning, and `pulumi up` stops with the error `previously-imported resources that still specify an ID may not be replaced`. Change the arguments in your program to match the imported state and run `pulumi up` again. Don't remove the `import` option to get past the error: the failed `pulumi up` still adds the resource to your stack, so without the option Pulumi replaces it, which deletes the existing resource.
 
-The following example preview output, from a program that imports an S3 bucket, shows what that looks like:
+You don't need to specify the name of a resource that supports [auto-naming](/docs/iac/concepts/resources/names/#autonaming). If your program leaves the name out, Pulumi keeps the imported resource's existing name rather than generating a new one.
+
+The following example preview output, from a program that imports an S3 bucket and changes one of its tags, shows an import followed by an update:
 
 ```bash
 $ pulumi preview
