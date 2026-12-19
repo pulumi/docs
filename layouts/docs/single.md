@@ -10,3 +10,6 @@ title: {{ .Title | jsonify (dict "noHTMLEscape" true) }}
 {{ end }}
 
 {{ $content }}
+{{- if .Params.openapi_docs }}
+{{ partial "openapi/markdown.md" . | replaceRE "\n{3,}" "\n\n" }}
+{{- end }}
