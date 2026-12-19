@@ -1215,6 +1215,16 @@
       "authenticationFailure": false,
       "category": "organization",
       "deprecated": false,
+      "description": "The role that members hold when none is assigned to them was changed.",
+      "displayName": "Organization Default Role Updated",
+      "event": "organization-default-role-updated",
+      "requiresOrgAdmin": true,
+      "requiresStackAdmin": false
+    },
+    {
+      "authenticationFailure": false,
+      "category": "organization",
+      "deprecated": false,
       "description": "The organization's default role for deployments was changed.",
       "displayName": "Organization Deployment Default Role Updated",
       "event": "organization-deployment-default-role-updated",
