@@ -435,7 +435,7 @@ A `Stacks` resource updates one or more existing stacks in a stage. Each entry r
 
 ## Terraform workspaces
 
-Pulumi Delivery supports applying Terraform or OpenTofu configurations as part of a stage alongside your stacks and jobs. To add a Terraform workspace to your delivery pipeline, declare a `TerraformWorkspace` that names the target workspace, the source to check out, and the working directory that Terraform runs in. Later resources can read the root module's outputs after the run. See [Terraform workspaces](/docs/delivery/concepts/terraform-workspaces/).
+Pulumi Delivery supports applying Terraform or OpenTofu configurations as part of a stage alongside your stacks and jobs. To add a Terraform workspace to your delivery pipeline, declare a `TerraformWorkspace` that names the target workspace, the source to check out, and the working directory that Terraform runs in. Later resources can read the root module's outputs after the run. See [Running Terraform in Pulumi Delivery](/docs/delivery/concepts/terraform-workspaces/).
 
 ## Jobs
 

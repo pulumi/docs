@@ -11,7 +11,7 @@ menu:
 aliases: []
 ---
 
-Stacks and jobs do the work inside a stage. A `Stacks` resource updates existing stacks, and a `Job` runs a command, such as a shell script. Pulumi Delivery also supports applying Terraform or OpenTofu configurations as part of a stage. See [Terraform workspaces](/docs/delivery/concepts/terraform-workspaces/).
+Stacks and jobs do the work inside a stage. A `Stacks` resource updates existing stacks, and a `Job` runs a command, such as a shell script. Pulumi Delivery also supports applying Terraform or OpenTofu configurations as part of a stage. See [Running Terraform in Pulumi Delivery](/docs/delivery/concepts/terraform-workspaces/).
 
 Both belong to a `stage`. A `Job`, and each entry in a `Stacks` resource, also specifies a `source` repository and a `directory` in that repository. Pulumi Delivery checks out the commit the run pinned for that source before it updates a stack or runs a job.
 

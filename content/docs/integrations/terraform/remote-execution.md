@@ -255,7 +255,7 @@ To enable auto-apply (skip the approval step), set the `terraform:auto-apply` [s
 
 ### Promote through a Pulumi Delivery pipeline
 
-[Pulumi Delivery](/docs/delivery/) supports applying Terraform or OpenTofu configurations as part of a stage. To apply the same commit to several workspaces in order, such as `dev` and then `prod` after an approval, declare a `TerraformWorkspace` for each one in your delivery pipeline. Delivery runs Terraform from the pipeline's source and working directory instead of the VCS settings of the workspace. See [Terraform workspaces](/docs/delivery/concepts/terraform-workspaces/).
+[Pulumi Delivery](/docs/delivery/) supports applying Terraform or OpenTofu configurations as part of a stage. To apply the same commit to several workspaces in order, such as `dev` and then `prod` after an approval, declare a `TerraformWorkspace` for each one in your delivery pipeline. Delivery runs Terraform from the pipeline's source and working directory instead of the VCS settings of the workspace. See [Running Terraform in Pulumi Delivery](/docs/delivery/concepts/terraform-workspaces/).
 
 ## Enforce policy
 

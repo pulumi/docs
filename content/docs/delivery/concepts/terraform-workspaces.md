@@ -1,8 +1,8 @@
 ---
 title_tag: Running Terraform in Pulumi Delivery
 meta_desc: Promote a Terraform or OpenTofu configuration through a Pulumi Delivery pipeline.
-title: Terraform workspaces
-h1: Terraform workspaces
+title: Running Terraform in Pulumi Delivery
+h1: Running Terraform in Pulumi Delivery
 menu:
   delivery:
     name: Running Terraform in Pulumi Delivery
