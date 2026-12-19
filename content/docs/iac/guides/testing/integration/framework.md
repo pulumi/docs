@@ -111,7 +111,7 @@ integration.ProgramTest(t, &integration.ProgramTestOptions{
             return
         }
         defer resp.Body.Close()
-        body, err := ioutil.ReadAll(resp.Body)
+        body, err := io.ReadAll(resp.Body)
         if !assert.NoError(t, err) {
             return
         }
