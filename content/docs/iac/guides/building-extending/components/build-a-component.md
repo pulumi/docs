@@ -1466,6 +1466,26 @@ Always call `registerOutputs`, even when you have no outputs to register (pass a
 **.NET**: Since `pulumi-dotnet` 3.59.0, calling `RegisterOutputs()` without arguments automatically registers all properties decorated with `[Output]`.
 {{% /notes %}}
 
+#### Internal fields in TypeScript stack outputs
+
+When a Node.js program exports a component as a [stack output](/docs/iac/concepts/stacks/#outputs), all enumerable properties are included. **This includes `private` and `protected` properties**, as these keywords only exist at compile time. To keep these fields out of the stack outputs, either mark them as non-enumerable with `Object.defineProperty`, or use a JavaScript [private field](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Classes/Private_elements), whose name starts with a `#`:
+
+```typescript
+class MyComponent extends pulumi.ComponentResource {
+    #internalValue: string;
+
+    constructor(name: string, opts?: pulumi.ComponentResourceOptions) {
+        super("pkg:index:MyComponent", name, {}, opts);
+
+        this.#internalValue = "internal";
+
+        this.registerOutputs({});
+    }
+}
+```
+
+Note that this does not encrypt the value: if the value is sensitive, mark it as a [secret](/docs/iac/concepts/secrets/) to make sure it's encrypted before saving to state.
+
 ### Passing resource options to components
 
 Like any resource, a component accepts a third argument of resource options when it's instantiated. Some options are component-only (notably [`providers`](/docs/iac/concepts/resources/options/providers/), which lets a consumer target the component at a specific provider configuration).
