@@ -55,6 +55,7 @@ This guide provides step-by-step instructions based on the official provider doc
 1. Select the issuer name.
 1. Set **Decision** to **Allow**.
 1. Set **Token type** to **Organization**.
+1. Set **Role** to the role the issued token should have, and pick the one with the least access your workload needs. In the Essentials edition, the field is **Organization-wide permissions**. See [Authorization policies](/docs/administration/concepts/oidc-issuers/#authorization-policies).
 1. Add a new rule and configure it to verify the namespace and the service name.
 1. Select **Save policies**.
 
