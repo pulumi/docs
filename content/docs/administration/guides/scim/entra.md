@@ -122,4 +122,20 @@ You must assign users to the Entra ID enterprise application to have them provis
 If you did not enable group provisioning while you were editing the provisioning setup, click on **Edit Provisioning** and enable the **Provision Microsoft Entra ID Groups** setting as well under the **Mappings** expansion panel.
 {{% /notes %}}
 
+{{% notes type="warning" %}}
+Before you assign a group, check whether your Pulumi organization already has a team with the same display name. Entra ID links the group to that team instead of creating a new one, and the team keeps the members it already had. See [A group that matches an existing team keeps the team's members](/docs/administration/concepts/scim/#a-group-that-matches-an-existing-team-keeps-the-teams-members).
+{{% /notes %}}
+
 Review the **Provisioning logs** to ensure there were no errors while provisioning the users. It may take a few minutes for logs to appear. If there were validation errors, you can correct them and try again, or contact Pulumi for support.
+
+## Remove team members that Entra ID did not add
+
+When Entra ID links a group to a team that already existed, the team keeps its earlier members. Entra ID removes only the members it added, so the earlier members stay, and the Pulumi Cloud console does not edit the members of a SCIM-managed team. To remove one of these members, make Entra ID add the user and then remove them:
+
+1. In Entra ID, add the user to the group that is assigned to your Pulumi enterprise application.
+1. Wait for the next provisioning cycle. In the **Provisioning logs**, confirm that Entra ID updated the group. The team in Pulumi Cloud does not change, because the user was already a member.
+1. Remove the user from the group in Entra ID.
+1. Wait for the next provisioning cycle, and confirm in the **Provisioning logs** that Entra ID updated the group again.
+1. In Pulumi Cloud, open the team and confirm that the user is no longer a member.
+
+The user must be provisioned to your Pulumi organization before step 1, or the group update fails. For someone who should have no access to the organization, remove them from the organization in Pulumi Cloud instead.
