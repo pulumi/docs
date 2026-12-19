@@ -33,7 +33,7 @@ the [official Infisical documentation](https://infisical.com/docs/documentation/
 
 In the navigation pane of the [Infisical app](https://app.infisical.com):
 
-1. Select **Admin**, **Access Control**, **Identities** and then select **Create Identity**.
+1. Select **Access Control**, **Machine Identities** and then select **Create**.
 2. Provide a name for your application (ex: `pulumi-esc-oidc-app`).
 3. Select a **Role** for the identity.
 4. Select **Create**.
@@ -61,7 +61,7 @@ prevent regressions for legacy environments.
 ## Configure ESC for OIDC
 
 To configure OIDC for Pulumi ESC, create a new environment in the [Pulumi Cloud console](https://app.pulumi.com/signin). Make sure
-that you have the correct organization selected in the left-hand navigation menu. Then:
+that you have the correct organization selected. Then:
 
 1. Select the **Environments** link.
 2. Select the **Create environment** button.
