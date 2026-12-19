@@ -42,7 +42,7 @@ resources:
   my-bucket:
     type: aws:s3:Bucket
   my-bucket-website:
-    type: aws:s3:BucketWebsiteConfigurationV2
+    type: aws:s3:BucketWebsiteConfiguration
     properties:
       bucket: ${my-bucket.bucket}
       indexDocument:
@@ -71,7 +71,7 @@ resources:
         - ${ownership-controls}
         - ${public-access-block}
 outputs:
-  bucketEndpoint: http://${my-bucket.websiteEndpoint}
+  bucketEndpoint: http://${my-bucket-website.websiteEndpoint}
 ```
 
 {{% notes type="info" %}}
