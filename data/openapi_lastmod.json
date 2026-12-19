@@ -46,8 +46,8 @@
       "lastmod": "2026-12-04"
     },
     "AccessTokens": {
-      "hash": "42164ae8f650d13b2914abe93aab30d61ddd51160d937dd7ae946d9c59f432e2",
-      "lastmod": "2026-11-25"
+      "hash": "3b061c5f9fcb063df8eebc4d0186a719a6f648f4dfd3c23a35ac4b3677a5c484",
+      "lastmod": "2026-12-19"
     },
     "Agent Integration Catalog": {
       "hash": "86196e68ef8f150cf7a3b1cb55e8fd62400f2ac83e112e477eee6eab72f7b29a"
@@ -105,8 +105,8 @@
       "lastmod": "2026-05-13"
     },
     "Organizations": {
-      "hash": "b6d17a27d66c645a5c89773b03d175ee16126f3104ef0af1c4296848592d104e",
-      "lastmod": "2026-12-18"
+      "hash": "27ac1da51e2cfcb2e5cabcdb5cbe24887c3b356b44970e5fe32c97e43f86e847",
+      "lastmod": "2026-12-19"
     },
     "PolicyExceptions": {
       "hash": "5ce73f348709f8f9dc0b32abe06800605be01711fcc7beb5f45f9d6f1c708e69",
@@ -530,8 +530,8 @@
       "hash": "df52b66fc5bbab7040d5ec059e90aa86a571516d30f6acb7843971dee91bea70"
     },
     "AppCreatePolicyPackRequest": {
-      "hash": "ab3549d74ce2e758322a18c864150510596071f0bba76f9b9181212e5c67f3c7",
-      "lastmod": "2026-12-18"
+      "hash": "58fbcdf5934b27d832d9860739a8e7fd43ff0a5347ca491aaf1070f9cd94b501",
+      "lastmod": "2026-12-19"
     },
     "AppCreatePolicyPackResponse": {
       "hash": "5ee95262692c9fd4b3f27d0b07a37376780412c98d0213686163fc057f2759d2",
@@ -676,8 +676,8 @@
       "lastmod": "2026-08-25"
     },
     "AppPolicy": {
-      "hash": "4ad963031325f3b1b0eabef4ae02e351d30f819596688749dd602b2307f56048",
-      "lastmod": "2026-12-18"
+      "hash": "b7deb9409427fab88499512fb24772ba70b0ae670d75bbd65fce0a42859a048f",
+      "lastmod": "2026-12-19"
     },
     "AppPolicyAnalyzeStackSummaryEvent": {
       "hash": "eb575dea505e51e8afad11a559f2742961f3d227971889c37f17d15af4d125e8"
@@ -804,8 +804,8 @@
       "hash": "d4cc612a73df8bfcd201c3d28d9ab3f0d6243a35c5ea73141ceceb1bd2af5220"
     },
     "AppStackRenameRequest": {
-      "hash": "3b30ea8aa93046be1ce736efbe455c82cfc57d20b68f3e72e751879ceef94daa",
-      "lastmod": "2026-11-11"
+      "hash": "874ae003a4d0b646e2938bb6ca32ecc9ca3e4e22c2a2b616a808032820ab7611",
+      "lastmod": "2026-12-19"
     },
     "AppStackSummary": {
       "hash": "10d937926a94881028369cd7817c371c1bf5460a008f91e74fb87b1400a28e4d",
@@ -1255,8 +1255,8 @@
       "lastmod": "2026-11-17"
     },
     "CreateAgentDefinitionRequest": {
-      "hash": "0098adebb9d46468699fbdee24f1d590c158848ef4fe92529f5cced08d877a77",
-      "lastmod": "2026-11-18"
+      "hash": "e33e5360d4d04f1b1033fbca39f8a52f496b76ebc187eac294ead99645fd3cc7",
+      "lastmod": "2026-12-19"
     },
     "CreateAgentTaskRequest": {
       "hash": "0c1e019e8c4d90109fd47b226f3c7d0a76c886f5ba71fa644c81d44752a72ac5",
@@ -1329,8 +1329,8 @@
       "lastmod": "2026-09-15"
     },
     "CreateOrgAccessTokenRequest": {
-      "hash": "362a4b199abb1caa02c807a7f38f40b285aa26c482ea4c6793d3abf95a73ea0d",
-      "lastmod": "2026-11-04"
+      "hash": "0a399771ce36cedf816e962a00eec7c5d6f6f50f9f20cb4d425ff71138e0659c",
+      "lastmod": "2026-12-19"
     },
     "CreateOrgAgentPoolRequest": {
       "hash": "1fc6dee57791e853910af9cd562e8551dcf9132ce0dbc257c3e13baa5f3fb0c0"
@@ -1371,15 +1371,16 @@
       "hash": "640d0b0ef4d070559ca5f984b0ea4dd5aa9b452d3aaf3aa00ded8ed626a6668e"
     },
     "CreateServicePrincipalTokenRequest": {
-      "hash": "5dbd219f6c64fa56e8854884dc4f9bd4e677ce1c213a9b555e2d1372c0983f4d"
+      "hash": "befa09323407fd4d55728e85322a15dd458951a35cc02a4025d8c70b46cfa1c1",
+      "lastmod": "2026-12-19"
     },
     "CreateServiceRequest": {
-      "hash": "c6da84d377a29de039623afccce63b74296a5651716f2427b68efb5a3d2f4cb1",
-      "lastmod": "2026-12-18"
+      "hash": "cabe11bd7dbf29e1ffcb1ed10a254bf115d88ef700e16393a989fdc2434ab117",
+      "lastmod": "2026-12-19"
     },
     "CreateTeamAccessTokenRequest": {
-      "hash": "a4b4ba86e8110b29602070147ad1eefae3d615aa22912c7bff3311d42ce564ed",
-      "lastmod": "2026-11-04"
+      "hash": "ca5f8dfeb1a9b8a9b857d6b3faf1ff9e76c7acf9d10a2de70d7a9cf6311d2d4a",
+      "lastmod": "2026-12-19"
     },
     "CreateTriggeredAgentAutomationV2Request": {
       "hash": "b508f7475cd16ff9f43ff54b43fe0b699aa75fd495389ed2480f6cc4c6a1fadf"
@@ -3225,8 +3226,8 @@
       "hash": "c2de14f22fd5cac9f82301d816547babc80d53c46b5074d2ea4728b068232278"
     },
     "ServiceProperty": {
-      "hash": "099b96795d18d8590b7344bd2064d225e3a0ac26d812337068dc9196cb8f82ad",
-      "lastmod": "2026-12-18"
+      "hash": "a8b26282db31f63defede7ddbdef3c512726f930791930f08996777b78af59b6",
+      "lastmod": "2026-12-19"
     },
     "SetInsightAccountTagsRequest": {
       "hash": "70be3d4bdd295b65be78f73f0ffbf52c7e90f47a7e16f358ab8c4adf6f427f46"
@@ -3597,8 +3598,8 @@
       "lastmod": "2026-09-15"
     },
     "UpdateServiceMetadataRequest": {
-      "hash": "efbf1c6cbd421ca5004ee272db7f025014d1c3d080dd6d907cda52b500209cc4",
-      "lastmod": "2026-12-18"
+      "hash": "fba0f9caa8ff91cda53ed31e393ecb1fd0caaa9c5c207c772aec19f8860046d5",
+      "lastmod": "2026-12-19"
     },
     "UpdateServicePrincipalRolesRequest": {
       "hash": "74383d00f56dda21ca57ff828114026c87418ec4d2c768beae990400c92fd127"
@@ -3681,8 +3682,8 @@
       "lastmod": "2026-05-13"
     },
     "Webhook": {
-      "hash": "e661ff30cb2e6c9cfd1ec6077ce9562d333e96a8f437cd232034dfbc85d12c8d",
-      "lastmod": "2026-12-17"
+      "hash": "6bc8c1d22964ca625f59747cf66dc1f791fd98fad202641f4f159841d69e5987",
+      "lastmod": "2026-12-19"
     },
     "WebhookDelivery": {
       "hash": "90ab4dbb8b9ec8d070dd2ca355801d41e01adfdee491abadc06a76856b6e3819",
