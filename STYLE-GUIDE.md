@@ -278,6 +278,14 @@ See [Hugo diagrams docs](https://gohugo.io/content-management/diagrams/) and [Me
 
 ---
 
+## Line breaks
+
+Put each paragraph, and each list item, on a single line, without hard wraps. GitHub's diff highlights the words that changed within a line, so an edit to one sentence stays easy to find.
+
+Don't reflow existing text in a pull request that also changes content. Reformatting touches every line of a paragraph and hides the content changes from reviewers. If a page needs reformatting, do it in a separate pull request.
+
+---
+
 ## Ordered lists
 
 To minimize diff noise, every item in an ordered list begins with `1.` (Markdown auto-numbers):
