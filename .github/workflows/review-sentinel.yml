@@ -127,9 +127,9 @@ jobs:
     # deletes the failure mode rather than working around it.
     #
     # `automation/merge` is read through the CONFIG rather than a constant in
-    # sentinel.py (`not_governed.author_label_pairs`), which is why it was
-    # missed — and it flips the verdict hardest of all: present ⇒ success
-    # with no gates evaluated. Its lane applies it *after* opening the PR
+    # sentinel.py (`not_governed.generated_updates.label`), which is why it
+    # was missed — and it flips the verdict hardest of all: on a generated
+    # update, present ⇒ success with no gates evaluated. Its lane applies it *after* opening the PR
     # and then arms auto-merge, so the Sentinel stayed red on a bot regen
     # nobody pushes to and auto-merge never completed.
     #

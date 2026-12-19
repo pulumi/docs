@@ -1056,7 +1056,7 @@ These apply across nearly every workflow. Follow them when you add or change one
 - **AWS uses OIDC.** `aws-actions/configure-aws-credentials` assumes the `ContinuousDelivery` role in the production (`388588623842`) or testing (`571684982431`) account. There are no static AWS keys. Stack names and the CDN URN come from the `production` and `testing` GitHub environments.
 - **Push with `PULUMI_BOT_TOKEN` when downstream workflows must fire.** GitHub doesn't start workflows for events created with `GITHUB_TOKEN`. A merge, push, or PR made with it never triggers `build-and-deploy.yml`, the review pipeline, or anything else.
 - **Model work runs unprivileged.** Any job that runs a model over untrusted content (PR diffs, fetched URLs, reviewed pages) holds no push token, AWS credentials, or production environment. A separate deterministic job validates the model's output and holds the credentials. See [Content upkeep automation](#content-upkeep-automation).
-- **`pull_request_target` never checks out PR code.** Workflows on that trigger (`review-sentinel.yml`) pin their checkout to the default branch and read the PR through the API as data. Author-controlled values reach shell steps through `env:`, never through `${{ }}` inside `run:`.
+- **`pull_request_target` never checks out PR code.** Workflows on that trigger (`review-sentinel.yml`, `auto-approve-for-auto-merge.yml`) pin their checkout to the default branch and read the PR through the API as data. Author-controlled values reach shell steps through `env:`, never through `${{ }}` inside `run:`.
 - **Switches are repository variables, and unset has to be handled explicitly.** An unset variable is null, and GitHub coerces a null-versus-string comparison to numbers (null and `'0'` both become 0), so a bare `vars.X != '0'` is *false* when `X` is unset: a switch meant to default on silently defaults off. Default-on switches compare `format('{0}', vars.X) != '0'`; default-off switches compare `vars.X == '1'`. See [Repository variables](#repository-variables).
 - **Crons run on odd minutes.** GitHub silently drops scheduled runs under load, most often on the hour. See [Schedule](#schedule).
 - **Failures go to Slack.** Most workflows end with a `notify` job that posts to `#docs-ops` (`#docs-ops-test` for the testing deploy) on failure.
@@ -1264,7 +1264,7 @@ If you add a script to a review pipeline outside the paths above, add its path t
 
 #### Bot PRs
 
-- **auto-approve-for-auto-merge.yml** (pull request events): approves PRs authored by pulumi-bot from a same-repo branch that carry the `automation/merge` label. This is what lets the generated-docs PRs described below merge themselves. It approves nothing else.
+- **auto-approve-for-auto-merge.yml** (`pull_request_target`, running the default branch's copy): approves a pulumi-bot PR only when it is a generated update as `.github/review-routing.yml` defines one (`not_governed.generated_updates`): labeled `automation/merge` by pulumi-bot, on a generator's branch, changing only the files that generator writes, with every push made by the generators' accounts while that generator's workflow was running. The approval is pinned to the commit that was checked, and a later push or label change that fails the check dismisses it. The Sentinel uses the same check to decide the PR needs no review. This is what lets the generated-docs PRs described below merge themselves. It approves nothing else. A new generator needs a lane in that file, and because the workflow runs on `pull_request_target`, the repository's Actions event policy has to allow it.
 
 ### Pre-merge review pipeline
 
@@ -1401,7 +1401,7 @@ Every generator except `scheduled-upgrade-programs.yml` follows the same pattern
 
 1. A `pull-request` job creates a branch and PR as pulumi-bot, labels it `automation/merge`, and arms auto-merge with `gh pr merge --auto --squash`.
 1. A build job runs `make ensure` and the generator, then commits to the PR branch.
-1. `auto-approve-for-auto-merge.yml` approves the PR because of the label.
+1. `auto-approve-for-auto-merge.yml` approves the PR once it matches the generator's lane in `.github/review-routing.yml` (branch, changed files, pushes, and the label).
 1. Once required checks pass, GitHub squash-merges it and `build-and-deploy.yml` ships it.
 1. A `notify` job posts to `#docs-ops` if the generator fails.
 
@@ -1546,7 +1546,7 @@ Every workflow in `.github/workflows/`, grouped by family.
 | `versioned-docs-check.yml` | PR checks | Pull request (paths) | Typecheck the versioned-docs program |
 | `staging-deploy-auto.yml` | PR checks | Pull request | Staging deploy for infra PRs |
 | `staging-status.yml` | PR checks | Every 10 min, after testing deploy, manual | Staging commit status and Sentinel poke |
-| `auto-approve-for-auto-merge.yml` | PR checks | Pull request | Approve `automation/merge` bot PRs |
+| `auto-approve-for-auto-merge.yml` | PR checks | Pull request (target) | Approve pulumi-bot's generated updates |
 | `claude-triage.yml` | AI review | Pull request | Labels, prose check, team request |
 | `claude-code-review.yml` | AI review | After triage, PR push, manual | Full pre-merge review |
 | `claude-update.yml` | AI review | `/update-review`, auto-refresh | Refresh the pinned review |
@@ -3591,7 +3591,6 @@ Renovate opens one grouped PR a month for GitHub Actions versions. Review and me
 | `pulumi/action-install-pulumi-cli` | v1.0.1 | Legacy action used in the CLI release workflow; `pulumi/actions` should be used everywhere else |
 | `jaxxstorm/action-install-gh-release` | v2.1.0 | Install tools from GitHub releases |
 | `treosh/lighthouse-ci-action` | v12 | Lighthouse CI integration |
-| `hmarr/auto-approve-action` | v4 | Automated PR approval |
 | `repo-sync/pull-request` | v2 | Pull request creation |
 | `helm/kind-action` | v1 | Kubernetes KinD cluster setup |
 

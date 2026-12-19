@@ -451,7 +451,7 @@ def test_routing_teams_asks_github_for_every_configured_team():
             "  other: {mechanical: tools, substantive: tools}\nstaging_evidence: {paths: [infrastructure/]}\n"
             "claims_overlay: {add: marketing}\nexternal_contributors: {skip_gates: []}\n"
             "sla:\n  tools: {business_days: 1, escalate_to: a}\n  docs-guild: {business_days: 3, escalate_to: b}\n  marketing: {business_days: 3, escalate_to: c}\n"
-            "author_staleness: {warn_days: 14, close_days: 21}\nwaive: {label: review:waived, log_prefix: x/}\nnot_governed: {authors: [], author_label_pairs: []}\n")
+            "author_staleness: {warn_days: 14, close_days: 21}\nwaive: {label: review:waived, log_prefix: x/}\nnot_governed: {authors: []}\n")
         _write(root, "GET", "orgs/pulumi/teams/docs-guild", None, {"slug": "docs-guild"})
         gh = GhClient("pulumi/docs", "snapshot", snapshot_dir=root)
         teams = collect.routing_teams(gh, root)

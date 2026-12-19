@@ -15,6 +15,9 @@ import re
 import sys
 from pathlib import Path
 
+import pytest
+import yaml
+
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parent.parent
 sys.path.insert(0, str(HERE))
@@ -69,7 +72,13 @@ RAW_CONFIG = {
     "waive": {"label": "review:waived", "log_prefix": "pr-review/waives/"},
     "not_governed": {
         "authors": ["dependabot[bot]", "pulumi-renovate[bot]"],
-        "author_label_pairs": [{"author": "pulumi-bot", "label": "automation/merge"}],
+        "generated_updates": {
+            "author": "pulumi-bot",
+            "label": "automation/merge",
+            "pushers": ["pulumi-bot", "github-actions[bot]"],
+            "lanes": [{"branch": "rbac-scopes/<run>", "workflow": "update-rbac-scopes.yml",
+                       "paths": ["data/rbac_scopes.json", "data/rbac_scopes_updated.json"]}],
+        },
     },
 }
 CONFIG, _errors, _warnings = routing.validate_raw(RAW_CONFIG)
@@ -101,7 +110,11 @@ class StubGh:
         statuses_by_sha=None,
         workflow_runs_by_sha=None,
         contents=None,
+        activity=None,
+        generator_runs=None,
     ):
+        self.activity = activity or []  # the head branch's recorded pushes
+        self.generator_runs = generator_runs or []
         self.pr = pr or {}
         self.files = files or []
         self.comments = list(comments or [])  # a copy: posts must not leak into a shared fixture
@@ -165,6 +178,14 @@ class StubGh:
     def get_label_events(self):
         return self.label_events
 
+    def list_generator_runs(self, workflow_file, run_id, branch):
+        self.generator_run_queries = getattr(self, "generator_run_queries", []) + [(workflow_file, run_id, branch)]
+        return self.generator_runs
+
+    def list_branch_activity(self, branch):
+        self.activity_queries = getattr(self, "activity_queries", []) + [branch]
+        return self.activity
+
     def get_workflow_runs(self, workflow_file, head_sha):
         if self.workflow_runs_error:
             raise RuntimeError("actions API unavailable")
@@ -213,7 +234,7 @@ def pr_meta(labels=(), draft=False, author="someone", head_repo=BASE_REPO, branc
     return {
         "head": {"sha": HEAD, "ref": branch,
                  "repo": None if head_repo is None else {"full_name": head_repo}},
-        "base": {"repo": {"full_name": BASE_REPO}},
+        "base": {"ref": "master", "repo": {"full_name": BASE_REPO, "default_branch": "master"}},
         "draft": draft,
         "user": {"login": author},
         "labels": [{"name": n} for n in labels],
@@ -1755,19 +1776,191 @@ def test_not_governed_dependabot_success_no_gates():
         assert v.to_json()["governed"] is False
 
 
-def test_not_governed_regen_needs_author_and_label():
-    # pulumi-bot + automation/merge is a regen lane: not governed.
-    v = sentinel.evaluate(StubGh(pr=pr_meta(author="pulumi-bot", labels=["automation/merge"])), CONFIG)
-    assert v.conclusion == "success" and v.governed is False
-    # pulumi-bot WITHOUT the label is a content-review PR: governed, and with
-    # no review at head G1 is pending.
-    v2 = sentinel.evaluate(StubGh(pr=pr_meta(author="pulumi-bot", branch="content-review/x"),
-                                  files=[docs_file_substantive()]), CONFIG)
-    assert v2.governed is True and _gate(v2, "review").status == "pending"
-    # A human wearing the label is still governed.
-    v3 = sentinel.evaluate(StubGh(pr=pr_meta(author="someone", labels=["automation/merge"]),
-                                  files=[docs_file_substantive()]), CONFIG)
-    assert v3.governed is True
+REGEN_BRANCH = "rbac-scopes/48744869707-31"
+REGEN_RUN = dict(id=48744869707, run_number=31, path=".github/workflows/update-rbac-scopes.yml",
+                 head_branch="master", event="schedule", status="completed",
+                 created_at="2026-12-16T07:03:19Z", updated_at="2026-12-16T07:06:59Z")
+REGEN_FILE = {"filename": "data/rbac_scopes.json", "status": "modified", "additions": 1, "deletions": 1,
+              "patch": "@@ -1 +1 @@\n-a\n+b"}
+
+
+def regen_gh(*, files=None, pushers=("pulumi-bot",), labeler="pulumi-bot", branch=REGEN_BRANCH,
+             labels=("automation/merge",), reviews_at=None, head_repo=BASE_REPO, base_ref="master"):
+    """A pulumi-bot generated update as the generator leaves it; each
+    argument moves one fact away from that."""
+    files = [REGEN_FILE] if files is None else files
+    pr = pr_meta(author="pulumi-bot", labels=labels, branch=branch, head_repo=head_repo)
+    pr["base"]["ref"] = base_ref
+    pr.update(number=7, state="open", changed_files=len(files))
+    activity = [{"actor": {"login": who}, "after": HEAD if i == len(pushers) - 1 else f"{i:040d}",
+                 "timestamp": f"2026-12-16T07:04:{34 + i}Z",
+                 "activity_type": "push" if i else "branch_creation"}
+                for i, who in enumerate(pushers)]
+    events = [{"event": "labeled", "label": {"name": "automation/merge"}, "actor": {"login": labeler}}]
+    return StubGh(pr=pr, files=files, activity=activity, label_events=events, generator_runs=[REGEN_RUN])
+
+
+def test_generated_update_is_not_governed():
+    v = sentinel.evaluate(regen_gh(), CONFIG)
+    assert v.conclusion == "success" and v.title == "Not governed" and v.governed is False
+    assert "rbac-scopes/<run>" in v.summary and "generated_updates" in v.summary
+
+
+def test_generated_update_check_asks_for_the_run_and_branch_the_pr_names():
+    gh = regen_gh()
+    lane, holds = sentinel.generated_update_check(gh, CONFIG, gh.pr)
+    assert lane["workflow"] == "update-rbac-scopes.yml" and holds == []
+    assert gh.generator_run_queries == [("update-rbac-scopes.yml", REGEN_RUN["id"], "master")]
+    assert gh.activity_queries == [REGEN_BRANCH]
+
+
+def test_generated_update_with_an_incomplete_file_list_is_governed():
+    gh = regen_gh()
+    gh.pr["changed_files"] = 2
+    lane, holds = sentinel.generated_update_check(gh, CONFIG, gh.pr)
+    assert lane is not None and holds
+
+
+def test_bot_author_and_label_alone_are_governed():
+    """The pair used to be the whole test. Either half can be arranged by
+    hand, on any pulumi-bot PR, so neither says what the PR changes."""
+    v = sentinel.evaluate(regen_gh(branch="content-review/x", files=[docs_file_substantive()]), CONFIG)
+    assert v.governed is True and _gate(v, "review").status == "pending"
+    # No lane is claimed, so nothing is said about generated updates.
+    assert "generated update" not in v.summary
+    # pulumi-bot without the label, and a person with it.
+    v2 = sentinel.evaluate(regen_gh(labels=()), CONFIG)
+    assert v2.governed is True
+    gh3 = regen_gh()
+    gh3.pr["user"]["login"] = "someone"
+    assert sentinel.evaluate(gh3, CONFIG).governed is True
+
+
+@pytest.mark.parametrize("gh, why", [
+    (regen_gh(files=[REGEN_FILE, docs_file_substantive()]), "is outside what"),
+    (regen_gh(pushers=("pulumi-bot", "someone")), "pushes from someone"),
+    (regen_gh(labeler="someone"), "applied by someone"),
+])
+def test_generated_update_that_is_held_is_governed_and_says_why(gh, why, monkeypatch):
+    monkeypatch.setattr(sentinel, "ACTIVITY_WAIT_S", 0)
+    v = sentinel.evaluate(gh, CONFIG)
+    assert v.governed is True and v.title != "Not governed"
+    assert "Not treated as a generated update" in v.summary and why in v.summary
+
+
+def test_generated_update_waits_for_the_push_to_be_recorded(monkeypatch):
+    """The activity list trails the event by a moment. A list without the
+    head commit can't vouch for it, so the check asks again before it holds."""
+    monkeypatch.setattr(sentinel, "ACTIVITY_WAIT_S", 0)
+    gh = regen_gh()
+    late = [[], [], gh.activity]
+    gh.list_branch_activity = lambda branch: late.pop(0)
+    lane, holds = sentinel.generated_update_check(gh, CONFIG, gh.pr)
+    assert lane and holds == [] and late == []
+
+    never = regen_gh()
+    never.activity = [{"actor": {"login": "pulumi-bot"}, "after": "b" * 40}]
+    lane, holds = sentinel.generated_update_check(never, CONFIG, never.pr)
+    assert lane and any("head commit" in h for h in holds)
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"head_repo": "someone/docs"}, {"head_repo": None}, {"base_ref": "release"}])
+def test_generated_update_from_a_fork_or_to_another_base_is_governed(kwargs, monkeypatch):
+    monkeypatch.setattr(sentinel, "ACTIVITY_WAIT_S", 0)
+    gh = regen_gh(**kwargs)
+    assert sentinel.evaluate(gh, CONFIG).governed is True
+    assert _approver().decide(gh, CONFIG, gh.pr, [])[0] == {}
+
+
+def _approver():
+    spec = importlib.util.spec_from_file_location(
+        "approve_generated_update", Path(sentinel.__file__).with_name("approve-generated-update.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _review(state, login="github-actions[bot]", rid=1):
+    return {"id": rid, "state": state, "user": {"login": login}, "commit_id": HEAD}
+
+
+def test_approver_agrees_with_the_sentinel(monkeypatch):
+    """One function decides both, so there is no PR the approver approves
+    that the Sentinel gates, and none it gates that the approver approves."""
+    monkeypatch.setattr(sentinel, "ACTIVITY_WAIT_S", 0)
+    approver = _approver()
+    cases = [regen_gh(), regen_gh(files=[REGEN_FILE, docs_file_substantive()]),
+             regen_gh(pushers=("someone",)), regen_gh(labeler="someone"),
+             regen_gh(branch="content-review/x"), regen_gh(labels=())]
+    for gh in cases:
+        outputs, _ = approver.decide(gh, CONFIG, gh.pr, [])
+        governed = sentinel.evaluate(gh, CONFIG).governed
+        assert (outputs.get("approve") == "true") is (not governed), gh.pr["head"]["ref"]
+    assert approver.decide(cases[0], CONFIG, cases[0].pr, [])[0] == {"approve": "true"}
+
+
+def test_approver_dismisses_its_approval_once_the_pr_stops_qualifying(monkeypatch):
+    monkeypatch.setattr(sentinel, "ACTIVITY_WAIT_S", 0)
+    approver = _approver()
+    pushed_to = regen_gh(pushers=("pulumi-bot", "someone"))
+    outputs, line = approver.decide(pushed_to, CONFIG, pushed_to.pr, [_review("APPROVED")])
+    assert outputs == {"dismiss": "true"} and "pushes from someone" in line
+    # A PR that lost the label claims no lane, and its approval goes too.
+    unlabeled = regen_gh(labels=())
+    outputs, line = approver.decide(unlabeled, CONFIG, unlabeled.pr, [_review("APPROVED")])
+    assert outputs == {"dismiss": "true"} and "isn't on a generated-update branch" in line
+    # Nothing to dismiss: no approval, one already dismissed, or a person's.
+    for reviews in ([], [_review("APPROVED"), _review("DISMISSED", rid=2)],
+                    [_review("APPROVED", login="someone")]):
+        assert approver.decide(pushed_to, CONFIG, pushed_to.pr, reviews)[0] == {}
+    # A comment after the approval doesn't hide it.
+    assert approver.standing_approvals([_review("APPROVED"), _review("COMMENTED", rid=2)]) == [1]
+
+
+def test_approver_workflow_runs_base_code_only_and_splits_the_write_token():
+    wf = (REPO_ROOT / ".github" / "workflows" / "auto-approve-for-auto-merge.yml").read_text()
+    code = "\n".join(l for l in wf.splitlines() if not l.lstrip().startswith("#"))
+    assert "pull_request_target:" in code and "\n  pull_request:" not in code
+    assert code.count("actions/checkout@") == 1
+    assert "ref: ${{ github.event.repository.default_branch }}" in code
+    for forbidden in ("head.ref", "head_ref", "refs/pull/", "merge_commit_sha"):
+        assert forbidden not in code, forbidden
+    # The head SHA reaches a shell only through `env:`, and names the commit
+    # the approval is pinned to.
+    assert "${{ github.event.pull_request.head.sha }}" not in "".join(
+        l for l in code.splitlines() if "HEAD_SHA:" not in l)
+    assert 'commit_id="$HEAD_SHA"' in code
+    verify, approve = code.split("\n  approve:\n")
+    assert "pull-requests: write" not in verify and "pull-requests: write" in approve
+    parsed = yaml.safe_load(wf)
+    assert parsed["permissions"] == {}
+    jobs = parsed["jobs"]
+    assert set(jobs) == {"verify", "approve"}
+    assert jobs["verify"]["permissions"] == {
+        "actions": "read", "contents": "read", "issues": "read", "pull-requests": "read"}
+    assert jobs["approve"]["permissions"] == {"pull-requests": "write"}
+    assert jobs["approve"]["needs"] == "verify"
+    # A failed check dismisses; it never approves.
+    assert "needs.verify.result == 'failure'" in jobs["approve"]["if"]
+    assert "needs.verify.result == 'cancelled'" in jobs["approve"]["if"]
+    # Without always(), a failed `verify` skips this job before the rest is read.
+    assert jobs["approve"]["if"].startswith("always() && (")
+    approve_step, dismiss_step = jobs["approve"]["steps"]
+    assert approve_step["if"] == "needs.verify.outputs.approve == 'true'"
+    assert dismiss_step["if"] == ("needs.verify.outputs.dismiss == 'true' || needs.verify.result == 'failure'"
+                                  " || needs.verify.result == 'cancelled'")
+    gu = routing.load_config(str(routing.DEFAULT_CONFIG_PATH)).not_governed["generated_updates"]
+    assert f"github.event.pull_request.user.login == '{gu['author']}'" in jobs["verify"]["if"]
+    assert f"github.event.label.name == '{gu['label']}'" in jobs["verify"]["if"]
+    # `on` parses as YAML's boolean true. Without `unlabeled`, an approval
+    # outlives the label.
+    assert set(parsed[True]) == {"pull_request_target"}
+    assert set(parsed[True]["pull_request_target"]["types"]) == {
+        "opened", "synchronize", "reopened", "labeled", "unlabeled"}
+    assert "uses:" not in approve and "python" not in approve
+    # GitHub adds pipefail only when the shell is named.
+    assert "defaults:\n      run:\n        shell: bash" in approve
 
 
 def test_not_governed_report_only_wraps_neutral():
@@ -1867,7 +2060,7 @@ def test_label_event_filter_covers_every_label_the_evaluator_reads():
     """Derived, not restated — a hardcoded list is how one went missing.
 
     `automation/merge` is read through the CONFIG
-    (`not_governed.author_label_pairs`) rather than a constant in
+    (`not_governed.generated_updates.label`) rather than a constant in
     sentinel.py, so a list of sentinel.py's constants looked complete while
     omitting the label that flips the verdict hardest: present ⇒ success
     with no gates evaluated. Its lane applies it after opening the PR and
@@ -1885,8 +2078,9 @@ def test_label_event_filter_covers_every_label_the_evaluator_reads():
         cfg.waive.get("label", "review:waived"),
     }
     # …plus every label the config can make load-bearing.
-    for pair in (cfg.not_governed or {}).get("author_label_pairs") or []:
-        read_by_evaluator.add(pair["label"])
+    generated = (cfg.not_governed or {}).get("generated_updates") or {}
+    assert generated.get("label"), "the generated-update label is what this test exists to cover"
+    read_by_evaluator.add(generated["label"])
 
     missing = [l for l in sorted(read_by_evaluator)
                if f"github.event.label.name == '{l}'" not in wf]
@@ -2420,3 +2614,16 @@ def test_old_status_comments_are_removed_and_quotes_are_left_alone():
     gh = StubGh(pr=pr_meta(), files=[docs_file_substantive()], comments=[bot, dup, quote])
     assert sentinel.remove_status_comments(gh, comments=[bot, dup, quote]) == 2
     assert sorted(gh.deleted) == [5, 6]
+
+
+def test_a_bot_push_after_the_generator_run_is_governed():
+    """pulumi-bot's account also pushes for other workflows, so the account
+    alone doesn't make a push the generator's."""
+    gh = regen_gh()
+    gh.activity.append({"actor": {"login": "pulumi-bot"}, "after": "c" * 40,
+                        "timestamp": "2026-12-16T11:00:00Z"})
+    v = sentinel.evaluate(gh, CONFIG)
+    assert v.title != "Not governed" and "pushes besides the one that created it" in v.summary
+    gone = regen_gh()
+    gone.generator_runs = []
+    assert sentinel.evaluate(gone, CONFIG).title != "Not governed"

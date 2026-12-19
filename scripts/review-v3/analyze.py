@@ -1084,7 +1084,15 @@ def analyze_pr(pr: dict, ctx: dict) -> None:
     for tok in stale_brief_tokens(review.get("brief_summary_bullets") or [], pr)[:3]:
         reasons.append(f"brief:stale-summary:{tok}")
     reasons.extend(desc_findings(pr))
-    ng = routing.not_governed_reason(ctx["config"], author.get("login") or "", labels)
+    # The board has no push or label history, so this is the lane's claim and
+    # its file check; the Sentinel's own verdict is the gate.
+    ng = routing.not_governed_reason(ctx["config"], author.get("login") or "")
+    if not ng:
+        lane = routing.generated_update_lane(
+            ctx["config"], author.get("login") or "", labels, (pr.get("head") or {}).get("ref") or "")
+        ng = lane is not None and not routing.generated_update_file_holds(
+            lane, [{"filename": f.get("path"), "previous_filename": f.get("previous_filename")}
+                   for f in pr.get("files") or []], None)
     if ng:
         reasons.append("not-governed")
 

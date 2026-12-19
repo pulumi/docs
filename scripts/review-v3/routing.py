@@ -29,6 +29,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import datetime
 import re
 import sys
 from dataclasses import dataclass, field
@@ -90,8 +91,20 @@ SLA_ENTRY_KEYS = frozenset({"business_days", "escalate_to"})
 AUTHOR_STALENESS_KEYS = frozenset({"warn_days", "close_days"})
 STALE_PRS_KEYS = frozenset({"close_days", "notice_days", "extended_label", "extended_close_days"})
 WAIVE_KEYS = frozenset({"label", "log_prefix"})
-NOT_GOVERNED_KEYS = frozenset({"authors", "author_label_pairs"})
-AUTHOR_LABEL_PAIR_KEYS = frozenset({"author", "label"})
+NOT_GOVERNED_KEYS = frozenset({"authors", "generated_updates"})
+GENERATED_UPDATES_KEYS = frozenset({"author", "label", "pushers", "lanes"})
+GENERATED_LANE_KEYS = frozenset({"branch", "paths", "workflow", "pushers"})
+# In a lane's `branch`, the name a generator gives each run's branch:
+# `<run_id>-<run_number>`.
+RUN_TOKEN = "<run>"
+# The branch activity API returns at most this many pushes per page. A full
+# page that doesn't reach the branch's creation can't be checked, so it is held.
+ACTIVITY_PAGE_SIZE = 100
+# The events a generator workflow runs on. A run started by a pull request
+# or a push runs that branch's copy of the workflow, not the default branch's.
+GENERATOR_RUN_EVENTS = frozenset({"schedule", "workflow_dispatch", "repository_dispatch"})
+# GitHub stamps a push and a run from different clocks.
+RUN_WINDOW_SKEW_S = 120
 # Closed vocabulary for external_contributors.skip_gates. Add a gate id here
 # when the Sentinel grows a new gate that a fork PR can legitimately skip.
 KNOWN_GATES = frozenset({"review-ran", "findings-answered"})
@@ -478,25 +491,19 @@ def validate_raw(raw: dict) -> tuple[Config | None, list[str], list[str]]:
     if not_governed is None:
         not_governed = {}
     if not isinstance(not_governed, dict):
-        errors.append("not_governed must be a mapping with optional 'authors' and 'author_label_pairs'")
+        errors.append("not_governed must be a mapping with optional 'authors' and 'generated_updates'")
         not_governed = {}
     else:
-        _check_unknown_keys(not_governed, NOT_GOVERNED_KEYS, "not_governed", errors)
+        _check_unknown_keys(not_governed, NOT_GOVERNED_KEYS | {"author_label_pairs"}, "not_governed", errors)
         ng_authors = not_governed.get("authors", [])
         if not isinstance(ng_authors, list) or not all(_is_nonempty_str(a) for a in ng_authors):
             errors.append("not_governed.authors must be a list of non-empty strings")
-        pairs = not_governed.get("author_label_pairs", [])
-        if not isinstance(pairs, list):
-            errors.append("not_governed.author_label_pairs must be a list of {author, label} mappings")
-        else:
-            for i, pair in enumerate(pairs):
-                if not isinstance(pair, dict):
-                    errors.append(f"not_governed.author_label_pairs[{i}] must be a mapping")
-                    continue
-                _check_unknown_keys(pair, AUTHOR_LABEL_PAIR_KEYS, f"not_governed.author_label_pairs[{i}]", errors)
-                for key in AUTHOR_LABEL_PAIR_KEYS:
-                    if not _is_nonempty_str(pair.get(key)):
-                        errors.append(f"not_governed.author_label_pairs[{i}].{key} must be a non-empty string")
+        if "author_label_pairs" in not_governed:
+            errors.append(
+                "not_governed.author_label_pairs is retired: an author and a label don't say what a "
+                "PR changes. List the generator under not_governed.generated_updates.lanes instead"
+            )
+        _validate_generated_updates(not_governed.get("generated_updates"), errors)
 
     if errors:
         return None, errors, warnings
@@ -710,21 +717,231 @@ def resolve_lanes(
     )
 
 
-def not_governed_reason(config: Config, author: str, labels: set[str] | frozenset[str]) -> str | None:
-    """Why the Sentinel does not govern this PR, or None if it does.
+def not_governed_reason(config: Config, author: str) -> str | None:
+    """Why the Sentinel does not govern this author's PRs, or None if it does.
 
-    `not_governed.authors` matches on the PR author alone (the dependency bots);
-    `author_label_pairs` needs both the author and the label (pulumi-bot's
-    generated-docs regens carry `automation/merge`; its content-review PRs
-    don't, and those ARE governed).
+    `not_governed.authors` matches on the PR author alone (the dependency bots).
+    pulumi-bot's generated updates are decided per PR by
+    `generated_update_holds`, which needs the PR's branch, files, and pushes.
     """
     ng = config.not_governed or {}
     if author in (ng.get("authors") or []):
         return f"author `{author}` is listed in not_governed.authors"
-    for pair in ng.get("author_label_pairs") or []:
-        if pair.get("author") == author and pair.get("label") in labels:
-            return f"author `{author}` with label `{pair['label']}` is listed in not_governed.author_label_pairs"
     return None
+
+
+def _validate_generated_updates(raw, errors: list[str]) -> None:
+    where = "not_governed.generated_updates"
+    if raw is None:
+        return
+    if not isinstance(raw, dict):
+        errors.append(f"{where} must be a mapping with 'author', 'label', 'pushers' and 'lanes'")
+        return
+    _check_unknown_keys(raw, GENERATED_UPDATES_KEYS, where, errors)
+    for key in ("author", "label"):
+        if not _is_nonempty_str(raw.get(key)):
+            errors.append(f"{where}.{key} must be a non-empty string")
+    pushers = raw.get("pushers")
+    if not isinstance(pushers, list) or not pushers or not all(_is_nonempty_str(p) for p in pushers):
+        errors.append(f"{where}.pushers must be a non-empty list of the accounts the generators push as")
+    lanes = raw.get("lanes")
+    if not isinstance(lanes, list) or not lanes:
+        errors.append(f"{where}.lanes must be a non-empty list of {{branch, workflow, paths}} mappings")
+        return
+    seen: set[str] = set()
+    for i, lane in enumerate(lanes):
+        at = f"{where}.lanes[{i}]"
+        if not isinstance(lane, dict):
+            errors.append(f"{at} must be a mapping")
+            continue
+        _check_unknown_keys(lane, GENERATED_LANE_KEYS, at, errors)
+        branch = lane.get("branch")
+        if not _is_nonempty_str(branch) or not re.fullmatch(r"[A-Za-z0-9._/-]+", branch.replace(RUN_TOKEN, "")):
+            errors.append(f"{at}.branch must be a branch name, with {RUN_TOKEN} for a run's id and number")
+        elif branch.count(RUN_TOKEN) > 1:
+            errors.append(f"{at}.branch may hold {RUN_TOKEN} once")
+        elif branch in seen:
+            errors.append(f"{at}.branch '{branch}' is listed twice")
+        else:
+            seen.add(branch)
+        workflow = lane.get("workflow")
+        if not _is_nonempty_str(workflow) or not re.fullmatch(r"[A-Za-z0-9._-]+\.ya?ml", workflow):
+            errors.append(f"{at}.workflow must be the file name of the workflow in .github/workflows/ "
+                          "that makes the branch")
+        own = lane.get("pushers")
+        if own is not None and (not isinstance(own, list) or not own
+                                or not all(_is_nonempty_str(p) for p in own)):
+            errors.append(f"{at}.pushers must be a non-empty list of accounts when given")
+        elif own is None and _is_nonempty_str(branch) and RUN_TOKEN not in branch:
+            # A fixed branch outlives a run, so the workflow token, which
+            # every workflow in the repository has, can't vouch for a push.
+            errors.append(f"{at}.pushers is required for a branch without {RUN_TOKEN}")
+        paths = lane.get("paths")
+        if not isinstance(paths, list) or not paths or not all(_is_nonempty_str(p) for p in paths):
+            errors.append(f"{at}.paths must be a non-empty list of file paths or directories ending in '/'")
+            continue
+        for path in paths:
+            # A lane that could change a workflow, a script, or the whole
+            # tree is a reviewed change, whatever opens it.
+            if path.startswith(("/", ".")) or ".." in path.split("/") or path in ("", "/"):
+                errors.append(f"{at}.paths: '{path}' must be a repository path outside dot-directories")
+
+
+def plain(text) -> str:
+    """Text from a PR (a file name, a login) made safe to put in a message:
+    printable ASCII only, with no backtick to close a code span. Messages
+    reach a job log, where a line break could start a workflow command."""
+    return re.sub(r"[^\x20-\x7e]|`", "?", str(text))
+
+
+def _branch_matches(pattern: str, branch: str) -> bool:
+    regex = r"[0-9]+-[0-9]+".join(re.escape(part) for part in pattern.split(RUN_TOKEN))
+    return re.fullmatch(regex, branch) is not None
+
+
+def _path_allowed(path: str, allowed: list[str]) -> bool:
+    return any(path.startswith(a) if a.endswith("/") else path == a for a in allowed)
+
+
+def generated_update_lane(config: Config, author: str, labels: set[str] | frozenset[str],
+                          branch: str) -> dict | None:
+    """The generated-update lane this PR claims by author, label and branch.
+
+    A claim only: the PR is a generated update when `generated_update_holds`
+    also returns nothing for it.
+    """
+    gu = (config.not_governed or {}).get("generated_updates") or {}
+    if not gu or author != gu.get("author") or gu.get("label") not in labels:
+        return None
+    for lane in gu.get("lanes") or []:
+        if _branch_matches(lane["branch"], branch):
+            return lane
+    return None
+
+
+def generated_update_file_holds(lane: dict, files: list[dict], changed_files: int | None) -> list[str]:
+    """Why the PR's changed files don't fit the lane. Empty when they do.
+
+    `files` is GitHub's pull-request files list; `changed_files` is the count
+    on the pull request, which catches a truncated list.
+    """
+    holds = []
+    if not files:
+        holds.append("the PR changes no files")
+    if changed_files is not None and changed_files != len(files):
+        holds.append(f"the file list has {len(files)} of the PR's {changed_files} changed files")
+    outside = []
+    for f in files:
+        for name in (f.get("filename"), f.get("previous_filename")):
+            if name and not _path_allowed(name, lane["paths"]):
+                outside.append(name)
+    if outside:
+        more = f" and {len(outside) - 3} more" if len(outside) > 3 else ""
+        holds.append(f"`{'`, `'.join(plain(n) for n in outside[:3])}`{more} is outside what `{lane['branch']}` generates")
+    return holds
+
+
+def generated_update_run_id(lane: dict, branch: str) -> tuple[int, int] | None:
+    """The workflow run id and run number a `<run>` branch is named after.
+    None for a lane with a fixed branch name, whose run is found by time."""
+    if RUN_TOKEN not in lane["branch"]:
+        return None
+    prefix, suffix = lane["branch"].split(RUN_TOKEN, 1)
+    run_id, _, number = branch[len(prefix):len(branch) - len(suffix)].partition("-")
+    return int(run_id), int(number)
+
+
+def _when(stamp) -> datetime.datetime | None:
+    try:
+        return datetime.datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def _run_holds(lane: dict, branch: str, default_branch: str, pushes: list[dict],
+               runs: list[dict]) -> list[str]:
+    """Why `pushes` can't all have come from a run of the lane's workflow."""
+    workflow = lane["workflow"]
+    named = generated_update_run_id(lane, branch)
+    skew = datetime.timedelta(seconds=RUN_WINDOW_SKEW_S)
+    windows = []
+    for run in runs:
+        if (run.get("path") or "").split("@")[0] != f".github/workflows/{workflow}":
+            continue
+        if run.get("head_branch") != default_branch or run.get("event") not in GENERATOR_RUN_EVENTS:
+            continue
+        if named and (run.get("id"), run.get("run_number")) != named:
+            continue
+        start = _when(run.get("created_at"))
+        end = _when(run.get("updated_at")) if run.get("status") == "completed" else None
+        if start and (end or run.get("status") != "completed"):
+            windows.append((start - skew, end + skew if end else None))
+    if not windows:
+        return [f"no run of `{workflow}` on `{plain(default_branch)}` matches the branch"]
+    # A generator pushes a `<run>` branch once, when it creates it.
+    if named and [p.get("activity_type") for p in pushes] != ["branch_creation"]:
+        return ["the branch has pushes besides the one that created it"]
+    for push in pushes:
+        at = _when(push.get("timestamp"))
+        if not at or not any(start <= at and (end is None or at <= end) for start, end in windows):
+            return [f"the branch has a push from outside a run of `{workflow}`"]
+    return []
+
+
+def generated_update_holds(config: Config, lane: dict, *, head_sha: str, base_ref: str,
+                           default_branch: str, same_repo: bool, files: list[dict],
+                           changed_files: int | None, activity: list[dict],
+                           label_events: list[dict], branch: str, runs: list[dict]) -> list[str]:
+    """Why a PR that claims `lane` is not a generated update. Empty when it is.
+
+    The claim (author, label, branch) can be made by hand, so this checks
+    the rest: the files the PR changes, who pushed every commit on its
+    branch, that each push landed while the lane's workflow was running from
+    the default branch, and who applied the label. The
+    approver and the Sentinel both call this, so a PR is approved without a
+    person exactly when the Sentinel doesn't gate it.
+
+    `activity` is the branch's entries from the repository activity API;
+    `label_events` is the PR's `labeled` timeline events, oldest first;
+    `runs` is the workflow runs that could have made the branch (see
+    `generated_update_run_id`).
+    """
+    gu = config.not_governed["generated_updates"]
+    bot, label = gu["author"], gu["label"]
+    holds = []
+    if not same_repo:
+        holds.append("the branch is in another repository")
+    if base_ref != default_branch:
+        holds.append(f"the PR targets `{plain(base_ref)}`, not `{plain(default_branch)}`")
+    holds.extend(generated_update_file_holds(lane, files, changed_files))
+
+    # A branch name can be reused once its PR merges and the branch is
+    # deleted, so only the pushes since it was last created belong to this PR.
+    pushes = sorted(activity, key=lambda a: a.get("timestamp") or "", reverse=True)
+    created = next((i for i, a in enumerate(pushes) if a.get("activity_type") == "branch_creation"), None)
+    if not pushes:
+        holds.append("the branch has no recorded pushes")
+    elif created is None and len(pushes) >= ACTIVITY_PAGE_SIZE:
+        holds.append("the branch has too many pushes to check")
+    else:
+        if created is not None:
+            pushes = pushes[:created + 1]
+        others = sorted({(a.get("actor") or {}).get("login") or "unknown" for a in pushes}
+                        - set(lane.get("pushers") or gu["pushers"]))
+        if others:
+            holds.append(f"the branch has pushes from {', '.join(plain(o) for o in others)}")
+        if head_sha not in {a.get("after") for a in pushes}:
+            holds.append("the branch's recorded pushes don't include the PR's head commit yet")
+
+        holds.extend(_run_holds(lane, branch, default_branch, pushes, runs))
+
+    appliers = [(e.get("actor") or {}).get("login") or "unknown"
+                for e in label_events if (e.get("label") or {}).get("name") == label]
+    if not appliers:
+        holds.append(f"no record of who applied `{label}`")
+    elif appliers[-1] != bot:
+        holds.append(f"`{label}` was applied by {plain(appliers[-1])}")
+    return holds
 
 
 # ---- self-test --------------------------------------------------------
@@ -758,7 +975,13 @@ _CANNED_CONFIG = {
     "waive": {"label": "review:waived", "log_prefix": "pr-review/waives/"},
     "not_governed": {
         "authors": ["dependabot[bot]"],
-        "author_label_pairs": [{"author": "pulumi-bot", "label": "automation/merge"}],
+        "generated_updates": {
+            "author": "pulumi-bot",
+            "label": "automation/merge",
+            "pushers": ["pulumi-bot", "github-actions[bot]"],
+            "lanes": [{"branch": "rbac-scopes/<run>", "workflow": "update-rbac-scopes.yml",
+                       "paths": ["data/rbac_scopes.json"]}],
+        },
     },
 }
 
@@ -785,13 +1008,14 @@ def self_test() -> int:
         check("real .github/review-routing.yml loads", True)
         check("real config names every escalation contact (no TODO warnings)", real.warnings == [])
         check("real config governs pulumi-bot content-review PRs",
-              not_governed_reason(real, "pulumi-bot", {"domain:docs"}) is None)
-        check("real config does not govern automation/merge regens",
-              not_governed_reason(real, "pulumi-bot", {"automation/merge"}) is not None)
+              not_governed_reason(real, "pulumi-bot") is None
+              and generated_update_lane(real, "pulumi-bot", {"automation/merge"}, "content-review/x") is None)
+        check("real config has a lane for the CLI dev version bump",
+              generated_update_lane(real, "pulumi-bot", {"automation/merge"}, "pulumi/50134216372-4474") is not None)
         check("real config does not govern Dependabot",
-              not_governed_reason(real, "dependabot[bot]", set()) is not None)
+              not_governed_reason(real, "dependabot[bot]") is not None)
         check("real config does not govern Renovate",
-              not_governed_reason(real, "pulumi-renovate[bot]", set()) is not None)
+              not_governed_reason(real, "pulumi-renovate[bot]") is not None)
         check("real config routes every subject to a team (no 'none' cells)",
               all(cell[ct] != "none" for cell in real.matrix.values() for ct in CHANGE_TYPES))
         check("real config lists every PR-opening bot",
@@ -915,10 +1139,14 @@ def self_test() -> int:
           any("unknown key 'staging_evidence'" in e for e in errs))
 
     check("not_governed: dependabot by author",
-          not_governed_reason(config, "dependabot[bot]", set()) is not None)
-    check("not_governed: pulumi-bot needs the label",
-          not_governed_reason(config, "pulumi-bot", set()) is None
-          and not_governed_reason(config, "pulumi-bot", {"automation/merge"}) is not None)
+          not_governed_reason(config, "dependabot[bot]") is not None)
+    check("not_governed: pulumi-bot is never exempt by author alone",
+          not_governed_reason(config, "pulumi-bot") is None)
+    check("generated update: a lane needs the author, the label and the branch",
+          generated_update_lane(config, "pulumi-bot", {"automation/merge"}, "rbac-scopes/1-2") is not None
+          and generated_update_lane(config, "pulumi-bot", set(), "rbac-scopes/1-2") is None
+          and generated_update_lane(config, "someone", {"automation/merge"}, "rbac-scopes/1-2") is None
+          and generated_update_lane(config, "pulumi-bot", {"automation/merge"}, "rbac-scopes/mine") is None)
     check("every subject/change-type pair resolves to at least one role",
           all(resolve_lanes([path], mechanical=m, claims=False, config=config).roles
               for m in (True, False)
