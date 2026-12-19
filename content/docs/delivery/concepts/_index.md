@@ -435,7 +435,7 @@ A `Stacks` resource updates one or more existing stacks in a stage. Each entry r
 
 ## Terraform workspaces
 
-A `TerraformWorkspace` runs Terraform in a stage on a Pulumi Cloud Terraform workspace with remote execution. It applies the commit the run pinned for its source, sets input variables from the pipeline, and exposes the root-module outputs of the workspace to later steps. See [Terraform workspaces](/docs/delivery/concepts/terraform-workspaces/).
+Pulumi Delivery supports applying Terraform or OpenTofu configurations as part of a stage alongside your stacks and jobs. To add a Terraform workspace to your delivery pipeline, declare a `TerraformWorkspace` that names the target workspace, the source to check out, and the working directory that Terraform runs in. Later resources can read the root module's outputs after the run. See [Terraform workspaces](/docs/delivery/concepts/terraform-workspaces/).
 
 ## Jobs
 

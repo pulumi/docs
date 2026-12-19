@@ -1,32 +1,32 @@
 ---
-title_tag: Pulumi Delivery Terraform workspaces
-meta_desc: Promote a Terraform or OpenTofu configuration through Pulumi Delivery stages with a TerraformWorkspace, which runs a remote-execution workspace in Pulumi Cloud.
+title_tag: Running Terraform in Pulumi Delivery
+meta_desc: Promote a Terraform or OpenTofu configuration through a Pulumi Delivery pipeline.
 title: Terraform workspaces
 h1: Terraform workspaces
 menu:
   delivery:
-    name: Terraform workspaces
+    name: Running Terraform in Pulumi Delivery
     parent: delivery-concepts
     weight: 35
 aliases: []
 ---
 
-A `TerraformWorkspace` runs Terraform in a stage. It targets a Terraform workspace that Pulumi Cloud runs with [remote execution](/docs/integrations/terraform/remote-execution/), so a pipeline can promote one commit of a Terraform or OpenTofu configuration through its stages alongside your stacks and jobs.
+Pulumi Delivery supports applying Terraform or OpenTofu configurations as part of a stage alongside your stacks and jobs.
 
-`TerraformWorkspace` needs version 0.5.0 or later of the Delivery SDK.
+Terraform support in Delivery is available in version 0.5.0 or later of the Delivery SDK.
 
 ## Before you start
 
-A `TerraformWorkspace` updates a workspace that already exists. It doesn't create one. For each workspace a pipeline targets:
+Pulumi Delivery updates a Terraform workspace that already exists. It doesn't create one. For each workspace a pipeline targets:
 
 1. Store the state of the workspace in Pulumi Cloud. See [Terraform state backend](/docs/integrations/terraform/state-backend/).
 1. Create the workspace before the first run, for example with `terraform workspace new dev` in a configuration whose `cloud` block points at Pulumi Cloud. The workspace must be in the pipeline's organization.
-1. Make sure the workspace uses remote execution, which means its `terraform:execution-mode` [stack tag](/docs/iac/concepts/stacks/#stack-tags) is `remote`. Workspaces created through the Terraform or OpenTofu CLI use remote execution by default. A run on a workspace with local execution fails with an error that asks you to enable remote execution. See [Control execution mode](/docs/integrations/terraform/remote-execution/#control-execution-mode).
-1. Give the workspace cloud credentials, as described in [Credentials and secrets](#credentials-and-secrets).
+1. Make sure the workspace uses remote execution, which means its `terraform:execution-mode` [stack tag](/docs/iac/concepts/stacks/#stack-tags) is `remote`. Workspaces created through the Terraform or OpenTofu CLI use remote execution by default. See [Control execution mode](/docs/integrations/terraform/remote-execution/#control-execution-mode).
+1. Give the workspace cloud credentials using [Pulumi ESC (Environments, Secrets, and Configuration)](/docs/esc/), as described in [Credentials and secrets](#credentials-and-secrets).
 
 ## Adding a workspace to a stage
 
-A `TerraformWorkspace` names its `stage`, the target `workspace`, the `source` to check out, and the `workingDirectory` that Terraform runs in. This pipeline applies one commit of a Terraform configuration to the `dev` workspace, then waits for an approval before it applies the same commit to the `prod` workspace:
+To add a Terraform workspace to your delivery pipeline, declare a `TerraformWorkspace` that names its `stage`, the target `workspace`, the `source` to check out, and the `workingDirectory` that Terraform runs in. This pipeline applies one commit of a Terraform configuration to the `dev` workspace, then waits for an approval before it applies the same commit to the `prod` workspace:
 
 {{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
 
@@ -372,9 +372,7 @@ resource "delivery_terraform_workspace" "prod_infra" {
 
 ### The workspace name
 
-`workspace` is the name of the workspace as the Terraform CLI writes it in a `cloud` block: `<project>_<stack>`, without the organization. For example, `shop-infra_dev` is the `dev` stack of the `shop-infra` project in Pulumi Cloud. A value that isn't in that form, such as `acme/shop-infra_dev` or `shop-infra/dev`, is rejected when the pipeline program runs.
-
-Declare a Terraform workspace only as a `TerraformWorkspace`. If you list one as an entry in a `Stacks` resource instead, Delivery refuses it with an error that tells you to declare it as a `delivery.TerraformWorkspace` member.
+`workspace` is the name of the workspace as the Terraform CLI writes it in a `cloud` block: `<project>_<stack>`, without the organization. For example, `shop-infra_dev` is the `dev` stack of the `shop-infra` project in Pulumi Cloud. A value that isn't in that form, for example `acme/shop-infra_dev`, is rejected when the pipeline program runs.
 
 ### Source and working directory
 
@@ -386,11 +384,11 @@ Delivery checks out the commit the run pinned for `source` and runs Terraform in
 
 Delivery writes the variables to a file named `zzz-run-variables.auto.tfvars.json` in the working directory. Terraform loads `.auto.tfvars` files in alphabetical order, and later files win, so a value set in `variables` overrides the same variable in a `.tfvars` file committed to the repository. Delivery adds the file only to the run's copy of the configuration, so nothing is committed to your repository.
 
-`variables` can't hold secrets: a secret value is rejected when the pipeline is registered. Keep secrets in the ESC environment linked to the workspace instead, as the next section describes.
+`variables` can't hold secrets, and a secret value will be rejected when the pipeline is registered. Keep secrets in the ESC environment linked to the workspace instead.
 
 ## Credentials and secrets
 
-A `TerraformWorkspace` has no `environment` property. The run gets its credentials and secrets from the [Pulumi ESC (Environments, Secrets, and Configuration)](/docs/esc/) environment linked to the workspace, which Pulumi Cloud creates with the same name as the workspace. To give the run cloud credentials, [import](/docs/esc/concepts/imports/) an environment that provides them into the linked environment and expose them as environment variables. See [Provide credentials with ESC](/docs/integrations/terraform/remote-execution/#provide-credentials-with-esc).
+Terraform runs get their credentials and secrets from the Pulumi ESC environment linked to the workspace, which Pulumi Cloud creates with the same name as the workspace. To give a run cloud credentials, [import](/docs/esc/concepts/imports/) an environment that provides them into the linked environment and expose them as environment variables. See [Provide credentials with ESC](/docs/integrations/terraform/remote-execution/#provide-credentials-with-esc).
 
 To run as a service principal or team other than the stage's identity, set `servicePrincipal`. See [Identity](/docs/delivery/concepts/identity/).
 
@@ -545,7 +543,7 @@ The timeout covers the whole run, including the time it spends queued. Pulumi Cl
 
 ## Limitations
 
-`TerraformWorkspace` is part of the Pulumi Delivery public preview, and two things work differently from stacks today. Gates don't preview Terraform workspaces: an approval gate on a stage with a `TerraformWorkspace` shows that Terraform members are not previewed yet, so approvers don't see the Terraform plan. And once a stage's gate passes, each Terraform run plans and applies without stopping to confirm the plan. To check a change before it reaches a workspace, review the run of an earlier stage that applied the same commit.
+Gates don't preview Terraform workspaces: an approval gate on a stage with a `TerraformWorkspace` shows that Terraform members are not previewed yet, so approvers don't see the Terraform plan. Once a stage's gate passes, each Terraform run plans and applies without stopping to confirm the plan.
 
 ## Next steps
 
