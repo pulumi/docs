@@ -1,10 +1,10 @@
 {
-  "generated": "2026-12-16",
+  "generated": "2026-12-20",
   "source": {
     "path": "pkg/codegen/schema/pulumi.json",
     "repo": "pulumi/pulumi",
-    "url": "https://github.com/pulumi/pulumi/blob/v3.281.0/pkg/codegen/schema/pulumi.json",
-    "version": "v3.281.0"
+    "url": "https://github.com/pulumi/pulumi/blob/v3.282.0/pkg/codegen/schema/pulumi.json",
+    "version": "v3.282.0"
   },
   "types": [
     {
