@@ -355,6 +355,10 @@ loadScripts(document, 'script');</script>
 <dd>
 <div class="block">Builds a new <a href="com/pulumi/automation/SecretsProviderOptions.html" title="class in com.pulumi.automation"><code>SecretsProviderOptions</code></a> instance.</div>
 </dd>
+<dt><a href="com/pulumi/automation/StackRemoveOptions.Builder.html#build()" class="member-name-link">build()</a> - Method in class com.pulumi.automation.<a href="com/pulumi/automation/StackRemoveOptions.Builder.html" title="class in com.pulumi.automation">StackRemoveOptions.Builder</a></dt>
+<dd>
+<div class="block">Builds the <a href="com/pulumi/automation/StackRemoveOptions.html" title="class in com.pulumi.automation"><code>StackRemoveOptions</code></a>.</div>
+</dd>
 <dt><a href="com/pulumi/automation/StackSettings.Builder.html#build()" class="member-name-link">build()</a> - Method in class com.pulumi.automation.<a href="com/pulumi/automation/StackSettings.Builder.html" title="class in com.pulumi.automation">StackSettings.Builder</a></dt>
 <dd>
 <div class="block">Builds the <a href="com/pulumi/automation/StackSettings.html" title="class in com.pulumi.automation"><code>StackSettings</code></a>.</div>
@@ -470,6 +474,10 @@ loadScripts(document, 'script');</script>
 <dt><a href="com/pulumi/automation/SecretsProviderOptions.html#builder()" class="member-name-link">builder()</a> - Static method in class com.pulumi.automation.<a href="com/pulumi/automation/SecretsProviderOptions.html" title="class in com.pulumi.automation">SecretsProviderOptions</a></dt>
 <dd>
 <div class="block">Creates a new builder for <a href="com/pulumi/automation/SecretsProviderOptions.html" title="class in com.pulumi.automation"><code>SecretsProviderOptions</code></a>.</div>
+</dd>
+<dt><a href="com/pulumi/automation/StackRemoveOptions.html#builder()" class="member-name-link">builder()</a> - Static method in class com.pulumi.automation.<a href="com/pulumi/automation/StackRemoveOptions.html" title="class in com.pulumi.automation">StackRemoveOptions</a></dt>
+<dd>
+<div class="block">Returns a new builder for <a href="com/pulumi/automation/StackRemoveOptions.html" title="class in com.pulumi.automation"><code>StackRemoveOptions</code></a>.</div>
 </dd>
 <dt><a href="com/pulumi/automation/StackSettings.html#builder()" class="member-name-link">builder()</a> - Static method in class com.pulumi.automation.<a href="com/pulumi/automation/StackSettings.html" title="class in com.pulumi.automation">StackSettings</a></dt>
 <dd>
@@ -1403,6 +1411,10 @@ loadScripts(document, 'script');</script>
 <dd>
 <div class="block">An empty set of options.</div>
 </dd>
+<dt><a href="com/pulumi/automation/StackRemoveOptions.html#Empty" class="member-name-link">Empty</a> - Static variable in class com.pulumi.automation.<a href="com/pulumi/automation/StackRemoveOptions.html" title="class in com.pulumi.automation">StackRemoveOptions</a></dt>
+<dd>
+<div class="block">An empty set of options.</div>
+</dd>
 <dt><a href="com/pulumi/core/Tuples.Tuple0.html#Empty" class="member-name-link">Empty</a> - Static variable in class com.pulumi.core.<a href="com/pulumi/core/Tuples.Tuple0.html" title="class in com.pulumi.core">Tuples.Tuple0</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/pulumi/core/TypeShape.html#Empty" class="member-name-link">Empty</a> - Static variable in class com.pulumi.core.<a href="com/pulumi/core/TypeShape.html" title="class in com.pulumi.core">TypeShape</a></dt>
@@ -1749,6 +1761,14 @@ loadScripts(document, 'script');</script>
 <dt><a href="com/pulumi/core/Either.html#flatMap(java.util.function.Function)" class="member-name-link">flatMap(Function&lt;? super R, ? extends Either&lt;? extends L, ? extends R1&gt;&gt;)</a> - Method in class com.pulumi.core.<a href="com/pulumi/core/Either.html" title="class in com.pulumi.core">Either</a></dt>
 <dd>
 <div class="block">Applies <code>function</code> if this is a <code>Right</code> or returns <code>Left</code>.</div>
+</dd>
+<dt><a href="com/pulumi/automation/StackRemoveOptions.html#force()" class="member-name-link">force()</a> - Method in class com.pulumi.automation.<a href="com/pulumi/automation/StackRemoveOptions.html" title="class in com.pulumi.automation">StackRemoveOptions</a></dt>
+<dd>
+<div class="block">Forces deletion of the stack, leaving behind any resources managed by the stack</div>
+</dd>
+<dt><a href="com/pulumi/automation/StackRemoveOptions.Builder.html#force(boolean)" class="member-name-link">force(boolean)</a> - Method in class com.pulumi.automation.<a href="com/pulumi/automation/StackRemoveOptions.Builder.html" title="class in com.pulumi.automation">StackRemoveOptions.Builder</a></dt>
+<dd>
+<div class="block">Forces deletion of the stack, leaving behind any resources managed by the stack</div>
 </dd>
 <dt><a href="com/pulumi/core/Output.html#format(java.lang.String,java.lang.Object...)" class="member-name-link">format(String, Object...)</a> - Static method in interface com.pulumi.core.<a href="com/pulumi/core/Output.html" title="interface in com.pulumi.core">Output</a></dt>
 <dd>
@@ -3992,6 +4012,14 @@ loadScripts(document, 'script');</script>
 </dd>
 <dt><a href="com/pulumi/automation/events/PreludeEvent.html#%3Cinit%3E(java.util.Map)" class="member-name-link">PreludeEvent(Map&lt;String, String&gt;)</a> - Constructor for class com.pulumi.automation.events.<a href="com/pulumi/automation/events/PreludeEvent.html" title="class in com.pulumi.automation.events">PreludeEvent</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="com/pulumi/automation/StackRemoveOptions.html#preserveConfig()" class="member-name-link">preserveConfig()</a> - Method in class com.pulumi.automation.<a href="com/pulumi/automation/StackRemoveOptions.html" title="class in com.pulumi.automation">StackRemoveOptions</a></dt>
+<dd>
+<div class="block">Do not delete the corresponding <code>Pulumi.&lt;stack-name&gt;.yaml</code> configuration file for the stack</div>
+</dd>
+<dt><a href="com/pulumi/automation/StackRemoveOptions.Builder.html#preserveConfig(boolean)" class="member-name-link">preserveConfig(boolean)</a> - Method in class com.pulumi.automation.<a href="com/pulumi/automation/StackRemoveOptions.Builder.html" title="class in com.pulumi.automation">StackRemoveOptions.Builder</a></dt>
+<dd>
+<div class="block">Do not delete the corresponding <code>Pulumi.&lt;stack-name&gt;.yaml</code> configuration file for the stack</div>
+</dd>
 <dt><a href="com/pulumi/automation/WorkspaceStack.html#preview()" class="member-name-link">preview()</a> - Method in class com.pulumi.automation.<a href="com/pulumi/automation/WorkspaceStack.html" title="class in com.pulumi.automation">WorkspaceStack</a></dt>
 <dd>
 <div class="block">Performs a dry-run update to a stack, returning pending changes.</div>
@@ -4549,6 +4577,14 @@ loadScripts(document, 'script');</script>
 <dd>
 <div class="block">Removes the specified config keys from the Stack in the associated Workspace.</div>
 </dd>
+<dt><a href="com/pulumi/automation/StackRemoveOptions.html#removeBackups()" class="member-name-link">removeBackups()</a> - Method in class com.pulumi.automation.<a href="com/pulumi/automation/StackRemoveOptions.html" title="class in com.pulumi.automation">StackRemoveOptions</a></dt>
+<dd>
+<div class="block">Remove backups of the stack, if using the DIY backend</div>
+</dd>
+<dt><a href="com/pulumi/automation/StackRemoveOptions.Builder.html#removeBackups(boolean)" class="member-name-link">removeBackups(boolean)</a> - Method in class com.pulumi.automation.<a href="com/pulumi/automation/StackRemoveOptions.Builder.html" title="class in com.pulumi.automation">StackRemoveOptions.Builder</a></dt>
+<dd>
+<div class="block">Remove backups of the stack, if using the DIY backend</div>
+</dd>
 <dt><a href="com/pulumi/automation/WorkspaceStack.html#removeConfig(java.lang.String)" class="member-name-link">removeConfig(String)</a> - Method in class com.pulumi.automation.<a href="com/pulumi/automation/WorkspaceStack.html" title="class in com.pulumi.automation">WorkspaceStack</a></dt>
 <dd>
 <div class="block">Removes the specified config key from the Stack in the associated Workspace.</div>
@@ -4594,6 +4630,14 @@ loadScripts(document, 'script');</script>
 <div class="block">Deletes the stack and all associated configuration and history.</div>
 </dd>
 <dt><a href="com/pulumi/automation/Workspace.html#removeStack(java.lang.String)" class="member-name-link">removeStack(String)</a> - Method in class com.pulumi.automation.<a href="com/pulumi/automation/Workspace.html" title="class in com.pulumi.automation">Workspace</a></dt>
+<dd>
+<div class="block">Deletes the stack and all associated configuration and history.</div>
+</dd>
+<dt><a href="com/pulumi/automation/LocalWorkspace.html#removeStack(java.lang.String,com.pulumi.automation.StackRemoveOptions)" class="member-name-link">removeStack(String, StackRemoveOptions)</a> - Method in class com.pulumi.automation.<a href="com/pulumi/automation/LocalWorkspace.html" title="class in com.pulumi.automation">LocalWorkspace</a></dt>
+<dd>
+<div class="block">Deletes the stack and all associated configuration and history.</div>
+</dd>
+<dt><a href="com/pulumi/automation/Workspace.html#removeStack(java.lang.String,com.pulumi.automation.StackRemoveOptions)" class="member-name-link">removeStack(String, StackRemoveOptions)</a> - Method in class com.pulumi.automation.<a href="com/pulumi/automation/Workspace.html" title="class in com.pulumi.automation">Workspace</a></dt>
 <dd>
 <div class="block">Deletes the stack and all associated configuration and history.</div>
 </dd>
@@ -5363,6 +5407,14 @@ loadScripts(document, 'script');</script>
 <dt><a href="com/pulumi/resources/StackReferenceOutputDetails.Builder.html" class="type-name-link" title="class in com.pulumi.resources">StackReferenceOutputDetails.Builder</a> - Class in <a href="com/pulumi/resources/package-summary.html">com.pulumi.resources</a></dt>
 <dd>
 <div class="block">Builds instances of type <a href="com/pulumi/resources/StackReferenceOutputDetails.html" title="class in com.pulumi.resources"><code>StackReferenceOutputDetails</code></a>.</div>
+</dd>
+<dt><a href="com/pulumi/automation/StackRemoveOptions.html" class="type-name-link" title="class in com.pulumi.automation">StackRemoveOptions</a> - Class in <a href="com/pulumi/automation/package-summary.html">com.pulumi.automation</a></dt>
+<dd>
+<div class="block">Options for removing stacks.</div>
+</dd>
+<dt><a href="com/pulumi/automation/StackRemoveOptions.Builder.html" class="type-name-link" title="class in com.pulumi.automation">StackRemoveOptions.Builder</a> - Class in <a href="com/pulumi/automation/package-summary.html">com.pulumi.automation</a></dt>
+<dd>
+<div class="block">Builder for <a href="com/pulumi/automation/StackRemoveOptions.html" title="class in com.pulumi.automation"><code>StackRemoveOptions</code></a>.</div>
 </dd>
 <dt><a href="com/pulumi/automation/LocalWorkspaceOptions.html#stackSettings()" class="member-name-link">stackSettings()</a> - Method in class com.pulumi.automation.<a href="com/pulumi/automation/LocalWorkspaceOptions.html" title="class in com.pulumi.automation">LocalWorkspaceOptions</a></dt>
 <dd>
