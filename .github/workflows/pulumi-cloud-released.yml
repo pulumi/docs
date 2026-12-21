@@ -1,8 +1,5 @@
 name: Pulumi Cloud released
 
-# Runs when a Pulumi Cloud release reaches production. For now it only checks
-# and records the event, so the first releases show it arriving. The sync
-# workflows that read the live API join it in #23642.
 on:
   repository_dispatch:
     types:
