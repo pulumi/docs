@@ -50,7 +50,7 @@ Each provider offers a recommended browser-based sign-in that uses OIDC, plus al
 
 {{% choosable cloud aws %}}
 
-**Connect using IAM Identity Center (SSO)** is the recommended option. Provide your organization's **SSO start URL** (for example, `https://d-xxxxxxxxxx.awsapps.com/start`) and its **Region**. You can find both in the settings summary of your organization's IAM Identity Center instance. When you continue, AWS opens an authorization page in a new window; confirm that the verification code shown matches the one in the wizard, then approve the request. The wizard then lists every AWS account you can access in your organization. Authentication doesn't create anything in your accounts; the wizard creates the IAM role in each account later, after you select accounts and choose an access level.
+**Connect using IAM Identity Center (SSO)** is the recommended option. Provide your organization's **SSO start URL** (for example, `https://d-xxxxxxxxxx.awsapps.com/start`) and its **Region**. You can find both in the settings summary of your organization's IAM Identity Center instance. When you continue, AWS opens an authorization page in a new window; confirm that the verification code shown matches the one in the wizard, then approve the request. The wizard then lists every AWS account you can access in your organization. Authentication doesn't create anything in your accounts; the wizard creates a read-only IAM role in each account later, after you select accounts.
 
 ![The authentication step for AWS showing the IAM Identity Center option selected with SSO start URL and region fields](/docs/discovery-governance/assets/connect-cloud-accounts-authentication.png)
 
@@ -69,7 +69,7 @@ Alternatively, you can connect using:
 - Microsoft Graph permissions to create and manage the app registration Pulumi uses (`Application.ReadWrite.All`, `ServicePrincipalEndpoint.ReadWrite.All`, and `User.Read`)
 - Access to Azure Resource Manager on your behalf, used to discover your subscriptions
 
-Consent doesn't grant any roles on your subscriptions. The wizard assigns the **Reader** or **Contributor** role on each subscription later, after you select subscriptions and choose an access level.
+Consent doesn't grant any roles on your subscriptions. The wizard assigns the read-only **Reader** role on each subscription later, after you select subscriptions.
 
 After you grant consent, the wizard lists the subscriptions in your tenant, including subscriptions you can reach through a role assignment on a management group. If your subscriptions are organized under management groups, see [Azure management groups](#azure-management-groups).
 
@@ -85,7 +85,7 @@ Alternatively, you can connect using:
 
 **Connect using Workload Identity Federation** is the recommended option. Pulumi federates directly with Google Cloud, so no service account keys are stored. When you continue, a Google consent page opens asking you to grant Pulumi OAuth scopes for read-only access to your cloud resources, IAM, and service management (`cloud-platform.read-only`, `iam`, and `service.management`). The wizard uses this access to discover your projects.
 
-Consent doesn't grant any roles on your projects. The wizard grants the **Viewer** or **Editor** role in each project later, after you select projects and choose an access level.
+Consent doesn't grant any roles on your projects. The wizard grants the read-only **Viewer** role in each project later, after you select projects.
 
 You can optionally enter your numeric **Organization ID** to restrict discovery to a single Google Cloud organization, including projects under its folders. Find it in the Google Cloud console under **IAM & Admin** > **Settings**; it is distinct from the project ID, project number, and location ID. Leave it blank to list every project you can access.
 
@@ -99,24 +99,19 @@ Alternatively, you can connect using:
 
 {{% /chooser %}}
 
-## Step 3: Select accounts and an access level
-
-### Choose accounts
+## Step 3: Select accounts
 
 The wizard shows how many accounts, subscriptions, or projects it discovered and pre-selects everything that isn't already connected. Select **Edit selected accounts** (the label matches the provider: accounts, subscriptions, or projects) to open the picker, where you can search, select all, or toggle individual accounts. Accounts that are already connected appear with an **Already onboarded** badge and can't be selected again. You must select at least one account to continue.
 
 ![The account picker showing discovered AWS accounts with checkboxes, a search box, and a select all option](/docs/discovery-governance/assets/connect-cloud-accounts-picker.png)
 
-### Choose an access level
+For AWS, also choose the IAM Identity Center role the wizard signs in with in each account. The wizard uses this role only during setup, to create the OIDC identity provider and the read-only role that scans use, so it needs permission to create IAM resources; read-only roles can't be chosen.
 
-The access level determines which permissions Pulumi receives in each account:
+Discovery scans only read your infrastructure, so the wizard always grants read-only access: `ReadOnlyAccess` in AWS, **Reader** in Azure, or **Viewer** in Google Cloud. There's no option to grant write access. If you need write access in an account, for example for [Pulumi Deployments](/docs/deployments/), set up a separately scoped role in its own ESC environment, as described in [configuring OIDC](/docs/esc/guides/configuring-oidc/).
 
-- **Build & Manage (read and write)**: the default. Enables [Pulumi Neo](/docs/ai/), infrastructure as code, and Pulumi Deployments. Enterprise organizations can also use policy remediation. Grants `AdministratorAccess` in AWS, **Contributor** in Azure, or **Editor** in Google Cloud.
-- **Discovery & Policy (read-only)**: limited to discovery scanning and inventory. Pulumi can't modify your infrastructure. Grants `ReadOnlyAccess` in AWS, **Reader** in Azure, or **Viewer** in Google Cloud.
-
-Select **Change access level** to switch the default, or set a different level for individual accounts under **Per account access**. If your security review requires it, start with read-only access; you can raise access for specific accounts later.
-
-![The accounts step showing the selected accounts summary, the Build and Manage access level card, and per account access controls](/docs/discovery-governance/assets/connect-cloud-accounts-access-level.png)
+{{% notes type="warning" %}}
+If you connect an account again after an earlier setup created its Pulumi role with write access, the wizard adds the read-only grant but doesn't remove the existing write access. Check the role in your cloud provider and remove the write access if scans are its only use.
+{{% /notes %}}
 
 ## Step 4: Configure discovery and policy
 
@@ -146,7 +141,7 @@ When you're done, select **Next**. The wizard then creates the resources describ
 
 After setup completes, the summary shows:
 
-- The ESC environments the wizard created, grouped by access level
+- The ESC environments the wizard created
 - The state of discovery scanning, including the regions being scanned for AWS
 - The policy pack applied, if any
 - Suggested next steps, such as viewing discovered resources, reviewing policy findings, asking Pulumi Neo about your infrastructure, or importing resources into Pulumi IaC
@@ -161,9 +156,9 @@ The recommended flows authenticate with OIDC and workload identity federation, s
 
 ### In your cloud provider
 
-- **AWS**: in each selected account, an IAM OIDC identity provider for Pulumi Cloud and an IAM role named `pulumi-esc-oidc-<your Pulumi organization>-<policy>-role`, where `<policy>` is the managed policy attached to the role: `AdministratorAccess` or `ReadOnlyAccess`, depending on the access level.
-- **Azure**: one app registration with a federated identity credential and service principal, shared across the tenant, plus a **Contributor** or **Reader** role assignment on each selected subscription.
-- **Google Cloud**: in each selected project, a workload identity pool and provider, and a service account named `pulumi-oidc` with the **Editor** or **Viewer** role.
+- **AWS**: in each selected account, an IAM OIDC identity provider for Pulumi Cloud and an IAM role with the `ReadOnlyAccess` managed policy. The role's name starts with `pulumi-esc-oidc-` and is unique to the account's ESC environment.
+- **Azure**: one app registration with a federated identity credential and service principal, shared across the tenant, plus a **Reader** role assignment on each selected subscription.
+- **Google Cloud**: in each selected project, a workload identity pool and provider, and a service account with the **Viewer** role. The service account's name starts with `pulumi-oidc-` and is unique to the project's ESC environment.
 
 ### In Pulumi Cloud
 
@@ -179,13 +174,13 @@ If your subscriptions are organized under management groups, you have two option
 
 ### Let the wizard assign roles per subscription
 
-This is the default flow. The wizard assigns the **Reader** or **Contributor** role at the scope of each subscription you select, so you need permission to create role assignments on those subscriptions — the **Owner** or **User Access Administrator** role, either assigned directly or inherited from a management group.
+This is the default flow. The wizard assigns the **Reader** role at the scope of each subscription you select, so you need permission to create role assignments on those subscriptions — the **Owner** or **User Access Administrator** role, either assigned directly or inherited from a management group.
 
 The wizard doesn't detect access that the service principal already inherits from a management group. If you have already granted the service principal Pulumi uses a role at management-group scope, the wizard adds a subscription-scoped assignment anyway, which is redundant but harmless.
 
 ### Grant the role yourself at management-group scope
 
-If your organization prefers to manage RBAC centrally, assign **Reader** or **Contributor** to a service principal once at management-group scope, then connect subscriptions with **Connect using existing ESC credentials** so that Pulumi doesn't create role assignments. Set up the app registration and ESC environment as described in [Create and manage cloud accounts](/docs/discovery-governance/concepts/discovery/cloud-accounts/#azure) and [Configuring OpenID Connect for Azure](/docs/esc/guides/configuring-oidc/azure/).
+If your organization prefers to manage RBAC centrally, assign **Reader** to a service principal once at management-group scope, then connect subscriptions with **Connect using existing ESC credentials** so that Pulumi doesn't create role assignments. Set up the app registration and ESC environment as described in [Create and manage cloud accounts](/docs/discovery-governance/concepts/discovery/cloud-accounts/#azure) and [Configuring OpenID Connect for Azure](/docs/esc/guides/configuring-oidc/azure/).
 
 Because the environment carries the subscription ID, this path takes one ESC environment and one wizard run per subscription. Reuse a single app registration across those environments rather than creating one per subscription. Each environment needs its own federated identity credential, because the subject identifier includes the environment path, and Azure limits an app registration to 20 federated identity credentials. If you are onboarding more subscriptions than that, use the wizard's OIDC flow, which shares a single environment and credential across the tenant.
 

@@ -91,11 +91,10 @@ For deployments, use the templated session names that [Deployments OIDC](/docs/d
 
 ### Connect Discovery accounts read-only
 
-When you connect cloud accounts to [Pulumi Discovery](/docs/discovery-governance/concepts/discovery/cloud-accounts/), the default access level, **Build & Manage**, gives Pulumi Cloud write access to each account (`AdministratorAccess` in AWS, **Contributor** in Azure, or **Editor** in Google Cloud) so that Neo, infrastructure as code, and Deployments can use it.
-Scanning and policy evaluation need only read access.
-Choose **Discovery & Policy** for accounts where you only want inventory and policy findings, and raise individual accounts later if you need to.
-See [Choose an access level](/docs/discovery-governance/guides/connect-cloud-accounts/#choose-an-access-level).
-The wizard stores each account's OIDC login configuration in an ESC environment, so whoever can open that environment gets the account's access level.
+Scanning and policy evaluation need only read access, so the [Connect cloud accounts](/docs/discovery-governance/guides/connect-cloud-accounts/) wizard grants Pulumi Cloud read-only access to each account: `ReadOnlyAccess` in AWS, **Reader** in Azure, or **Viewer** in Google Cloud.
+The wizard stores each account's OIDC login configuration in an ESC environment, so whoever can open that environment gets that read access.
+Accounts connected by an earlier version of the wizard, or reconnected over a role that already had write access, may still have it; check their roles in your cloud provider.
+When a workload needs write access, such as Deployments, give it a separately scoped role in its own environment rather than widening the scan role.
 
 ## Least privilege in Pulumi programs
 
