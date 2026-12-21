@@ -24,7 +24,7 @@ Pulumi supports writing your infrastructure as code in Python. Using a general-p
 - **Familiar syntax**: Write infrastructure code using the same language and patterns you already know
 - **Rich ecosystem**: Use any package from [PyPI](https://pypi.org/) in your infrastructure code
 - **Native tooling**: Use your existing IDE, linters, test frameworks such as `pytest` and `unittest`, and other development tools without requiring plugins or extensions
-- **Type safety**: Pulumi's Python libraries ship with type hints, and Pulumi has first-class support for the `mypy` and `pyright` type checkers
+- **Type safety**: Pulumi's Python libraries ship with type hints, and Pulumi can run the `mypy`, `pyright`, `pyrefly`, and `ty` type checkers
 
 ## Installation requirements
 
@@ -250,7 +250,7 @@ uv add ${PACKAGE_NAME}
 
 ### Type checking
 
-Pulumi Python libraries ship with type hints. You can manually run a type checking system of your choice when developing with Pulumi to make use of these type hints. As of 3.113.0 Pulumi also has first class support for `mypy` and `pyright` when running your program.
+Pulumi Python libraries ship with type hints. You can manually run a type checking system of your choice when developing with Pulumi to make use of these type hints. Pulumi can also run `mypy`, `pyright`, `pyrefly`, or `ty` for you.
 
 This behavior is controlled by the following `typechecker` `runtime` option in `Pulumi.yaml`:
 
