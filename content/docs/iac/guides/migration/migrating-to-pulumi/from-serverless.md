@@ -967,7 +967,7 @@ Deploy the change with `sls deploy` to apply the retention policy.
 
 #### Auto-generated resources
 
-The Serverless Framework auto-generates resources (Lambda functions, IAM roles, API Gateway, CloudWatch log groups) that cannot have `DeletionPolicy` set via `serverless.yml`. To retain these resources, update the compiled CloudFormation template directly:
+The Serverless Framework auto-generates resources (Lambda functions, IAM roles, API Gateway, CloudWatch log groups) that aren't declared under `resources.Resources`. You can set `DeletionPolicy` on one of them in `serverless.yml` with `resources.extensions`, keyed by the resource's logical ID. To retain all of them at once, update the compiled CloudFormation template directly:
 
 1. Generate the template:
 
