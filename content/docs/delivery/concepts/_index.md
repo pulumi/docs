@@ -433,6 +433,10 @@ A _stage_ is a phase of the pipeline, for example an environment like `dev`. A s
 
 A `Stacks` resource updates one or more existing stacks in a stage. Each entry runs `pulumi up` on one target stack at the commit the run pinned for its source. The entries in one `Stacks` resource start together, and stack references between them decide the order, so stacks that depend on each other belong in the same one. See [Stacks](/docs/delivery/concepts/stacks-and-jobs/#stacks).
 
+## Terraform workspaces
+
+Pulumi Delivery supports applying Terraform or OpenTofu configurations as part of a stage alongside your stacks and jobs. To add a Terraform workspace to your delivery pipeline, declare a `TerraformWorkspace` that names the target workspace, the source to check out, and the working directory that Terraform runs in. Later resources can read the root module's outputs after the run. See [Running Terraform in Pulumi Delivery](/docs/delivery/concepts/terraform-workspaces/).
+
 ## Jobs
 
 A `Job` runs a shell command in a stage, such as a test suite or a script. A job can publish outputs for resources in the same stage or a later stage to read. See [Jobs](/docs/delivery/concepts/stacks-and-jobs/#jobs).

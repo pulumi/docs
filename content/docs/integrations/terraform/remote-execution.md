@@ -253,6 +253,10 @@ By default, VCS-triggered applies pause after the plan completes and wait for ma
 
 To enable auto-apply (skip the approval step), set the `terraform:auto-apply` [stack tag](/docs/iac/concepts/stacks/#stack-tags) to `true`.
 
+### Promote through a Pulumi Delivery pipeline
+
+[Pulumi Delivery](/docs/delivery/) supports applying Terraform or OpenTofu configurations as part of a stage. To apply the same commit to several workspaces in order, such as `dev` and then `prod` after an approval, declare a `TerraformWorkspace` for each one in your delivery pipeline. Delivery runs Terraform from the pipeline's source and working directory instead of the VCS settings of the workspace. See [Running Terraform in Pulumi Delivery](/docs/delivery/concepts/terraform-workspaces/).
+
 ## Enforce policy
 
 {{< pulumi-cloud "preventative-policies" />}}

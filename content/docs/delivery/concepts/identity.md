@@ -11,7 +11,7 @@ menu:
 aliases: []
 ---
 
-Every Pulumi Delivery pipeline runs as an identity in Pulumi Cloud. Each stack update, job, and pass of a run acts with the permissions of the identity it runs as, no matter who or what started the run. That's the pipeline's identity, unless a stage, a job, or a stack in a `Stacks` resource [names another one](#running-a-stage-job-or-stack-as-another-identity). The person who starts a run, approves a gate, or pushes a commit doesn't lend the run their own access.
+Every Pulumi Delivery pipeline runs as an identity in Pulumi Cloud. Each stack update, job, and pass of a run acts with the permissions of the identity it runs as, no matter who or what started the run. That's the pipeline's identity, unless a stage, a job, a stack in a `Stacks` resource, or a `TerraformWorkspace` [names another one](#running-a-stage-job-or-stack-as-another-identity). The person who starts a run, approves a gate, or pushes a commit doesn't lend the run their own access.
 
 A pipeline runs as one of these:
 
@@ -261,11 +261,11 @@ If the team is deleted, the pipeline's work fails until you name another identit
 
 ## Running a stage, job, or stack as another identity
 
-A `Stage`, a `Job`, and each stack in a `Stacks` resource take the same `servicePrincipal` input as a `Pipeline`, with `userId` for a service principal you manage or `teamName` for a team. Use it when parts of a pipeline need different access, for example a production stage that only a production team can deploy.
+A `Stage`, a `Job`, a [`TerraformWorkspace`](/docs/delivery/concepts/terraform-workspaces/), and each stack in a `Stacks` resource take the same `servicePrincipal` input as a `Pipeline`, with `userId` for a service principal you manage or `teamName` for a team. Use it when parts of a pipeline need different access, for example a production stage that only a production team can deploy.
 
-A stack update or job runs as the first identity it finds:
+A stack update, job, or Terraform run uses the first identity it finds:
 
-1. The identity that the `Job`, or the stack's entry in its `Stacks` resource, names.
+1. The identity that the `Job`, the `TerraformWorkspace`, or the stack's entry in its `Stacks` resource names.
 1. The identity that its `Stage` names.
 1. The identity of the pipeline.
 
