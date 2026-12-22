@@ -38,16 +38,16 @@
   },
   "tags": {
     "AI": {
-      "hash": "6ba307801abaf0f8121e06846737ab6d877f224df2b1325bbba7f40dd5cdd87a",
-      "lastmod": "2026-11-21"
+      "hash": "ecb338f4c9a5a5d321b5ad294adec8b69978afd051e1aebaf0153bf5f8312f33",
+      "lastmod": "2026-12-22"
     },
     "AI Agents": {
       "hash": "f581c332465eb54cc9d04d60923becb1d25e3131c0367d969798e114d0b5d933",
       "lastmod": "2026-12-04"
     },
     "AccessTokens": {
-      "hash": "3b061c5f9fcb063df8eebc4d0186a719a6f648f4dfd3c23a35ac4b3677a5c484",
-      "lastmod": "2026-12-19"
+      "hash": "087b90dd381d66cfc1b8bfa97780f3f290df7d781761d05b320f9e271c28e633",
+      "lastmod": "2026-12-22"
     },
     "Agent Integration Catalog": {
       "hash": "86196e68ef8f150cf7a3b1cb55e8fd62400f2ac83e112e477eee6eab72f7b29a"
@@ -65,8 +65,8 @@
       "lastmod": "2026-09-15"
     },
     "Delivery": {
-      "hash": "f4e3d172961a66ecda1a4384a77e0ccad687b72d04991fa62bf703e2e34dd2bb",
-      "lastmod": "2026-12-16"
+      "hash": "aa81ddb417cedcc6ebf4734abaefb7d705abf9d9e2ee2f159c76a77f5e3b343f",
+      "lastmod": "2026-12-22"
     },
     "DeploymentRunners": {
       "hash": "b8ffdda305e02185459938adbac6547c3a034cad5ab9ac7295d352507fd0532a",
@@ -196,12 +196,12 @@
       "hash": "a3f1bd92a24b9c78456f1755d1703400885a8ad1cbae0c14a4f1d3aa8857ac9b"
     },
     "AWSSSOSetupRequest": {
-      "hash": "d777f5185d62a7c5420ebc0b822ab9b55a5f18d02197656320800d43a6fc25c1",
-      "lastmod": "2026-08-21"
+      "hash": "8d2a447b30699dd2916120b3647e812542ed33f62d30192ddf4004015d280fa6",
+      "lastmod": "2026-12-22"
     },
     "AWSSetupRequest": {
-      "hash": "0a32f0435c5fb74f9fa3f00a04be1ee524841db7d3e64104e92d273f83c12506",
-      "lastmod": "2026-08-21"
+      "hash": "c8dc2b95e5ff726aac39e3b9d19ee5bca9c913af1299a47901df11d30498b1b5",
+      "lastmod": "2026-12-22"
     },
     "AccessToken": {
       "hash": "edec844aa663304e49235223dea7c0459e12c2432d45dd672c5d6195bee3ef4c",
@@ -987,8 +987,8 @@
       "lastmod": "2026-08-25"
     },
     "AzureSetupRequest": {
-      "hash": "5379bf53dc256b28f84407e5b235de81a9c09893d71177b50ce0409ab798ddfb",
-      "lastmod": "2026-08-22"
+      "hash": "a20c9c2a004d9c009ac018c9e623fa344a0f209b77cb5682086876f77318973f",
+      "lastmod": "2026-12-22"
     },
     "BaseCreateAccessTokenRequest": {
       "hash": "464bad256a6e0743161b19e91596a46928e5c37d2b8dc29f3687e00371130224"
@@ -1622,12 +1622,12 @@
       "lastmod": "2026-12-15"
     },
     "DeploymentRole": {
-      "hash": "6a3958994fbe174521b5d882d37fe971aaf27ed37ed2ff4ba8b43a09150db48d",
-      "lastmod": "2026-09-15"
+      "hash": "9ed512ed727c330919c112b03fdae8f6bad3330b91a06fa619d67d3f0295fac6",
+      "lastmod": "2026-12-22"
     },
     "DeploymentRoleRequest": {
-      "hash": "6f5a5162da4b451ebc8f4156d743f683fc27d62df5e8543c7b64222bc7b4cf1c",
-      "lastmod": "2026-09-15"
+      "hash": "17a0a3605039082221de7e97efb482e4aeb88b3bdca6895951f7c378270589a4",
+      "lastmod": "2026-12-22"
     },
     "DeploymentRunsAs": {
       "hash": "064d9e16e12950ded291f70aff23953c6d95d2f102b56d167257a16d007607d0"
@@ -2643,16 +2643,16 @@
       "hash": "de44a0a917fdeaed334e235cb7879915baa6c87079a97a450909433f237a5b9f"
     },
     "OidcIssuerRegistrationRequest": {
-      "hash": "984e773717cb32a6e51b262bb502b2fdbe3c7dc5bd5f9eae3b4a7b88bf463831",
-      "lastmod": "2026-09-15"
+      "hash": "f09d8b6e0ef526b5604ce5e60ccd0913f83b26ef89ff8efe277d54f9cb1425d1",
+      "lastmod": "2026-12-22"
     },
     "OidcIssuerRegistrationResponse": {
       "hash": "7b83c021d6686fe266895aa67d40a4457fd491abec13dbf2e3fd53875ae3b828",
       "lastmod": "2026-09-15"
     },
     "OidcIssuerUpdateRequest": {
-      "hash": "6c6ab4a6c3f99433f690dd6db593e02bd2e2e37f08085d02bbcb421625f45bc4",
-      "lastmod": "2026-09-15"
+      "hash": "f8ce1315ac6135d211f763b304cd9ded33a7a87d2beac6902699e1c6303ab87c",
+      "lastmod": "2026-12-22"
     },
     "OpenEnvironmentResponse": {
       "hash": "af7c1b2c2905b74ac2e2bcbd8570dbbe49e205c30ef63ce5f27e9b5f0748e6d2"
@@ -2827,8 +2827,8 @@
       "hash": "8c725827ed44ebe85984e260ea07f2664d0abf140482deb12ea6cd6f1e438b01"
     },
     "PermissionDescriptorRecord": {
-      "hash": "4b3191ce93f5a5673a34e501be642584d441018e4dc7a1f2923b46c61ab7f434",
-      "lastmod": "2026-10-29"
+      "hash": "39a43542a0d7fc057e76fe8afaa08494cd3da2f1950f11d78472a6f69fc60b2e",
+      "lastmod": "2026-12-22"
     },
     "PermissionDescriptorSelect": {
       "hash": "9300ca4b86e9fe4475906cb45e09e6ed518eda83c3ed7e59f2991c3fb24ec0d0"
@@ -2900,7 +2900,8 @@
       "hash": "2b24a2ff6486dc31f4703765a634959e3d5ed3b82143fa943fa7a1e5d3c337ec"
     },
     "PermissionSet": {
-      "hash": "117d037c7e70ea5536cac27dc55684669ceda96915141428b5c15fbdfb960f2c"
+      "hash": "e92b2a77b577700a681fdb766f11d1dc62c1f5e135e0133ae2a2a47b942c634f",
+      "lastmod": "2026-12-22"
     },
     "PermissionSetExpression": {
       "hash": "d7b895839c3e1c9cdc1900b9e10cebc4d7bb2ccdf807717614fbafdf474d4b73"
@@ -3594,8 +3595,8 @@
       "lastmod": "2026-09-15"
     },
     "UpdateSAMLOrganizationRequest": {
-      "hash": "38acbc5ead228f61ab9b5a400ff1203dbba08d8a1e355621b04d08797d29874d",
-      "lastmod": "2026-09-15"
+      "hash": "24defc9c4f5299943ab822b0cd807e6da45511f80811479029a3b072c8dbcea3",
+      "lastmod": "2026-12-22"
     },
     "UpdateServiceMetadataRequest": {
       "hash": "fba0f9caa8ff91cda53ed31e393ecb1fd0caaa9c5c207c772aec19f8860046d5",
