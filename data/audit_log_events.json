@@ -1625,6 +1625,16 @@
       "authenticationFailure": false,
       "category": "authentication",
       "deprecated": false,
+      "description": "An organization's SAML admin was set or changed.",
+      "displayName": "SAML Admin Changed",
+      "event": "saml-admin-changed",
+      "requiresOrgAdmin": true,
+      "requiresStackAdmin": false
+    },
+    {
+      "authenticationFailure": false,
+      "category": "authentication",
+      "deprecated": false,
       "description": "An organization's SAML single sign-on configuration was updated.",
       "displayName": "SAML Configuration Updated",
       "event": "saml-configuration-updated",
@@ -1659,6 +1669,26 @@
       "displayName": "Scheduled Deployment Updated",
       "event": "scheduled-deployment-updated",
       "requiresOrgAdmin": false,
+      "requiresStackAdmin": false
+    },
+    {
+      "authenticationFailure": false,
+      "category": "authentication",
+      "deprecated": false,
+      "description": "An organization's SCIM access token was deleted, which stops SCIM provisioning.",
+      "displayName": "SCIM Access Token Deleted",
+      "event": "scim-access-token-deleted",
+      "requiresOrgAdmin": true,
+      "requiresStackAdmin": false
+    },
+    {
+      "authenticationFailure": false,
+      "category": "authentication",
+      "deprecated": false,
+      "description": "An organization's SCIM access token was created or replaced. The previous token, if any, stopped working.",
+      "displayName": "SCIM Access Token Regenerated",
+      "event": "scim-access-token-regenerated",
+      "requiresOrgAdmin": true,
       "requiresStackAdmin": false
     },
     {
