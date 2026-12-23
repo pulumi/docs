@@ -22,7 +22,7 @@ The programs on this page are based on the [EKS installer](https://github.com/pu
 
 ## Architecture
 
-![Architecture of self-hosted Pulumi Cloud on Amazon EKS](/images/docs/administration/self-hosting/eks-architecture.svg)
+![Architecture of self-hosted Pulumi Cloud on Amazon EKS, showing the load balancers, what runs on each node group, and the connections to Aurora MySQL and Amazon S3](/images/docs/administration/self-hosting/eks-architecture.svg)
 
 The installation creates the following:
 
@@ -33,6 +33,10 @@ The installation creates the following:
 * **Amazon Aurora MySQL**: the Pulumi Cloud database.
 * **Amazon S3**: buckets for checkpoints, policy packs, engine events, and Pulumi ESC.
 * **OpenSearch**: search for Pulumi Cloud resources, running in the cluster.
+
+{{% notes type="info" %}}
+The stages in this guide don't create the optional runner node group. To run [workflow runners](/docs/administration/guides/customer-managed-runners/) in this cluster, add a separate node group for them, so that their jobs don't compete with Pulumi Cloud or OpenSearch for resources. Give it its own IAM role with only the permissions its nodes need, instead of reusing the node role from stage 1. You can also run the runners outside this cluster, as long as they can reach the API.
+{{% /notes %}}
 
 ## Prerequisites
 
