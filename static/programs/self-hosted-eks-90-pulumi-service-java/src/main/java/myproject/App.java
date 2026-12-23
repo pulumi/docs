@@ -10,6 +10,7 @@ import com.pulumi.aws.route53.Record;
 import com.pulumi.aws.route53.RecordArgs;
 import com.pulumi.aws.route53.Route53Functions;
 import com.pulumi.aws.route53.inputs.GetZoneArgs;
+import com.pulumi.core.Either;
 import com.pulumi.core.Output;
 import com.pulumi.kubernetes.Provider;
 import com.pulumi.kubernetes.ProviderArgs;
@@ -120,7 +121,7 @@ public class App {
             (project, key) -> refs.get(project).requireOutput(key).applyValue(Object::toString);
         var dbConn = refs.get("selfhosted-20-database").requireOutput("dbConn").applyValue(v -> (Map<String, Object>) v);
         java.util.function.Function<String, Output<String>> secretOr =
-            key -> config.getSecret(key).orElse(Output.of(""));
+            key -> config.getSecret(key).applyValue(v -> v.orElse(""));
 
         var provider = new Provider("provider", ProviderArgs.builder()
             .kubeconfig(out.apply("selfhosted-05-ekscluster", "kubeconfig"))
@@ -133,7 +134,7 @@ public class App {
                 .metadata(meta(null))
                 .stringData(Output.all(new ArrayList<>(data.values())).applyValue(values -> {
                     var keys = new ArrayList<>(data.keySet());
-                    var result = new HashMap<String, String>();
+                    Map<String, String> result = new HashMap<>();
                     for (int i = 0; i < keys.size(); i++) {
                         result.put(keys.get(i), values.get(i));
                     }
@@ -147,7 +148,7 @@ public class App {
             "host", dbConn.applyValue(db -> db.get("host").toString()),
             "endpoint", dbConn.applyValue(db -> db.get("host") + ":" + db.get("port")),
             "username", dbConn.applyValue(db -> db.get("username").toString()),
-            "password", Output.ofSecret(dbConn.applyValue(db -> db.get("password").toString()))));
+            "password", dbConn.applyValue(db -> db.get("password").toString()).asSecret()));
         var smtpSecret = secret.apply("smtp-secret", Map.of(
             "server", Output.of(config.get("smtpServer").orElse("")),
             "username", Output.of(config.get("smtpUsername").orElse("")),
@@ -200,7 +201,7 @@ public class App {
         if (awsKMSKeyArn.isEmpty()) {
             new Secret("pulumi-selfhosted-local-keys", SecretArgs.builder()
                 .metadata(meta("pulumilocalkeys"))
-                .stringData(encryptionKey.get().applyValue(k -> Map.of("pulumilocalkeys", k)))
+                .stringData(encryptionKey.applyValue(k -> Map.of("pulumilocalkeys", k.orElseThrow())))
                 .build(), k8sOpts);
             encryptionEnv = env("PULUMI_LOCAL_KEYS", "/encryptionservice/pulumilocalkeys");
             volumes.add(VolumeArgs.builder()
@@ -384,13 +385,13 @@ public class App {
         var validationRecord = new Record("certValidation", RecordArgs.builder()
             .name(validationOption.applyValue(o -> o.resourceRecordName().orElse("")))
             .records(validationOption.applyValue(o -> List.of(o.resourceRecordValue().orElse(""))))
-            .type(validationOption.applyValue(o -> o.resourceRecordType().orElse("")))
+            .type(validationOption.applyValue(o -> Either.ofLeft(o.resourceRecordType().orElse(""))))
             .ttl(60)
             .zoneId(zoneId)
             .build());
         var certificateValidation = new CertificateValidation("cert", CertificateValidationArgs.builder()
             .certificateArn(certificate.arn())
-            .validationRecordFqdns(validationRecord.fqdn().applyValue(List::of))
+            .validationRecordFqdns(validationRecord.fqdn().applyValue(f -> List.of(f)))
             .build());
 
         var albSecurityGroupId = out.apply("selfhosted-10-cluster-services", "albSecurityGroupId");

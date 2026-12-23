@@ -61,9 +61,10 @@ func main() {
 		privateSubnetIds := pulumi.StringArrayOutput(network.GetOutput(pulumi.String("privateSubnetIds")))
 		tags := pulumi.StringMap{"Project": pulumi.String("pulumi-k8s-aws-cluster"), "Owner": pulumi.String("pulumi")}
 
+		authenticationMode := eks.AuthenticationModeApi
 		cluster, err := eks.NewCluster(ctx, baseName, &eks.ClusterArgs{
 			Name:                         network.GetStringOutput(pulumi.String("clusterName")),
-			AuthenticationMode:           eks.AuthenticationModeApi,
+			AuthenticationMode:           &authenticationMode,
 			ServiceRole:                  eksServiceRole,
 			InstanceRole:                 eksInstanceRole,
 			VpcId:                        network.GetStringOutput(pulumi.String("vpcId")),

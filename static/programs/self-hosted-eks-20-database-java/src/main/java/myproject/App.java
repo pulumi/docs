@@ -10,6 +10,7 @@ import com.pulumi.aws.rds.ParameterGroup;
 import com.pulumi.aws.rds.ParameterGroupArgs;
 import com.pulumi.aws.rds.SubnetGroup;
 import com.pulumi.aws.rds.SubnetGroupArgs;
+import com.pulumi.aws.rds.enums.EngineType;
 import com.pulumi.aws.rds.inputs.ParameterGroupParameterArgs;
 import com.pulumi.core.Output;
 import com.pulumi.random.RandomId;
@@ -101,7 +102,7 @@ public class App {
         for (int i = 0; i < replicas; i++) {
             new ClusterInstance("databaseInstance-" + i, ClusterInstanceArgs.builder()
                 .clusterIdentifier(db.id())
-                .engine(engine)
+                .engine(EngineType.AuroraMysql)
                 .engineVersion(engineVersion)
                 .instanceClass(instanceType)
                 .dbParameterGroupName(parameterGroup.name())

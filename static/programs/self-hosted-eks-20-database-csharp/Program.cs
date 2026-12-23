@@ -86,7 +86,7 @@ return await Deployment.RunAsync(() =>
         new Aws.Rds.ClusterInstance($"databaseInstance-{i}", new()
         {
             ClusterIdentifier = db.Id,
-            Engine = engine,
+            Engine = Pulumi.Aws.Rds.EngineType.AuroraMysql,
             EngineVersion = engineVersion,
             InstanceClass = instanceType,
             DbParameterGroupName = parameterGroup.Name,

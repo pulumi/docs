@@ -105,7 +105,7 @@ func main() {
 		for i := 0; i < replicas; i++ {
 			if _, err := rds.NewClusterInstance(ctx, fmt.Sprintf("databaseInstance-%d", i), &rds.ClusterInstanceArgs{
 				ClusterIdentifier:    db.ID(),
-				Engine:               engine,
+				Engine:               rds.EngineTypeAuroraMysql,
 				EngineVersion:        engineVersion,
 				InstanceClass:        pulumi.String(instanceType),
 				DbParameterGroupName: parameterGroup.Name,
