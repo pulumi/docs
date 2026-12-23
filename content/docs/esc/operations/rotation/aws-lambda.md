@@ -32,7 +32,7 @@ The code that runs inside the lambda is open-source for full transparency, feel 
 
 ## Explanation of created environments
 
-If you used the template above, it has already created 2 environments for you to hit the ground running with database credential rotations. Navigate to your Environments page in Pulumi Console and locate the 2 new environments.
+If you used the template above, it has already created 2 environments for you to hit the ground running with database credential rotations. Navigate to your Environments page in Pulumi Cloud console and locate the 2 new environments.
 
 The first one is the managing credentials environment, containing managing user credentials for your database and the [OIDC AWS login](https://www.pulumi.com/docs/esc/providers/login/aws-login/). Make sure to fill in your managing user credentials, using `fn::secret` for the password. Make sure to [restrict access](https://www.pulumi.com/docs/administration/concepts/rbac/teams/) to this environment to only admin-level users, to ensure managing user credentials are safe.
 
