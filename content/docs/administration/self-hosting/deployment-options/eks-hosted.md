@@ -55,6 +55,25 @@ pulumi login s3://<your-state-bucket>
 
 Every stage uses the same stack name. This guide uses `prod`. With a DIY backend, stack references use the `organization` placeholder, so the programs reference each other as `organization/selfhosted-<stage>/prod`.
 
+### Set a passphrase for the installer's secrets
+
+A DIY backend encrypts each stack's secrets, such as the database password and your license key, with a [passphrase](/docs/iac/concepts/secrets/secrets-providers/#passphrase) you choose. Generate one, save it to a file only you can read, and point Pulumi at it:
+
+```bash
+(umask 077 && openssl rand -base64 32 > ~/.pulumi-selfhosted-passphrase)
+export PULUMI_CONFIG_PASSPHRASE_FILE=~/.pulumi-selfhosted-passphrase
+```
+
+Set `PULUMI_CONFIG_PASSPHRASE_FILE` in every shell session where you work on the installation, including later upgrades.
+
+{{% notes type="warning" %}}
+Use the same passphrase for every stage. Later stages read secrets from earlier ones, and if the passphrase differs, Pulumi only warns that it's `eliding undecryptable secrets` and continues without the real values.
+
+Store a copy of the passphrase somewhere safe, such as your team's password manager, and keep each stage's `Pulumi.prod.yaml` file. If you lose the passphrase, you can't recover the secrets in these stacks.
+{{% /notes %}}
+
+To avoid managing a passphrase, you can encrypt the secrets with an AWS KMS key instead. Pass the key to `pulumi stack init` in every stage with the [`--secrets-provider` option](/docs/iac/concepts/secrets/secrets-providers/#initializing-a-stack-with-a-secrets-provider).
+
 ## Deploy each stage
 
 Deploy the stages in order. For each one, create a project directory, copy in the program for your language, then run the commands shown. Each program's `Pulumi.yaml` sets its project name, which the later stages rely on.
@@ -267,7 +286,7 @@ To configure SSO, see [SAML SSO for self-hosted Pulumi Cloud](/docs/administrati
 
 ## Manage the installation
 
-Run these updates from the project directory of the stage you're changing, logged in to the same DIY backend you installed with.
+Run these updates from the project directory of the stage you're changing, logged in to the same DIY backend you installed with, and with the same passphrase set.
 
 ### Upgrade Pulumi Cloud
 
