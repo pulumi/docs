@@ -32,6 +32,8 @@ import com.pulumi.kubernetes.core.v1.inputs.SecretVolumeSourceArgs;
 import com.pulumi.kubernetes.core.v1.inputs.ServicePortArgs;
 import com.pulumi.kubernetes.core.v1.inputs.ServiceSpecArgs;
 import com.pulumi.kubernetes.core.v1.inputs.VolumeArgs;
+import com.pulumi.kubernetes.core.v1.inputs.TolerationArgs;
+import com.pulumi.kubernetes.core.v1.inputs.TopologySpreadConstraintArgs;
 import com.pulumi.kubernetes.core.v1.inputs.VolumeMountArgs;
 import com.pulumi.kubernetes.meta.v1.inputs.LabelSelectorArgs;
 import com.pulumi.kubernetes.meta.v1.inputs.ObjectMetaArgs;
@@ -216,6 +218,14 @@ public class App {
             (project, key) -> out.apply(project, key).applyValue(name -> "s3://" + name);
         var region = ctx.config("aws").require("region");
 
+        var pulumiNodeSelector = Map.of("self-hosted-pulumi", "true");
+        var pulumiToleration = TolerationArgs.builder()
+            .key("self-hosted-pulumi")
+            .operator("Equal")
+            .value("true")
+            .effect("NoSchedule")
+            .build();
+
         var apiLabels = Map.of("app", "pulumi-api");
         new Deployment("pulumi-selfhosted-pulumi-api", DeploymentArgs.builder()
             .metadata(meta("pulumi-api-deployment"))
@@ -225,6 +235,14 @@ public class App {
                 .template(PodTemplateSpecArgs.builder()
                     .metadata(ObjectMetaArgs.builder().labels(apiLabels).build())
                     .spec(PodSpecArgs.builder()
+                        .nodeSelector(pulumiNodeSelector)
+                        .tolerations(pulumiToleration)
+                        .topologySpreadConstraints(TopologySpreadConstraintArgs.builder()
+                            .maxSkew(1)
+                            .topologyKey("kubernetes.io/hostname")
+                            .whenUnsatisfiable("ScheduleAnyway")
+                            .labelSelector(LabelSelectorArgs.builder().matchLabels(apiLabels).build())
+                            .build())
                         .initContainers(ContainerArgs.builder()
                             .name("pulumi-migration")
                             .image("pulumi/migrations:" + imageTag)
@@ -299,6 +317,14 @@ public class App {
                 .template(PodTemplateSpecArgs.builder()
                     .metadata(ObjectMetaArgs.builder().labels(consoleLabels).build())
                     .spec(PodSpecArgs.builder()
+                        .nodeSelector(pulumiNodeSelector)
+                        .tolerations(pulumiToleration)
+                        .topologySpreadConstraints(TopologySpreadConstraintArgs.builder()
+                            .maxSkew(1)
+                            .topologyKey("kubernetes.io/hostname")
+                            .whenUnsatisfiable("ScheduleAnyway")
+                            .labelSelector(LabelSelectorArgs.builder().matchLabels(consoleLabels).build())
+                            .build())
                         .containers(ContainerArgs.builder()
                             .name("pulumi-console")
                             .image("pulumi/console:" + imageTag)
@@ -338,7 +364,7 @@ public class App {
             new PodDisruptionBudget(entry.getKey(), PodDisruptionBudgetArgs.builder()
                 .metadata(ObjectMetaArgs.builder().namespace(NAMESPACE).labels(entry.getValue()).build())
                 .spec(PodDisruptionBudgetSpecArgs.builder()
-                    .minAvailable("66%")
+                    .maxUnavailable(1)
                     .selector(LabelSelectorArgs.builder().matchLabels(entry.getValue()).build())
                     .build())
                 .build(), k8sOpts);

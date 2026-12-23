@@ -113,6 +113,11 @@ if (awsKMSKeyArn) {
     volumeMounts = [{ name: "encryptionservice", mountPath: "/encryptionservice", readOnly: true }];
 }
 
+const pulumiNodePlacement = {
+    nodeSelector: { "self-hosted-pulumi": "true" },
+    tolerations: [{ key: "self-hosted-pulumi", operator: "Equal", value: "true", effect: "NoSchedule" }],
+};
+
 const apiLabels = { app: "pulumi-api" };
 const apiDeployment = new k8s.apps.v1.Deployment("pulumi-selfhosted-pulumi-api", {
     metadata: { namespace: namespace, name: "pulumi-api-deployment" },
@@ -122,6 +127,13 @@ const apiDeployment = new k8s.apps.v1.Deployment("pulumi-selfhosted-pulumi-api",
         template: {
             metadata: { labels: apiLabels },
             spec: {
+                ...pulumiNodePlacement,
+                topologySpreadConstraints: [{
+                    maxSkew: 1,
+                    topologyKey: "kubernetes.io/hostname",
+                    whenUnsatisfiable: "ScheduleAnyway",
+                    labelSelector: { matchLabels: apiLabels },
+                }],
                 initContainers: [{
                     name: "pulumi-migration",
                     image: `pulumi/migrations:${imageTag}`,
@@ -194,6 +206,13 @@ const consoleDeployment = new k8s.apps.v1.Deployment("pulumi-selfhosted-pulumi-c
         template: {
             metadata: { labels: consoleLabels },
             spec: {
+                ...pulumiNodePlacement,
+                topologySpreadConstraints: [{
+                    maxSkew: 1,
+                    topologyKey: "kubernetes.io/hostname",
+                    whenUnsatisfiable: "ScheduleAnyway",
+                    labelSelector: { matchLabels: consoleLabels },
+                }],
                 containers: [{
                     name: "pulumi-console",
                     image: `pulumi/console:${imageTag}`,
@@ -230,7 +249,7 @@ const consoleService = new k8s.core.v1.Service("pulumi-selfhosted-pulumi-console
 for (const [name, labels] of [["pulumi-api", apiLabels], ["pulumi-console", consoleLabels]] as const) {
     new k8s.policy.v1.PodDisruptionBudget(name, {
         metadata: { namespace: namespace, labels: labels },
-        spec: { minAvailable: "66%", selector: { matchLabels: labels } },
+        spec: { maxUnavailable: 1, selector: { matchLabels: labels } },
     }, k8sOpts);
 }
 

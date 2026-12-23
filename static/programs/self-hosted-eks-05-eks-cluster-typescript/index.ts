@@ -74,6 +74,7 @@ new eks.ManagedNodeGroup(`${baseName}-ng-managed-pulumi`, {
         minSize: config.getNumber("pulumiNodeGroupMinSize") ?? 3,
         maxSize: config.getNumber("pulumiNodeGroupMaxSize") ?? 5,
     },
+    labels: { "self-hosted-pulumi": "true" },
     taints: [{ key: "self-hosted-pulumi", value: "true", effect: "NO_SCHEDULE" }],
     tags: tags,
 });

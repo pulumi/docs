@@ -124,6 +124,8 @@ resources:
         desiredSize: ${pulumiNodeGroupDesiredCapacity}
         minSize: ${pulumiNodeGroupMinSize}
         maxSize: ${pulumiNodeGroupMaxSize}
+      labels:
+        self-hosted-pulumi: "true"
       taints:
         - key: self-hosted-pulumi
           value: "true"

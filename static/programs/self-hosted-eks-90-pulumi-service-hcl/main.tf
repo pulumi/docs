@@ -316,6 +316,19 @@ resource "kubernetes_apps_v1_deployment" "api" {
     template = {
       metadata = { labels = { app = "pulumi-api" } }
       spec = {
+        nodeSelector = { "self-hosted-pulumi" = "true" }
+        tolerations = [{
+          key      = "self-hosted-pulumi"
+          operator = "Equal"
+          value    = "true"
+          effect   = "NoSchedule"
+        }]
+        topologySpreadConstraints = [{
+          maxSkew           = 1
+          topologyKey       = "kubernetes.io/hostname"
+          whenUnsatisfiable = "ScheduleAnyway"
+          labelSelector     = { matchLabels = { app = "pulumi-api" } }
+        }]
         initContainers = [{
           name      = "pulumi-migration"
           image     = "pulumi/migrations:${var.imageTag}"
@@ -376,6 +389,19 @@ resource "kubernetes_apps_v1_deployment" "console" {
     template = {
       metadata = { labels = { app = "pulumi-console" } }
       spec = {
+        nodeSelector = { "self-hosted-pulumi" = "true" }
+        tolerations = [{
+          key      = "self-hosted-pulumi"
+          operator = "Equal"
+          value    = "true"
+          effect   = "NoSchedule"
+        }]
+        topologySpreadConstraints = [{
+          maxSkew           = 1
+          topologyKey       = "kubernetes.io/hostname"
+          whenUnsatisfiable = "ScheduleAnyway"
+          labelSelector     = { matchLabels = { app = "pulumi-console" } }
+        }]
         containers = [{
           name      = "pulumi-console"
           image     = "pulumi/console:${var.imageTag}"
@@ -414,8 +440,8 @@ resource "kubernetes_policy_v1_pod_disruption_budget" "app" {
     labels    = { app = each.key }
   }
   spec = {
-    minAvailable = "66%"
-    selector     = { matchLabels = { app = each.key } }
+    maxUnavailable = 1
+    selector       = { matchLabels = { app = each.key } }
   }
 }
 

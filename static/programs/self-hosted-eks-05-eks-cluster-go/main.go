@@ -127,6 +127,7 @@ func main() {
 				MinSize:     pulumi.Int(getIntOr(cfg, "pulumiNodeGroupMinSize", 3)),
 				MaxSize:     pulumi.Int(getIntOr(cfg, "pulumiNodeGroupMaxSize", 5)),
 			},
+			Labels: pulumi.StringMap{"self-hosted-pulumi": pulumi.String("true")},
 			Taints: awseks.NodeGroupTaintArray{
 				&awseks.NodeGroupTaintArgs{
 					Key:    pulumi.String("self-hosted-pulumi"),

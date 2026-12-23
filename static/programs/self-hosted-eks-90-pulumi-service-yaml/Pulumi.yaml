@@ -275,6 +275,20 @@ resources:
             labels:
               app: pulumi-api
           spec:
+            nodeSelector:
+              self-hosted-pulumi: "true"
+            tolerations:
+              - key: self-hosted-pulumi
+                operator: Equal
+                value: "true"
+                effect: NoSchedule
+            topologySpreadConstraints:
+              - maxSkew: 1
+                topologyKey: kubernetes.io/hostname
+                whenUnsatisfiable: ScheduleAnyway
+                labelSelector:
+                  matchLabels:
+                    app: pulumi-api
             initContainers:
               - name: pulumi-migration
                 image: pulumi/migrations:${imageTag}
@@ -453,6 +467,20 @@ resources:
             labels:
               app: pulumi-console
           spec:
+            nodeSelector:
+              self-hosted-pulumi: "true"
+            tolerations:
+              - key: self-hosted-pulumi
+                operator: Equal
+                value: "true"
+                effect: NoSchedule
+            topologySpreadConstraints:
+              - maxSkew: 1
+                topologyKey: kubernetes.io/hostname
+                whenUnsatisfiable: ScheduleAnyway
+                labelSelector:
+                  matchLabels:
+                    app: pulumi-console
             containers:
               - name: pulumi-console
                 image: pulumi/console:${imageTag}
@@ -528,7 +556,7 @@ resources:
         labels:
           app: pulumi-api
       spec:
-        minAvailable: 66%
+        maxUnavailable: 1
         selector:
           matchLabels:
             app: pulumi-api
@@ -542,7 +570,7 @@ resources:
         labels:
           app: pulumi-console
       spec:
-        minAvailable: 66%
+        maxUnavailable: 1
         selector:
           matchLabels:
             app: pulumi-console

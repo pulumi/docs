@@ -110,6 +110,7 @@ public class App {
                 .minSize(config.getInteger("pulumiNodeGroupMinSize").orElse(3))
                 .maxSize(config.getInteger("pulumiNodeGroupMaxSize").orElse(5))
                 .build())
+            .labels(Map.of("self-hosted-pulumi", "true"))
             .taints(NodeGroupTaintArgs.builder()
                 .key("self-hosted-pulumi")
                 .value("true")

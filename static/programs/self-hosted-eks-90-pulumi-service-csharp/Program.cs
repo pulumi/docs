@@ -155,6 +155,12 @@ return await Deployment.RunAsync(() =>
 
     Output<string> S3(StackReference r, string key) => Output.Format($"s3://{Str(r, key)}");
 
+    var pulumiNodeSelector = new InputMap<string> { ["self-hosted-pulumi"] = "true" };
+    var pulumiTolerations = new InputList<CoreV1.TolerationArgs>
+    {
+        new CoreV1.TolerationArgs { Key = "self-hosted-pulumi", Operator = "Equal", Value = "true", Effect = "NoSchedule" },
+    };
+
     var apiLabels = new InputMap<string> { ["app"] = "pulumi-api" };
     new K8s.Apps.V1.Deployment("pulumi-selfhosted-pulumi-api", new()
     {
@@ -168,6 +174,18 @@ return await Deployment.RunAsync(() =>
                 Metadata = new MetaV1.ObjectMetaArgs { Labels = apiLabels },
                 Spec = new CoreV1.PodSpecArgs
                 {
+                    NodeSelector = pulumiNodeSelector,
+                    Tolerations = pulumiTolerations,
+                    TopologySpreadConstraints =
+                    {
+                        new CoreV1.TopologySpreadConstraintArgs
+                        {
+                            MaxSkew = 1,
+                            TopologyKey = "kubernetes.io/hostname",
+                            WhenUnsatisfiable = "ScheduleAnyway",
+                            LabelSelector = new MetaV1.LabelSelectorArgs { MatchLabels = apiLabels },
+                        },
+                    },
                     InitContainers =
                     {
                         new CoreV1.ContainerArgs
@@ -262,6 +280,18 @@ return await Deployment.RunAsync(() =>
                 Metadata = new MetaV1.ObjectMetaArgs { Labels = consoleLabels },
                 Spec = new CoreV1.PodSpecArgs
                 {
+                    NodeSelector = pulumiNodeSelector,
+                    Tolerations = pulumiTolerations,
+                    TopologySpreadConstraints =
+                    {
+                        new CoreV1.TopologySpreadConstraintArgs
+                        {
+                            MaxSkew = 1,
+                            TopologyKey = "kubernetes.io/hostname",
+                            WhenUnsatisfiable = "ScheduleAnyway",
+                            LabelSelector = new MetaV1.LabelSelectorArgs { MatchLabels = consoleLabels },
+                        },
+                    },
                     Containers =
                     {
                         new CoreV1.ContainerArgs
@@ -312,7 +342,7 @@ return await Deployment.RunAsync(() =>
             Metadata = new MetaV1.ObjectMetaArgs { Namespace = ns, Labels = labels },
             Spec = new PolicyV1.PodDisruptionBudgetSpecArgs
             {
-                MinAvailable = "66%",
+                MaxUnavailable = 1,
                 Selector = new MetaV1.LabelSelectorArgs { MatchLabels = labels },
             },
         }, k8sOpts);

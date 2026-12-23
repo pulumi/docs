@@ -148,6 +148,7 @@ resource "eks_managed_node_group" "pulumi" {
     min_size     = var.pulumiNodeGroupMinSize
     max_size     = var.pulumiNodeGroupMaxSize
   }
+  labels = { "self-hosted-pulumi" = "true" }
   taints = [{
     key    = "self-hosted-pulumi"
     value  = "true"

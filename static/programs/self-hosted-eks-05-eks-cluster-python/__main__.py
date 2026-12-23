@@ -70,6 +70,7 @@ eks.ManagedNodeGroup(f"{base_name}-ng-managed-pulumi",
         "min_size": config.get_int("pulumiNodeGroupMinSize") or 3,
         "max_size": config.get_int("pulumiNodeGroupMaxSize") or 5,
     },
+    labels={"self-hosted-pulumi": "true"},
     taints=[{"key": "self-hosted-pulumi", "value": "true", "effect": "NO_SCHEDULE"}],
     tags=tags)
 

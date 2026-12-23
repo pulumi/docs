@@ -125,6 +125,11 @@ def s3(ref_stack, key):
     return pulumi.Output.concat("s3://", ref_stack.require_output(key))
 
 
+pulumi_node_placement = {
+    "node_selector": {"self-hosted-pulumi": "true"},
+    "tolerations": [{"key": "self-hosted-pulumi", "operator": "Equal", "value": "true", "effect": "NoSchedule"}],
+}
+
 api_labels = {"app": "pulumi-api"}
 k8s.apps.v1.Deployment("pulumi-selfhosted-pulumi-api",
     metadata={"namespace": namespace, "name": "pulumi-api-deployment"},
@@ -134,6 +139,13 @@ k8s.apps.v1.Deployment("pulumi-selfhosted-pulumi-api",
         "template": {
             "metadata": {"labels": api_labels},
             "spec": {
+                **pulumi_node_placement,
+                "topology_spread_constraints": [{
+                    "max_skew": 1,
+                    "topology_key": "kubernetes.io/hostname",
+                    "when_unsatisfiable": "ScheduleAnyway",
+                    "label_selector": {"match_labels": api_labels},
+                }],
                 "init_containers": [{
                     "name": "pulumi-migration",
                     "image": f"pulumi/migrations:{image_tag}",
@@ -203,6 +215,13 @@ k8s.apps.v1.Deployment("pulumi-selfhosted-pulumi-console",
         "template": {
             "metadata": {"labels": console_labels},
             "spec": {
+                **pulumi_node_placement,
+                "topology_spread_constraints": [{
+                    "max_skew": 1,
+                    "topology_key": "kubernetes.io/hostname",
+                    "when_unsatisfiable": "ScheduleAnyway",
+                    "label_selector": {"match_labels": console_labels},
+                }],
                 "containers": [{
                     "name": "pulumi-console",
                     "image": f"pulumi/console:{image_tag}",
@@ -237,7 +256,7 @@ console_service = k8s.core.v1.Service("pulumi-selfhosted-pulumi-console",
 for name, labels in [("pulumi-api", api_labels), ("pulumi-console", console_labels)]:
     k8s.policy.v1.PodDisruptionBudget(name,
         metadata={"namespace": namespace, "labels": labels},
-        spec={"min_available": "66%", "selector": {"match_labels": labels}},
+        spec={"max_unavailable": 1, "selector": {"match_labels": labels}},
         opts=k8s_opts)
 
 certificate = aws.acm.Certificate("cert",

@@ -243,6 +243,14 @@ func main() {
 			consoleReplicas = 2
 		}
 
+		pulumiNodeSelector := pulumi.StringMap{"self-hosted-pulumi": pulumi.String("true")}
+		pulumiTolerations := corev1.TolerationArray{&corev1.TolerationArgs{
+			Key:      pulumi.String("self-hosted-pulumi"),
+			Operator: pulumi.String("Equal"),
+			Value:    pulumi.String("true"),
+			Effect:   pulumi.String("NoSchedule"),
+		}}
+
 		apiLabels := pulumi.StringMap{"app": pulumi.String("pulumi-api")}
 		if _, err := appsv1.NewDeployment(ctx, "pulumi-selfhosted-pulumi-api", &appsv1.DeploymentArgs{
 			Metadata: &metav1.ObjectMetaArgs{Namespace: pulumi.String(namespace), Name: pulumi.String("pulumi-api-deployment")},
@@ -252,6 +260,14 @@ func main() {
 				Template: &corev1.PodTemplateSpecArgs{
 					Metadata: &metav1.ObjectMetaArgs{Labels: apiLabels},
 					Spec: &corev1.PodSpecArgs{
+						NodeSelector: pulumiNodeSelector,
+						Tolerations:  pulumiTolerations,
+						TopologySpreadConstraints: corev1.TopologySpreadConstraintArray{&corev1.TopologySpreadConstraintArgs{
+							MaxSkew:           pulumi.Int(1),
+							TopologyKey:       pulumi.String("kubernetes.io/hostname"),
+							WhenUnsatisfiable: pulumi.String("ScheduleAnyway"),
+							LabelSelector:     &metav1.LabelSelectorArgs{MatchLabels: apiLabels},
+						}},
 						InitContainers: corev1.ContainerArray{&corev1.ContainerArgs{
 							Name:  pulumi.String("pulumi-migration"),
 							Image: pulumi.String("pulumi/migrations:" + imageTag),
@@ -333,6 +349,14 @@ func main() {
 				Template: &corev1.PodTemplateSpecArgs{
 					Metadata: &metav1.ObjectMetaArgs{Labels: consoleLabels},
 					Spec: &corev1.PodSpecArgs{
+						NodeSelector: pulumiNodeSelector,
+						Tolerations:  pulumiTolerations,
+						TopologySpreadConstraints: corev1.TopologySpreadConstraintArray{&corev1.TopologySpreadConstraintArgs{
+							MaxSkew:           pulumi.Int(1),
+							TopologyKey:       pulumi.String("kubernetes.io/hostname"),
+							WhenUnsatisfiable: pulumi.String("ScheduleAnyway"),
+							LabelSelector:     &metav1.LabelSelectorArgs{MatchLabels: consoleLabels},
+						}},
 						Containers: corev1.ContainerArray{&corev1.ContainerArgs{
 							Name:  pulumi.String("pulumi-console"),
 							Image: pulumi.String("pulumi/console:" + imageTag),
@@ -377,8 +401,8 @@ func main() {
 			if _, err := policyv1.NewPodDisruptionBudget(ctx, name, &policyv1.PodDisruptionBudgetArgs{
 				Metadata: &metav1.ObjectMetaArgs{Namespace: pulumi.String(namespace), Labels: labels},
 				Spec: &policyv1.PodDisruptionBudgetSpecArgs{
-					MinAvailable: pulumi.String("66%"),
-					Selector:     &metav1.LabelSelectorArgs{MatchLabels: labels},
+					MaxUnavailable: pulumi.Int(1),
+					Selector:       &metav1.LabelSelectorArgs{MatchLabels: labels},
 				},
 			}, k8sOpts); err != nil {
 				return err

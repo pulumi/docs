@@ -26,7 +26,7 @@ The programs on this page are based on the [EKS installer](https://github.com/pu
 
 The installation creates the following:
 
-* **Amazon EKS**: a cluster with two managed node groups. The standard group runs cluster services and OpenSearch, and a tainted group runs only the Pulumi Cloud API and console.
+* **Amazon EKS**: a cluster with two managed node groups. The standard group runs cluster services and OpenSearch, and a dedicated, tainted group runs only the Pulumi Cloud API and console, so that OpenSearch and the cluster services can't compete with them for resources.
 * **Application Load Balancer (ALB)**: the AWS Load Balancer Controller provisions one internet-facing ALB per ingress, terminating TLS.
 * **AWS Certificate Manager (ACM)**: a wildcard certificate for the Pulumi Cloud domain, validated through Route 53.
 * **Amazon Route 53**: `api` and `app` records pointing at the load balancers.
@@ -252,6 +252,13 @@ pulumi stack output consoleUrl
 
 The certificate and DNS records can take a few minutes to propagate. Then:
 
+1. Check that the API and console pods are running on the Pulumi Cloud node group. The nodes in the `NODE` column of the first command should all appear in the output of the second:
+
+    ```bash
+    kubectl get pods -n pulumi-service -l 'app in (pulumi-api, pulumi-console)' -o wide
+    kubectl get nodes -l self-hosted-pulumi=true
+    ```
+
 1. Check that the API responds: `curl https://api.<subdomain>.<domain>/api/status`.
 1. Open the console URL and create the first user account.
 1. Point the Pulumi CLI at your installation: `pulumi login https://api.<subdomain>.<domain>`.
@@ -297,5 +304,6 @@ pulumi stack output checkpointsS3BucketName
 ## Troubleshooting
 
 * **The ingress has no address.** Check the AWS Load Balancer Controller logs with `kubectl logs -n kube-system deployment/aws-load-balancer-controller`. A missing subnet tag is the most common cause.
+* **The API or console pods stay `Pending`.** They run only on the Pulumi Cloud node group, so they wait if it has no room. Check the reason with `kubectl describe pod -n pulumi-service <pod-name>`, then increase `pulumiNodeGroupDesiredCapacity` in stage 3 if the group is full.
 * **The API pod stays in `Init`.** The migration container can't reach the database. Check that the node security group can reach the Aurora cluster on port 3306.
 * **The certificate stays pending.** Check that the hosted zone is public and that the domain's name servers point at it.

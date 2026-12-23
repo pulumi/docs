@@ -96,6 +96,7 @@ return await Deployment.RunAsync(() =>
             MinSize = config.GetInt32("pulumiNodeGroupMinSize") ?? 3,
             MaxSize = config.GetInt32("pulumiNodeGroupMaxSize") ?? 5,
         },
+        Labels = { ["self-hosted-pulumi"] = "true" },
         Taints =
         {
             new Aws.Eks.Inputs.NodeGroupTaintArgs
