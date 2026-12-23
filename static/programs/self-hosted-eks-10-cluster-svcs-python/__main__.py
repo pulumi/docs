@@ -64,7 +64,7 @@ alb_service_account = k8s.core.v1.ServiceAccount("albServiceAccount",
 
 k8s.helm.v3.Release("albhelm",
     chart="aws-load-balancer-controller",
-    version="1.10.1",
+    version="3.7.1",
     namespace="kube-system",
     repository_opts={"repo": "https://aws.github.io/eks-charts"},
     values={

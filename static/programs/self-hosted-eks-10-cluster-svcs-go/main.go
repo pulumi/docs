@@ -111,7 +111,7 @@ func main() {
 
 		if _, err := helmv3.NewRelease(ctx, "albhelm", &helmv3.ReleaseArgs{
 			Chart:     pulumi.String("aws-load-balancer-controller"),
-			Version:   pulumi.String("1.10.1"),
+			Version:   pulumi.String("3.7.1"),
 			Namespace: pulumi.String("kube-system"),
 			RepositoryOpts: &helmv3.RepositoryOptsArgs{
 				Repo: pulumi.String("https://aws.github.io/eks-charts"),

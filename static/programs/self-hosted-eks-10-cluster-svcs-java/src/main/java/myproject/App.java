@@ -103,7 +103,7 @@ public class App {
 
         new Release("albhelm", ReleaseArgs.builder()
             .chart("aws-load-balancer-controller")
-            .version("1.10.1")
+            .version("3.7.1")
             .namespace("kube-system")
             .repositoryOpts(RepositoryOptsArgs.builder()
                 .repo("https://aws.github.io/eks-charts")

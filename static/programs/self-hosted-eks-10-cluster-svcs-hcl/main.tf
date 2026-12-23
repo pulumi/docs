@@ -82,7 +82,7 @@ resource "kubernetes_core_v1_service_account" "alb" {
 
 resource "kubernetes_helm_sh_v3_release" "alb" {
   chart     = "aws-load-balancer-controller"
-  version   = "1.10.1"
+  version   = "3.7.1"
   namespace = "kube-system"
   repository_opts = {
     repo = "https://aws.github.io/eks-charts"

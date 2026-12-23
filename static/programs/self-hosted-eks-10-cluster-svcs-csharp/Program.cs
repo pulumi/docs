@@ -91,7 +91,7 @@ return await Deployment.RunAsync(() =>
     new Kubernetes.Helm.V3.Release("albhelm", new()
     {
         Chart = "aws-load-balancer-controller",
-        Version = "1.10.1",
+        Version = "3.7.1",
         Namespace = "kube-system",
         RepositoryOpts = new Kubernetes.Types.Inputs.Helm.V3.RepositoryOptsArgs
         {
