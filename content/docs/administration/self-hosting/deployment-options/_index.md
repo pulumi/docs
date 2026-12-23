@@ -14,11 +14,17 @@ aliases:
   - /docs/pulumi-cloud/admin/self-hosted/deployment-options/
 pulumi_cloud_feature: self-hosting
 ---
-Self-hosted Pulumi Cloud runs as two containers, the API and the console, backed by a MySQL database and object storage. Choose the option that matches where you want to run it.
+Self-hosted Pulumi Cloud runs as a set of containers: the API, the console, and a migrations container that updates the database schema. You can also run workflow runners, which are optional. The containers are backed by a MySQL database, object storage, and an encryption key, plus OpenSearch if you want to use [Pulumi Discovery](/docs/discovery-governance/).
+
+![Components of self-hosted Pulumi Cloud](/images/docs/administration/self-hosting/self-hosted-components.svg)
+
+For details on each one, see [Components](/docs/administration/self-hosting/components/). Then choose the option that matches where you want to run it.
 
 ## Production installs
 
-Each of these guides deploys Pulumi Cloud with Pulumi itself, using programs available in every Pulumi language. They assume your network, such as a VPC or virtual network, already exists.
+These guides are reference architectures: examples of how to run Pulumi Cloud on each platform, which you should review and adapt to your own security, networking, and availability requirements before you use them in production.
+
+Each guide deploys Pulumi Cloud with Pulumi itself, using programs available in every Pulumi language. They assume your network, such as a VPC or virtual network, already exists.
 
 | Platform | Compute | Database | Object storage | Guide |
 |---|---|---|---|---|
