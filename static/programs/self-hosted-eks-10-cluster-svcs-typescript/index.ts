@@ -22,7 +22,6 @@ const provider = new k8s.Provider("provider", {
 new aws.eks.Addon("coreDns", {
     addonName: "coredns",
     clusterName: clusterName,
-    addonVersion: "v1.11.4-eksbuild.2",
 });
 
 const albSecurityGroup = new aws.ec2.SecurityGroup(`${baseName}-albSecurityGroup`, {

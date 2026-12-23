@@ -4,7 +4,7 @@ import pulumi_eks as eks
 
 config = pulumi.Config()
 base_name = config.require("baseName")
-cluster_version = config.get("clusterVersion") or "1.34"
+cluster_version = config.get("clusterVersion") or "1.36"
 standard_instance_type = config.get("standardNodeGroupInstanceType") or "t3.xlarge"
 pulumi_instance_type = config.get("pulumiNodeGroupInstanceType") or "t3.xlarge"
 

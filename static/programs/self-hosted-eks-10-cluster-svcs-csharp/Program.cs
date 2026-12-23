@@ -27,7 +27,6 @@ return await Deployment.RunAsync(() =>
     {
         AddonName = "coredns",
         ClusterName = clusterName,
-        AddonVersion = "v1.11.4-eksbuild.2",
     });
 
     var albSecurityGroup = new Aws.Ec2.SecurityGroup($"{baseName}-albSecurityGroup", new()

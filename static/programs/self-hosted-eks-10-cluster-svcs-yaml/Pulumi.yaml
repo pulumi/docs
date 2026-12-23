@@ -26,7 +26,6 @@ resources:
     properties:
       addonName: coredns
       clusterName: ${cluster.outputs["clusterName"]}
-      addonVersion: v1.11.4-eksbuild.2
   albSecurityGroup:
     type: aws:ec2:SecurityGroup
     properties:

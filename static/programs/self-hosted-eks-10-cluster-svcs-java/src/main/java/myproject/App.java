@@ -50,7 +50,6 @@ public class App {
         new Addon("coreDns", AddonArgs.builder()
             .addonName("coredns")
             .clusterName(clusterName)
-            .addonVersion("v1.11.4-eksbuild.2")
             .build());
 
         var albSecurityGroup = new SecurityGroup(baseName + "-albSecurityGroup", SecurityGroupArgs.builder()

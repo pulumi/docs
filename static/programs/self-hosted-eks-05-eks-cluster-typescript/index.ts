@@ -4,7 +4,7 @@ import * as eks from "@pulumi/eks";
 
 const config = new pulumi.Config();
 const baseName = config.require("baseName");
-const clusterVersion = config.get("clusterVersion") ?? "1.34";
+const clusterVersion = config.get("clusterVersion") ?? "1.36";
 const standardInstanceType = config.get("standardNodeGroupInstanceType") ?? "t3.xlarge";
 const pulumiInstanceType = config.get("pulumiNodeGroupInstanceType") ?? "t3.xlarge";
 

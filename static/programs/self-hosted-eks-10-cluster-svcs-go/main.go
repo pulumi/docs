@@ -41,9 +41,8 @@ func main() {
 		}
 
 		if _, err := eks.NewAddon(ctx, "coreDns", &eks.AddonArgs{
-			AddonName:    pulumi.String("coredns"),
-			ClusterName:  clusterName,
-			AddonVersion: pulumi.String("v1.11.4-eksbuild.2"),
+			AddonName:   pulumi.String("coredns"),
+			ClusterName: clusterName,
 		}); err != nil {
 			return err
 		}

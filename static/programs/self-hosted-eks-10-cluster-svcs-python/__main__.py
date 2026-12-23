@@ -20,8 +20,7 @@ provider = k8s.Provider("provider",
 
 aws.eks.Addon("coreDns",
     addon_name="coredns",
-    cluster_name=cluster_name,
-    addon_version="v1.11.4-eksbuild.2")
+    cluster_name=cluster_name)
 
 alb_security_group = aws.ec2.SecurityGroup(f"{base_name}-albSecurityGroup",
     vpc_id=vpc_id,

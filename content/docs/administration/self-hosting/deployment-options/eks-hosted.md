@@ -116,7 +116,7 @@ pulumi up
 
 | Setting | Default | Description |
 |---|---|---|
-| `clusterVersion` | `1.34` | Kubernetes version of the cluster. |
+| `clusterVersion` | `1.36` | Kubernetes version of the cluster. |
 | `standardNodeGroupInstanceType` | `t3.xlarge` | Instance type of the standard node group. |
 | `standardNodeGroupDesiredCapacity`, `standardNodeGroupMinSize`, `standardNodeGroupMaxSize` | `2`, `2`, `5` | Size of the standard node group. |
 | `pulumiNodeGroupInstanceType` | `t3.xlarge` | Instance type of the Pulumi Cloud node group. |
@@ -290,8 +290,19 @@ pulumi up
 ```
 
 {{% notes type="info" %}}
-EKS upgrades one Kubernetes minor version at a time. To move from 1.32 to 1.34, upgrade to 1.33, wait for it to complete, and then upgrade to 1.34.
+EKS upgrades one Kubernetes minor version at a time. To move from 1.34 to 1.36, upgrade to 1.35, wait for it to complete, and then upgrade to 1.36.
 {{% /notes %}}
+
+Upgrading the cluster doesn't upgrade the CoreDNS add-on. After each upgrade, look up the [CoreDNS version for your Kubernetes version](https://docs.aws.amazon.com/eks/latest/userguide/managing-coredns.html) and update the add-on, still from the stage 3 directory:
+
+```bash
+aws eks update-addon \
+  --region $AWS_REGION \
+  --cluster-name "$(pulumi stack output clusterName)" \
+  --addon-name coredns \
+  --addon-version <coredns-version> \
+  --resolve-conflicts PRESERVE
+```
 
 ### Back up data
 

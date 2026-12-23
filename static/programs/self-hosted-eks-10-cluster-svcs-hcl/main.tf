@@ -29,9 +29,8 @@ provider "kubernetes" {
 }
 
 resource "aws_eks_addon" "core_dns" {
-  addon_name    = "coredns"
-  cluster_name  = local.cluster_name
-  addon_version = "v1.11.4-eksbuild.2"
+  addon_name   = "coredns"
+  cluster_name = local.cluster_name
 }
 
 resource "aws_security_group" "alb" {

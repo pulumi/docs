@@ -64,7 +64,7 @@ public class App {
             .privateSubnetIds(privateSubnetIds)
             .nodeAssociatePublicIpAddress(false)
             .skipDefaultNodeGroup(true)
-            .version(config.get("clusterVersion").orElse("1.34"))
+            .version(config.get("clusterVersion").orElse("1.36"))
             .createOidcProvider(false)
             .enabledClusterLogTypes("api", "audit", "authenticator", "controllerManager", "scheduler")
             .tags(tags)

@@ -71,7 +71,7 @@ func main() {
 			PrivateSubnetIds:             privateSubnetIds,
 			NodeAssociatePublicIpAddress: pulumi.BoolRef(false),
 			SkipDefaultNodeGroup:         pulumi.BoolRef(true),
-			Version:                      pulumi.String(getOr(cfg, "clusterVersion", "1.34")),
+			Version:                      pulumi.String(getOr(cfg, "clusterVersion", "1.36")),
 			CreateOidcProvider:           pulumi.Bool(false),
 			EnabledClusterLogTypes: pulumi.StringArray{
 				pulumi.String("api"), pulumi.String("audit"), pulumi.String("authenticator"),
