@@ -323,6 +323,22 @@ aws eks update-addon \
   --resolve-conflicts PRESERVE
 ```
 
+### Renew the SAML certificate
+
+Stage 9 generates the self-signed certificate that the API uses for SAML SSO. It's valid for one year, and `pulumi up` renews it only if it has already expired. If you use SAML SSO, renew it before then. To check when it expires, run this from the stage 9 directory:
+
+```bash
+pulumi stack export | jq -r '.deployment.resources[] | select(.type == "tls:index/selfSignedCert:SelfSignedCert") | .outputs.validityEndTime'
+```
+
+To renew it for another year:
+
+```bash
+pulumi up --replace '**tls:index/selfSignedCert:SelfSignedCert**'
+```
+
+The private key stays the same. The API pods restart to load the new certificate. If you uploaded the old certificate to your identity provider, replace it there too.
+
 ### Back up data
 
 Aurora takes automated backups. The service also keeps previous versions of stack checkpoints. To back up the S3 buckets too, add them to an AWS Backup plan. The bucket names are outputs of stages 5 and 8:
