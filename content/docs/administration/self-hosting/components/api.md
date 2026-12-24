@@ -264,7 +264,7 @@ Set `PULUMI_TRUSTED_PROXY_IP_RANGES` if a proxy or load balancer in front of the
 PULUMI_TRUSTED_PROXY_IP_RANGES=203.0.113.0/24,10.0.0.0/8
 ```
 
-The service fails to start if an entry is invalid or the list contains no ranges.
+The service fails to start if an entry isn't a valid CIDR range, or if the value holds only commas or spaces.
 
 ### Real IP header
 
@@ -274,7 +274,7 @@ Set `PULUMI_REAL_IP_HEADER` when a CDN or proxy puts the client's address in a h
 PULUMI_REAL_IP_HEADER=CloudFront-Viewer-Address
 ```
 
-If your CloudFront distribution accepts IPv6 clients, don't use `CloudFront-Viewer-Address`. It puts the port straight after the IPv6 address, and service images released in 2026 can't tell the two apart. Use a [CloudFront Function](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cloudfront-functions.html) to set a header of your own to `event.viewer.ip` on every request, and name that header here.
+If your CloudFront distribution accepts IPv6 clients, don't use `CloudFront-Viewer-Address`. It puts the port straight after the IPv6 address with nothing to mark where the address ends, so the service can record the wrong address. Use a [CloudFront Function](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cloudfront-functions.html) to set a header of your own to `event.viewer.ip` on every request, and name that header here.
 
 Set it only if every trusted proxy that requests pass through sets or replaces the header. A trusted proxy that passes a client's value through unchanged lets that client forge its recorded address.
 
@@ -292,7 +292,7 @@ Every connection from those ranges must start with a PROXY protocol header, and 
 
 When this variable is set, `PULUMI_TRUSTED_PROXY_IP_RANGES` defaults to no ranges, because clients behind a TCP load balancer connect from their own addresses, which are often private (for example, through a VPN or AWS PrivateLink), and trusting them would let them choose their recorded address. If an HTTP proxy in front of the load balancer sets `X-Forwarded-For` or a real IP header, set `PULUMI_TRUSTED_PROXY_IP_RANGES` to that proxy's addresses.
 
-The service fails to start if an entry is invalid or the list contains no ranges.
+The service fails to start if an entry isn't a valid CIDR range, or if the value holds only commas or spaces.
 
 ## SSRF protection
 
