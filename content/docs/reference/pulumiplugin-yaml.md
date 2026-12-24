@@ -25,7 +25,7 @@ A source-based component package that is also a runnable Pulumi program (for exa
 
 | Name | Required | Description | Options |
 | - | - | - | - |
-| `runtime` | required | Language runtime the plugin is authored in. | `nodejs`, `python`, `go`, `dotnet`, `java` |
+| `runtime` | required | Language runtime the plugin is authored in. | `nodejs`, `python`, `go`, `dotnet`, `java`, `hcl` |
 | `main` | optional | Path to the plugin's entry point, relative to the manifest. Only needed when the entry point can't be auto-detected. | None |
 
 ### `runtime`
@@ -39,6 +39,7 @@ The value of `runtime` determines which language host Pulumi launches when loadi
 | `go` | Go (via [`pulumi-go-provider`](https://github.com/pulumi/pulumi-go-provider)) |
 | `dotnet` | C# or other .NET languages |
 | `java` | Java |
+| `hcl` | HCL (see the [HCL component reference](/docs/iac/languages-sdks/hcl/hcl-component-reference/)) |
 
 YAML cannot be used to author source-based component packages; it is a consumer-only language.
 
