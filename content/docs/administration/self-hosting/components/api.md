@@ -274,6 +274,8 @@ Set `PULUMI_REAL_IP_HEADER` when a CDN or proxy puts the client's address in a h
 PULUMI_REAL_IP_HEADER=CloudFront-Viewer-Address
 ```
 
+If your CloudFront distribution accepts IPv6 clients, don't use `CloudFront-Viewer-Address`. It puts the port straight after the IPv6 address, and service images released in 2026 can't tell the two apart. Use a [CloudFront Function](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cloudfront-functions.html) to set a header of your own to `event.viewer.ip` on every request, and name that header here.
+
 Set it only if every trusted proxy that requests pass through sets or replaces the header. A trusted proxy that passes a client's value through unchanged lets that client forge its recorded address.
 
 The service fails to start if the value is `X-Forwarded-For` or `Forwarded`, which are handled separately.
