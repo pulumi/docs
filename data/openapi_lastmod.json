@@ -53,8 +53,8 @@
       "hash": "86196e68ef8f150cf7a3b1cb55e8fd62400f2ac83e112e477eee6eab72f7b29a"
     },
     "AuditLogs": {
-      "hash": "7c95a0726424958927dc2eefdb28b02153c3d548908f61cbaf250db8ff9569a9",
-      "lastmod": "2026-10-29"
+      "hash": "e0f49587a267d739d08422d0eefead5104b2ee0a112b2e4303dd699df751b449",
+      "lastmod": "2026-12-24"
     },
     "CloudSetup": {
       "hash": "b3995e3cb7d3e3681cf4762e0e5e45caea0ac8a8f5b1e1d87dcdd03078461b4d",
@@ -105,8 +105,8 @@
       "lastmod": "2026-05-13"
     },
     "Organizations": {
-      "hash": "27ac1da51e2cfcb2e5cabcdb5cbe24887c3b356b44970e5fe32c97e43f86e847",
-      "lastmod": "2026-12-19"
+      "hash": "165e67c252b0115b6b46e7660a9da8567e6de1c89ef719ee85c30621357c5f4e",
+      "lastmod": "2026-12-24"
     },
     "PolicyExceptions": {
       "hash": "5ce73f348709f8f9dc0b32abe06800605be01711fcc7beb5f45f9d6f1c708e69",
@@ -927,11 +927,21 @@
       "hash": "a80288f6c0d8914ab8a42755752f1677c13a10878155331e22b3a44c602a3bd0",
       "lastmod": "2026-09-03"
     },
+    "AuditLogExportBackfillRequest": {
+      "hash": "d7154f4b206d57435f282c63f7af57c8842d1f726122a4816b16b08b8d2f7e94"
+    },
+    "AuditLogExportBackfillResponse": {
+      "hash": "cce2fc5a69d59ff167b8093d7f41ef61eed8d00b08a99bbda40953fe8759f8c0"
+    },
+    "AuditLogExportBackfillStatus": {
+      "hash": "ecdf51acd9973ba17910f3c1c0ae2ee4d4133f52eddc1a7b8c72467cc9f98833"
+    },
     "AuditLogExportResult": {
       "hash": "65395d7f207e1f845d6cf1417404fc88cee379b36c056f0d386d03799af32bc6"
     },
     "AuditLogsExportS3CompatibleConfig": {
-      "hash": "b7cefd97d54591e800fff497841a21d054e2ce59fb74ac357965f11c796488ee"
+      "hash": "23c553e0db73f83ca155b037074801f6832e778653975c126757122e90acbd48",
+      "lastmod": "2026-12-24"
     },
     "AuditLogsExportS3Config": {
       "hash": "5a39918d03512bc68d1d7c43da43ec21a5a547e70981f08e425b6d112b71e8d9",
