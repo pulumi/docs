@@ -382,7 +382,7 @@ public class App {
 {{< notes type="info" >}}
 Under the hood, the runtime uses the [Reflections](https://github.com/ronmamo/reflections) library to scan the supplied package and its subpackages, collecting every class that extends `ComponentResource`.
 
-Your args types also appear in the generated SDK, so consumers can construct them in their own language. You don't need to register args classes separately — Pulumi finds them by looking for a single constructor that takes `String`, a `ResourceArgs` subclass, and `ComponentResourceOptions`, and using the second parameter's type. The args class is inspected via reflection: public fields become schema properties. `Optional<T>` fields and `@Import(required = false)` mark properties optional.
+Your args types also appear in the generated SDK, so consumers can construct them in their own language. You don't need to register args classes separately — Pulumi finds them from the component's public constructor, using the one parameter whose type is a `ResourceArgs` subclass. The args class is inspected via reflection: its declared fields, including inherited ones, become schema properties. Properties are optional by default; `@Import(required = true)` marks a property required.
 {{< /notes >}}
 
 {{% /choosable %}}
@@ -615,6 +615,6 @@ Component argument types in native language packages can use any type your langu
 
 - [PulumiPlugin.yaml reference](/docs/reference/pulumiplugin-yaml/) — full field reference for the plugin manifest.
 - [Local SDKs](/docs/iac/guides/building-extending/packages/local-sdks/) — develop and iterate on a package before publishing.
-- [Publishing Packages](/docs/iac/guides/building-extending/packages/publishing-packages/) — distribute your package via Git, the IDP Private Registry, or language-specific registries.
+- [Publishing to the Pulumi Registry](/docs/iac/guides/building-extending/packages/publishing-packages/) — publish your package to the public Pulumi Registry.
 - [Package Schema](/docs/iac/guides/building-extending/packages/schema/) — the schema format that drives SDK generation.
 - [Components](/docs/iac/concepts/components/) — how consumers pull your package into their programs.
