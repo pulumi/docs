@@ -184,6 +184,6 @@ pulumi stack rm <stack-name>
 
 ## Known limitations
 
-- **No historical backfill**: The connector ingests events forward from deployment time only, consistent with the existing S3 audit log export. Historical events can be exported via CSV or the audit log REST API.
+- **No historical backfill**: The connector ingests events forward from deployment time only. To backfill events to Amazon S3 or an S3-compatible service, see [Export audit logs to AWS S3](/docs/administration/guides/audit-logs/aws-s3/#backfill-historical-audit-logs). You can also export historical events through CSV or the audit log REST API.
 - **Org name changes**: If the Pulumi org is renamed, the poller's hardcoded `orgName` becomes invalid. Update the config and run `pulumi up`.
 - **Token rotation requires resource replacement**: Changing the access token replaces the data connector (delete + create). This takes seconds with no data loss.
