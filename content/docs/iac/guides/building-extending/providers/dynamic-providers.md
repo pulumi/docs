@@ -39,7 +39,7 @@ flowchart TD
 Keep these constraints in mind when choosing a dynamic provider:
 
 - A dynamic provider can only be used from programs written in the same language as the provider.
-- The `read` method is not currently functional, so `pulumi import` and the static `get` method are unsupported. See [`read(id, props)`](#readid-props).
+- `pulumi import` doesn't work with dynamic resources. The optional `read` method backs `pulumi refresh` and the static `get` method. See [`read(id, props)`](#readid-props).
 - Provider methods are serialized to run in a separate process, which limits what code they can capture. See [function serialization](/docs/iac/concepts/functions/function-serialization/).
 
 ## The resource provider interface
@@ -53,7 +53,7 @@ Pulumi calls these methods at well-defined points in a deployment:
 1. If another deployment happens and the resource already exists, Pulumi calls `diff` to determine whether a change can be made in place or whether a replacement is needed.
 1. If no replacement is needed, Pulumi calls `update`.
 1. If a replacement is needed, Pulumi calls `create` for the new resource and then `delete` for the old one.
-1. If Pulumi needs to read an existing resource without managing it directly, it calls `read`. (Note: `read` is not currently functional for dynamic providers.)
+1. If Pulumi needs to read an existing resource without managing it directly, it calls `read`. (Implementing `read` is optional.)
 
 ### configure(ConfigureRequest)
 
@@ -96,11 +96,11 @@ The `delete` method is invoked when the URN exists in the previous state but not
 
 ### read(id, props)
 
-{{% notes type="warning" %}}
-The `read` method is not currently functional for dynamic providers. Attempting to invoke it — for example, by running `pulumi import` or using the static `get` method on a dynamic resource — results in an unimplemented exception. This is tracked in [pulumi/pulumi#16175](https://github.com/pulumi/pulumi/issues/16175). If your use case requires importing existing resources, implement a [component resource](/docs/iac/concepts/components/) backed by a [native provider](/docs/iac/guides/building-extending/providers/build-a-provider/) instead.
-{{% /notes %}}
+The `read` method is optional. It looks up an existing resource by `id` and returns its canonical `id` and output properties, backing [`pulumi refresh`](/docs/iac/cli/commands/pulumi_refresh/) and the static [`get` method](/docs/iac/concepts/functions/get-functions/). If you don't implement it, Pulumi returns the state it already has. You can also return `inputs` from `read` so that a refresh that detects drift updates the inputs used for later diffs.
 
-When functional, `read` looks up an existing resource by `id` and returns its canonical `id` and output properties, backing the static [`get` method](/docs/iac/concepts/functions/get-functions/), [`pulumi import`](/docs/iac/cli/commands/pulumi_import/), and [`pulumi refresh`](/docs/iac/cli/commands/pulumi_refresh/).
+{{% notes type="warning" %}}
+[`pulumi import`](/docs/iac/cli/commands/pulumi_import/) doesn't work with dynamic resources. This is tracked in [pulumi/pulumi#16175](https://github.com/pulumi/pulumi/issues/16175). If your use case requires importing existing resources, implement a [component resource](/docs/iac/concepts/components/) backed by a [native provider](/docs/iac/guides/building-extending/providers/build-a-provider/) instead.
+{{% /notes %}}
 
 ## Strongly typed inputs
 
