@@ -16,7 +16,7 @@ aliases:
 
 Pulumi Cloud can continuously export audit log events to an Amazon S3 bucket. Once configured, new events are delivered automatically — no manual downloads or API polling required.
 
-## Configure export using the console
+## Configure and start export using the console
 
 ### AWS S3
 
@@ -38,7 +38,7 @@ Pulumi Cloud can continuously export audit log events to an Amazon S3 bucket. On
 
    <img src="/images/docs/reference/console/test-ale-configuration.png" alt="Testing the audit log export configuration">
 
-1. After a successful test, select **Save and apply configuration**.
+1. After a successful test, select **Save and apply configuration** to start the export.
 1. After an hour, verify that logs have successfully started exporting.
 
    <img src="/images/docs/reference/console/ale-success.png" alt="Successful audit log export configuration">
@@ -53,10 +53,11 @@ Pulumi Cloud can also export audit logs to a storage service that implements the
 1. Select **S3-compatible service**.
 1. Provide the **Endpoint URL** of the service. The endpoint must use `https` and must be reachable from Pulumi Cloud.
 1. Optionally, provide the **Region** that the service uses to sign requests. If you leave it empty, Pulumi Cloud uses `us-east-1`.
+1. If your storage service requires additional request headers in the Signature Version 4 (SigV4) signature, list their names in **Additional signed headers**, separated by commas. Pulumi Cloud always signs the `host` and `x-amz-*` headers; leave this field empty unless the storage service documentation requires additional headers.
 1. Provide a **Bucket name** and a **File path prefix** where Pulumi audit logs will be exported.
 1. Create an access key that can write objects under the file path prefix, then provide its **Access key ID** and **Secret access key**.
 1. Test your configuration.
-1. After a successful test, select **Save and apply configuration**.
+1. After a successful test, select **Save and apply configuration** to start the export.
 1. After an hour, verify that logs have successfully started exporting.
 
 Pulumi Cloud encrypts the secret access key and never shows it again.
