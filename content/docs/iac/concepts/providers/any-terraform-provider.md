@@ -63,7 +63,7 @@ Along with making the provider available to your program, this adds an entry to 
 packages:
   random:
     source: terraform-provider
-    version: 1.4.0
+    version: 1.5.1
     parameters:
       - hashicorp/random
 ```
@@ -82,7 +82,7 @@ The pinned version is recorded in `Pulumi.yaml` alongside the provider name:
 packages:
   random:
     source: terraform-provider
-    version: 1.4.0  # Version of the terraform-provider package
+    version: 1.5.1  # Version of the terraform-provider package
     parameters:
       - hashicorp/random
       - 3.7.1  # Version of the hashicorp/random Terraform provider
@@ -324,7 +324,7 @@ outputs:
 packages:
   honeycombio:
     source: terraform-provider
-    version: 1.4.0
+    version: 1.5.1
     parameters:
       - honeycombio/honeycombio
 ```

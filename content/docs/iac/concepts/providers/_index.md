@@ -94,7 +94,7 @@ packages:
     source: terraform-provider
     # The version of terraform-provider in the Pulumi registry.
     # This is automatically added by the `pulumi package add` command:
-    version: 0.10.0
+    version: 1.5.1
     parameters:
       - hashicorp/random
       # The version of hashicorp/random in the OpenTofu Registry.
