@@ -106,7 +106,7 @@ Specifically:
 1. If another Pulumi deployment happens and the resource already exists, Pulumi will call the diff method to determine whether a change can be made in place or whether a replacement is needed.
 1. If a replacement is needed, Pulumi will call create for the new resource and then call delete for the old resource.
 1. If no replacement is needed, Pulumi will call update.
-1. If Pulumi needs to read an existing resource without managing it directly, it will call read. (Note: `read` is not currently implemented for dynamic providers.)
+1. If Pulumi needs to read an existing resource without managing it directly, it will call read. (Implementing `read` is optional. When you don't, Pulumi treats the state it already has as current.)
 
 For details on each of these functions, see [Author a Dynamic Provider](/docs/iac/guides/building-extending/providers/dynamic-providers/).
 
@@ -123,7 +123,7 @@ Because your implementation of the resource provider interface must be used by a
 Dynamic providers are deliberately lightweight, and that comes with trade-offs. Before choosing one, be aware of the following limitations:
 
 - **Single language.** A dynamic provider can only be used from programs written in the same language as the provider. For multi-language support, build a [bridged or native provider](/docs/iac/concepts/packages/).
-- **No `read` support.** The `read` method is not currently functional, so [`pulumi import`](/docs/iac/cli/commands/pulumi_import/) and the static [`get` method](/docs/iac/concepts/functions/get-functions/) are not supported. This is tracked in [pulumi/pulumi#16175](https://github.com/pulumi/pulumi/issues/16175).
+- **Limited import support.** A dynamic provider can implement `read` to back [`pulumi refresh`](/docs/iac/cli/commands/pulumi_refresh/) and the static [`get` method](/docs/iac/concepts/functions/get-functions/), but [`pulumi import`](/docs/iac/cli/commands/pulumi_import/) of dynamic resources is not supported. This is tracked in [pulumi/pulumi#16175](https://github.com/pulumi/pulumi/issues/16175).
 - **Function serialization limits.** Provider methods are serialized to run in a separate process, which limits what code they can capture. See [function serialization](/docs/iac/concepts/functions/function-serialization/).
 - **No pnpm support (TypeScript).** Dynamic providers in TypeScript are incompatible with projects using pnpm as a package manager. Use npm or yarn instead. See [pulumi/pulumi#9085](https://github.com/pulumi/pulumi/issues/9085).
 - **No Bun runtime support (TypeScript).** Dynamic providers are not supported with the Bun runtime (`runtime: bun`), because they depend on function serialization, which requires Node.js v8/inspector APIs that Bun [does not fully implement yet](https://bun.com/docs/runtime/nodejs-compat#nodeinspector). Use `runtime: nodejs` instead.
