@@ -1,7 +1,7 @@
 ---
 title: "Fargate vs EC2: How to Choose for ECS and EKS"
 date: 2024-11-18T08:42:34-05:00
-updated: 2026-12-11
+updated: 2026-12-25
 draft: false
 meta_desc: Fargate or EC2 for ECS and EKS? Compare cost, GPU and Spot support, startup time, and ops burden, with current pricing and Pulumi code for each.
 feature_image: feature.png
@@ -197,7 +197,7 @@ There are several ways to lower the bill on either side:
 
 - Compute Savings Plans cover both Fargate and EC2 usage, with savings of up to 50% on Fargate in exchange for a one or three year commitment.
 - Fargate Spot on ECS is up to 70% cheaper for interruption-tolerant tasks, and AWS can reclaim the capacity with a two-minute warning. EKS on Fargate does not support Spot, but EC2 Spot nodes on EKS can reach up to 90% off.
-- Arm-based Graviton capacity is cheaper per vCPU than x86 on Fargate for ECS (about $0.0324 per vCPU-hour), and our post on [reducing cloud costs with ARM](/blog/reduce-cloud-costs-with-ARM/) covers the broader approach. For cost governance more generally, see [FinOps with Pulumi](/blog/finops-with-pulumi/).
+- Arm-based Graviton capacity is cheaper per vCPU than x86 on Fargate for ECS (about $0.0324 per vCPU-hour), and our post on [reducing cloud costs with ARM](/blog/reduce-cloud-costs-with-arm/) covers the broader approach. For cost governance more generally, see [FinOps with Pulumi](/blog/finops-with-pulumi/).
 
 But really, pure compute cost calculations are an insufficient metric for making this decision. You need to factor in your team's operational capacity, scaling patterns, and isolation requirements.
 
