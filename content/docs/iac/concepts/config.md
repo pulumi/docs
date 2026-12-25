@@ -864,6 +864,10 @@ Note the following:
 
 This is a list of configuration keys that the Pulumi CLI is aware of:
 
+### `pulumi:autonaming`
+
+Controls how Pulumi generates physical names for resources that don't set one explicitly. You can choose a naming mode (`default`, `verbatim`, or `disabled`) or give a `pattern`, optionally with `enforce`, and you can set it at the stack or project level. Project-level configuration in `Pulumi.yaml` wraps the setting in a `value` key. For the full set of options and examples, see [Configuring auto-naming](/docs/iac/concepts/resources/names/#autonaming-configuration).
+
 ### `pulumi:disable-default-providers`
 
 A list of packages for which [default providers should be disabled](/docs/iac/concepts/providers/#disabling-default-providers). `*` disables default providers for all
