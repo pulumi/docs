@@ -438,6 +438,12 @@ config:
     enforce: true
 ```
 
+The `enforce` setting requires `pattern`.
+
+{{% notes type="info" %}}
+Within any one level of the configuration (the top level, a provider, or a resource type), you can set either `mode` or `pattern` with the optional `enforce`, but not both. Pulumi reports an error if a single level specifies `mode` together with `pattern` or `enforce`.
+{{% /notes %}}
+
 ### Migration
 
 Changing the autonaming setting on an existing stack doesn't cause any immediate changes. It will only affect any newly created resources on this stack, including resources being replaced for unrelated reasons. To re-create resources with new names, e.g. on a dev stack, you would need to destroy the stack and update it again.
