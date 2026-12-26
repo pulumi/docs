@@ -62,6 +62,8 @@ Pulumi Cloud can also export audit logs to a storage service that implements the
 Pulumi Cloud encrypts the secret access key and never shows it again.
 If your organization has a [customer managed key](/docs/administration/concepts/customer-managed-keys/#what-customer-managed-keys-protect), that key protects it. To change other settings later, leave **Secret access key** empty and Pulumi Cloud keeps the saved secret. If you change the endpoint URL or the access key ID, you must provide the secret access key again.
 
+The service must complete each upload within 90 seconds. If an upload takes longer, the export for that hour fails and the export status shows `The endpoint did not respond in time`. Pulumi Cloud doesn't retry a failed hour. To export it, [backfill the audit logs](#backfill-historical-audit-logs) for that hour.
+
 ## Backfill historical audit logs
 
 After you configure an Amazon S3 or S3-compatible export, you can export historical audit logs that are still available in Pulumi Cloud.
@@ -74,6 +76,14 @@ After you configure an Amazon S3 or S3-compatible export, you can export histori
 
 The backfill runs in the background and writes one file for each hour in the selected range. The backfill panel shows progress and the final status.
 
+Each backfill can cover up to 31 days, and only one backfill can run at a time. To export a longer period, start the next backfill after the previous one completes. If the export of an hour fails, the backfill stops. Correct the problem, then start a new backfill.
+
 {{% notes type="info" %}}
 On a self-hosted installation, to export to a service on a private network, list `AUDIT_LOG_EXPORT` in `PULUMI_DISABLE_SSRF_PROTECTION`. See [SSRF protection](/docs/administration/self-hosting/components/api/#ssrf-protection).
 {{% /notes %}}
+
+## Exports while an organization is locked
+
+Pulumi Cloud doesn't export audit logs while your organization is locked, for example after its subscription ends. The export status shows `Skipped: organization is locked`, and a backfill that is already running stops before it completes.
+
+After the organization is unlocked, hourly exports resume with new events, but Pulumi Cloud doesn't export the hours that it skipped. To export them, [backfill the audit logs](#backfill-historical-audit-logs) from one hour before the lock to the time of the unlock. If the lock stopped a backfill, start a new backfill for the same range.
