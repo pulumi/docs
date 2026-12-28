@@ -21,7 +21,8 @@ const INTERCOM_VERSION = "2.13";
 // support_request_conversation_failed is never logged -- a contact can be
 // created with no conversation and no trace of it. Bounding each call keeps
 // the failure inside the handler, where it is shaped and recorded. 4 * 2000ms
-// leaves 2s of the Lambda's 10s timeout for everything else in the handler.
+// plus the 2000ms Turnstile check leaves 5s of the Lambda's 15s timeout for
+// everything else in the handler.
 const INTERCOM_TIMEOUT_MS = 2000;
 
 function intercomFetch(url: string, body: object, method: "POST" | "PUT" = "POST"): Promise<Response> {

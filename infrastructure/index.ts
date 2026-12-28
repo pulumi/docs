@@ -86,8 +86,8 @@ const config = {
 
     // enableSupportForm toggles the /api/support endpoint backing the support-request
     // form at /support/new/ (see supportForm.ts), which files submissions as Intercom
-    // conversations. Requires the intercomApiKey stack config value — see
-    // SupportFormApiArgs in supportForm.ts.
+    // conversations. Requires the intercomApiKey and turnstileSecretKey stack config
+    // values — see SupportFormApiArgs in supportForm.ts.
     enableSupportForm: stackConfig.getBoolean("enableSupportForm") || false,
 
     // enablePricingApi toggles the /api/pricing endpoint (see pricingApi.ts), which estimates a
@@ -1176,6 +1176,7 @@ let supportForm: SupportFormApi | undefined;
 if (config.enableSupportForm) {
     supportForm = new SupportFormApi("support-form", {
         intercomApiKey: stackConfig.requireSecret("intercomApiKey"),
+        turnstileSecretKey: stackConfig.requireSecret("turnstileSecretKey"),
     });
 
     supportFormOrigins.push(supportForm.getOrigin());
@@ -1183,13 +1184,13 @@ if (config.enableSupportForm) {
     // Origin request policy for /api/support*.
     //
     // An explicit whitelist rather than "every viewer header except Host", because
-    // this is an API endpoint and the handler reads exactly one thing from the
-    // viewer's own headers: content-type. Forwarding nothing else means a caller
+    // this is an API endpoint and the handler reads exactly two of the viewer's
+    // own headers: content-type and x-turnstile-token. Forwarding nothing else means a caller
     // cannot smuggle a header the origin might one day interpret. If the handler
     // ever needs another viewer header, it has to be added here — nothing else
     // reaches the Lambda.
     //
-    // CloudFront-Viewer-Address is the second item and is not a viewer header at
+    // CloudFront-Viewer-Address is the last item and is not a viewer header at
     // all: CloudFront sets it from the TCP connection and overwrites anything the
     // client sent, so it cannot be forged. It is how the handler learns the
     // submitter's address, which is otherwise unknowable — requestContext's sourceIp
@@ -1203,12 +1204,12 @@ if (config.enableSupportForm) {
     // customHeaders entry (see SupportFormApi.getOrigin), added by CloudFront
     // regardless of this policy.
     const supportFormOriginRequestPolicy = new aws.cloudfront.OriginRequestPolicy("support-form-origin-request", {
-        comment: "POST /api/support: forwards the content type and the viewer's address, nothing else.",
+        comment: "POST /api/support: forwards the content type, Turnstile token and viewer address only.",
         cookiesConfig: { cookieBehavior: "none" },
         queryStringsConfig: { queryStringBehavior: "none" },
         headersConfig: {
             headerBehavior: "whitelist",
-            headers: { items: ["content-type", "CloudFront-Viewer-Address"] },
+            headers: { items: ["content-type", "x-turnstile-token", "CloudFront-Viewer-Address"] },
         },
     });
 

@@ -13,14 +13,13 @@
 // "support_request_accepted", "support_request_attributes_failed" or
 // "support_request_conversation_failed") for observability.
 //
-// This endpoint's request and response shapes are published to agents in
-// content/docs/support/support-request-api.md (linked from /llms.txt). Change
-// one here and change it there in the same PR, or the docs describe an API
-// that no longer exists.
+// Only the form at /support/new/ (pulumi/marketing-web) uses this endpoint. Each
+// request needs a Turnstile token in the x-turnstile-token header.
 
 import * as crypto from "crypto";
 import type { SupportConversation } from "./intercom";
 import { createSupportConversation } from "./intercom";
+import { verifyTurnstile } from "./turnstile";
 import { MAX_BODY_BYTES, validateSubmission } from "./validation";
 
 // Function URLs invoke with the API Gateway v2 payload shape. Only the pieces
@@ -228,6 +227,25 @@ export async function supportFormHandler(event: FunctionUrlEvent): Promise<Funct
     const result = validateSubmission(parsed);
     if (!result.ok) {
         return jsonResponse(422, { ok: false, error: "validation_failed", fields: result.fields });
+    }
+
+    // After validation, because a token works only once: a visitor who has to fix
+    // a field can send the same token again.
+    const verification = await verifyTurnstile(headers["x-turnstile-token"], address.ip);
+    if (verification.status !== "passed") {
+        const rejected = verification.status === "rejected";
+        console.error(
+            JSON.stringify({
+                type: rejected ? "support_request_verification_failed" : "support_request_verification_unavailable",
+                receivedAt: new Date().toISOString(),
+                reason: verification.reason,
+                sourceIp: address.ip,
+                ipSource: address.source,
+            }),
+        );
+        return rejected
+            ? jsonResponse(403, { ok: false, error: "verification_failed" })
+            : jsonResponse(502, { ok: false, error: "verification_unavailable" });
     }
 
     // Honeypot: the "leave_blank" field is visually hidden on the form, so any
