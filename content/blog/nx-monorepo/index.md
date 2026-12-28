@@ -8,6 +8,7 @@ title: "Using Pulumi Inside Node.js Monorepos"
 # the time portion of the date value; posts are sorted in descending order by
 # date/time.
 date: 2024-03-26T17:19:00+01:00
+updated: 2026-12-18
 
 # The draft setting determines whether a post is published. Set it to true if
 # you want to be able to merge the post without publishing it.
@@ -42,7 +43,7 @@ category: tutorials
 
 One of Pulumi's core goals is to provide cloud engineers with access to the very best software engineering tooling available.  Using traditional programming languages like Node.js, Python, Go, .NET and Java means the latest and greatest software engineering tools from each of these ecosystems is available to bring to bear on managing cloud infrastructure, natively integrated with your existing development environments.
 
-In the Node.js ecosystem, we've seen an explosion of great tooling over the last couple of years around support for monorepos - larger repositories built out of many smaller projects, and sharing code and dependencies smartly across all the various projects.  We've seen many of our Pulumi Node.js users adopting these tools and repo structures, including tools like [Yarn Workspaces](https://yarnpkg.com/features/workspaces), [pnpm](https://pnpm.io/), [Turborepo](https://turbo.build/), and especially [Nx](https://nx.dev).
+In the Node.js ecosystem, we've seen an explosion of great tooling over the last couple of years around support for monorepos - larger repositories built out of many smaller projects, and sharing code and dependencies smartly across all the various projects.  We've seen many of our Pulumi Node.js users adopting these tools and repo structures, including tools like [Yarn Workspaces](https://yarnpkg.com/concepts/workspaces), [pnpm](https://pnpm.io/), [Turborepo](https://turbo.build/), and especially [Nx](https://nx.dev).
 
 While it has always been possible to apply these tools to Pulumi Node.js projects in TypeScript or JavaScript just like any other Node.js project, we've recently made [a](https://github.com/pulumi/pulumi/issues/15436) [number](https://github.com/pulumi/pulumi/issues/2661) [of](https://github.com/pulumi/pulumi/issues/7168) [enhancements](https://github.com/pulumi/pulumi/issues/3013) [and](https://github.com/pulumi/pulumi/issues/15455) [fixes](https://github.com/pulumi/examples/issues/1605) to make sure that Pulumi works truly seamlessly with these tools.
 
