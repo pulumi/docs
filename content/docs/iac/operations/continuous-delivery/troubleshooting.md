@@ -68,7 +68,7 @@ If your system has no native extension, add an inline script step to [install th
 
 What to check when `pulumi` isn't found:
 
-- The CLI is available in the same step that runs `pulumi` commands. The official install script adds `pulumi` to the `PATH` of the current environment, but that change does not always carry across steps.
+- The CLI is available in the same step that runs `pulumi` commands. The official install script doesn't update the `PATH` of the current environment. It adds `pulumi` to your shell profile for future sessions, and later steps don't always load that profile.
 - This is especially common with container-based pipelines: a container's filesystem and environment often don't persist between steps, so installing the CLI in one step and calling it in another won't work. Some systems let you define a reusable setup step or template to avoid repeating the install. Running Pulumi inside the [`pulumi/pulumi`](https://hub.docker.com/r/pulumi/pulumi) container image — which already includes the CLI and every language runtime — sidesteps the problem entirely.
 
 ## Build tools
@@ -89,7 +89,7 @@ What to check when a run fails on missing packages or plugins:
 - The simplest way to restore everything is [`pulumi install`](/docs/iac/cli/commands/pulumi_install/), which installs both your program's dependencies and the required plugins in a single step, for any runtime. Run it before `pulumi preview` or `pulumi up`.
 - If you restore dependencies with your language's own package manager instead, note that the behavior varies by runtime: for `dotnet` and `go` projects, dependencies are restored automatically when you run `pulumi preview` or `pulumi up`, while `nodejs` and `python` projects need an explicit restore step.
 - A `.NET` project that pulls packages from a private feed is an exception to automatic restore. Make sure the private feed is reachable from the pipeline, or use a [pre-built binary](/docs/iac/concepts/projects/) so the solution doesn't need to be rebuilt. If you use a pre-built binary, install the necessary plugins manually with [`pulumi plugin install`](/docs/iac/cli/commands/pulumi_plugin_install/).
-- If you cache dependencies, cache the Pulumi plugins too. Installing the Pulumi SDK triggers a post-install step that downloads [resource provider](/docs/iac/guides/basics/how-pulumi-works/#resource-providers) plugins from Pulumi's CDN. Caching only your language packages leaves those plugins to be re-downloaded — or missing — on each run. Note that plugin caches can grow large depending on how many providers you use, and some CI/CD systems cap cache size.
+- If you cache dependencies, cache the Pulumi plugins too. Adding a Pulumi SDK package to your project doesn't download its [resource provider](/docs/iac/guides/basics/how-pulumi-works/#resource-providers) plugin: `pulumi install` downloads it, and `pulumi preview` and `pulumi up` download it automatically if it's missing. Caching only your language packages leaves those plugins to be re-downloaded — or missing — on each run. Note that plugin caches can grow large depending on how many providers you use, and some CI/CD systems cap cache size.
 - When a run fails for reasons you can't pin down, clear all caches and restore dependencies from scratch to rule out a stale cache.
 
 ## Cloud provider credentials
