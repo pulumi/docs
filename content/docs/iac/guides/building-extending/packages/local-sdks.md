@@ -174,7 +174,7 @@ When you run `pulumi package add`, the command registers the package and its ver
 packages:
   random:
     source: terraform-provider
-    version: 0.10.0
+    version: 1.5.1
     parameters:
       - hashicorp/random
       - 3.7.1

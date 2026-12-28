@@ -145,7 +145,7 @@ A package value can also be an object with the following properties:
 packages:
   random:
     source: terraform-provider
-    version: 1.4.0  # Version of Pulumi's terraform-provider package
+    version: 1.5.1  # Version of Pulumi's terraform-provider package
     parameters:
       - hashicorp/random
       - 3.7.1  # Version of the hashicorp/random Terraform provider
@@ -286,7 +286,7 @@ packages:
   static-page: https://github.com/my-org/static-page@v1.0.0
   random:
     source: terraform-provider
-    version: 1.4.0
+    version: 1.5.1
     parameters:
       - hashicorp/random
       - 3.7.1
