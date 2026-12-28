@@ -40,7 +40,7 @@ Tag triggers are controlled by two settings on your stack's [deployment configur
 - **Run updates for pushed tags** — a toggle that enables running `pulumi up` when a matching tag is pushed.
 - **Tag filters** — a list of glob patterns that decide which tag names qualify.
 
-Tag filters use the same model as the [path filters](/docs/deployments/concepts/settings/#path-filtering) you may already know, except the patterns match against the tag name rather than changed file paths. A few examples:
+Tag filters use the same model as the [path filters](/docs/deployments/concepts/settings/#deployments-concepts-settings-path-filtering) you may already know, except the patterns match against the tag name rather than changed file paths. A few examples:
 
 - `v*` — deploy on any tag beginning with `v`, such as `v1.0.0` and `v2.3.1`.
 - `v*` plus `!*-rc*` — deploy on release tags but skip release candidates like `v1.2.0-rc1`.
@@ -56,7 +56,7 @@ Tag triggers are available across all five version control integrations: [GitHub
 
 ## Get started
 
-You can configure tag triggers wherever you manage deployment settings today — the [Pulumi Cloud console](https://app.pulumi.com/signin), the [REST API](/docs/reference/cloud-rest-api/deployments/#patch-settings), or as code with the [`pulumiservice.DeploymentSettings`](/registry/packages/pulumiservice/api-docs/deploymentsettings/) resource.
+You can configure tag triggers wherever you manage deployment settings today — the [Pulumi Cloud console](https://app.pulumi.com/signin), the [REST API](/docs/reference/cloud-rest-api/deployments/#put-apistacksorgnameprojectnamestacknamedeploymentsettings), or as code with the [`pulumiservice.DeploymentSettings`](/registry/packages/pulumiservice/api-docs/deploymentsettings/) resource.
 
 To try it out:
 
@@ -64,4 +64,4 @@ To try it out:
 1. Enable **Run updates for pushed tags** and add a tag filter such as `v*`.
 1. Push a tag — `git tag v1.0.0 && git push origin v1.0.0` — and watch the deployment run.
 
-For the full details, see the [deployment triggers](/docs/deployments/concepts/triggers/#deploying-on-git-tags) and [tag filtering](/docs/deployments/concepts/settings/#tag-filtering) documentation. We'd love to hear how you put tag-based deployments to work.
+For the full details, see the [deployment triggers](/docs/deployments/concepts/triggers/) and [tag filtering](/docs/deployments/concepts/settings/#deployments-concepts-settings-tag-filtering) documentation. We'd love to hear how you put tag-based deployments to work.
