@@ -12,7 +12,7 @@ aliases:
     - /docs/concepts/inputs-outputs/apply/
 ---
 
-The `apply` method is used to access the plain value of a single [output](/docs/iac/concepts/inputs-outputs/#outputs) and perform operations on it. Because outputs are asynchronous values that only become known after a resource has finished provisioning, you cannot directly access or manipulate their values using standard language operations (like printing or string concatenation). The `apply` method solves this by waiting for the output value to become available and then executing a function with that plain value.
+The `apply` method is used to access the plain value of a single [output](/docs/iac/concepts/inputs-outputs/#working-with-outputs) and perform operations on it. Because outputs are asynchronous values that only become known after a resource has finished provisioning, you cannot directly access or manipulate their values using standard language operations (like printing or string concatenation). The `apply` method solves this by waiting for the output value to become available and then executing a function with that plain value.
 
 The `apply` method is typically used for:
 

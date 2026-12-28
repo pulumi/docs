@@ -12,7 +12,7 @@ aliases:
     - /docs/support/troubleshooting/common-issues/output-values/
 ---
 
-Pulumi resource properties are represented as [Outputs](/docs/iac/concepts/inputs-outputs/#outputs) rather than plain values, because their real values are not known until the resource providing them has actually been created or updated. This is central to how Pulumi builds a dependency graph and runs `pulumi preview`, but it also means a whole family of ordinary-looking code fails in ways that are not obvious from the error message alone: pulling a value out of an Output too early, branching on it directly, or trying to read it the way you would read a variable in a normal script.
+Pulumi resource properties are represented as [Outputs](/docs/iac/concepts/inputs-outputs/#working-with-outputs) rather than plain values, because their real values are not known until the resource providing them has actually been created or updated. This is central to how Pulumi builds a dependency graph and runs `pulumi preview`, but it also means a whole family of ordinary-looking code fails in ways that are not obvious from the error message alone: pulling a value out of an Output too early, branching on it directly, or trying to read it the way you would read a variable in a normal script.
 
 This page collects the errors and symptoms this pattern produces, matched to their cause and fix. If you have not already read [Accessing single outputs with Apply](/docs/iac/concepts/inputs-outputs/apply/) and [Working with multiple outputs](/docs/iac/concepts/inputs-outputs/all/), start there for the underlying model; this page assumes that background and focuses on diagnosis.
 
