@@ -1839,7 +1839,9 @@ Delivery: CloudWatch Logs infrastructure v2
 
 **Toggle:** `enableWaf` stack config (boolean, default `false`)
 
-**Rate limit:** `wafRateLimit` stack config (integer, default `500`). Maximum requests per 5-minute window per IP before WAF blocks the IP. Must be at least 100 (AWS minimum).
+**Rate limit:** `wafRateLimit` stack config (integer, default `5000`). Maximum requests per 5-minute window per IP before WAF blocks the IP. Must be at least 10 (AWS minimum).
+
+**Support API rate limit:** 10 requests (the AWS minimum) per 5-minute window per IP to `/api/support*`, set in `infrastructure/index.ts`. Each accepted request opens an Intercom conversation.
 
 **Region:** us-east-1 (required for CloudFront-scoped WebACLs)
 
@@ -1847,6 +1849,7 @@ Delivery: CloudWatch Logs infrastructure v2
 
 - `cdn-waf` - overall WebACL metrics
 - `cdn-waf-rate-limit` - rate-based rule metrics
+- `cdn-waf-rate-limit-support-api` - support API rate-based rule metrics
 
 **Stack export:** `wafWebAclArn` - ARN of the WAF WebACL (undefined when WAF is disabled)
 

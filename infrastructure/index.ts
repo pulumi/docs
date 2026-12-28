@@ -174,7 +174,7 @@ if (config.enableWaf) {
                                         uriPath: {},
                                     },
                                     positionalConstraint: "STARTS_WITH",
-                                    // Decode and lowercase before comparing, per
+                                    // Decode, normalize and lowercase first, per
                                     // AWS's guidance for URI-path matching. The
                                     // rule this negates is a priority-0
                                     // terminating allow, so a path shape the
@@ -187,7 +187,8 @@ if (config.enableWaf) {
                                     // depth rather than a known bypass.
                                     textTransformations: [
                                         { priority: 0, type: "URL_DECODE" },
-                                        { priority: 1, type: "LOWERCASE" },
+                                        { priority: 1, type: "NORMALIZE_PATH" },
+                                        { priority: 2, type: "LOWERCASE" },
                                     ],
                                 },
                             },
@@ -215,6 +216,38 @@ if (config.enableWaf) {
             visibilityConfig: {
                 cloudwatchMetricsEnabled: true,
                 metricName: "cdn-waf-rate-limit",
+                sampledRequestsEnabled: true,
+            },
+        }, {
+            // Each accepted POST to /api/support opens an Intercom conversation, so it
+            // gets the lowest limit that WAF allows.
+            name: "rate-limit-support-api-per-ip",
+            priority: 2,
+            action: { block: { customResponse: { responseCode: 429 } } },
+            statement: {
+                rateBasedStatement: {
+                    limit: 10,
+                    evaluationWindowSec: 300,
+                    aggregateKeyType: "IP",
+                    scopeDownStatement: {
+                        byteMatchStatement: {
+                            searchString: "/api/support",
+                            fieldToMatch: {
+                                uriPath: {},
+                            },
+                            positionalConstraint: "STARTS_WITH",
+                            textTransformations: [
+                                { priority: 0, type: "URL_DECODE" },
+                                { priority: 1, type: "NORMALIZE_PATH" },
+                                { priority: 2, type: "LOWERCASE" },
+                            ],
+                        },
+                    },
+                },
+            },
+            visibilityConfig: {
+                cloudwatchMetricsEnabled: true,
+                metricName: "cdn-waf-rate-limit-support-api",
                 sampledRequestsEnabled: true,
             },
         }],
