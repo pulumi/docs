@@ -223,6 +223,17 @@ aliases:
     </dd>
     <dt>
         <span class="font-mono">
+            PULUMI_DISABLE_HINTS
+        </span>
+    </dt>
+    <dd>
+        <p>
+            Disables the product hints that the CLI shows at the end of commands.
+        </p>
+        <pre><code class="text-xs">PULUMI_DISABLE_HINTS=true</code></pre>
+    </dd>
+    <dt>
+        <span class="font-mono">
             PULUMI_DISABLE_SECRET_CACHE
         </span>
     </dt>
@@ -321,6 +332,17 @@ aliases:
             If set, every checkpoint will be duplicated to a timestamped file.
         </p>
         <pre><code class="text-xs">PULUMI_DIY_BACKEND_RETAIN_CHECKPOINTS=true</code></pre>
+    </dd>
+    <dt>
+        <span class="font-mono">
+            PULUMI_DIY_BACKEND_ZSTD
+        </span>
+    </dt>
+    <dd>
+        <p>
+            Enables zstd compression when writing state files. The older name <code>PULUMI_SELF_MANAGED_STATE_ZSTD</code> is still accepted as an alias.
+        </p>
+        <pre><code class="text-xs">PULUMI_DIY_BACKEND_ZSTD=true</code></pre>
     </dd>
     <dt>
         <span class="font-mono">
@@ -457,6 +479,17 @@ aliases:
     </dd>
     <dt>
         <span class="font-mono">
+            PULUMI_HIDE_NOTIFICATIONS
+        </span>
+    </dt>
+    <dd>
+        <p>
+            Disables fetching and showing notifications from Pulumi.
+        </p>
+        <pre><code class="text-xs">PULUMI_HIDE_NOTIFICATIONS=true</code></pre>
+    </dd>
+    <dt>
+        <span class="font-mono">
             PULUMI_HOME
         </span>
     </dt>
@@ -513,6 +546,28 @@ aliases:
             Enables Neo help and links in the CLI output, regardless of the Neo settings for the given Pulumi organization. The legacy name <span class="font-mono">PULUMI_COPILOT</span> is still accepted as an alias.
         </p>
         <pre><code class="text-xs">PULUMI_NEO=true</code></pre>
+    </dd>
+    <dt>
+        <span class="font-mono">
+            PULUMI_NEO_SUMMARY_MAXLEN
+        </span>
+    </dt>
+    <dd>
+        <p>
+            Sets the maximum length of the Neo summary that the CLI shows in diagnostics. Allowed values are from 20 to 1920. The legacy name <code>PULUMI_COPILOT_SUMMARY_MAXLEN</code> is still accepted as an alias.
+        </p>
+        <pre><code class="text-xs">PULUMI_NEO_SUMMARY_MAXLEN=500</code></pre>
+    </dd>
+    <dt>
+        <span class="font-mono">
+            PULUMI_NEO_SUMMARY_MODEL
+        </span>
+    </dt>
+    <dd>
+        <p>
+            Sets the language model that produces the Neo summary shown in diagnostics. Allowed values are <code>gpt-4o-mini</code> and <code>gpt-4o</code>. The legacy name <code>PULUMI_COPILOT_SUMMARY_MODEL</code> is still accepted as an alias.
+        </p>
+        <pre><code class="text-xs">PULUMI_NEO_SUMMARY_MODEL="gpt-4o-mini"</code></pre>
     </dd>
     <dt>
         <span class="font-mono">
@@ -671,6 +726,28 @@ aliases:
             make that explicit confirmation.
         </p>
         <pre><code class="text-xs">PULUMI_SKIP_CONFIRMATIONS=true</code></pre>
+    </dd>
+    <dt>
+        <span class="font-mono">
+            PULUMI_SKIP_HINTS
+        </span>
+    </dt>
+    <dd>
+        <p>
+            Hides specific product hints that the CLI shows at the end of commands. Set it to a comma-separated list of hint IDs, for example <code>agent-skills</code>. To hide every hint, use <code>PULUMI_DISABLE_HINTS</code> instead.
+        </p>
+        <pre><code class="text-xs">PULUMI_SKIP_HINTS="agent-skills"</code></pre>
+    </dd>
+    <dt>
+        <span class="font-mono">
+            PULUMI_SKIP_NEW_CREDENTIALS_CHECK
+        </span>
+    </dt>
+    <dd>
+        <p>
+            Skips the best-effort cloud credentials check that <code>pulumi new</code> runs after it creates a project, for providers that opt in through their schema.
+        </p>
+        <pre><code class="text-xs">PULUMI_SKIP_NEW_CREDENTIALS_CHECK=true</code></pre>
     </dd>
     <dt>
         <span class="font-mono">
