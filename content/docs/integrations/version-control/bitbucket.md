@@ -107,9 +107,12 @@ Pulumi injects the following environment variables during Bitbucket-triggered de
 
 | Variable | Set when | Value |
 |---|---|---|
-| `PULUMI_CI_BRANCH_NAME` | Push and pull request events | Branch name |
+| `PULUMI_CI_BRANCH_NAME` | Push, pull request, and tag push events | Branch name, or `refs/tags/<tag>` for a tag push |
 | `PULUMI_PR_NUMBER` | Pull request events | Pull request ID (number) |
 | `PULUMI_CI_PULL_REQUEST_SHA` | Pull request events | Full commit SHA |
+| `PULUMI_CI_TAG_NAME` | Tag push events | The pushed tag |
+
+On a tag push, `PULUMI_CI_BRANCH_NAME` carries `refs/tags/<tag>` rather than a branch name, because the deployment runner clones by commit SHA and the resulting detached `HEAD` gives the Pulumi engine no branch to read. Use `PULUMI_CI_TAG_NAME` when you need the tag on its own.
 
 ## New project wizard
 
