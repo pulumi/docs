@@ -26,7 +26,7 @@ New to `pulumi do`? Follow the [getting started guide](/docs/iac/cli/direct-reso
 `pulumi do` supports two types of operations:
 
 - **Provider functions**: Read-only queries against cloud APIs (e.g., looking up a VPC, fetching an AMI).
-- **Resource operations**: Create, read, patch (update), and delete cloud resources.
+- **Resource operations**: Create, read, list, patch (update), and delete cloud resources.
 
 ### Modes
 
@@ -134,6 +134,16 @@ Reads the current state of an existing resource by its cloud provider ID.
 ```bash
 $ pulumi do <package:module:type> read <provider-resource-id>
 ```
+
+### List
+
+Lists existing resources of a type, optionally filtered by list inputs. The `list` operation is available only for resource types whose provider schema defines list inputs, so it doesn't appear for every resource. Run `pulumi do <package:module:type> --help` to see whether a type supports it and which list inputs it accepts.
+
+```bash
+$ pulumi do <package:module:type> list [--input-file <path>]
+```
+
+By default, `list` returns a single page of results. Pass `--count <n>` to return up to `n` matching resources, or `--all` to enumerate every matching resource. The two flags are mutually exclusive. As with other operations, list inputs can come from an input file (`--input-file`, in the format set by `--input`, YAML by default) or from per-input command-line flags.
 
 ### Patch (update)
 
