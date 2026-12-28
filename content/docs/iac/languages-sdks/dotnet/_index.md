@@ -118,7 +118,7 @@ Writing a Pulumi program in .NET involves declaring infrastructure resources usi
 - **Declare resources**: Create infrastructure resources by instantiating resource classes from provider packages. For example, `new Bucket("my-bucket")` creates an S3 bucket.
 - **Inputs and outputs**: The Pulumi programming model uses `Input` and `Output` types to track dependencies between resources. Understanding how to work with inputs and outputs is essential for building infrastructure. See the [Inputs and Outputs](/docs/iac/concepts/inputs-outputs/) documentation for details.
 - **Immutable infrastructure**: Once declared, resource properties are immutable within your program. Changes to resource definitions result in updates during the next deployment.
-- **Stack outputs**: Export values from your program by returning a dictionary from `Deployment.RunAsync` (or by decorating fields with the `[Output]` attribute) to make them accessible from the CLI or to other Pulumi programs.
+- **Stack outputs**: Export values from your program by returning a dictionary from `Deployment.RunAsync` (or by decorating properties of a `Stack`-derived class with the `[Output]` attribute) to make them accessible from the CLI or to other Pulumi programs.
 
 The Pulumi SDK provides constructs for working with key Pulumi concepts. For more information, see:
 
