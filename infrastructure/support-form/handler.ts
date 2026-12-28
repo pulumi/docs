@@ -243,8 +243,9 @@ export async function supportFormHandler(event: FunctionUrlEvent): Promise<Funct
                 ipSource: address.source,
             }),
         );
+        // Not a 403: CloudFront replaces those with the site's 404 page.
         return rejected
-            ? jsonResponse(403, { ok: false, error: "verification_failed" })
+            ? jsonResponse(400, { ok: false, error: "verification_failed" })
             : jsonResponse(502, { ok: false, error: "verification_unavailable" });
     }
 

@@ -795,7 +795,7 @@ test("files a request whose token passes, and sends Turnstile the secret, token 
 test("rejects a missing or oversized token without asking Turnstile", async () => {
     for (const token of [undefined, "", "x".repeat(2049)]) {
         const result = await submitWithTurnstile(passed, validPayload(), token);
-        assert.strictEqual(result.status, 403);
+        assert.strictEqual(result.status, 400);
         assert.strictEqual(result.error, "verification_failed");
         assert.strictEqual(result.asked.length, 0);
         assert.ok(!result.filed);
@@ -805,7 +805,7 @@ test("rejects a missing or oversized token without asking Turnstile", async () =
 test("rejects a token that Turnstile refuses", async () => {
     for (const code of ["invalid-input-response", "timeout-or-duplicate"]) {
         const result = await submitWithTurnstile(refused(code), validPayload(), TOKEN);
-        assert.strictEqual(result.status, 403);
+        assert.strictEqual(result.status, 400);
         assert.strictEqual(result.error, "verification_failed");
         assert.strictEqual(result.logged[0].type, "support_request_verification_failed");
         assert.strictEqual(result.logged[0].reason, code);
@@ -822,6 +822,7 @@ test("files nothing when Turnstile gives no usable answer", async () => {
         refused("internal-error"),
         // Our own secret is wrong: every visitor fails, so it must not look like a bad token.
         refused("invalid-input-secret"),
+        refused("invalid-input-secret", "invalid-input-response"),
         refused(),
     ];
     for (const answer of answers) {
