@@ -50,7 +50,7 @@
     "name": "Pulumi",
     "url": "https://www.pulumi.com/"
   },
-  "assemblyVersion": "3.122.1",
+  "assemblyVersion": "3.122.3",
   "description": "The invocation configuration shared by every command: where to run the CLI, what environment to run it with, and where to send its output. Every generated\u2026"
 }
 </script>
@@ -248,6 +248,7 @@ carries both the command's flags and its invocation configuration.</p>
       <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumiinsightsresourcesearchoptions.html">PulumiInsightsResourceSearchOptions</a></div>
       <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumiinstalloptions.html">PulumiInstallOptions</a></div>
       <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumiloginoptions.html">PulumiLoginOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumilogoutoptions.html">PulumiLogoutOptions</a></div>
       <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumilogsdecryptoptions.html">PulumiLogsDecryptOptions</a></div>
       <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumilogslistoptions.html">PulumiLogsListOptions</a></div>
       <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumilogsremoveoptions.html">PulumiLogsRemoveOptions</a></div>
@@ -283,6 +284,55 @@ carries both the command's flags and its invocation configuration.</p>
       <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumiorgwebhookoptions.html">PulumiOrgWebhookOptions</a></div>
       <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumiorgwebhookpingoptions.html">PulumiOrgWebhookPingOptions</a></div>
       <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumiorgwebhookremoveoptions.html">PulumiOrgWebhookRemoveOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipackageaddoptions.html">PulumiPackageAddOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipackagegensdkoptions.html">PulumiPackageGenSdkOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipackagegetmappingoptions.html">PulumiPackageGetMappingOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipackagegetschemaoptions.html">PulumiPackageGetSchemaOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipackageinfooptions.html">PulumiPackageInfoOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipackagenewoptions.html">PulumiPackageNewOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipackagepacksdkoptions.html">PulumiPackagePackSdkOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipackagepublishoptions.html">PulumiPackagePublishOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipackagepublishsdkoptions.html">PulumiPackagePublishSdkOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipackageremoveoptions.html">PulumiPackageRemoveOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumiplugininstalloptions.html">PulumiPluginInstallOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipluginlistoptions.html">PulumiPluginListOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipluginremoveoptions.html">PulumiPluginRemoveOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipluginrunoptions.html">PulumiPluginRunOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipolicyanalyzeoptions.html">PulumiPolicyAnalyzeOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipolicycompliancelistoptions.html">PulumiPolicyComplianceListOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipolicycomplianceoptions.html">PulumiPolicyComplianceOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipolicydisableoptions.html">PulumiPolicyDisableOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipolicyenableoptions.html">PulumiPolicyEnableOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipolicyexceptionapprovalapproveoptions.html">PulumiPolicyExceptionApprovalApproveOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipolicyexceptionapprovalcloseoptions.html">PulumiPolicyExceptionApprovalCloseOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipolicyexceptionapprovalcommentoptions.html">PulumiPolicyExceptionApprovalCommentOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipolicyexceptionapprovalgetoptions.html">PulumiPolicyExceptionApprovalGetOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipolicyexceptionapprovallistoptions.html">PulumiPolicyExceptionApprovalListOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipolicyexceptionapprovallogoptions.html">PulumiPolicyExceptionApprovalLogOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipolicyexceptionapprovaloptions.html">PulumiPolicyExceptionApprovalOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipolicyexceptionapprovalunapproveoptions.html">PulumiPolicyExceptionApprovalUnapproveOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipolicyexceptiongetoptions.html">PulumiPolicyExceptionGetOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipolicyexceptionlistoptions.html">PulumiPolicyExceptionListOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipolicyexceptionnewoptions.html">PulumiPolicyExceptionNewOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipolicyexceptionoptions.html">PulumiPolicyExceptionOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipolicyexceptionremoveoptions.html">PulumiPolicyExceptionRemoveOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipolicygetoptions.html">PulumiPolicyGetOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipolicygroupeditoptions.html">PulumiPolicyGroupEditOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipolicygroupgetoptions.html">PulumiPolicyGroupGetOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipolicygrouplistoptions.html">PulumiPolicyGroupListOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipolicygroupnewoptions.html">PulumiPolicyGroupNewOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipolicygroupremoveoptions.html">PulumiPolicyGroupRemoveOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipolicyinstalloptions.html">PulumiPolicyInstallOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipolicyissueeditoptions.html">PulumiPolicyIssueEditOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipolicyissueexportoptions.html">PulumiPolicyIssueExportOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipolicyissuegetoptions.html">PulumiPolicyIssueGetOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipolicyissuelistoptions.html">PulumiPolicyIssueListOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipolicyissueoptions.html">PulumiPolicyIssueOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipolicylistoptions.html">PulumiPolicyListOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipolicynewoptions.html">PulumiPolicyNewOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipolicypublishoptions.html">PulumiPolicyPublishOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipolicyremoveoptions.html">PulumiPolicyRemoveOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipolicyvalidateconfigoptions.html">PulumiPolicyValidateConfigOptions</a></div>
       <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumipreviewoptions.html">PulumiPreviewOptions</a></div>
       <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumiprojectlistoptions.html">PulumiProjectListOptions</a></div>
       <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumiprojectnewoptions.html">PulumiProjectNewOptions</a></div>
@@ -291,6 +341,46 @@ carries both the command's flags and its invocation configuration.</p>
       <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumiskillgetoptions.html">PulumiSkillGetOptions</a></div>
       <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumiskillinstalloptions.html">PulumiSkillInstallOptions</a></div>
       <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumiskilllistoptions.html">PulumiSkillListOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistackchangesecretsprovideroptions.html">PulumiStackChangeSecretsProviderOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistackdriftlistoptions.html">PulumiStackDriftListOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistackdriftoptions.html">PulumiStackDriftOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistackdriftstatusoptions.html">PulumiStackDriftStatusOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistackexportoptions.html">PulumiStackExportOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistackgetoptions.html">PulumiStackGetOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistackgraphoptions.html">PulumiStackGraphOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistackhistoryeventsoptions.html">PulumiStackHistoryEventsOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistackimportoptions.html">PulumiStackImportOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistacklistoptions.html">PulumiStackListOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistackmigrateoptions.html">PulumiStackMigrateOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistacknewoptions.html">PulumiStackNewOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistackoptions.html">PulumiStackOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistackpolicylistoptions.html">PulumiStackPolicyListOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistackpolicyoptions.html">PulumiStackPolicyOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistackremoveoptions.html">PulumiStackRemoveOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistackrenameoptions.html">PulumiStackRenameOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistackscheduleeditoptions.html">PulumiStackScheduleEditOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistackschedulegetoptions.html">PulumiStackScheduleGetOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistackschedulelistoptions.html">PulumiStackScheduleListOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistackschedulenewoptions.html">PulumiStackScheduleNewOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistackscheduleoptions.html">PulumiStackScheduleOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistackscheduleremoveoptions.html">PulumiStackScheduleRemoveOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistackselectoptions.html">PulumiStackSelectOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistacktaggetoptions.html">PulumiStackTagGetOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistacktaglistoptions.html">PulumiStackTagListOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistacktagremoveoptions.html">PulumiStackTagRemoveOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistacktagsetoptions.html">PulumiStackTagSetOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistackunselectoptions.html">PulumiStackUnselectOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistackwebhookdeliverylistoptions.html">PulumiStackWebhookDeliveryListOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistackwebhookdeliveryoptions.html">PulumiStackWebhookDeliveryOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistackwebhookdeliveryredeliveroptions.html">PulumiStackWebhookDeliveryRedeliverOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistackwebhookeditoptions.html">PulumiStackWebhookEditOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistackwebhookgetoptions.html">PulumiStackWebhookGetOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistackwebhooklistoptions.html">PulumiStackWebhookListOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistackwebhooknewoptions.html">PulumiStackWebhookNewOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistackwebhookoptions.html">PulumiStackWebhookOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistackwebhookpingoptions.html">PulumiStackWebhookPingOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistackwebhookremoveoptions.html">PulumiStackWebhookRemoveOptions</a></div>
+      <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistateapplyoptions.html">PulumiStateApplyOptions</a></div>
       <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistateeditoptions.html">PulumiStateEditOptions</a></div>
       <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistategetoptions.html">PulumiStateGetOptions</a></div>
       <div class="level2"><a class="xref" href="pulumi.automation.commands.pulumistatemoveoptions.html">PulumiStateMoveOptions</a></div>
@@ -456,7 +546,7 @@ current process directory when null.</p>
           </div>
           <div class="hidden-sm col-md-2" role="complementary">
             <div class="sideaffix">
-    <p class="sdk-version">Version 3.122.1</p>
+    <p class="sdk-version">Version 3.122.3</p>
               <div class="contribution">
                 <ul class="nav">
                   <li>

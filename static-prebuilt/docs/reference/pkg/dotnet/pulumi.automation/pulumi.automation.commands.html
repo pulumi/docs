@@ -50,7 +50,7 @@
     "name": "Pulumi",
     "url": "https://www.pulumi.com/"
   },
-  "assemblyVersion": "3.122.1",
+  "assemblyVersion": "3.122.3",
   "description": "API reference for Namespace Pulumi.Automation.Commands in Pulumi, the infrastructure-as-code platform's .NET SDK."
 }
 </script>
@@ -532,6 +532,9 @@ carries both the command's flags and its invocation configuration.</p>
       <h4><a class="xref" href="pulumi.automation.commands.pulumiloginoptions.html">PulumiLoginOptions</a></h4>
       <section><p>Options for the <code>pulumi login</code> command.</p>
 </section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumilogoutoptions.html">PulumiLogoutOptions</a></h4>
+      <section><p>Options for the <code>pulumi logout</code> command.</p>
+</section>
       <h4><a class="xref" href="pulumi.automation.commands.pulumilogsdecryptoptions.html">PulumiLogsDecryptOptions</a></h4>
       <section><p>Options for the <code>pulumi logs decrypt</code> command.</p>
 </section>
@@ -637,6 +640,153 @@ carries both the command's flags and its invocation configuration.</p>
       <h4><a class="xref" href="pulumi.automation.commands.pulumiorgwebhookremoveoptions.html">PulumiOrgWebhookRemoveOptions</a></h4>
       <section><p>Options for the <code>pulumi org webhook remove</code> command.</p>
 </section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipackageaddoptions.html">PulumiPackageAddOptions</a></h4>
+      <section><p>Options for the <code>pulumi package add</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipackagegensdkoptions.html">PulumiPackageGenSdkOptions</a></h4>
+      <section><p>Options for the <code>pulumi package gen-sdk</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipackagegetmappingoptions.html">PulumiPackageGetMappingOptions</a></h4>
+      <section><p>Options for the <code>pulumi package get-mapping</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipackagegetschemaoptions.html">PulumiPackageGetSchemaOptions</a></h4>
+      <section><p>Options for the <code>pulumi package get-schema</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipackageinfooptions.html">PulumiPackageInfoOptions</a></h4>
+      <section><p>Options for the <code>pulumi package info</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipackagenewoptions.html">PulumiPackageNewOptions</a></h4>
+      <section><p>Options for the <code>pulumi package new</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipackagepacksdkoptions.html">PulumiPackagePackSdkOptions</a></h4>
+      <section><p>Options for the <code>pulumi package pack-sdk</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipackagepublishoptions.html">PulumiPackagePublishOptions</a></h4>
+      <section><p>Options for the <code>pulumi package publish</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipackagepublishsdkoptions.html">PulumiPackagePublishSdkOptions</a></h4>
+      <section><p>Options for the <code>pulumi package publish-sdk</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipackageremoveoptions.html">PulumiPackageRemoveOptions</a></h4>
+      <section><p>Options for the <code>pulumi package remove</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumiplugininstalloptions.html">PulumiPluginInstallOptions</a></h4>
+      <section><p>Options for the <code>pulumi plugin install</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipluginlistoptions.html">PulumiPluginListOptions</a></h4>
+      <section><p>Options for the <code>pulumi plugin list</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipluginremoveoptions.html">PulumiPluginRemoveOptions</a></h4>
+      <section><p>Options for the <code>pulumi plugin remove</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipluginrunoptions.html">PulumiPluginRunOptions</a></h4>
+      <section><p>Options for the <code>pulumi plugin run</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipolicyanalyzeoptions.html">PulumiPolicyAnalyzeOptions</a></h4>
+      <section><p>Options for the <code>pulumi policy analyze</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipolicycompliancelistoptions.html">PulumiPolicyComplianceListOptions</a></h4>
+      <section><p>Options for the <code>pulumi policy compliance list</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipolicycomplianceoptions.html">PulumiPolicyComplianceOptions</a></h4>
+      <section><p>Options for the <code>pulumi policy compliance</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipolicydisableoptions.html">PulumiPolicyDisableOptions</a></h4>
+      <section><p>Options for the <code>pulumi policy disable</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipolicyenableoptions.html">PulumiPolicyEnableOptions</a></h4>
+      <section><p>Options for the <code>pulumi policy enable</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipolicyexceptionapprovalapproveoptions.html">PulumiPolicyExceptionApprovalApproveOptions</a></h4>
+      <section><p>Options for the <code>pulumi policy exception approval approve</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipolicyexceptionapprovalcloseoptions.html">PulumiPolicyExceptionApprovalCloseOptions</a></h4>
+      <section><p>Options for the <code>pulumi policy exception approval close</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipolicyexceptionapprovalcommentoptions.html">PulumiPolicyExceptionApprovalCommentOptions</a></h4>
+      <section><p>Options for the <code>pulumi policy exception approval comment</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipolicyexceptionapprovalgetoptions.html">PulumiPolicyExceptionApprovalGetOptions</a></h4>
+      <section><p>Options for the <code>pulumi policy exception approval get</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipolicyexceptionapprovallistoptions.html">PulumiPolicyExceptionApprovalListOptions</a></h4>
+      <section><p>Options for the <code>pulumi policy exception approval list</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipolicyexceptionapprovallogoptions.html">PulumiPolicyExceptionApprovalLogOptions</a></h4>
+      <section><p>Options for the <code>pulumi policy exception approval log</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipolicyexceptionapprovaloptions.html">PulumiPolicyExceptionApprovalOptions</a></h4>
+      <section><p>Options for the <code>pulumi policy exception approval</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipolicyexceptionapprovalunapproveoptions.html">PulumiPolicyExceptionApprovalUnapproveOptions</a></h4>
+      <section><p>Options for the <code>pulumi policy exception approval unapprove</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipolicyexceptiongetoptions.html">PulumiPolicyExceptionGetOptions</a></h4>
+      <section><p>Options for the <code>pulumi policy exception get</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipolicyexceptionlistoptions.html">PulumiPolicyExceptionListOptions</a></h4>
+      <section><p>Options for the <code>pulumi policy exception list</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipolicyexceptionnewoptions.html">PulumiPolicyExceptionNewOptions</a></h4>
+      <section><p>Options for the <code>pulumi policy exception new</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipolicyexceptionoptions.html">PulumiPolicyExceptionOptions</a></h4>
+      <section><p>Options for the <code>pulumi policy exception</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipolicyexceptionremoveoptions.html">PulumiPolicyExceptionRemoveOptions</a></h4>
+      <section><p>Options for the <code>pulumi policy exception remove</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipolicygetoptions.html">PulumiPolicyGetOptions</a></h4>
+      <section><p>Options for the <code>pulumi policy get</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipolicygroupeditoptions.html">PulumiPolicyGroupEditOptions</a></h4>
+      <section><p>Options for the <code>pulumi policy group edit</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipolicygroupgetoptions.html">PulumiPolicyGroupGetOptions</a></h4>
+      <section><p>Options for the <code>pulumi policy group get</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipolicygrouplistoptions.html">PulumiPolicyGroupListOptions</a></h4>
+      <section><p>Options for the <code>pulumi policy group list</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipolicygroupnewoptions.html">PulumiPolicyGroupNewOptions</a></h4>
+      <section><p>Options for the <code>pulumi policy group new</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipolicygroupremoveoptions.html">PulumiPolicyGroupRemoveOptions</a></h4>
+      <section><p>Options for the <code>pulumi policy group remove</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipolicyinstalloptions.html">PulumiPolicyInstallOptions</a></h4>
+      <section><p>Options for the <code>pulumi policy install</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipolicyissueeditoptions.html">PulumiPolicyIssueEditOptions</a></h4>
+      <section><p>Options for the <code>pulumi policy issue edit</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipolicyissueexportoptions.html">PulumiPolicyIssueExportOptions</a></h4>
+      <section><p>Options for the <code>pulumi policy issue export</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipolicyissuegetoptions.html">PulumiPolicyIssueGetOptions</a></h4>
+      <section><p>Options for the <code>pulumi policy issue get</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipolicyissuelistoptions.html">PulumiPolicyIssueListOptions</a></h4>
+      <section><p>Options for the <code>pulumi policy issue list</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipolicyissueoptions.html">PulumiPolicyIssueOptions</a></h4>
+      <section><p>Options for the <code>pulumi policy issue</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipolicylistoptions.html">PulumiPolicyListOptions</a></h4>
+      <section><p>Options for the <code>pulumi policy list</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipolicynewoptions.html">PulumiPolicyNewOptions</a></h4>
+      <section><p>Options for the <code>pulumi policy new</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipolicypublishoptions.html">PulumiPolicyPublishOptions</a></h4>
+      <section><p>Options for the <code>pulumi policy publish</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipolicyremoveoptions.html">PulumiPolicyRemoveOptions</a></h4>
+      <section><p>Options for the <code>pulumi policy remove</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumipolicyvalidateconfigoptions.html">PulumiPolicyValidateConfigOptions</a></h4>
+      <section><p>Options for the <code>pulumi policy validate-config</code> command.</p>
+</section>
       <h4><a class="xref" href="pulumi.automation.commands.pulumipreviewoptions.html">PulumiPreviewOptions</a></h4>
       <section><p>Options for the <code>pulumi preview</code> command.</p>
 </section>
@@ -660,6 +810,126 @@ carries both the command's flags and its invocation configuration.</p>
 </section>
       <h4><a class="xref" href="pulumi.automation.commands.pulumiskilllistoptions.html">PulumiSkillListOptions</a></h4>
       <section><p>Options for the <code>pulumi skill list</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistackchangesecretsprovideroptions.html">PulumiStackChangeSecretsProviderOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack change-secrets-provider</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistackdriftlistoptions.html">PulumiStackDriftListOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack drift list</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistackdriftoptions.html">PulumiStackDriftOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack drift</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistackdriftstatusoptions.html">PulumiStackDriftStatusOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack drift status</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistackexportoptions.html">PulumiStackExportOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack export</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistackgetoptions.html">PulumiStackGetOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack get</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistackgraphoptions.html">PulumiStackGraphOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack graph</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistackhistoryeventsoptions.html">PulumiStackHistoryEventsOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack history events</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistackimportoptions.html">PulumiStackImportOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack import</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistacklistoptions.html">PulumiStackListOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack list</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistackmigrateoptions.html">PulumiStackMigrateOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack migrate</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistacknewoptions.html">PulumiStackNewOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack new</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistackoptions.html">PulumiStackOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistackpolicylistoptions.html">PulumiStackPolicyListOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack policy list</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistackpolicyoptions.html">PulumiStackPolicyOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack policy</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistackremoveoptions.html">PulumiStackRemoveOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack remove</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistackrenameoptions.html">PulumiStackRenameOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack rename</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistackscheduleeditoptions.html">PulumiStackScheduleEditOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack schedule edit</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistackschedulegetoptions.html">PulumiStackScheduleGetOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack schedule get</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistackschedulelistoptions.html">PulumiStackScheduleListOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack schedule list</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistackschedulenewoptions.html">PulumiStackScheduleNewOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack schedule new</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistackscheduleoptions.html">PulumiStackScheduleOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack schedule</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistackscheduleremoveoptions.html">PulumiStackScheduleRemoveOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack schedule remove</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistackselectoptions.html">PulumiStackSelectOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack select</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistacktaggetoptions.html">PulumiStackTagGetOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack tag get</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistacktaglistoptions.html">PulumiStackTagListOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack tag list</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistacktagremoveoptions.html">PulumiStackTagRemoveOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack tag remove</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistacktagsetoptions.html">PulumiStackTagSetOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack tag set</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistackunselectoptions.html">PulumiStackUnselectOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack unselect</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistackwebhookdeliverylistoptions.html">PulumiStackWebhookDeliveryListOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack webhook delivery list</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistackwebhookdeliveryoptions.html">PulumiStackWebhookDeliveryOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack webhook delivery</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistackwebhookdeliveryredeliveroptions.html">PulumiStackWebhookDeliveryRedeliverOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack webhook delivery redeliver</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistackwebhookeditoptions.html">PulumiStackWebhookEditOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack webhook edit</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistackwebhookgetoptions.html">PulumiStackWebhookGetOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack webhook get</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistackwebhooklistoptions.html">PulumiStackWebhookListOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack webhook list</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistackwebhooknewoptions.html">PulumiStackWebhookNewOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack webhook new</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistackwebhookoptions.html">PulumiStackWebhookOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack webhook</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistackwebhookpingoptions.html">PulumiStackWebhookPingOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack webhook ping</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistackwebhookremoveoptions.html">PulumiStackWebhookRemoveOptions</a></h4>
+      <section><p>Options for the <code>pulumi stack webhook remove</code> command.</p>
+</section>
+      <h4><a class="xref" href="pulumi.automation.commands.pulumistateapplyoptions.html">PulumiStateApplyOptions</a></h4>
+      <section><p>Options for the <code>pulumi state apply</code> command.</p>
 </section>
       <h4><a class="xref" href="pulumi.automation.commands.pulumistateeditoptions.html">PulumiStateEditOptions</a></h4>
       <section><p>Options for the <code>pulumi state edit</code> command.</p>
@@ -718,7 +988,7 @@ carries both the command's flags and its invocation configuration.</p>
           </div>
           <div class="hidden-sm col-md-2" role="complementary">
             <div class="sideaffix">
-    <p class="sdk-version">Version 3.122.1</p>
+    <p class="sdk-version">Version 3.122.3</p>
               <div class="contribution">
                 <ul class="nav">
                 </ul>
