@@ -9,6 +9,8 @@ menu:
         parent: support-home
         weight: 2
         identifier: support-getting-support
+aliases:
+    - /docs/support/support-request-api/
 ---
 
 Pulumi is committed to helping our customers and community succeed. We offer community channels that are open to everyone and direct support channels available to customers on a paid plan.

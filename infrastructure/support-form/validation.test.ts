@@ -157,8 +157,19 @@ let intercomUp = true;
 // the split the best-effort accept path turns on.
 let intercomAttributesUp = true;
 
+// What the faked Turnstile answers, and what it was asked.
+const TOKEN = "test-token";
+let turnstile: () => Response = () => new Response(JSON.stringify({ success: true }), { status: 200 });
+const turnstileRequests: any[] = [];
+let turnstileInit: RequestInit | undefined;
+
 globalThis.fetch = async (input, init) => {
     const url = String(input);
+    if (url === "https://challenges.cloudflare.com/turnstile/v0/siteverify") {
+        turnstileRequests.push(JSON.parse(init!.body as string));
+        turnstileInit = init;
+        return turnstile();
+    }
     intercomCalls.push(url);
     let sent: any;
     try {
@@ -192,6 +203,7 @@ function postEvent(body: unknown, overrides: Partial<FunctionUrlEvent> = {}): Fu
         headers: {
             "content-type": "application/json",
             "x-origin-verify": SECRET,
+            "x-turnstile-token": TOKEN,
         },
         requestContext: { http: { method: "POST", path: "/api/support", sourceIp: "192.0.2.1" } },
         ...overrides,
@@ -618,7 +630,7 @@ test("enforces every length cap at its exact documented boundary", () => {
     }
 });
 
-test("pins the published limits, which the support request API docs page documents to agents", () => {
+test("pins the limits, which the form in pulumi/marketing-web repeats", () => {
     assert.deepStrictEqual(LIMITS, {
         email: 254,
         name: 200,
@@ -736,4 +748,106 @@ test("does not echo an unbounded unknown key back to the caller", () => {
         assert.ok(result.fields._form.length < 200, "the reflected key must be truncated");
         assert.ok(result.fields._form.indexOf("zzzz") !== -1, "and still name the offending key");
     }
+});
+
+// --- Turnstile -----------------------------------------------------------
+
+async function submitWithTurnstile(answer: () => Response, body: unknown = validPayload(), token?: string) {
+    process.env.SUPPORT_FORM_ORIGIN_SECRET = SECRET;
+    process.env.TURNSTILE_SECRET_KEY = "turnstile-secret";
+    const passing = turnstile;
+    const realError = console.error;
+    const logged: any[] = [];
+    const filedBefore = intercomCalls.length;
+    const askedBefore = turnstileRequests.length;
+    turnstile = answer;
+    console.error = (msg?: any) => {
+        logged.push(JSON.parse(String(msg)));
+    };
+    try {
+        const event = postEvent(body);
+        event.headers!["x-turnstile-token"] = token;
+        event.headers!["cloudfront-viewer-address"] = "198.51.100.9:443";
+        const response = await supportFormHandler(event);
+        return {
+            status: response.statusCode,
+            error: JSON.parse(response.body).error,
+            filed: intercomCalls.length > filedBefore,
+            asked: turnstileRequests.slice(askedBefore),
+            logged,
+        };
+    } finally {
+        turnstile = passing;
+        console.error = realError;
+    }
+}
+
+const passed = () => new Response(JSON.stringify({ success: true }), { status: 200 });
+const refused = (...codes: string[]) => () =>
+    new Response(JSON.stringify({ success: false, "error-codes": codes }), { status: 200 });
+
+test("files a request whose token passes, and sends Turnstile the secret, token and address", async () => {
+    const result = await submitWithTurnstile(passed, validPayload(), TOKEN);
+    assert.strictEqual(result.status, 200);
+    assert.ok(result.filed);
+    assert.deepStrictEqual(result.asked, [
+        { secret: "turnstile-secret", response: TOKEN, remoteip: "198.51.100.9" },
+    ]);
+    assert.strictEqual(turnstileInit!.method, "POST");
+    assert.deepStrictEqual(turnstileInit!.headers, { "Content-Type": "application/json" });
+    assert.ok(turnstileInit!.signal instanceof AbortSignal, "and bounds the call with a timeout");
+});
+
+test("rejects a missing or oversized token without asking Turnstile", async () => {
+    for (const token of [undefined, "", "x".repeat(2049)]) {
+        const result = await submitWithTurnstile(passed, validPayload(), token);
+        assert.strictEqual(result.status, 400);
+        assert.strictEqual(result.error, "verification_failed");
+        assert.strictEqual(result.asked.length, 0);
+        assert.ok(!result.filed);
+    }
+});
+
+test("checks the token before the honeypot", async () => {
+    const result = await submitWithTurnstile(passed, { ...validPayload(), leave_blank: "spam" });
+    assert.strictEqual(result.status, 400);
+    assert.strictEqual(result.error, "verification_failed");
+});
+
+test("rejects a token that Turnstile refuses", async () => {
+    for (const code of ["invalid-input-response", "timeout-or-duplicate"]) {
+        const result = await submitWithTurnstile(refused(code), validPayload(), TOKEN);
+        assert.strictEqual(result.status, 400);
+        assert.strictEqual(result.error, "verification_failed");
+        assert.strictEqual(result.logged[0].type, "support_request_verification_failed");
+        assert.strictEqual(result.logged[0].reason, code);
+        assert.ok(!result.filed);
+    }
+});
+
+test("files nothing when Turnstile gives no usable answer", async () => {
+    const answers: Array<() => Response> = [
+        () => {
+            throw new Error("network down");
+        },
+        () => new Response("<html>bad gateway</html>", { status: 502 }),
+        refused("internal-error"),
+        // Our own secret is wrong: every visitor fails, so it must not look like a bad token.
+        refused("invalid-input-secret"),
+        refused("invalid-input-secret", "invalid-input-response"),
+        refused(),
+    ];
+    for (const answer of answers) {
+        const result = await submitWithTurnstile(answer, validPayload(), TOKEN);
+        assert.strictEqual(result.status, 502);
+        assert.strictEqual(result.error, "verification_unavailable");
+        assert.strictEqual(result.logged[0].type, "support_request_verification_unavailable");
+        assert.ok(!result.filed);
+    }
+});
+
+test("does not spend the token on a request that fails validation", async () => {
+    const result = await submitWithTurnstile(passed, { ...validPayload(), email: "nope" }, TOKEN);
+    assert.strictEqual(result.status, 422);
+    assert.strictEqual(result.asked.length, 0);
 });

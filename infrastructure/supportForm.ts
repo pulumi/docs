@@ -27,6 +27,10 @@ export interface SupportFormApiArgs {
     // (pulumi config set --secret intercomApiKey, or an ESC environment
     // entry) — never checked into this repo or shipped to the frontend.
     intercomApiKey: pulumi.Input<string>;
+
+    // turnstileSecretKey is the secret key of the Cloudflare Turnstile widget on
+    // the form. The widget's public site key lives in pulumi/marketing-web.
+    turnstileSecretKey: pulumi.Input<string>;
 }
 
 export class SupportFormApi extends pulumi.ComponentResource {
@@ -111,13 +115,14 @@ export class SupportFormApi extends pulumi.ComponentResource {
                 callback: supportFormHandler,
                 description: "Validates support-request form submissions from www.pulumi.com/support/new/.",
                 memorySize: 256,
-                timeout: 10,
+                timeout: 15,
                 role,
                 runtime: aws.lambda.Runtime.NodeJS22dX,
                 environment: {
                     variables: {
                         SUPPORT_FORM_ORIGIN_SECRET: this.originSecret.result,
                         INTERCOM_API_KEY: args.intercomApiKey,
+                        TURNSTILE_SECRET_KEY: args.turnstileSecretKey,
                     },
                 },
             },
