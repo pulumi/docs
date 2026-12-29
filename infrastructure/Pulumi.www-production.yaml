@@ -29,3 +29,5 @@ config:
   www.pulumi.com:gaugeBearerSecret:
     secure: AAABAAcDfj8CI/e0YiDJ3Qqyw374MU4y50udFAQrA7GLBd0oro0IZwT0V4WmMEuiIiSgoFaqzrMn/iofuCQruG9gDuZxIhFJDbZ3/g==
   www.pulumi.com:enableGaugeExport: "true"
+  www.pulumi.com:turnstileSecretKey:
+    secure: AAABAE8uvQKBUiR/R4fs6rbdufMwneFwF6URW7HlZB3wEILeqCDsC142MeoDOogwnSFh0hqME/IeKIHVHkFK13h9NQ==
