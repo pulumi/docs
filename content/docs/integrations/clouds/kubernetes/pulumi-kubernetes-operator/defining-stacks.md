@@ -46,7 +46,7 @@ const pulumiConfig = new pulumi.Config();
 const pulumiAccessToken = pulumiConfig.requireSecret("pulumiAccessToken")
 
 // Create the API token as a Kubernetes Secret.
-const accessToken = new k8s.core.v1.Secret("accessToken", {
+const accessToken = new k8s.core.v1.Secret("access-token", {
     stringData: { accessToken: pulumiAccessToken },
 });
 
@@ -87,7 +87,7 @@ pulumi_config = pulumi.Config()
 pulumi_access_token = pulumi_config.require_secret("pulumiAccessToken")
 
 # Create the API token as a Kubernetes Secret.
-access_token = core.v1.Secret("accessToken", string_data={ "access_token": pulumi_access_token })
+access_token = core.v1.Secret("access-token", string_data={ "access_token": pulumi_access_token })
 
 # Create an NGINX deployment in-cluster.
 my_stack = apiextensions.CustomResource("my-stack",
@@ -118,10 +118,54 @@ my_stack = apiextensions.CustomResource("my-stack",
 {{% choosable language csharp %}}
 
 ```csharp
+using System.Collections.Generic;
 using Pulumi;
 using Pulumi.Kubernetes.ApiExtensions;
 using Pulumi.Kubernetes.Core.V1;
 using Pulumi.Kubernetes.Types.Inputs.Core.V1;
+
+return await Deployment.RunAsync(() =>
+{
+    // Get the Pulumi API token.
+    var config = new Config();
+    var pulumiAccessToken = config.RequireSecret("pulumiAccessToken");
+
+    // Create the API token as a Kubernetes Secret.
+    var accessToken = new Secret("access-token", new SecretArgs
+    {
+        StringData =
+        {
+            { "accessToken", pulumiAccessToken },
+        },
+    });
+
+    // Create an NGINX deployment in-cluster.
+    var myStack = new Pulumi.Kubernetes.ApiExtensions.CustomResource("my-stack", new StackArgs
+    {
+        Spec = new StackSpecArgs
+        {
+            ServiceAccountName = "pulumi",
+            EnvRefs =
+            {
+                ["PULUMI_ACCESS_TOKEN"] = new Dictionary<string, object>
+                {
+                    ["type"] = "Secret",
+                    ["secret"] = new Dictionary<string, object>
+                    {
+                        ["name"] = accessToken.Metadata.Apply(m => m.Name),
+                        ["key"] = "accessToken",
+                    },
+                },
+            },
+            Stack = "<YOUR_ORG>/k8s-nginx/dev",
+            ProjectRepo = "https://github.com/pulumi/examples",
+            RepoDir = "kubernetes-ts-nginx/",
+            Commit = "03658b5514f08970f350618a6e6fdf1bd75f45d0",
+            // Branch = "master", // Alternatively, track master branch.
+            DestroyOnFinalize = true,
+        },
+    });
+});
 
 class StackArgs : CustomResourceArgs
 {
@@ -138,8 +182,8 @@ class StackSpecArgs : ResourceArgs
     [Input("serviceAccountName")]
     public Input<string>? ServiceAccountName { get; set; }
 
-    [Input("accessTokenSecret")]
-    public Input<string>? AccessTokenSecret { get; set; }
+    [Input("envRefs")]
+    public InputMap<object> EnvRefs { get; set; } = new();
 
     [Input("stack")]
     public Input<string>? Stack { get; set; }
@@ -147,47 +191,17 @@ class StackSpecArgs : ResourceArgs
     [Input("projectRepo")]
     public Input<string>? ProjectRepo { get; set; }
 
+    [Input("repoDir")]
+    public Input<string>? RepoDir { get; set; }
+
     [Input("commit")]
     public Input<string>? Commit { get; set; }
 
+    [Input("branch")]
+    public Input<string>? Branch { get; set; }
+
     [Input("destroyOnFinalize")]
     public Input<bool>? DestroyOnFinalize { get; set; }
-}
-
-class MyStack : Stack
-{
-    public MyStack()
-    {
-        // Get the Pulumi API token.
-        var config = new Config();
-        var pulumiAccessToken = config.RequireSecret("pulumiAccessToken");
-
-        // Create the API token as a Kubernetes Secret.
-        var accessToken = new Secret("accessToken", new SecretArgs
-        {
-            StringData =
-            {
-                {"accessToken", pulumiAccessToken}
-            }
-        });
-
-        // Create an NGINX deployment in-cluster.
-        var myStack = new Pulumi.Kubernetes.ApiExtensions.CustomResource("nginx", new StackArgs
-        {
-            Spec = new StackSpecArgs
-            {
-                ServiceAccountName = "pulumi",
-                AccessTokenSecret = accessToken.Metadata.Apply(m => m.Name),
-                Stack = "<YOUR_ORG>/k8s-nginx/dev",
-                InitOnCreate = true,
-                ProjectRepo = "https://github.com/pulumi/examples",
-                RepoDir = "kubernetes-ts-nginx/",
-                Commit = "03658b5514f08970f350618a6e6fdf1bd75f45d0",
-                // branch: "master", // Alternatively, track master branch.
-                DestroyOnFinalize = true,
-            }
-        });
-    }
 }
 ```
 
@@ -199,9 +213,9 @@ class MyStack : Stack
 package main
 
 import (
-	"github.com/pulumi/pulumi-kubernetes/sdk/v3/go/kubernetes"
-	apiextensions "github.com/pulumi/pulumi-kubernetes/sdk/v3/go/kubernetes/apiextensions"
-	corev1 "github.com/pulumi/pulumi-kubernetes/sdk/v3/go/kubernetes/core/v1"
+	"github.com/pulumi/pulumi-kubernetes/sdk/v4/go/kubernetes"
+	apiextensions "github.com/pulumi/pulumi-kubernetes/sdk/v4/go/kubernetes/apiextensions"
+	corev1 "github.com/pulumi/pulumi-kubernetes/sdk/v4/go/kubernetes/core/v1"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi/config"
 )
@@ -210,11 +224,11 @@ func main() {
 	pulumi.Run(func(ctx *pulumi.Context) error {
 		// Get the Pulumi API token.
 		c := config.New(ctx, "")
-		pulumiAccessToken := c.Require("pulumiAccessToken")
+		pulumiAccessToken := c.RequireSecret("pulumiAccessToken")
 
 		// Create the API token as a Kubernetes Secret.
-		accessToken, err := corev1.NewSecret(ctx, "accessToken", &corev1.SecretArgs{
-			StringData: pulumi.StringMap{"accessToken": pulumi.String(pulumiAccessToken)},
+		accessToken, err := corev1.NewSecret(ctx, "access-token", &corev1.SecretArgs{
+			StringData: pulumi.StringMap{"accessToken": pulumiAccessToken},
 		})
 		if err != nil {
 			return err
@@ -236,10 +250,10 @@ func main() {
 							},
 						},
 					},
-					"stack":             "<YOUR_ORG>/k8s-nginx/dev",
-					"projectRepo":       "https://github.com/pulumi/examples",
-					"repoDir":           "kubernetes-ts-nginx/",
-					"commit":            "03658b5514f08970f350618a6e6fdf1bd75f45d0",
+					"stack":       "<YOUR_ORG>/k8s-nginx/dev",
+					"projectRepo": "https://github.com/pulumi/examples",
+					"repoDir":     "kubernetes-ts-nginx/",
+					"commit":      "03658b5514f08970f350618a6e6fdf1bd75f45d0",
 					// "branch":         "master", // Alternatively, track master branch.
 					"destroyOnFinalize": true,
 				},
@@ -248,7 +262,6 @@ func main() {
 		return err
 	})
 }
-
 ```
 
 {{% /choosable %}}
@@ -371,7 +384,7 @@ const pulumiConfig = new pulumi.Config();
 const pulumiAccessToken = pulumiConfig.requireSecret("pulumiAccessToken")
 
 // Create the API token as a Kubernetes Secret.
-const accessToken = new k8s.core.v1.Secret("accessToken", {
+const accessToken = new k8s.core.v1.Secret("access-token", {
     stringData: { accessToken: pulumiAccessToken },
 });
 
