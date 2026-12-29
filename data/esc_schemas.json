@@ -1585,7 +1585,8 @@
         ],
         "properties": {
           "address": {
-            "description": "The URL of the Vault server. Must contain a scheme and hostname, but no path.",
+            "description": "The http or https URL of the Vault server. Must contain a scheme and hostname, but no path.",
+            "pattern": "^[hH][tT][tT][pP][sS]?://",
             "type": "string"
           },
           "jwt": {
@@ -1701,7 +1702,8 @@
             "description": "Credentials used to log in to HashiCorp Vault.",
             "properties": {
               "address": {
-                "description": "The URL of the vault server.",
+                "description": "The http or https URL of the vault server.",
+                "pattern": "^[hH][tT][tT][pP][sS]?://",
                 "type": "string"
               },
               "namespace": {
