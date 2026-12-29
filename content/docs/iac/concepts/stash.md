@@ -80,6 +80,7 @@ func main() {
 
 ```csharp
 using Pulumi;
+using System.Collections.Generic;
 
 return await Deployment.RunAsync(() =>
 {
@@ -487,6 +488,7 @@ func main() {
 ```csharp
 using Pulumi;
 using System;
+using System.Collections.Generic;
 
 return await Deployment.RunAsync(() =>
 {
@@ -622,6 +624,7 @@ func main() {
 ```csharp
 using Pulumi;
 using System;
+using System.Collections.Generic;
 
 return await Deployment.RunAsync(() =>
 {
@@ -761,6 +764,7 @@ func main() {
 
 ```csharp
 using Pulumi;
+using System.Collections.Generic;
 
 return await Deployment.RunAsync(() =>
 {

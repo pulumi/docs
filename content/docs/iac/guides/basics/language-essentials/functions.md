@@ -121,9 +121,12 @@ naming convention in one place:
 import * as aws from "@pulumi/aws";
 
 function createLoggingBucket(name: string): aws.s3.Bucket {
-  return new aws.s3.Bucket(name, {
-    lifecycleRules: [{ enabled: true, expiration: { days: 90 } }],
+  const bucket = new aws.s3.Bucket(name);
+  new aws.s3.BucketLifecycleConfiguration(`${name}-lifecycle`, {
+    bucket: bucket.id,
+    rules: [{ id: "expire-logs", status: "Enabled", expiration: { days: 90 } }],
   });
+  return bucket;
 }
 
 const appLogs = createLoggingBucket("app-logs");
@@ -137,13 +140,17 @@ const auditLogs = createLoggingBucket("audit-logs");
 import pulumi_aws as aws
 
 def create_logging_bucket(name: str) -> aws.s3.Bucket:
-    return aws.s3.Bucket(
-        name,
-        lifecycle_rules=[aws.s3.BucketLifecycleRuleArgs(
-            enabled=True,
-            expiration=aws.s3.BucketLifecycleRuleExpirationArgs(days=90),
+    bucket = aws.s3.Bucket(name)
+    aws.s3.BucketLifecycleConfiguration(
+        f"{name}-lifecycle",
+        bucket=bucket.id,
+        rules=[aws.s3.BucketLifecycleConfigurationRuleArgs(
+            id="expire-logs",
+            status="Enabled",
+            expiration=aws.s3.BucketLifecycleConfigurationRuleExpirationArgs(days=90),
         )],
     )
+    return bucket
 
 app_logs = create_logging_bucket("app-logs")
 audit_logs = create_logging_bucket("audit-logs")
@@ -154,16 +161,26 @@ audit_logs = create_logging_bucket("audit-logs")
 
 ```go
 func createLoggingBucket(ctx *pulumi.Context, name string) (*s3.Bucket, error) {
-	return s3.NewBucket(ctx, name, &s3.BucketArgs{
-		LifecycleRules: s3.BucketLifecycleRuleArray{
-			&s3.BucketLifecycleRuleArgs{
-				Enabled: pulumi.Bool(true),
-				Expiration: &s3.BucketLifecycleRuleExpirationArgs{
+	bucket, err := s3.NewBucket(ctx, name, nil)
+	if err != nil {
+		return nil, err
+	}
+	_, err = s3.NewBucketLifecycleConfiguration(ctx, name+"-lifecycle", &s3.BucketLifecycleConfigurationArgs{
+		Bucket: bucket.ID(),
+		Rules: s3.BucketLifecycleConfigurationRuleArray{
+			&s3.BucketLifecycleConfigurationRuleArgs{
+				Id:     pulumi.String("expire-logs"),
+				Status: pulumi.String("Enabled"),
+				Expiration: &s3.BucketLifecycleConfigurationRuleExpirationArgs{
 					Days: pulumi.Int(90),
 				},
 			},
 		},
 	})
+	if err != nil {
+		return nil, err
+	}
+	return bucket, nil
 }
 ```
 
@@ -174,17 +191,24 @@ func createLoggingBucket(ctx *pulumi.Context, name string) (*s3.Bucket, error) {
 using Pulumi.Aws.S3;
 using Pulumi.Aws.S3.Inputs;
 
-Bucket CreateLoggingBucket(string name) => new Bucket(name, new BucketArgs
+Bucket CreateLoggingBucket(string name)
 {
-    LifecycleRules = new[]
+    var bucket = new Bucket(name);
+    new BucketLifecycleConfiguration($"{name}-lifecycle", new BucketLifecycleConfigurationArgs
     {
-        new BucketLifecycleRuleArgs
+        Bucket = bucket.Id,
+        Rules = new[]
         {
-            Enabled = true,
-            Expiration = new BucketLifecycleRuleExpirationArgs { Days = 90 },
+            new BucketLifecycleConfigurationRuleArgs
+            {
+                Id = "expire-logs",
+                Status = "Enabled",
+                Expiration = new BucketLifecycleConfigurationRuleExpirationArgs { Days = 90 },
+            },
         },
-    },
-});
+    });
+    return bucket;
+}
 
 var appLogs = CreateLoggingBucket("app-logs");
 var auditLogs = CreateLoggingBucket("audit-logs");
@@ -195,17 +219,22 @@ var auditLogs = CreateLoggingBucket("audit-logs");
 
 ```java
 import com.pulumi.aws.s3.Bucket;
-import com.pulumi.aws.s3.BucketArgs;
-import com.pulumi.aws.s3.inputs.BucketLifecycleRuleArgs;
-import com.pulumi.aws.s3.inputs.BucketLifecycleRuleExpirationArgs;
+import com.pulumi.aws.s3.BucketLifecycleConfiguration;
+import com.pulumi.aws.s3.BucketLifecycleConfigurationArgs;
+import com.pulumi.aws.s3.inputs.BucketLifecycleConfigurationRuleArgs;
+import com.pulumi.aws.s3.inputs.BucketLifecycleConfigurationRuleExpirationArgs;
 
 static Bucket createLoggingBucket(String name) {
-    return new Bucket(name, BucketArgs.builder()
-        .lifecycleRules(BucketLifecycleRuleArgs.builder()
-            .enabled(true)
-            .expiration(BucketLifecycleRuleExpirationArgs.builder().days(90).build())
+    var bucket = new Bucket(name);
+    new BucketLifecycleConfiguration(name + "-lifecycle", BucketLifecycleConfigurationArgs.builder()
+        .bucket(bucket.id())
+        .rules(BucketLifecycleConfigurationRuleArgs.builder()
+            .id("expire-logs")
+            .status("Enabled")
+            .expiration(BucketLifecycleConfigurationRuleExpirationArgs.builder().days(90).build())
             .build())
         .build());
+    return bucket;
 }
 
 var appLogs = createLoggingBucket("app-logs");
@@ -222,16 +251,24 @@ factor the shared properties into something callable from within the file:
 resources:
   appLogs:
     type: aws:s3:Bucket
+  appLogsLifecycle:
+    type: aws:s3:BucketLifecycleConfiguration
     properties:
-      lifecycleRules:
-        - enabled: true
+      bucket: ${appLogs.id}
+      rules:
+        - id: expire-logs
+          status: Enabled
           expiration:
             days: 90
   auditLogs:
     type: aws:s3:Bucket
+  auditLogsLifecycle:
+    type: aws:s3:BucketLifecycleConfiguration
     properties:
-      lifecycleRules:
-        - enabled: true
+      bucket: ${auditLogs.id}
+      rules:
+        - id: expire-logs
+          status: Enabled
           expiration:
             days: 90
 ```
