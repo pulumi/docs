@@ -254,7 +254,7 @@ If a feature needs to reach a service on the same host or private network as you
 | `AUDIT_LOG_EXPORT` | [Audit log export to an S3-compatible service](/docs/administration/guides/audit-logs/aws-s3/#s3-compatible-service). |
 | `DELIVERY`    | [HTTP gates](/docs/delivery/concepts/stages-and-gates/#http-gates) in Pulumi Delivery pipelines. |
 | `OIDC_ISSUER` | Registering an OIDC issuer and fetching its signing keys. |
-| `VCS`         | Refreshing a member's GitHub Enterprise Server token when [individual user authentication](/docs/integrations/version-control/github-app/#individual-user-authentication-for-github-enterprise-server) is enabled. |
+| `VCS`         | Every request to your GitHub Enterprise Server: installing the GitHub App, signing in, API calls, fetching changed files for deployments, downloading organization templates, and refreshing a member's token when [individual user authentication](/docs/integrations/version-control/github-app/#individual-user-authentication-for-github-enterprise-server) is enabled. |
 | `WEBHOOKS`    | Webhook delivery. |
 
 For example, to let ESC providers and Neo reach services on your private network:

@@ -18,6 +18,16 @@ pulumi_cloud_feature: self-hosting
 
 {{< self-hosting-trial-note />}}
 
+## 2027
+
+### January
+
+* SSRF (server-side request forgery) protection now covers every request to a GitHub Enterprise Server: installing the GitHub App, signing in, API calls, and downloading organization templates. See [SSRF protection](/docs/administration/self-hosting/components/api/#ssrf-protection).
+
+{{< notes type="warning" >}}
+Breaking Change: The API service now refuses every request to a GitHub Enterprise Server that resolves to a loopback, private, link-local, or other reserved address. Until now, only refreshing a member's token and fetching changed files for deployments were refused. If your GitHub Enterprise Server is on your private network, add `VCS` to `PULUMI_DISABLE_SSRF_PROTECTION` before you upgrade. Without it, the GitHub App installation, sign-in with GitHub Enterprise Server, and deployments from its repositories fail.
+{{< /notes >}}
+
 ## 2026
 
 ### December
