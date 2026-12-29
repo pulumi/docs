@@ -161,11 +161,13 @@ let intercomAttributesUp = true;
 const TOKEN = "test-token";
 let turnstile: () => Response = () => new Response(JSON.stringify({ success: true }), { status: 200 });
 const turnstileRequests: any[] = [];
+let turnstileInit: RequestInit | undefined;
 
 globalThis.fetch = async (input, init) => {
     const url = String(input);
     if (url === "https://challenges.cloudflare.com/turnstile/v0/siteverify") {
         turnstileRequests.push(JSON.parse(init!.body as string));
+        turnstileInit = init;
         return turnstile();
     }
     intercomCalls.push(url);
@@ -765,6 +767,7 @@ async function submitWithTurnstile(answer: () => Response, body: unknown = valid
     try {
         const event = postEvent(body);
         event.headers!["x-turnstile-token"] = token;
+        event.headers!["cloudfront-viewer-address"] = "198.51.100.9:443";
         const response = await supportFormHandler(event);
         return {
             status: response.statusCode,
@@ -788,8 +791,11 @@ test("files a request whose token passes, and sends Turnstile the secret, token 
     assert.strictEqual(result.status, 200);
     assert.ok(result.filed);
     assert.deepStrictEqual(result.asked, [
-        { secret: "turnstile-secret", response: TOKEN, remoteip: "192.0.2.1" },
+        { secret: "turnstile-secret", response: TOKEN, remoteip: "198.51.100.9" },
     ]);
+    assert.strictEqual(turnstileInit!.method, "POST");
+    assert.deepStrictEqual(turnstileInit!.headers, { "Content-Type": "application/json" });
+    assert.ok(turnstileInit!.signal instanceof AbortSignal, "and bounds the call with a timeout");
 });
 
 test("rejects a missing or oversized token without asking Turnstile", async () => {
@@ -800,6 +806,12 @@ test("rejects a missing or oversized token without asking Turnstile", async () =
         assert.strictEqual(result.asked.length, 0);
         assert.ok(!result.filed);
     }
+});
+
+test("checks the token before the honeypot", async () => {
+    const result = await submitWithTurnstile(passed, { ...validPayload(), leave_blank: "spam" });
+    assert.strictEqual(result.status, 400);
+    assert.strictEqual(result.error, "verification_failed");
 });
 
 test("rejects a token that Turnstile refuses", async () => {

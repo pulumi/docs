@@ -269,7 +269,7 @@ export async function supportFormHandler(event: FunctionUrlEvent): Promise<Funct
     //
     // The response body is indistinguishable; the latency is not. A real
     // acceptance awaits up to four sequential round trips to api.intercom.io,
-    // and this path does no I/O at all, so a determined spammer could tell them
+    // and this path makes none of them, so a determined spammer could tell them
     // apart by timing. Left as-is deliberately: closing it means padding this
     // path to a plausible duration, which holds a Lambda invocation open to
     // serve a bot, and the trap only ever catches the naive ones anyway.

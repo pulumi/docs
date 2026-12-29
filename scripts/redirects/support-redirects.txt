@@ -1,0 +1,1 @@
+api/openapi/support-request.json|/docs/support/getting-support/
