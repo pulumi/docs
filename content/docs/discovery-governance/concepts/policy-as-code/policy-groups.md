@@ -47,6 +47,22 @@ At a glance:
 
 For guidance on which type to use, how to set enforcement levels, and how to roll policies out across an organization, see [Best practices](#best-practices).
 
+### Changing a policy group's type
+
+A policy group's type is set when you create it and can't be changed. To switch a policy group from one type to the other, replace it:
+
+1. Create a policy group of the type you want.
+1. Add the same stacks, accounts, tag rules, and policy packs to it, including each pack's configuration.
+1. [Delete the old policy group](#deleting-a-policy-group).
+
+Create the replacement before you delete the old group, so that your stacks stay covered throughout.
+
+The [default policy groups](#default-policy-groups) can't be deleted, so they can't be replaced this way.
+
+## Deleting a policy group
+
+Deleting a policy group also deletes its policy findings, both open and closed, along with their history. A finding may be kept if another policy group applies the same policy to the same stack or account, in which case it moves to that group. If you need a record of a group's findings, save it before you delete the group.
+
 ## Tag rules
 
 A tag rule adds every stack or cloud account with matching tags to a policy group, and keeps its membership current as tags change. For example, a rule matching `env: prod` adds each new production stack to your production policy group automatically.
