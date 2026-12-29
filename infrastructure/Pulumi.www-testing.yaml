@@ -18,3 +18,5 @@ config:
   www.pulumi.com:websiteLogsBucketName: pulumi-test-io-website-logs
   www.pulumi.com:intercomApiKey:
     secure: AAABAJ2bHeR1rJ6zKuK1eW5I83ueGZ3bwh8ELILQeauY3Ca+cnmF+YyaS4GNAgPKN03geZ0mBxEli2g1kSBftGApsV3q3tvw4ImqXTtj7+dckCroD8xx97P+YVc=
+  www.pulumi.com:turnstileSecretKey:
+    secure: AAABAEBQUhyW3i+OTaOa6b2cQn+Nns8HP80zw4McbNFdpfXMw8nP5pM8cx9BqbzqFu+0u2e9pBkx01if2E/G1O02/Q==
