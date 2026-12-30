@@ -59,7 +59,7 @@ ok      ... 43.993s
 
 There are many options to control the behavior of these tests. For a full set of options, see the [`ProgramTestOptions` data structure](https://pkg.go.dev/github.com/pulumi/pulumi/pkg/v3/testing/integration#ProgramTestOptions). For instance, you can:
 
-- Configure a Jaeger endpoint for tracing (`Tracing`)
+- Configure a Zipkin endpoint for tracing (`Tracing`)
 - Tell the harness to expect failure for negative testing (`ExpectFailure`)
 - Apply a series of "edits" to the program for a sequence of update state transitions (`EditDirs`)
 
