@@ -22,7 +22,7 @@ social:
     bluesky:
 ---
 
-If your organization uses SAML single sign-on (SSO), you can now claim your company's email domains in Pulumi Cloud. After you claim a domain, people who enter an address on it at the Pulumi Cloud sign-in page go to your identity provider, and Pulumi Cloud creates new accounts on that domain only through it.
+If your organization uses SAML single sign-on (SSO), you can now claim your company's email domains in Pulumi Cloud. After you claim a domain, the Pulumi Cloud sign-in page points people who enter an address on it to your identity provider, and Pulumi Cloud refuses new accounts on that domain that use a password or a social sign-in.
 
 <!--more-->
 
@@ -32,9 +32,9 @@ Without a claim, the sign-in page treats `jane@acme-corp.com` like any other add
 
 With a verified claim, the sign-in page recognizes your domain. When Jane enters her work email, she sees **Sign in with single sign-on** and a button that takes her to your organization's identity provider.
 
-## New accounts come through your identity provider
+## Pulumi Cloud refuses password and social sign-ups on your domain
 
-Pulumi Cloud refuses password and social sign-ups with an address on a claimed domain. It also refuses to change an existing account's email to an address on the domain unless that account has connected your SAML identity. Every new account on the domain comes through your identity provider and is [organization-managed](/docs/administration/concepts/org-managed-users/), so you control who has access from your directory.
+Pulumi Cloud refuses password and social sign-ups with an address on a claimed domain. It also refuses to change an existing account's email to an address on the domain unless that account has connected your SAML identity. People new to Pulumi Cloud sign up through your identity provider instead, and those accounts are [organization-managed](/docs/administration/concepts/org-managed-users/).
 
 People who already have a Pulumi account keep it. The sign-in page lets them sign in the way they always have, and Pulumi Cloud then prompts them to connect your SAML identity.
 

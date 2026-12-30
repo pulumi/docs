@@ -12,17 +12,17 @@ menu:
 pulumi_cloud_feature: saml-sso
 ---
 
-Claim your company's email domains to connect them to your organization's [SAML single sign-on (SSO)](/docs/administration/guides/saml/). After you prove that you control a domain, anyone who enters an email address on that domain at the [Pulumi Cloud sign-in page](https://app.pulumi.com/signin) goes to your identity provider, and new Pulumi accounts on that domain can only be created through it.
+Claim your company's email domains to connect them to your organization's [SAML single sign-on (SSO)](/docs/administration/guides/saml/). After you prove that you control a domain, the [Pulumi Cloud sign-in page](https://app.pulumi.com/signin) points anyone who enters an email address on that domain to your identity provider, and Pulumi Cloud refuses new accounts on that domain that use a password or a social sign-in.
 
 ## How a claim works
 
 A claim covers one email domain, such as `acme-corp.com`. You prove that your organization controls the domain by publishing a DNS TXT record that Pulumi Cloud gives you. Once the claim is verified and **Require SSO on this domain** is on, Pulumi Cloud does the following for email addresses on that domain:
 
 - The sign-in page sends people to your single sign-on instead of asking for a password.
-- Pulumi Cloud creates new accounts only when people sign in through your single sign-on. It refuses password sign-ups and sign-ups through social identity providers such as GitHub or GitLab.
+- Pulumi Cloud refuses new accounts on the domain that use a password or a social identity provider such as GitHub or GitLab. People new to Pulumi Cloud sign up by signing in through your single sign-on.
 - Existing users can't change their account email to an address on the domain unless their email is already on that domain or they have connected your organization's SAML identity.
 
-Accounts created through your single sign-on are [organization-managed](/docs/administration/concepts/org-managed-users/), so a claim keeps new accounts on your domain under your identity provider's control.
+Accounts created through your single sign-on are [organization-managed](/docs/administration/concepts/org-managed-users/).
 
 A claim matches the email domain exactly. A claim on `acme-corp.com` doesn't cover `eu.acme-corp.com`; claim each subdomain your people use as its own domain.
 
@@ -69,7 +69,7 @@ If Pulumi Cloud can't find the record, it shows the record name and value it exp
 
 A verified domain has a **Require SSO on this domain** switch, which is on as soon as the domain is verified. The switch controls everything a claim does:
 
-- **On**: the sign-in page sends people on the domain to your single sign-on, and new accounts on the domain must come through it.
+- **On**: the sign-in page sends people on the domain to your single sign-on, and Pulumi Cloud refuses password and social sign-ups on the domain.
 - **Off**: the claim stays verified but has no effect. People on the domain sign in and sign up as they would without a claim.
 
 Turn the switch off to pause a claim without releasing it. Turning it back on doesn't need a new verification.

@@ -37,7 +37,7 @@ Signing in through SSO without an existing Pulumi account creates one, and the o
 
 ## Claim your email domains
 
-Claim the email domains your people use to send them from the sign-in page straight to your SAML SSO, and to require SSO for every new account on those domains. See [Claim email domains](/docs/administration/guides/saml/domain-claiming/).
+Claim your company's email domains so the sign-in page sends people on those domains to your SAML SSO, and so new accounts on them can't use a password or social sign-in. See [Claim email domains](/docs/administration/guides/saml/domain-claiming/).
 
 ## Connect SAML SSO to an existing account
 
