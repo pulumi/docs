@@ -22,7 +22,7 @@ social:
     bluesky:
 ---
 
-If your organization uses SAML single sign-on (SSO), you can now claim your company's email domains in Pulumi Cloud. After you claim a domain, the Pulumi Cloud sign-in page points people who enter an address on it to your identity provider, and Pulumi Cloud refuses new accounts on that domain that use a password or a social sign-in.
+If your organization uses [SAML single sign-on (SSO)](/docs/administration/guides/saml/), you can now claim your company's email domains in Pulumi Cloud. After you claim a domain, the Pulumi Cloud sign-in page points people who enter an address on it to your identity provider, and Pulumi Cloud refuses new accounts on that domain that use a password or a social sign-in.
 
 <!--more-->
 
@@ -34,7 +34,7 @@ With a verified claim, the sign-in page recognizes your domain. When Jane enters
 
 ## Pulumi Cloud refuses password and social sign-ups on your domain
 
-Pulumi Cloud refuses password and social sign-ups with an address on a claimed domain. It also refuses to change an existing account's email to an address on the domain unless that account has connected your SAML identity. People new to Pulumi Cloud sign up through your identity provider instead, and those accounts are [organization-managed](/docs/administration/concepts/org-managed-users/).
+Pulumi Cloud refuses password and social sign-ups with an address on a claimed domain. It also refuses to move an existing account's email onto the domain unless the account has connected your SAML identity. People new to Pulumi Cloud sign up through your identity provider instead, and those accounts are [organization-managed](/docs/administration/concepts/org-managed-users/).
 
 People who already have a Pulumi account keep it. The sign-in page lets them sign in the way they always have, and Pulumi Cloud then prompts them to connect your SAML identity.
 

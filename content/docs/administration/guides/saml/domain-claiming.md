@@ -96,12 +96,12 @@ The sign-up and email-change rules apply while any organization's verified claim
 
 ## Release a claim
 
-To release a claim, select the delete icon next to the domain and confirm. Releasing a verified claim means:
+To release a claim, select the delete icon (**Remove this domain claim**) next to the domain, then select **Remove** in the confirmation dialog. Releasing a verified claim means:
 
 - The sign-in page no longer sends people on the domain to your single sign-on.
 - Unless another organization claims the domain, people can create accounts on it with a password or a social sign-in.
 
-Accounts created while the claim was in place stay organization-managed. You can remove the TXT record from DNS after you release the claim. To claim the domain again later, add it again and publish the new record that Pulumi Cloud shows.
+Releasing a claim doesn't change existing accounts. Accounts that your single sign-on created stay organization-managed. You can remove the TXT record from DNS after you release the claim. To claim the domain again later, add it again and publish the new record that Pulumi Cloud shows.
 
 If your organization stops using SAML SSO, its claims stop taking effect.
 
