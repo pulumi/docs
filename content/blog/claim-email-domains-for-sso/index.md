@@ -42,7 +42,7 @@ People who already have a Pulumi account keep it. The sign-in page lets them sig
 
 You need SAML SSO configured for your organization and access to your domain's DNS.
 
-1. In Pulumi Cloud, go to **Settings** > **Access Management** > **SAML & SCIM**.
+1. In Pulumi Cloud, navigate to **Settings** > **Access Management** > **SAML & SCIM**.
 1. Under **Email domains**, add the domain.
 1. Publish the TXT record that Pulumi Cloud shows at `_pulumi-challenge.<your-domain>`.
 1. Select **Verify**.
