@@ -76,12 +76,13 @@ Turn the switch off to pause a claim without releasing it. Turning it back on do
 
 ## What people see when they sign in
 
-When someone enters an email address on a claimed domain at the sign-in page, Pulumi Cloud shows **Sign in with single sign-on** with a **Continue to** button for your organization. Selecting it sends them to your identity provider.
+When someone enters an email address on a claimed domain at the sign-in page, Pulumi Cloud shows **Sign in with single sign-on** with a **Continue to** button for your organization. The button starts sign-in with your identity provider.
 
 What else they can do depends on whether they already have a Pulumi account:
 
 - **No existing account**: single sign-on is the only way forward. Signing in through your identity provider creates the account.
-- **Existing account**: the page also shows **Continue another way**, so they can sign in with the method they already use. After they sign in, Pulumi Cloud opens their account settings and offers to [connect your SAML identity](/docs/administration/guides/saml/#connect-saml-sso-to-an-existing-account) to the account.
+- **Existing account that hasn't connected your SAML identity**: the page also shows **Continue another way**. Select it and sign in with the method the account already uses. Selecting **Continue to** first can end in an "Email already in use" error. After a sign-in from the sign-in page, Pulumi Cloud opens account settings and offers to [connect your SAML identity](/docs/administration/guides/saml/#connect-saml-sso-to-an-existing-account). If the offer doesn't appear, for example after a `pulumi login`, connect from **Account Settings** at any time.
+- **Existing account that has connected your SAML identity**: **Continue to** signs them in.
 
 Someone who tries to create a new account on a claimed domain with a password or a social identity provider sees a message that accounts on this email domain are created through single sign-on, with the name of the organization to sign in through.
 
