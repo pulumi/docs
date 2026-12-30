@@ -57,7 +57,7 @@ runtime: python
 main: src/provider/__main__.py
 ```
 
-## See also
+## Learn more
 
 - [Authoring a source-based component package](/docs/iac/guides/building-extending/packages/source-based-plugin/) — end-to-end guide that uses this file.
 - [Components](/docs/iac/concepts/components/) — the concept page covering how components are consumed (including across languages) from a source-based plugin package.
