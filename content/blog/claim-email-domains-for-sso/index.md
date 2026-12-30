@@ -1,6 +1,6 @@
 ---
 title: "Claim your email domains for SSO in Pulumi Cloud"
-date: 2026-12-29
+date: 2026-12-30
 draft: false
 meta_desc: "Claim your company's email domains in Pulumi Cloud to send employees to your SAML SSO from the sign-in page and require it for new accounts."
 feature_image: feature.png
