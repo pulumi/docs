@@ -70,7 +70,7 @@ If Pulumi Cloud can't find the record, it shows the record name and value it exp
 A verified domain has a **Require SSO on this domain** switch, which is on as soon as the domain is verified. The switch controls everything a claim does:
 
 - **On**: the sign-in page sends people on the domain to your single sign-on, and Pulumi Cloud refuses password and social sign-ups on the domain.
-- **Off**: the claim stays verified but has no effect. People on the domain sign in and sign up as they would without a claim.
+- **Off**: your claim stays verified but has no effect. If no other organization claims the domain, people on it sign in and sign up as they would without a claim.
 
 Turn the switch off to pause a claim without releasing it. Turning it back on doesn't need a new verification.
 
@@ -92,12 +92,14 @@ More than one Pulumi organization can claim and verify the same domain, for exam
 
 When more than one organization routes the same domain, the sign-in page shows **Choose your organization** with a button for each one.
 
+The sign-up and email-change rules apply while any organization's verified claim on the domain has **Require SSO on this domain** on. Turning your switch off or releasing your claim lifts them only if no other organization claims the domain.
+
 ## Release a claim
 
 To release a claim, select the delete icon next to the domain and confirm. Releasing a verified claim means:
 
 - The sign-in page no longer sends people on the domain to your single sign-on.
-- New accounts on the domain can be created without single sign-on.
+- Unless another organization claims the domain, people can create accounts on it with a password or a social sign-in.
 
 Accounts created while the claim was in place stay organization-managed. You can remove the TXT record from DNS after you release the claim. To claim the domain again later, add it again and publish the new record that Pulumi Cloud shows.
 
