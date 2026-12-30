@@ -28,7 +28,7 @@ If your organization uses SAML single sign-on (SSO), you can now claim your comp
 
 ## What your people see
 
-Without a claim, the sign-in page treats `jane@acme-corp.com` like any other address. Jane can create a password account or sign up with her personal GitHub account, and your identity provider never sees either one. To reach your organization through single sign-on, she has to know your organization's name.
+Without a claim, the sign-in page treats `jane@acme-corp.com` like any other address. Jane can create a password account or sign up with GitHub, and your identity provider never sees either account. To reach your organization through single sign-on, she has to know your organization's name.
 
 With a verified claim, the sign-in page recognizes your domain. When Jane enters her work email, she sees **Sign in with single sign-on** and a button that takes her to your organization's identity provider.
 

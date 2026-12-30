@@ -12,7 +12,7 @@ menu:
 pulumi_cloud_feature: saml-sso
 ---
 
-Claim your company's email domains to connect them to your organization's [SAML single sign-on](/docs/administration/guides/saml/). After you prove that you control a domain, anyone who enters an email address on that domain at the [Pulumi Cloud sign-in page](https://app.pulumi.com/signin) goes to your identity provider, and new Pulumi accounts on that domain can only be created through it.
+Claim your company's email domains to connect them to your organization's [SAML single sign-on (SSO)](/docs/administration/guides/saml/). After you prove that you control a domain, anyone who enters an email address on that domain at the [Pulumi Cloud sign-in page](https://app.pulumi.com/signin) goes to your identity provider, and new Pulumi accounts on that domain can only be created through it.
 
 ## How a claim works
 
