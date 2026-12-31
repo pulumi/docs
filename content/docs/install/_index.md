@@ -81,6 +81,12 @@ The script installs Pulumi to `~/.pulumi/bin` and adds it to your `PATH`, or tel
    <pre class="chroma"><code class="language-bash" data-lang="bash" data-track="install-pulumi-macos-install-script">$ curl -fsSL https://get.pulumi.com | sh</code></pre>
 </div>
 
+It adds an `export PATH` line to `~/.zshrc`, or to `~/.bash_profile` (or `~/.bashrc`) for bash, and only when that file already exists. To install without changing your shell profile, pass `--no-edit-path`:
+
+```bash
+$ curl -fsSL https://get.pulumi.com | sh -s -- --no-edit-path
+```
+
 **Manual installation**
 
 1. Download the archive for your Mac: <a class="btn btn-secondary" href="https://get.pulumi.com/releases/sdk/pulumi-v{{< latest-version >}}-darwin-arm64.tar.gz">Apple silicon (arm64)</a> <a class="btn btn-secondary" href="https://get.pulumi.com/releases/sdk/pulumi-v{{< latest-version >}}-darwin-x64.tar.gz">Intel (x64)</a>
@@ -167,6 +173,16 @@ Install Pulumi with the install script:
 <div class="highlight">
    <pre class="chroma"><code class="language-bash" data-lang="bash" data-track="install-pulumi-linux">$ curl -fsSL https://get.pulumi.com | sh</code></pre>
 </div>
+
+The script installs Pulumi to `~/.pulumi/bin`. To put it on your `PATH`, it adds an `export PATH` line to your shell profile: `~/.bashrc` (or `~/.bash_profile`) for bash, or `~/.zshrc` for zsh. It only edits a file that already exists; otherwise it prints the directory for you to add.
+
+To install without changing your shell profile, pass `--no-edit-path`:
+
+```bash
+$ curl -fsSL https://get.pulumi.com | sh -s -- --no-edit-path
+```
+
+Then run Pulumi as `~/.pulumi/bin/pulumi`, or add that directory to your `PATH` yourself.
 
 Verify the installation:
 
