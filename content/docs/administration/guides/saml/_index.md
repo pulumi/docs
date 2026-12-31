@@ -35,6 +35,10 @@ If you're a member of a SAML-based Pulumi organization, you can sign in to [your
 
 Signing in through SSO without an existing Pulumi account creates one, and the organization manages that account: it can't join unrelated organizations, connect other identity providers, or create organizations of its own. An account that already existed and later connects a SAML identity keeps those abilities. See [Organization-managed users](/docs/administration/concepts/org-managed-users/).
 
+## Claim your email domains
+
+Claim your company's email domains so the sign-in page sends people on those domains to your SAML SSO, and so new accounts on them can't use a password or social sign-in. See [Claim email domains](/docs/administration/guides/saml/domain-claiming/).
+
 ## Connect SAML SSO to an existing account
 
 If you already have a Pulumi account and need to access a SAML-based organization, connect that organization's SAML SSO identity to your existing account rather than signing in to the organization directly. Signing in directly can produce an "Email already in use" error when your email already belongs to an account, and that screen cannot resolve the conflict on its own.

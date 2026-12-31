@@ -90,6 +90,10 @@ Example of the `AuthnStatement` element with session lifetime configured:
 
 If `SessionNotOnOrAfter` isn't specified, then Pulumi Cloud will use the default session lifetime of 12 hours.
 
+## Email domains
+
+To send people with your company's email addresses to your SAML SSO from the sign-in page, see [Claim email domains](/docs/administration/guides/saml/domain-claiming/).
+
 ## SAML admin
 
 For information on the SAML admin role and how to configure it, see [SAML admin](/docs/administration/guides/saml/saml-admin/).
