@@ -36,7 +36,7 @@ Accounts that already exist keep their sign-in methods. A claim doesn't remove a
 
 ## Add a domain
 
-1. In [Pulumi Cloud](https://app.pulumi.com), select your organization and navigate to **Settings** > **Access Management**.
+1. In [Pulumi Cloud](https://app.pulumi.com), select your organization and navigate to **Settings** > **Access management**.
 1. Select the **SAML & SCIM** tab.
 1. In the **Email domains** section, enter the domain, such as `acme-corp.com`, without `@` or `https://`.
 1. Select **Add domain**.
@@ -69,8 +69,8 @@ If Pulumi Cloud can't find the record, it shows the record name and value it exp
 
 A verified domain has a **Require SSO on this domain** switch, which is on as soon as the domain is verified. The switch controls everything a claim does:
 
-- **On**: the sign-in page sends people on the domain to your single sign-on, and Pulumi Cloud refuses password and social sign-ups on the domain.
-- **Off**: your claim stays verified but has no effect. If no other organization claims the domain, people on it sign in and sign up as they would without a claim.
+- **On**: the sign-in page sends people on the domain to your single sign-on, and Pulumi Cloud applies the sign-up and email-change rules in [How a claim works](#how-a-claim-works).
+- **Off**: your claim stays verified but has no effect. If no other organization's verified claim on the domain has the switch on, people on it sign in and sign up as they would without a claim.
 
 Turn the switch off to pause a claim without releasing it. Turning it back on doesn't need a new verification.
 
@@ -81,10 +81,10 @@ When someone enters an email address on a claimed domain at the sign-in page, Pu
 What else they can do depends on whether they already have a Pulumi account:
 
 - **No existing account**: single sign-on is the only way forward. Signing in through your identity provider creates the account.
-- **Existing account that hasn't connected your SAML identity**: the page also shows **Continue another way**. Select it and sign in with the method the account already uses. Selecting **Continue to** first can end in an "Email already in use" error. After a sign-in from the sign-in page, Pulumi Cloud opens account settings and offers to [connect your SAML identity](/docs/administration/guides/saml/#connect-saml-sso-to-an-existing-account). If the offer doesn't appear, for example after a `pulumi login`, connect from **Account Settings** at any time.
-- **Existing account that has connected your SAML identity**: **Continue to** signs them in.
+- **Existing account that hasn't connected your SAML identity**: the page also shows **Continue another way**. Select it and sign in with the method the account already uses. Selecting **Continue to** first can end in an "Email already in use" error. After a sign-in from the sign-in page, Pulumi Cloud opens account settings and offers to [connect your SAML identity](/docs/administration/guides/saml/#connect-saml-sso-to-an-existing-account). If the offer doesn't appear, for example after a `pulumi login`, connect from **Account settings** at any time.
+- **Existing account that has connected your SAML identity**: **Continue to** signs them in. The page also shows **Continue another way**, as it does for every existing account.
 
-Someone who tries to create a new account on a claimed domain with a password or a social identity provider sees a message that accounts on this email domain are created through single sign-on, with the name of the organization to sign in through.
+Someone who tries to create a new account on a claimed domain with a password or a social identity provider sees a message that accounts on this email domain are created through single sign-on. The message for a refused password sign-up also names the organization to sign in through.
 
 ### More than one organization claims a domain
 
@@ -92,14 +92,14 @@ More than one Pulumi organization can claim and verify the same domain, for exam
 
 When more than one organization routes the same domain, the sign-in page shows **Choose your organization** with a button for each one.
 
-The sign-up and email-change rules apply while any organization's verified claim on the domain has **Require SSO on this domain** on. Turning your switch off or releasing your claim lifts them only if no other organization claims the domain.
+The sign-up and email-change rules apply while any organization's verified claim on the domain has **Require SSO on this domain** on. Turning your switch off or releasing your claim lifts them only if no other organization's verified claim on the domain has the switch on.
 
 ## Release a claim
 
 To release a claim, select the delete icon (**Remove this domain claim**) next to the domain, then select **Remove** in the confirmation dialog. Releasing a verified claim means:
 
 - The sign-in page no longer sends people on the domain to your single sign-on.
-- Unless another organization claims the domain, people can create accounts on it with a password or a social sign-in.
+- Unless another organization's verified claim on the domain has the switch on, people can create accounts on it with a password or a social sign-in.
 
 Releasing a claim doesn't change existing accounts. Accounts that your single sign-on created stay organization-managed. You can remove the TXT record from DNS after you release the claim. To claim the domain again later, add it again and publish the new record that Pulumi Cloud shows.
 
