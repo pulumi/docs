@@ -141,3 +141,10 @@ The following are optional environment variables not required in all usage scena
 | Variable Name       | Description                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------|
 | AG_GRID_LICENSE_KEY | The AG Grid license key value. If needed, this will be provided by a Pulumi representative.                       |
+| PULUMI_TRUSTED_PROXY_IP_RANGES | Comma-separated CIDR ranges of the proxies and load balancers whose client IP headers are believed, or `none`. Set the same value as on the API service. See [Detecting client IPs](/docs/administration/self-hosting/components/api/#detecting-client-ips). |
+| PULUMI_REAL_IP_HEADER | Name of a request header, set by a CDN or proxy, that carries the client IP, such as `CloudFront-Viewer-Address`. Set the same value as on the API service. See [Detecting client IPs](/docs/administration/self-hosting/components/api/#detecting-client-ips). |
+| PULUMI_PROXY_PROTOCOL_TRUSTED_RANGES | Comma-separated CIDR ranges of a TCP load balancer that sends a PROXY protocol header. Set the same value as on the API service. See [PROXY protocol](/docs/administration/self-hosting/components/api/#proxy-protocol). |
+
+### Client IP addresses
+
+Sign-ins pass through the Console, which hands each client's IP address on to the API service for audit logs and sign-in rate limits. Behind a proxy or load balancer, the Console works out that address the same way the API does, from the three variables above. Give the Console the same values as the API, or sign-in events record your proxy's address instead of the client's. See [Detecting client IPs](/docs/administration/self-hosting/components/api/#detecting-client-ips) for how the variables work.
