@@ -93,7 +93,9 @@ A Pulumi username is immutable once the account exists, because it identifies th
 
 ### Group members must already be provisioned
 
-Pulumi validates every member of a group before creating or updating the corresponding team. If any member has not yet been provisioned into your organization, or has been deactivated, the entire request fails with a `400` response and no membership changes are applied. Provision users before pushing the groups that contain them.
+Pulumi validates every member of a group before creating or updating the corresponding team. If any member has not yet been provisioned into your organization, the entire request fails with a `400` response and no membership changes are applied. Provision users before pushing the groups that contain them.
+
+Deactivated members are accepted. Pulumi stores them on the team, but they get no access through it while they are deactivated. When your identity provider reactivates the user, their team membership takes effect again without another group push.
 
 Member validation reads up to 3000 identities per request. In an organization larger than that, members outside the window are not silently dropped: they fail validation, and the request is rejected with the same `400` response. This is a practical ceiling on the size of a SCIM-managed team.
 
